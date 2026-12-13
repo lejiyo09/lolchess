@@ -17,7 +17,8 @@ DATA = os.path.join(ROOT, 'data')
 
 def main():
     ap = argparse.ArgumentParser()
-    srcs = sorted(glob.glob(os.path.join(ROOT, 'tools/sources/tftninja_pbe_comps_*.json')))
+    live = os.path.join(ROOT, 'tools/sources/tftninja_live_comps.json')
+    srcs = [live] if os.path.exists(live) else sorted(glob.glob(os.path.join(ROOT, 'tools/sources/tftninja_pbe_comps_*.json')))
     ap.add_argument('--src', default=srcs[-1] if srcs else None)
     a = ap.parse_args()
     snap = json.load(open(a.src, encoding='utf8'))
@@ -87,10 +88,11 @@ def main():
         })
     comps.sort(key=lambda c: (c['adjAvp'] or 9))
     computed = datetime.datetime.fromtimestamp(L['computedAt'] / 1000, datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
-    out = {'meta': {'set': 19, 'patch': 'PBE', 'scope': L.get('scopeLine'), 'scopeAllTime': AT.get('scopeLine'), 'totalGames': L.get('totalGames'),
-                    'source': ['tft.ninja PBE comps', 'https://tft.ninja/comps?e=pbe'], 'computedAt': computed, 'updated': snap.get('fetched'),
-                    'status': 'pbe-stats', 'count': len(comps),
-                    'note': 'PBE 플레이 통계(실험적 플레이·비랭크 환경 포함). 라이브 메타와 다를 수 있으며 PBE 패치마다 바뀜. 등급(S/A/B)은 tft.ninja 기준(조정 평균 등수).',
+    ver = snap.get('version'); is_live = bool(ver) and 'PBE' not in ver.upper()
+    out = {'meta': {'set': 19, 'patch': ver if is_live else 'PBE', 'scope': L.get('scopeLine'), 'scopeAllTime': AT.get('scopeLine'), 'totalGames': L.get('totalGames'),
+                    'source': [f'tft.ninja comps ({ver})' if is_live else 'tft.ninja PBE comps', 'https://tft.ninja/comps' if is_live else 'https://tft.ninja/comps?e=pbe'], 'computedAt': computed, 'updated': snap.get('fetched'),
+                    'status': 'live-stats' if is_live else 'pbe-stats', 'count': len(comps),
+                    'note': (f'라이브 {ver} 랭크 게임 통계(tft.ninja). 등급(S/A/B)은 tft.ninja 기준(조정 평균 등수).' if is_live else 'PBE 플레이 통계(실험적 플레이·비랭크 환경 포함). 라이브 메타와 다를 수 있으며 PBE 패치마다 바뀜. 등급(S/A/B)은 tft.ninja 기준(조정 평균 등수).'),
                     'gradeRules': L.get('gradeRules')},
            'comps': comps}
     json.dump(out, open(os.path.join(DATA, 'meta-comps.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)

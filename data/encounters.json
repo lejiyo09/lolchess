@@ -1,15 +1,16 @@
 {
  "meta": {
   "set": 19,
-  "patch": "19.1 (PBE)",
+  "patch": "19.1c (Live)",
   "source": [
-   "tftflow.com Set 19 tables (pages marked \"Last Updated: Patch 19.1\"; PBE data)",
-   "https://tftflow.com/tables/set19"
+   "tftflow.com Set 19 encounter odds + Riot 19.1 패치 노트(조우자 목록·효과 확인)",
+   "https://tftflow.com/tables/set19",
+   "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/"
   ],
-  "updated": "2026-11-23",
-  "status": "pbe",
+  "updated": "2026-12-13",
+  "status": "live",
   "count": 25,
-  "note": "게임 시작(1-1)에 조우자 1명이 무작위로 등장해 그 판 전체 규칙을 바꿈. Set 19 표에는 \"조우자 없음\" 항목이 없음(합계 99.94%). Set 19에는 1-1 회전초밥이 없음(회전초밥 표가 Stage 2부터).",
+  "note": "게임 시작(1-1)에 조우자 1명이 무작위로 등장해 그 판 전체 규칙을 바꿈. Set 19 표에는 \"조우자 없음\" 항목이 없음(합계 99.94%). Set 19에는 1-1 회전초밥이 없음(회전초밥 표가 Stage 2부터). Riot 19.1 노트: \"조우자 없음\"은 삭제됨(Removed encounters: No encounter) → 매 판 조우자 등장. Item Forge = 3-3에 무작위 완성 아이템 2개 + 재조합기 2개.",
   "oddsSum": 99.94
  },
  "encounters": [
@@ -28,7 +29,7 @@
      "Prismatic"
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "cheaper-levels",
@@ -41,7 +42,7 @@
     "type": "cheaper-levels",
     "xp": 2
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "golden-gala",
@@ -58,7 +59,7 @@
      "Gold"
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "scouting-party",
@@ -71,7 +72,7 @@
     "type": "augment-rerolls",
     "extra": 1
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "completed-item-anvil",
@@ -90,7 +91,7 @@
      ]
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "component-anvils",
@@ -109,7 +110,7 @@
      ]
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "gold-subscription",
@@ -121,7 +122,7 @@
    "effect": {
     "type": "gold-subscription"
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "golden-finale",
@@ -138,7 +139,7 @@
      "Gold"
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "golden-prelude",
@@ -155,7 +156,7 @@
      null
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "gwens-gifts",
@@ -175,7 +176,7 @@
     ],
     "note": "특수 가위(아이템 제거) 포함 — 시뮬레이터는 재료만 지급"
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "item-forge",
@@ -195,7 +196,7 @@
     ],
     "note": "재조합기 2개 포함 — 시뮬레이터는 완성 아이템만 지급"
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "reroll-subscription",
@@ -209,7 +210,7 @@
     "count": null,
     "note": "스테이지당 무료 새로고침 횟수 미공개 → 시뮬레이터 훈련값 2회"
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "scuttle-party",
@@ -222,7 +223,7 @@
     "type": "pve-bonus",
     "note": "추가 전리품 게 — 정확한 보상 미공개 → 시뮬레이터 PvE마다 재료 +1(훈련값)"
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "2-cost-start",
@@ -235,7 +236,7 @@
     "type": "starting-champion",
     "cost": 2
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "3-cost-start",
@@ -248,7 +249,7 @@
     "type": "starting-champion",
     "cost": 3
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "upgraded-start",
@@ -261,7 +262,7 @@
     "type": "starting-champion",
     "star": 2
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "beat-drop",
@@ -274,7 +275,7 @@
     "type": "beat-drop",
     "hp": 40
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "emblem-ensemble",
@@ -293,7 +294,7 @@
      ]
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "prismatic-finale",
@@ -310,7 +311,7 @@
      "Prismatic"
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "prismatic-opener",
@@ -327,7 +328,7 @@
      null
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "prismatic-party",
@@ -344,7 +345,7 @@
      "Prismatic"
     ]
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "star-attraction",
@@ -358,7 +359,7 @@
     "cost": 5,
     "fieldableFrom": "4-6"
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "superstar",
@@ -371,7 +372,7 @@
     "type": "superstar",
     "every": 2
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "lucky-treasure",
@@ -391,7 +392,7 @@
     ],
     "note": "Radiant Lucky Item Chest 내용 미공개 → 시뮬레이터 무작위 찬란한 아이템 1개"
    },
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "prismatic-tour",
@@ -416,7 +417,7 @@
      "K/DA"
     ]
    },
-   "status": "pbe"
+   "status": "live"
   }
  ]
 }

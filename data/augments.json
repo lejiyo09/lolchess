@@ -1,14 +1,14 @@
 {
  "meta": {
   "set": 19,
-  "patch": "PBE 16.24 (Set 19, 2026-11-20 16:44 UTC)",
+  "patch": "Live 19.1c (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
   "source": [
-   "PBE 16.24 game data via Blitz.gg Set 19 pages (feed updated 2026-11-20)",
-   "https://blitz.gg/tft/set19"
+   "Live 19.1c game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
+   "https://blitz.gg/tft/comps"
   ],
-  "updated": "2026-11-20",
-  "status": "pbe",
-  "count": 366,
+  "updated": "2026-12-13",
+  "status": "live",
+  "count": 367,
   "note": "categories = Riot 태그 + 설명 키워드. rounds = Riot RoundVariant(Early 2-1 / Mid 3-2 / Late 4-2)"
  },
  "augments": [
@@ -25,7 +25,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_AugmentedPower"
   },
   {
@@ -46,7 +46,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BackupBows"
   },
   {
@@ -68,7 +68,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BandOfThieves"
   },
   {
@@ -88,7 +88,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BeltSmith1"
   },
   {
@@ -108,7 +108,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BlindBox"
   },
   {
@@ -128,14 +128,14 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BlindBoxPlus"
   },
   {
    "id": "blind-box-2-2",
    "name": "Blind Box",
    "tier": "Silver",
-   "description": "Gain a random Gold Augment, but lose 11 gold.",
+   "description": "Gain a random Gold Augment, but lose 14 gold.",
    "kind": "general",
    "categories": [
     "econ"
@@ -148,7 +148,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BlindBoxPlusPlus"
   },
   {
@@ -169,7 +169,7 @@
     "Augment.Category.Positioning.Line"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BoxingLessons"
   },
   {
@@ -190,7 +190,7 @@
     "Augment.Category.GrantsEmblem"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BranchingOut"
   },
   {
@@ -211,7 +211,7 @@
     "Augment.Category.GrantsEmblem"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BranchingOutPlus"
   },
   {
@@ -232,7 +232,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BundleOShroomsSilver"
   },
   {
@@ -252,7 +252,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CalledShot"
   },
   {
@@ -272,7 +272,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CapitalGainsI"
   },
   {
@@ -291,7 +291,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CaretakersAlly"
   },
   {
@@ -312,7 +312,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CarveAPath"
   },
   {
@@ -332,7 +332,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CasterApprentice"
   },
   {
@@ -351,7 +351,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CelestialBlessingI"
   },
   {
@@ -372,7 +372,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ChampDelivery"
   },
   {
@@ -393,7 +393,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ChampDeliveryPlus"
   },
   {
@@ -414,7 +414,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ChampDeliveryPlusPlus"
   },
   {
@@ -430,7 +430,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CheatCode"
   },
   {
@@ -450,7 +450,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CognitiveTax"
   },
   {
@@ -470,7 +470,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CognitiveTaxPlus"
   },
   {
@@ -488,7 +488,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ComponentBuffet"
   },
   {
@@ -507,7 +507,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Corrosion"
   },
   {
@@ -528,7 +528,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CraftedCrafting"
   },
   {
@@ -549,7 +549,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CritQuintessence"
   },
   {
@@ -570,7 +570,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CritQuintessencePlus"
   },
   {
@@ -589,7 +589,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Dummify"
   },
   {
@@ -607,7 +607,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ElectrochargeI"
   },
   {
@@ -627,7 +627,7 @@
     "Augment.Category.Hero"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Elise19_HeroAugment"
   },
   {
@@ -646,7 +646,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Expedition"
   },
   {
@@ -667,7 +667,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ExtraBuckles"
   },
   {
@@ -687,7 +687,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FeelingLucky"
   },
   {
@@ -707,7 +707,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FeelingLuckyPlus"
   },
   {
@@ -727,7 +727,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FighterApprentice"
   },
   {
@@ -746,7 +746,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FighterFlight"
   },
   {
@@ -766,7 +766,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FindYourCenter"
   },
   {
@@ -788,7 +788,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FlowingTears"
   },
   {
@@ -807,7 +807,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FocusedFire"
   },
   {
@@ -826,7 +826,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ForgeAFriend"
   },
   {
@@ -847,7 +847,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FourFourTime"
   },
   {
@@ -869,7 +869,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FutureFocused"
   },
   {
@@ -890,14 +890,14 @@
     "Augment.Category.Positioning.Line"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GlassCannon_Silver"
   },
   {
    "id": "good-for-something",
    "name": "Good For Something",
    "tier": "Silver",
-   "description": "Champions that aren't holding items have a 40% chance to drop 1 gold on death.",
+   "description": "Champions that aren't holding items have a 45% chance to drop 1 gold on death.",
    "kind": "general",
    "categories": [
     "econ",
@@ -910,7 +910,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GoodForSomethingI"
   },
   {
@@ -931,7 +931,7 @@
     "Augment.Category.Positioning.Clump"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GroupHugI"
   },
   {
@@ -950,7 +950,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_HealingOrbsI"
   },
   {
@@ -971,7 +971,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_IronAssets"
   },
   {
@@ -991,7 +991,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ItemGrabBag"
   },
   {
@@ -1011,7 +1011,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_KeepingTempo"
   },
   {
@@ -1031,7 +1031,7 @@
     "Augment.Category.Hero"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Kennen19_HeroAugment"
   },
   {
@@ -1052,7 +1052,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_KickStart"
   },
   {
@@ -1074,7 +1074,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Kingslayer"
   },
   {
@@ -1095,7 +1095,7 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_KnowledgeDownloadI"
   },
   {
@@ -1115,7 +1115,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LateGameSpecialist"
   },
   {
@@ -1135,7 +1135,7 @@
     "Augment.Property.GrantsArtifactAnvil"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LatentForge"
   },
   {
@@ -1153,7 +1153,7 @@
     "Augment.Category.Hero"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Lillia19_HeroAugment"
   },
   {
@@ -1173,7 +1173,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LoadedDice"
   },
   {
@@ -1193,7 +1193,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MakeshiftArmorI"
   },
   {
@@ -1213,7 +1213,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MarksmanApprentice"
   },
   {
@@ -1232,7 +1232,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MissedConnections"
   },
   {
@@ -1250,7 +1250,7 @@
     "Augment.Category.Hero"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Olaf19_HeroAugment"
   },
   {
@@ -1270,7 +1270,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_OneTwoFive"
   },
   {
@@ -1288,7 +1288,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_OneTwosThree"
   },
   {
@@ -1308,7 +1308,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PandorasBench"
   },
   {
@@ -1330,7 +1330,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PandorasItemsI"
   },
   {
@@ -1349,7 +1349,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PartialAscension"
   },
   {
@@ -1370,7 +1370,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PatienceIsAVirtue"
   },
   {
@@ -1390,7 +1390,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_QuickStreaks"
   },
   {
@@ -1408,7 +1408,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Recombobulator"
   },
   {
@@ -1427,7 +1427,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ReunionShowI"
   },
   {
@@ -1448,7 +1448,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_RollingForDays"
   },
   {
@@ -1466,7 +1466,7 @@
     "Augment.Category.Hero"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Sett19_HeroAugment"
   },
   {
@@ -1486,7 +1486,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SilverDestiny"
   },
   {
@@ -1506,7 +1506,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SilverDestinyPlus"
   },
   {
@@ -1526,7 +1526,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SilverDestinyPlusPlus"
   },
   {
@@ -1546,7 +1546,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SilverSpoon"
   },
   {
@@ -1567,7 +1567,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SliceOfLife"
   },
   {
@@ -1583,7 +1583,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SlightlyMagicRoll"
   },
   {
@@ -1604,7 +1604,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SmallGrabBag"
   },
   {
@@ -1624,7 +1624,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_StaffSmith1"
   },
   {
@@ -1643,14 +1643,14 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_StandUnited"
   },
   {
    "id": "stats-on-stats",
    "name": "Stats On Stats",
    "tier": "Silver",
-   "description": "Now and after every 5 rounds, gain 3 stat boosting consumables.",
+   "description": "Now and after every 5 rounds, gain 2 stat boosting consumables.",
    "kind": "general",
    "categories": [],
    "relatedTraits": [],
@@ -1659,7 +1659,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_StatsOnStats"
   },
   {
@@ -1680,7 +1680,7 @@
     "Augment.Category.Positioning.Pair"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_StrangeDuet"
   },
   {
@@ -1700,7 +1700,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SwordSmith1"
   },
   {
@@ -1720,7 +1720,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TankApprentice"
   },
   {
@@ -1743,14 +1743,14 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TeamBuilding"
   },
   {
    "id": "the-drop",
    "name": "The Drop",
    "tier": "Silver",
-   "description": "After 12 seconds of combat, your team heals 18% max Health and enemies take 8% max Health true damage.",
+   "description": "After 12 seconds of combat, your team heals 12% max Health and enemies take 8% max Health true damage.",
    "kind": "general",
    "categories": [
     "combat"
@@ -1762,7 +1762,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TheDrop"
   },
   {
@@ -1782,7 +1782,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TheTower"
   },
   {
@@ -1803,7 +1803,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ThreeFourTime"
   },
   {
@@ -1822,14 +1822,14 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TwinGuardians"
   },
   {
    "id": "verticality",
    "name": "Verticality",
    "tier": "Silver",
-   "description": "Champions gain 1.5% Attack Damage, 1.5% Ability Power, 1.5 Armor, and 1.5 Magic Resist for each ally that shares a trait with them.",
+   "description": "Champions gain 1% Attack Damage, 1% Ability Power, 1.5 Armor, and 1.5 Magic Resist for each ally that shares a trait with them.",
    "kind": "general",
    "categories": [
     "combat",
@@ -1842,7 +1842,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_VerticalityI"
   },
   {
@@ -1862,7 +1862,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_WorldTour"
   },
   {
@@ -1880,7 +1880,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_YoungAndWildAndFree"
   },
   {
@@ -1900,7 +1900,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_18_FOURcing"
   },
   {
@@ -1921,7 +1921,7 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_18_WeightTheWorth"
   },
   {
@@ -1940,14 +1940,14 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_AimHigh"
   },
   {
    "id": "rare-collection",
    "name": "Rare Collection",
    "tier": "Gold",
-   "description": "Your team gains 50 Health and 3% Attack Speed per unique unlockable champion fielded.",
+   "description": "Your team gains 40 Health and 3% Attack Speed per unique unlockable champion fielded.",
    "kind": "general",
    "categories": [
     "combat",
@@ -1960,14 +1960,14 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_RareCollection"
   },
   {
    "id": "advanced-loan",
    "name": "Advanced Loan",
    "tier": "Gold",
-   "description": "Gain 22 Gold. Your next augment is one tier lower.",
+   "description": "Gain 24 Gold. Your next augment is one tier lower.",
    "kind": "general",
    "categories": [
     "econ"
@@ -1980,7 +1980,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_AdvancedLoan"
   },
   {
@@ -2000,7 +2000,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_AdvancedLoanPlus"
   },
   {
@@ -2019,7 +2019,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_AllThatShimmers"
   },
   {
@@ -2038,7 +2038,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_AllThatShimmers+"
   },
   {
@@ -2056,7 +2056,7 @@
     "Augment.Category.Hero"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Annie19_HeroAugment"
   },
   {
@@ -2073,7 +2073,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ArcaneViktory"
   },
   {
@@ -2096,7 +2096,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ArmedAndGenerous"
   },
   {
@@ -2115,7 +2115,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ArmorStand"
   },
   {
@@ -2134,18 +2134,17 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Ascension"
   },
   {
    "id": "big-solo",
    "name": "Big Solo",
    "tier": "Gold",
-   "description": "Your Heartsteel Biases gain 150% more of all active Heartsteel bonuses. Gain 3 Heartsteel champions.",
+   "description": "Your Heartsteel Biases gain 150% more of all active Heartsteel bonuses. Gain a Sett, a Kayn, and an Ezreal.",
    "kind": "trait",
    "categories": [
-    "trait",
-    "units"
+    "trait"
    ],
    "relatedTraits": [
     "Heartsteel"
@@ -2159,14 +2158,14 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Augment19_Heartsteel_BigSolo"
   },
   {
    "id": "small-squad",
    "name": "Small Squad",
    "tier": "Gold",
-   "description": "When you field 3 or fewer Heartsteel champions, increase their bonuses by 100%. Gain 2 Heartsteel champions.",
+   "description": "When you field 3 or fewer Heartsteel champions, increase their bonuses by 125%. Gain a Sett and an Ezreal.",
    "kind": "trait",
    "categories": [
     "units",
@@ -2182,7 +2181,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Augment19_Heartsteel_SmallSquad"
   },
   {
@@ -2207,7 +2206,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Augment19_Manager_StakeholderMeeting"
   },
   {
@@ -2230,7 +2229,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Augment19_Manager_StakeholderMeetingLate"
   },
   {
@@ -2250,7 +2249,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BacklineBlueprint"
   },
   {
@@ -2269,7 +2268,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BattleOfTheBands"
   },
   {
@@ -2289,8 +2288,30 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BeltSmith2"
+  },
+  {
+   "id": "big-grab-bag",
+   "name": "Big Grab Bag",
+   "tier": "Gold",
+   "description": "Gain 3 random components, 2 gold, and 1 Reforger.",
+   "kind": "general",
+   "categories": [
+    "econ",
+    "items"
+   ],
+   "relatedTraits": [],
+   "rounds": [
+    "3-2",
+    "4-2"
+   ],
+   "riotTags": [
+    "Augment.Category.GrantsItems"
+   ],
+   "numbers": "in-description",
+   "status": "live",
+   "apiName": "DA_BigGrabBag"
   },
   {
    "id": "birthday-reunion",
@@ -2309,7 +2330,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BirthdayReunion"
   },
   {
@@ -2329,7 +2350,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BlindBoxII"
   },
   {
@@ -2349,7 +2370,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BlindBoxIIPlus"
   },
   {
@@ -2368,14 +2389,14 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BodyguardTraining"
   },
   {
    "id": "bonus-gifts",
    "name": "Bonus Gifts",
    "tier": "Gold",
-   "description": "Whenever you open a loot orb, you have a 25% chance to gain a gray loot orb. Gain 1 gray loot orbs.",
+   "description": "Whenever you open a loot orb, you have a 35% chance to gain a gray loot orb. Gain 1 gray loot orbs.",
    "kind": "general",
    "categories": [
     "econ"
@@ -2388,14 +2409,14 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BonusGift"
   },
   {
    "id": "bonus-gifts-plus",
    "name": "Bonus Gifts+",
    "tier": "Gold",
-   "description": "Whenever you open a loot orb, you have a 25% chance to gain a gray loot orb. Gain 2 gray loot orbs.",
+   "description": "Whenever you open a loot orb, you have a 35% chance to gain a gray loot orb. Gain 2 gray loot orbs.",
    "kind": "general",
    "categories": [
     "econ"
@@ -2408,7 +2429,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BonusGiftPlus"
   },
   {
@@ -2429,7 +2450,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BoosterPack"
   },
   {
@@ -2450,7 +2471,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BoosterPackPlus"
   },
   {
@@ -2471,7 +2492,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BoosterPackPlusPlus"
   },
   {
@@ -2490,7 +2511,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BronzeForLifeI"
   },
   {
@@ -2511,7 +2532,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BundleOShroomsGold"
   },
   {
@@ -2531,7 +2552,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CalculatedLoss"
   },
   {
@@ -2551,7 +2572,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CapitalGainsII"
   },
   {
@@ -2572,7 +2593,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CaretakersFavor"
   },
   {
@@ -2591,7 +2612,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CelestialBlessingII"
   },
   {
@@ -2614,7 +2635,7 @@
     "Augment.Category.Positioning.Line"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ChaliceOfPowerAugment"
   },
   {
@@ -2633,7 +2654,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ChallengersGrace"
   },
   {
@@ -2651,7 +2672,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ChampionAirdrop"
   },
   {
@@ -2667,7 +2688,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CheatCodeGold"
   },
   {
@@ -2691,7 +2712,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Choreographer19_DanceParty"
   },
   {
@@ -2715,7 +2736,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Classical19_CombatAugment"
   },
   {
@@ -2737,7 +2758,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ClearMind"
   },
   {
@@ -2756,7 +2777,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ClockworkAccelerator"
   },
   {
@@ -2778,7 +2799,7 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ClutteredMind"
   },
   {
@@ -2800,7 +2821,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CognitiveOverload"
   },
   {
@@ -2819,7 +2840,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ConstructACompanion"
   },
   {
@@ -2841,30 +2862,8 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CookingPot"
-  },
-  {
-   "id": "counting-stars",
-   "name": "Counting Stars",
-   "tier": "Gold",
-   "description": "Gain 8 gold. Each time you 3-star a champion, gain 4 gold for each 3-star you have.",
-   "kind": "general",
-   "categories": [
-    "econ",
-    "units"
-   ],
-   "relatedTraits": [],
-   "rounds": [
-    "2-1"
-   ],
-   "riotTags": [
-    "Augment.Category.Economic",
-    "Augment.Category.Reroll"
-   ],
-   "numbers": "in-description",
-   "status": "pbe",
-   "apiName": "DA_CountingStars"
   },
   {
    "id": "cry-me-a-river",
@@ -2885,7 +2884,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CryMeARiver"
   },
   {
@@ -2906,7 +2905,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CyberneticImplants_Gold"
   },
   {
@@ -2927,14 +2926,14 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CyberneticUplink_Gold"
   },
   {
    "id": "deathbringer",
    "name": "Deathbringer",
    "tier": "Gold",
-   "description": "Every 2 takedowns by Rock champions or the Infernal Idol permanently grants him 15 Health and 2% Attack Damage and Ability Power. Gain 3 Rock champions.",
+   "description": "Every 2 takedowns by Rock champions or the Infernal Idol permanently grants him 15 Health and 2% Attack Damage and Ability Power. Gain a Varus, an Olaf, and a Camille.",
    "kind": "trait",
    "categories": [
     "combat",
@@ -2951,14 +2950,14 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DemonVision19_Deathbringer"
   },
   {
    "id": "rock-all-nite",
    "name": "Rock All Nite",
    "tier": "Gold",
-   "description": "Rock champions gain 10% Attack Damage and Ability Power. Every 2 seconds the Infernal Idol lives, they gain 1% more. Gain 3 Rock champions.",
+   "description": "Rock champions gain 10% Attack Damage and Ability Power. Every 2 seconds the Infernal Idol lives, they gain 1% more. Gain a Varus, an Olaf, and a Camille.",
    "kind": "trait",
    "categories": [
     "combat",
@@ -2977,14 +2976,14 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DemonVision19_RockAllNite"
   },
   {
    "id": "double-trouble",
    "name": "Double Trouble",
    "tier": "Gold",
-   "description": "When you field exactly 2 copies of a champion, they both gain 25% Attack Damage and Ability Power and 25 Armor, and Magic Resist. When you 3-star, gain a 2-star copy.",
+   "description": "When you field exactly 2 copies of a champion, they both gain 30% Attack Damage and Ability Power and 30 Armor, and Magic Resist. When you 3-star, gain a 2-star copy.",
    "kind": "general",
    "categories": [
     "combat",
@@ -3000,7 +2999,7 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DoubleTrouble"
   },
   {
@@ -3019,7 +3018,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DuoQueue"
   },
   {
@@ -3041,14 +3040,14 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_EarlyLearnings"
   },
   {
    "id": "electrocharge-ii",
    "name": "Electrocharge II",
    "tier": "Gold",
-   "description": "Every 4 attacks an ally takes, they deal 35-120 (based on current Stage) magic damage to nearby enemies (1 second cooldown).",
+   "description": "Every 4 attacks an ally takes, they deal 55-110 (based on current Stage) magic damage to nearby enemies (1 second cooldown).",
    "kind": "general",
    "categories": [],
    "relatedTraits": [],
@@ -3059,7 +3058,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ElectrochargeII"
   },
   {
@@ -3079,7 +3078,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_EpicRolldown"
   },
   {
@@ -3100,7 +3099,7 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Epoch"
   },
   {
@@ -3121,7 +3120,7 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_EpochPlus"
   },
   {
@@ -3143,7 +3142,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ExclusiveCustomization"
   },
   {
@@ -3164,7 +3163,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ExplosiveGrowth"
   },
   {
@@ -3185,7 +3184,7 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ExplosiveGrowthPlus"
   },
   {
@@ -3204,7 +3203,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FighterFlightII"
   },
   {
@@ -3224,7 +3223,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FrontlineFoundation"
   },
   {
@@ -3244,12 +3243,12 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GainGold"
   },
   {
-   "id": "gain-21-gold-plus",
-   "name": "Gain 21 Gold+",
+   "id": "gain-28-gold",
+   "name": "Gain 28 Gold",
    "tier": "Gold",
    "description": "Gain 28 gold.",
    "kind": "general",
@@ -3264,7 +3263,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GainGoldPlus"
   },
   {
@@ -3283,7 +3282,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GildedSteel"
   },
   {
@@ -3304,7 +3303,7 @@
     "Augment.Category.Positioning.Line"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GlassCannon_Gold"
   },
   {
@@ -3326,7 +3325,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Glitterbomb19_RerollExe"
   },
   {
@@ -3346,7 +3345,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GoldDestiny"
   },
   {
@@ -3366,7 +3365,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GoldDestinyPlus"
   },
   {
@@ -3387,7 +3386,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GoodFOURtune"
   },
   {
@@ -3408,7 +3407,7 @@
     "Augment.Category.Positioning.Clump"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GroupHugII"
   },
   {
@@ -3432,7 +3431,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_HardBargain"
   },
   {
@@ -3451,7 +3450,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_HealingOrbsII"
   },
   {
@@ -3472,7 +3471,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_HeartOfSteel"
   },
   {
@@ -3493,7 +3492,7 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_HeroicGrabBag"
   },
   {
@@ -3512,7 +3511,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_HeroicGrabBagPlus"
   },
   {
@@ -3533,7 +3532,7 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_HeroicGrabBagPlusPlus"
   },
   {
@@ -3553,14 +3552,14 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Hustler"
   },
   {
    "id": "infinity-protection",
    "name": "Infinity Protection",
    "tier": "Gold",
-   "description": "Gain 3 gold now. On Stage 3-7, gain an Infinity Force. Infinity Force gives allies in the same row a 12% Health shield. Monsters Attack Championship, 2023",
+   "description": "Gain 5 gold now. On Stage 3-7, gain an Infinity Force. Infinity Force gives allies in the same row a 15% Health shield. Monsters Attack Championship, 2023",
    "kind": "general",
    "categories": [
     "combat",
@@ -3568,13 +3567,15 @@
     "items"
    ],
    "relatedTraits": [],
-   "rounds": [],
+   "rounds": [
+    "2-1"
+   ],
    "riotTags": [
     "Augment.Category.GrantsItems",
     "Augment.Category.Positioning.Line"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_InfinityProtection"
   },
   {
@@ -3596,14 +3597,14 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_InvestmentStrategyI"
   },
   {
    "id": "forever-burning-brighter",
    "name": "Forever Burning Brighter",
    "tier": "Gold",
-   "description": "Your Ionic Spark champions gain 8% Attack Damage and Ability Power, increased permanently by 1% for every 30 gifts given by fans. Gain 3 Ionic Spark champions.",
+   "description": "Your Ionic Spark champions gain 5% Attack Damage and Ability Power, increased permanently by 1% for every 50 gifts given by fans. Gain an Elise, a Yunara, and an Annie.",
    "kind": "trait",
    "categories": [
     "combat",
@@ -3620,14 +3621,14 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_IonicSpark19_ForeverBurningBrighter"
   },
   {
    "id": "light-up-the-sky",
    "name": "Light up the Sky",
    "tier": "Gold",
-   "description": "Every 3 seconds, the 3 highest Health enemies take 5% max Health magic damage + 1% for every Ionic Spark champion you have fielded. Gain 3 Ionic Spark champions.",
+   "description": "Every 3 seconds, the 3 highest Health enemies take 5% max Health magic damage + 1% for every Ionic Spark champion you have fielded. Gain an Elise, a Yunara, and an Annie.",
    "kind": "trait",
    "categories": [
     "combat",
@@ -3646,14 +3647,14 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_IonicSpark19_LightUpTheSky"
   },
   {
    "id": "our-hearts-aligned",
    "name": "Our Hearts Aligned",
    "tier": "Gold",
-   "description": "Every time Ionic Spark champions collectively spend 600 Mana, they all gain a 10% max Health Shield for 6 seconds. Gain 3 Ionic Spark champions.",
+   "description": "Every time Ionic Spark champions collectively spend 650 Mana, they all gain a 10% max Health Shield for 6 seconds. Gain an Elise, a Yunara, and an Annie.",
    "kind": "trait",
    "categories": [
     "combat",
@@ -3671,7 +3672,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_IonicSpark19_OurHeartsAligned"
   },
   {
@@ -3692,14 +3693,14 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ItsMeBaby"
   },
   {
    "id": "dig-on-this",
    "name": "Dig on This",
    "tier": "Gold",
-   "description": "Your Jazz champions gain 100% increased Health and Damage Amp from the Jazz trait. Gain a Lucian and a Galio.",
+   "description": "Your Jazz champions gain 150% increased Health and Damage Amp from the Jazz trait. Gain a Lucian and a Galio.",
    "kind": "trait",
    "categories": [
     "combat",
@@ -3717,7 +3718,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Jazz19_DigOnThis"
   },
   {
@@ -3736,14 +3737,14 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_JeweledLotus_I"
   },
   {
    "id": "running-wild",
    "name": "Running Wild",
    "tier": "Gold",
-   "description": "At Combat Start, your 2 strongest K/DA champions without 3 items get a temporary recommended item and 250 Health. Gain a Neeko and a Lillia.",
+   "description": "At Combat Start, your 2 strongest K/DA champions without 3 items get a temporary recommended item and 30 Health. Gain a Neeko and a Lillia.",
    "kind": "trait",
    "categories": [
     "combat",
@@ -3762,7 +3763,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_KDA19_RunningWild"
   },
   {
@@ -3785,7 +3786,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_KDA19_StarPower"
   },
   {
@@ -3801,7 +3802,7 @@
    "rounds": [],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_KnowYourEnemy"
   },
   {
@@ -3822,7 +3823,7 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_KnowledgeDownloadII"
   },
   {
@@ -3845,7 +3846,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LateGameScaling"
   },
   {
@@ -3868,7 +3869,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LegionOfThrees"
   },
   {
@@ -3884,7 +3885,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MagicRoll"
   },
   {
@@ -3904,7 +3905,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MakeshiftArmorII"
   },
   {
@@ -3925,7 +3926,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MaliciousMonetization"
   },
   {
@@ -3944,7 +3945,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MaxBuild"
   },
   {
@@ -3964,7 +3965,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MoneyHungryPlus"
   },
   {
@@ -3984,7 +3985,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MoneyHungry_NotBroken"
   },
   {
@@ -4006,14 +4007,14 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_NoScoutNoPivot"
   },
   {
    "id": "sacrificial-dummy",
    "name": "Sacrificial Dummy",
    "tier": "Gold",
-   "description": "Gain a Training Dummy with 50% Durability. While it lives, all damage your champions would take is redirected to the dummy.",
+   "description": "Gain a Training Dummy with 60% Durability. While it lives, all damage your champions would take is redirected to the dummy.",
    "kind": "general",
    "categories": [
     "combat",
@@ -4027,8 +4028,29 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Omelas"
+  },
+  {
+   "id": "pandoras-items-ii",
+   "name": "Pandora's Items II",
+   "tier": "Gold",
+   "description": "Round start: items on your bench are randomized. Gain 2 random components and 1 gold.",
+   "kind": "general",
+   "categories": [
+    "econ",
+    "items"
+   ],
+   "relatedTraits": [],
+   "rounds": [
+    "2-1"
+   ],
+   "riotTags": [
+    "Augment.Category.GrantsItems"
+   ],
+   "numbers": "in-description",
+   "status": "live",
+   "apiName": "DA_PandorasItemsIIMinus"
   },
   {
    "id": "pandora-s-items-ii-plus",
@@ -4048,8 +4070,29 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PandorasItemsIIPlus"
+  },
+  {
+   "id": "pandoras-items-ii-2",
+   "name": "Pandora's Items II++",
+   "tier": "Gold",
+   "description": "Round start: items on your bench are randomized. Gain 2 random components and 7 gold.",
+   "kind": "general",
+   "categories": [
+    "econ",
+    "items"
+   ],
+   "relatedTraits": [],
+   "rounds": [
+    "4-2"
+   ],
+   "riotTags": [
+    "Augment.Category.GrantsItems"
+   ],
+   "numbers": "in-description",
+   "status": "live",
+   "apiName": "DA_PandorasItemsIIPlusPlus"
   },
   {
    "id": "patient-study",
@@ -4069,14 +4112,14 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PatientStudy"
   },
   {
    "id": "gathering-storm",
    "name": "Gathering Storm",
    "tier": "Gold",
-   "description": "Your Pentakill champions gain 8 Health permanently every time the Pentakill trait executes an enemy. Gain 3 Pentakill champions.",
+   "description": "Your Pentakill champions gain 8 Health permanently every time the Pentakill trait executes an enemy. Gain an Olaf, a Gnar, and a Karthus.",
    "kind": "trait",
    "categories": [
     "combat",
@@ -4093,7 +4136,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Pentakill19_GatheringStorm"
   },
   {
@@ -4115,7 +4158,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Pilfer"
   },
   {
@@ -4134,7 +4177,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Pinata"
   },
   {
@@ -4153,7 +4196,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PlotArmor"
   },
   {
@@ -4176,7 +4219,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PortableForge"
   },
   {
@@ -4198,7 +4241,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PromisedProtection"
   },
   {
@@ -4221,7 +4264,7 @@
     "Augment.Category.Positioning.Clump"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_RanduinsOmenAugment"
   },
   {
@@ -4245,7 +4288,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Renegade19_HighRolling"
   },
   {
@@ -4263,7 +4306,7 @@
     "Augment.Category.Hero"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Renekton19_HeroAugment"
   },
   {
@@ -4285,7 +4328,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Replication"
   },
   {
@@ -4304,7 +4347,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ReunionShowII"
   },
   {
@@ -4325,7 +4368,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SalvageBin"
   },
   {
@@ -4347,7 +4390,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SalvageBinPlus"
   },
   {
@@ -4369,7 +4412,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SeraphimsStaff"
   },
   {
@@ -4391,7 +4434,7 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Slammin"
   },
   {
@@ -4413,7 +4456,7 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SlamminPlus"
   },
   {
@@ -4434,7 +4477,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SoloLeveling"
   },
   {
@@ -4456,7 +4499,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SoloPlate"
   },
   {
@@ -4477,14 +4520,14 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SpeedyDoubleKill"
   },
   {
    "id": "spirit-of-redemption",
    "name": "Spirit Of Redemption",
    "tier": "Gold",
-   "description": "Gain a Spirit Visage. Every 5 seconds, Spirit Visage heals allies within 1 hex for 9% of their missing Health.",
+   "description": "Gain a Spirit Visage. Every 5 seconds, Spirit Visage heals allies within 1 hex for 8% of their missing Health.",
    "kind": "general",
    "categories": [
     "combat",
@@ -4499,7 +4542,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SpiritOfRedemption"
   },
   {
@@ -4521,7 +4564,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SpreadingRoots"
   },
   {
@@ -4544,7 +4587,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SpreadingRootsPlus"
   },
   {
@@ -4564,14 +4607,14 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Staffsmith"
   },
   {
    "id": "stats-on-stats-ii",
    "name": "Stats On Stats II",
    "tier": "Gold",
-   "description": "Now and after every 5 rounds, gain 4 stat boosting consumables.",
+   "description": "Now and after every 5 rounds, gain 3 stat boosting consumables.",
    "kind": "general",
    "categories": [],
    "relatedTraits": [],
@@ -4580,7 +4623,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_StatsOnStatsII"
   },
   {
@@ -4601,14 +4644,14 @@
     "Augment.Category.Positioning.Pair"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_StrangeDuetII"
   },
   {
    "id": "submit-to-the-pit",
    "name": "Submit to the Pit",
    "tier": "Gold",
-   "description": "Allies gain 3% Attack Damage and Ability Power for every second they're in the center 4 rows of the battlefield.",
+   "description": "Your and your opponent’s front 2 rows are The Pit. Allies gain 3% Attack Damage and Ability Power for every second they are in The Pit.",
    "kind": "general",
    "categories": [
     "combat"
@@ -4620,7 +4663,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SubmitToThePit"
   },
   {
@@ -4644,7 +4687,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Swiftstriker19_DeathByAThousandCuts"
   },
   {
@@ -4664,7 +4707,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Swordsmith"
   },
   {
@@ -4687,14 +4730,14 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ThatsThatEspresso"
   },
   {
    "id": "the-drop-ii",
    "name": "The Drop II",
    "tier": "Gold",
-   "description": "After 12 seconds of combat, your team heals 24% max Health and enemies take 12% max Health true damage.",
+   "description": "After 12 seconds of combat, your team heals 16% max Health and enemies take 12% max Health true damage.",
    "kind": "general",
    "categories": [
     "combat"
@@ -4706,7 +4749,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TheDropGold"
   },
   {
@@ -4729,7 +4772,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TheGoldenDragon"
   },
   {
@@ -4749,7 +4792,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TimeSkip"
   },
   {
@@ -4768,7 +4811,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TonsOfStatsI"
   },
   {
@@ -4788,7 +4831,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TradeSector"
   },
   {
@@ -4808,7 +4851,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TradeSectorPlus"
   },
   {
@@ -4831,14 +4874,14 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_URF"
   },
   {
    "id": "verticality-ii",
    "name": "Verticality II",
    "tier": "Gold",
-   "description": "Champions gain 2.5% Attack Damage, 2.5% Ability Power, 2 Armor, and 2 Magic Resist for each ally that shares a trait with them.",
+   "description": "Champions gain 2% Attack Damage, 2% Ability Power, 2 Armor, and 2 Magic Resist for each ally that shares a trait with them.",
    "kind": "general",
    "categories": [
     "combat",
@@ -4851,7 +4894,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_VerticalityII"
   },
   {
@@ -4870,7 +4913,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Warpath"
   },
   {
@@ -4888,7 +4931,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_WorththeWait"
   },
   {
@@ -4910,7 +4953,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_WovenMagic"
   },
   {
@@ -4932,7 +4975,7 @@
     "Augment.Category.GrantsItems.UniqueItem"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ZZRotAugment"
   },
   {
@@ -4955,7 +4998,7 @@
     "Augment.Category.Positioning.Line"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ZekesHeraldAugment"
   },
   {
@@ -4979,7 +5022,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_ArcanistCirclet"
   },
   {
@@ -5002,7 +5045,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_ArcanistCrown"
   },
   {
@@ -5026,7 +5069,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_ChoreographerCirclet"
   },
   {
@@ -5049,7 +5092,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_ChoreographerCrown"
   },
   {
@@ -5073,7 +5116,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_DemonVisionCirclet"
   },
   {
@@ -5096,7 +5139,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_DemonVisionCrown"
   },
   {
@@ -5120,7 +5163,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_HeartsteelCirclet"
   },
   {
@@ -5143,7 +5186,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_HeartsteelCrown"
   },
   {
@@ -5169,7 +5212,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_HeartsteelPrismaticTour"
   },
   {
@@ -5196,7 +5239,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_HeartsteelPrismaticTourPlus"
   },
   {
@@ -5220,7 +5263,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_HitmakerCirclet"
   },
   {
@@ -5243,7 +5286,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_HitmakerCrown"
   },
   {
@@ -5267,7 +5310,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_IllBeatsCirclet"
   },
   {
@@ -5290,7 +5333,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_IllBeatsCrown"
   },
   {
@@ -5314,7 +5357,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_IonicSparkCirclet"
   },
   {
@@ -5337,7 +5380,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_IonicSparkCrown"
   },
   {
@@ -5362,7 +5405,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_IonicSparkPrismaticTour"
   },
   {
@@ -5388,7 +5431,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_IonicSparkPrismaticTourPlus"
   },
   {
@@ -5412,7 +5455,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_JazzCirclet"
   },
   {
@@ -5435,7 +5478,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_JazzCrown"
   },
   {
@@ -5459,7 +5502,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_KDACirclet"
   },
   {
@@ -5482,7 +5525,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_KDACrown"
   },
   {
@@ -5506,14 +5549,14 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_KDAPrismaticTour"
   },
   {
    "id": "k-da-prismatic-tour-2",
    "name": "K/DA Prismatic Tour+",
    "tier": "Prismatic",
-   "description": "Gain the K/DA Prismatic Quest, 3 K/DA champions, 2 Tiny Duplicators, 2 Lesser Champion Duplicators, and 6 free rerolls. Reach 21 star levels of K/DA champions!",
+   "description": "Gain the K/DA Prismatic Quest, 3 K/DA champions, 1 Tiny Duplicators, 1 Lesser Champion Duplicators, and 6 free rerolls. Reach 21 star levels of K/DA champions!",
    "kind": "trait",
    "categories": [
     "trait",
@@ -5529,7 +5572,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_KDAPrismaticTourPlus"
   },
   {
@@ -5553,7 +5596,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_MosherCirclet"
   },
   {
@@ -5576,7 +5619,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_MosherCrown"
   },
   {
@@ -5600,7 +5643,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_OceanSongCirclet"
   },
   {
@@ -5623,7 +5666,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_OceanSongCrown"
   },
   {
@@ -5647,7 +5690,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_PentakillCirclet"
   },
   {
@@ -5670,7 +5713,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_PentakillCrown"
   },
   {
@@ -5695,7 +5738,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_PentakillPrismaticTour"
   },
   {
@@ -5721,7 +5764,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_PentakillPrismaticTourPlus"
   },
   {
@@ -5742,7 +5785,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_PyramidScheme"
   },
   {
@@ -5766,7 +5809,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_RenegadeCirclet"
   },
   {
@@ -5789,7 +5832,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_RenegadeCrown"
   },
   {
@@ -5813,7 +5856,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_SwiftstrikerCirclet"
   },
   {
@@ -5836,7 +5879,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_SwiftstrikerCrown"
   },
   {
@@ -5860,7 +5903,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_TrueDamageCirclet"
   },
   {
@@ -5883,7 +5926,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_TrueDamageCrown"
   },
   {
@@ -5908,7 +5951,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_TrueDamagePrismaticTour"
   },
   {
@@ -5932,7 +5975,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_VirtuososCirclet"
   },
   {
@@ -5955,14 +5998,14 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_19_VirtuososCrown"
   },
   {
    "id": "management-track",
    "name": "Management Track",
    "tier": "Prismatic",
-   "description": "Gain a Manager Emblem and a Leona. When champions gain bonuses from Manager there is a 40% chance to gain 1 gold. After collecting 40 gold from the Manager trait, gain a Dr. Mundo and a Warmog's Armor.",
+   "description": "Gain a Manager Emblem and a Leona. When champions gain bonuses from Manager there is a 50% chance to gain 1 gold. After collecting 35 gold from the Manager trait, gain a Dr. Mundo and a Warmog's Armor.",
    "kind": "emblem",
    "categories": [
     "combat",
@@ -5981,14 +6024,14 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Augment19_Manager_ManagementTrack"
   },
   {
    "id": "management-track-2",
    "name": "Management Track+",
    "tier": "Prismatic",
-   "description": "Gain a Manager Emblem and a Leona. When champions gain bonuses from Manager there is a 40% chance to gain 1 gold. After collecting 30 gold from the Manager trait, gain a Dr. Mundo and a Warmog's Armor.",
+   "description": "Gain a Manager Emblem and a Leona. When champions gain bonuses from Manager there is a 50% chance to gain 1 gold. After collecting 25 gold from the Manager trait, gain a Dr. Mundo and a Warmog's Armor.",
    "kind": "emblem",
    "categories": [
     "combat",
@@ -6007,7 +6050,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Augment19_Manager_ManagementTrackPlus"
   },
   {
@@ -6027,7 +6070,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BandOfThievesII"
   },
   {
@@ -6047,7 +6090,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BandOfThievesIIPlus"
   },
   {
@@ -6067,7 +6110,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BandOfThievesIIPlusPlus"
   },
   {
@@ -6087,7 +6130,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BaronsLair"
   },
   {
@@ -6109,7 +6152,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BeltOverflow"
   },
   {
@@ -6130,7 +6173,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BirthdayPresent"
   },
   {
@@ -6151,7 +6194,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BoosterBox"
   },
   {
@@ -6170,7 +6213,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BronzeForLifeII"
   },
   {
@@ -6189,7 +6232,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BuildABud"
   },
   {
@@ -6209,7 +6252,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BuriedTreasuresIII"
   },
   {
@@ -6225,7 +6268,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CallToChaos"
   },
   {
@@ -6244,7 +6287,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CelestialBlessingIII"
   },
   {
@@ -6260,7 +6303,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CheatCodePrismatic"
   },
   {
@@ -6279,7 +6322,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Cloning"
   },
   {
@@ -6298,7 +6341,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ComebackStory"
   },
   {
@@ -6318,7 +6361,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CommerceCore"
   },
   {
@@ -6337,7 +6380,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ComponentQuest"
   },
   {
@@ -6358,7 +6401,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_CursedCrown"
   },
   {
@@ -6379,7 +6422,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DeadlierBlades"
   },
   {
@@ -6400,7 +6443,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DeadlierCaps"
   },
   {
@@ -6418,7 +6461,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DuplicatorDeal"
   },
   {
@@ -6434,7 +6477,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ExpectedUnexpectedness"
   },
   {
@@ -6450,14 +6493,14 @@
    "rounds": [],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_FamilyHeirlooms"
   },
   {
    "id": "flexible",
    "name": "Flexible",
    "tier": "Prismatic",
-   "description": "Gain 1 random Emblem. At the start of every Stage, gain a random Emblem. Your team gains 30 Health for each Emblem they are holding.",
+   "description": "Gain 1 random Emblem. At the start of every Stage, gain a random Emblem. Your team gains 18 Health for each Emblem they are holding.",
    "kind": "emblem",
    "categories": [
     "combat",
@@ -6472,7 +6515,7 @@
     "Augment.Category.GrantsEmblem"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Flexible"
   },
   {
@@ -6494,7 +6537,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ForgedInStrength"
   },
   {
@@ -6513,7 +6556,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GiantAndMighty"
   },
   {
@@ -6533,7 +6576,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GoingLong"
   },
   {
@@ -6554,7 +6597,7 @@
     "Augment.Category.NoLowHealth"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GoldenEgg"
   },
   {
@@ -6575,7 +6618,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GoldenGamble"
   },
   {
@@ -6596,7 +6639,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GoldenGamblePlus"
   },
   {
@@ -6617,37 +6660,14 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GoldenGamblePlusPlus"
-  },
-  {
-   "id": "hard-commit",
-   "name": "Hard Commit",
-   "tier": "Prismatic",
-   "description": "Gain a random emblem. Now and at the start of each stage, gain a 1-star champion of that trait with a cost equal to the Stage (max 5) and 3 gold.",
-   "kind": "emblem",
-   "categories": [
-    "econ",
-    "items",
-    "units",
-    "trait"
-   ],
-   "relatedTraits": [],
-   "rounds": [
-    "2-1"
-   ],
-   "riotTags": [
-    "Augment.Category.GrantsItems"
-   ],
-   "numbers": "in-description",
-   "status": "pbe",
-   "apiName": "DA_HardCommit"
   },
   {
    "id": "the-immortal-journey",
    "name": "The Immortal Journey",
    "tier": "Prismatic",
-   "description": "Gain a Xayah, a Spear of Shojin and 3 gold.",
+   "description": "Gain a Xayah, a Spear of Shojin and 10 gold.",
    "kind": "trait",
    "categories": [
     "econ",
@@ -6663,7 +6683,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Heavenscale19_TheImmortalJourney"
   },
   {
@@ -6683,7 +6703,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_HedgeFund"
   },
   {
@@ -6704,7 +6724,7 @@
     "Augment.Category.Positioning.Line"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_HoldTheLine"
   },
   {
@@ -6724,7 +6744,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_InvestedPlus"
   },
   {
@@ -6744,7 +6764,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_InvestedPlusPlus"
   },
   {
@@ -6766,7 +6786,7 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_InvestmentStrategy"
   },
   {
@@ -6785,7 +6805,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_JeweledLotus_II"
   },
   {
@@ -6806,7 +6826,7 @@
     "Augment.Property.GrantsXP"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LevelUp"
   },
   {
@@ -6827,7 +6847,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LivingForge"
   },
   {
@@ -6849,7 +6869,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LuckyGloves"
   },
   {
@@ -6871,7 +6891,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LuckyGlovesPlus"
   },
   {
@@ -6890,7 +6910,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_LuxurySubscription"
   },
   {
@@ -6909,7 +6929,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MadScience"
   },
   {
@@ -6930,7 +6950,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Min_Max"
   },
   {
@@ -6950,7 +6970,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MoneyMonsoon"
   },
   {
@@ -6971,7 +6991,7 @@
     "Augment.Property.GrantsArtifactAnvil"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_NestingAnvils"
   },
   {
@@ -6992,7 +7012,7 @@
     "Augment.Property.GrantsArtifactAnvil"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_NestingAnvilsPlus"
   },
   {
@@ -7015,7 +7035,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Oceansong19_EconAugment"
   },
   {
@@ -7037,7 +7057,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_OneBuffTwoBuff"
   },
   {
@@ -7059,7 +7079,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PandorasBox"
   },
   {
@@ -7080,7 +7100,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PandorasItemsIII"
   },
   {
@@ -7099,7 +7119,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PartnersUnited_III"
   },
   {
@@ -7119,7 +7139,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PrismaticDestiny"
   },
   {
@@ -7139,7 +7159,7 @@
     "Augment.Category.RandomAugment"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PrismaticDestinyPlus"
   },
   {
@@ -7161,7 +7181,7 @@
     "Augment.Category.Reroll"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_PrismaticTicket"
   },
   {
@@ -7182,7 +7202,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_RadiantRascal"
   },
   {
@@ -7204,7 +7224,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_RadiantRelic"
   },
   {
@@ -7226,7 +7246,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Retribution"
   },
   {
@@ -7244,7 +7264,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Royalties"
   },
   {
@@ -7264,7 +7284,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ShimmerscaleEssence"
   },
   {
@@ -7284,7 +7304,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ShoppingSpree"
   },
   {
@@ -7303,7 +7323,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SoulAwakening"
   },
   {
@@ -7326,7 +7346,7 @@
     "Augment.Category.GrantsEmblem"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_StarOfTheShow"
   },
   {
@@ -7347,7 +7367,7 @@
     "Augment.Category.Positioning.Pair"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_StrangeDuetIII"
   },
   {
@@ -7371,7 +7391,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SweetTreats"
   },
   {
@@ -7393,7 +7413,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_SwordOverflow"
   },
   {
@@ -7414,7 +7434,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TacticiansKitchen"
   },
   {
@@ -7436,7 +7456,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TheTraitTree"
   },
   {
@@ -7458,7 +7478,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TheTraitTreePlus"
   },
   {
@@ -7479,7 +7499,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_ThreeStepsAhead"
   },
   {
@@ -7498,7 +7518,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TonsOfStatsII"
   },
   {
@@ -7517,14 +7537,14 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TraitLadder"
   },
   {
    "id": "pain-into-passion",
    "name": "Pain into Passion",
    "tier": "Prismatic",
-   "description": "On the A-Side, True Damage champions gain 1% Attack Speed and 10 Health for every 30 Bling collected. On the B-Side, gain 3 Gold after losing combat. Gain 3 True Damage champions.",
+   "description": "On the A-Side, True Damage champions gain 1% Attack Speed and 10 Health for every 30 Bling collected. On the B-Side, gain 3 Gold after losing combat. Gain a Kennen, a Qiyana, and a Senna.",
    "kind": "trait",
    "categories": [
     "combat",
@@ -7542,7 +7562,7 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TrueDamage19_PainIntoPassion"
   },
   {
@@ -7563,7 +7583,7 @@
     "Augment.Category.Economic"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_UpwardMobility"
   },
   {
@@ -7587,14 +7607,14 @@
     "Augment.Category.Trait"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_UrfsGrabBag"
   },
   {
    "id": "verticality-iii",
    "name": "Verticality III",
    "tier": "Prismatic",
-   "description": "Champions gain 4% Attack Damage, 4% Ability Power, 3.5 Armor, and 3.5 Magic Resist for each ally that shares a trait with them.",
+   "description": "Champions gain 3.5% Attack Damage, 3.5% Ability Power, 3 Armor, and 3 Magic Resist for each ally that shares a trait with them.",
    "kind": "general",
    "categories": [
     "combat",
@@ -7607,7 +7627,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_VerticalityIII"
   },
   {
@@ -7629,7 +7649,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_WandOverflow"
   },
   {
@@ -7651,7 +7671,7 @@
     "Augment.Category.GrantsItems"
    ],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_WeStickTogether"
   },
   {
@@ -7669,7 +7689,7 @@
    ],
    "riotTags": [],
    "numbers": "in-description",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_WorththeWaitII"
   }
  ]

@@ -49,6 +49,7 @@ def main():
     ap.add_argument('--src', default=os.path.join(ROOT, 'tools/sources/blitz_pbe_16.24_set19.json'))
     ap.add_argument('--base', default=os.path.join(ROOT, 'legacy/data_devdrop_2026-11-15'), help='curated data to merge from')
     ap.add_argument('--out', default=os.path.join(ROOT, 'data'))
+    ap.add_argument('--live', metavar='TFT_PATCH', help='feed is the LIVE game (e.g. 19.1c): status live, labels use this TFT patch')
     ap.add_argument('--prev', default=os.path.join(ROOT, 'data'), help='previous data dir for patch-to-patch balance diff')
     a = ap.parse_args()
     src = json.load(open(a.src, encoding='utf8'))
@@ -62,14 +63,16 @@ def main():
         fp = os.path.join(a.prev, f + '.json')
         if os.path.exists(fp):
             prevdata[f] = json.load(open(fp, encoding='utf8'))
-    PATCH = f'PBE {pbe_patch} (Set 19, {pbe_date} {hm[0]:02d}:{hm[1]:02d} UTC)'
+    LIVE = a.live
+    KIND = f'Live {LIVE}' if LIVE else 'PBE'
+    PATCH = f'Live {LIVE} (client {pbe_patch}, Set 19, feed {pbe_date} {hm[0]:02d}:{hm[1]:02d} UTC)' if LIVE else f'PBE {pbe_patch} (Set 19, {pbe_date} {hm[0]:02d}:{hm[1]:02d} UTC)'
     old = {f: json.load(open(os.path.join(a.base, f + '.json'), encoding='utf8')) for f in ['patch-info', 'champions', 'traits', 'items', 'augments', 'shop-odds', 'game-rules']}
     o_ch = {c['name']: c for c in old['champions']['champions']}
     o_tr = {t['name']: t for t in old['traits']['traits']}
     o_it = {i['name'].lower(): i for i in old['items']['items']}
     o_au = {x['name'].lower(): x for x in old['augments']['augments']}
-    status = 'pbe'
-    srcref = [f'PBE {pbe_patch} game data via Blitz.gg Set 19 pages (feed updated {pbe_date})', 'https://blitz.gg/tft/set19']
+    status = 'live' if LIVE else 'pbe'
+    srcref = [f'{KIND} game data via Blitz.gg Set 19 pages (client {pbe_patch}, feed updated {pbe_date})', 'https://blitz.gg/tft/comps']
     log = []
 
     # ---------- traits ----------
@@ -134,10 +137,17 @@ def main():
             variants[base] = u
     ak_name = {'DA_AkaliKDA19': 'Akali (K/DA)', 'DA_Akali_TrueDamage19': 'Akali (True Damage)'}
     champs = []
+    # Transformation forms share the base unit's `code` (e.g. Seraphine → Rising Star / Superstar, Sona → 5 band forms):
+    # they are not sold in the shop, so they carry formOf = base champion name.
+    by_code = {}
+    for u in U.values():
+        if 'Override' not in u['apiKey'] and '(' not in u['name']:
+            by_code.setdefault(u.get('code'), u['name'])
     for u in U.values():
         if 'Override' in u['apiKey']:
             continue
         name = ak_name.get(u['apiKey'], u['name'])
+        form_of = by_code.get(u.get('code')) if '(' in u['name'] and u['apiKey'] not in ak_name else None
         prev = o_ch.get(name, {})
         tr = [tn_ok[t] for t in u.get('origin', []) + u.get('class', []) if t in tn_ok]
         st = u.get('stats', {}); off, de = st.get('offense', {}), st.get('defense', {})
@@ -147,10 +157,12 @@ def main():
         c = {'id': prev.get('id') or slug(name), 'name': name, 'nameKo': prev.get('nameKo'), 'cost': u['cost'], 'traits': tr,
              'role': r, 'effects': prev.get('effects', []), 'unlock': unlock,
              'unlockCondition': ulk.get(u['apiKey']) or prev.get('unlockCondition'),
-             'unlockConditionStatus': 'pbe' if u['apiKey'] in ulk else ('preview' if prev.get('unlockCondition') else None),
+             'unlockConditionStatus': status if u['apiKey'] in ulk else ('preview' if prev.get('unlockCondition') else None),
              'status': status, 'apiName': u['apiKey'],
              'stats': {'hp': de.get('health'), 'armor': de.get('armor'), 'mr': de.get('magicResist'), 'ad': off.get('damage'), 'as': off.get('attackSpeed'), 'range': off.get('range')},
              'ability': {'name': ab.get('name'), 'desc': clean(ab.get('description')), 'manaStart': ab.get('manaStart'), 'manaCost': ab.get('manaCost')}}
+        if form_of:
+            c['formOf'] = form_of
         if u['apiKey'] in variants:
             v = variants[u['apiKey']]; c['heroVariant'] = {'role': role.get(v.get('role'), ''), 'ability': {'name': (v.get('ability') or {}).get('name'), 'desc': clean((v.get('ability') or {}).get('description'))}, 'note': 'Hero 증강 선택 시 바뀌는 형태'}
         if prev:
@@ -158,7 +170,7 @@ def main():
             if prev['traits'] != c['traits']: log.append(f"특성 변경 {name}: {'/'.join(prev['traits'])} → {'/'.join(c['traits'])}")
             if prev.get('role') and prev['role'] != c['role']: log.append(f"역할 변경 {name}: {prev['role']} → {c['role']}")
         else:
-            log.append(f'신규 챔피언 {name}')
+            log.append(f'신규 {"변신 형태(상점 미판매) " if form_of else "챔피언 "}{name}' + (f' ← {form_of}' if form_of else ''))
         champs.append(c)
     for n in set(o_ch) - {c['name'] for c in champs}:
         log.append(f'Dev Drop에만 있던 챔피언 {n} (PBE에 없음)')
@@ -232,7 +244,7 @@ def main():
                 log.append(f"증강 등급 변경 {v['name']}: {prev.get('tier')} → {TIER[tier_key]}")
     # ---------- patch-to-patch balance diff vs previous data (PBE → PBE) ----------
     bal = []
-    if prevdata.get('champions', {}).get('meta', {}).get('status') == 'pbe':
+    if prevdata.get('champions', {}).get('meta', {}).get('status') in ('pbe', 'live'):
         pt = {t['name']: t for t in prevdata['traits']['traits']}
         for t in traits:
             p0 = pt.get(t['name'])
@@ -264,34 +276,34 @@ def main():
         na = {x['apiName']: x['name'] for x in augs}
         bal += [f'[증강] 신규 {na[k]}' for k in sorted(set(na) - set(pa))] + [f"[증강] 삭제 {pa[k]['name']}" for k in sorted(set(pa) - set(na))]
         prev_ver = json.load(open(os.path.join(a.prev, 'patch-info.json'), encoding='utf8')).get('dataVersion') if os.path.exists(os.path.join(a.prev, 'patch-info.json')) else '?'
-        log.insert(0, f'PBE 밸런스 변경 (이전 {prev_ver} 대비): {len(bal)}건')
+        log.insert(0, f'{KIND} 밸런스 변경 (이전 {prev_ver} 대비): {len(bal)}건')
     an_new = {x['name'] for x in augs}; an_old = {x['name'] for x in old['augments']['augments']}
     log.append(f'증강: Dev Drop {len(an_old)} → PBE {len(augs)} (신규 {len(an_new - an_old)}, PBE에 없음 {len(an_old - an_new)}, 일반 모드 제외/카탈로그 제외 {len(excluded)})')
 
     # ---------- patch info ----------
-    pi = old['patch-info']
-    ver = f'19.0-pbe.{pbe_stamp}'
+    pi = json.load(open(os.path.join(a.prev, 'patch-info.json'), encoding='utf8')) if os.path.exists(os.path.join(a.prev, 'patch-info.json')) else old['patch-info']
+    ver = f'{LIVE}-live.{pbe_stamp}' if LIVE else f'19.0-pbe.{pbe_stamp}'
     pi.update({'dataVersion': ver, 'currentDataPatch': PATCH, 'built': TODAY})
     for s in pi['schedule']:
-        if s['patch'] == 'PBE':
+        if s['patch'] == 'PBE' and not LIVE:
             s.update({'confirmed': True, 'what': f'Set 19 PBE 오픈 (11-17). 데이터 반영: PBE {pbe_patch} ({pbe_date})'})
-    summary = [f'PBE {pbe_patch} 게임 데이터로 갱신 (Blitz.gg Set 19 페이지 내장 데이터, {pbe_date}) — CommunityDragon은 2026-11-20 기준 Set 19 미반영',
+    summary = [f'{KIND} 게임 데이터로 갱신 (Blitz.gg 페이지 내장 데이터, 클라이언트 {pbe_patch}, {pbe_date}) — CommunityDragon은 Set 19 미반영',
                f'챔피언 {len(champs)} · 특성 {len(traits)} · 증강 {len(augs)} · 아이템 {len(items)}',
                '추가된 수치: 특성 단계별 수치, 챔피언 스탯·마나·스킬 수치, 증강 수치(설명 내), 해금 조건 수치, 상징 조합법, 증강 등장 라운드',
                '상점 확률 / XP / 경제 규칙: 출처 없음 → carryover 유지'] + log[:60]
     pi['balanceChanges'] = {'version': ver, 'since': (json.load(open(os.path.join(a.prev, 'patch-info.json'), encoding='utf8')).get('dataVersion') if os.path.exists(os.path.join(a.prev, 'patch-info.json')) else None), 'changes': bal} if bal else pi.get('balanceChanges')
     pi['changelog'] = [{'version': ver, 'date': TODAY, 'changes': summary + bal[:80]}] + [c for c in pi['changelog'] if c['version'] != ver]
-    s0 = {'name': f'PBE {pbe_patch} 게임 데이터 — Blitz.gg Set 19 (내장 데이터)', 'url': 'https://blitz.gg/tft/set19', 'used': 'champions, traits, items, augments, unlocks (status: pbe)'}
-    pi['sources'] = [s0] + [s for s in pi['sources'] if s['url'] != s0['url']]
+    s0 = {'name': f'{KIND} 게임 데이터 — Blitz.gg (페이지 내장 데이터, 클라이언트 {pbe_patch})', 'url': 'https://blitz.gg/tft/comps', 'used': f'champions, traits, items, augments, unlocks (status: {status})'}
+    pi['sources'] = [s0] + [s for s in pi['sources'] if s['url'] not in (s0['url'], 'https://blitz.gg/tft/set19')]
     def keep(f):  # rules files are not in this feed: keep the current data/ version (e.g. tftflow-verified), else the base
         fp = os.path.join(a.prev, f + '.json')
         return json.load(open(fp, encoding='utf8')) if os.path.exists(fp) else old[f]
     meta = lambda n, note: {'set': 19, 'patch': PATCH, 'source': srcref, 'updated': pbe_date, 'status': status, 'count': n, 'note': note}
     out = {'patch-info': pi,
            'champions': {'meta': meta(len(champs), '한국어 이름·효과 태그는 이전 데이터(CDragon ko_kr / Dev Drop)에서 유지. heroVariant = Hero 증강 형태'), 'champions': champs},
-           'traits': {'meta': meta(len(traits), '단계 수치는 PBE 값. 라이브 전 변경 가능'), 'traits': traits},
+           'traits': {'meta': meta(len(traits), ('단계 수치는 라이브 ' + LIVE + ' 값' if LIVE else '단계 수치는 PBE 값. 라이브 전 변경 가능')), 'traits': traits},
            'augments': {'meta': meta(len(augs), 'categories = Riot 태그 + 설명 키워드. rounds = Riot RoundVariant(Early 2-1 / Mid 3-2 / Late 4-2)'), 'augments': augs},
-           'items': {'meta': meta(len(items), 'Set 19 PBE 아이템 목록. 한국어 이름은 이름이 같은 Set 18 아이템에서 유지'), 'items': items},
+           'items': {'meta': meta(len(items), f'Set 19 {KIND} 아이템 목록. 한국어 이름은 이름이 같은 Set 18 아이템에서 유지'), 'items': items},
            'shop-odds': keep('shop-odds'), 'game-rules': keep('game-rules')}
     os.makedirs(a.out, exist_ok=True)
     for f, obj in out.items():

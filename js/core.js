@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.3.0';
+  const APP_VERSION = '2.4.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -34,7 +34,11 @@ window.TL = window.TL || {};
   const ASSET_SETS = {};
   const assetHas = (kind, id) => { const A = window.TFT_ASSETS || {}; if (!ASSET_SETS[kind]) ASSET_SETS[kind] = new Set(A[kind] || []); return ASSET_SETS[kind].has(id); };
   TL.img = {
-    champ(id) { return assetHas('champions', id) ? `assets/champions/${id}.webp` : null; },
+    champ(id) {
+      if (assetHas('champions', id)) return `assets/champions/${id}.webp`;
+      const c = TL.data && TL.data.champ && TL.data.champ(id); const base = c && c.formOf && TL.data.champByName(c.formOf); // transformation forms use the base portrait
+      return base && assetHas('champions', base.id) ? `assets/champions/${base.id}.webp` : null;
+    },
     traitByName(name) { const t = TL.data.trait(name); return t && assetHas('traits', t.id) ? `assets/traits/${t.id}.svg` : null; },
     item(id) {
       const it = TL.data.item(id); if (!it) return null;
@@ -242,6 +246,7 @@ window.TL = window.TL || {};
     },
     bundle: () => D.bundle, base: () => D.base, isOverridden: () => D.overridden,
     meta: () => (D.bundle && D.bundle['meta-comps']) || (D.base && D.base['meta-comps']) || null,
+    tierDecks: () => (D.bundle && D.bundle['tier-decks']) || (D.base && D.base['tier-decks']) || null,
     encounters: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || { encounters: [] }).encounters,
     encountersMeta: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || {}).meta || null,
     patch: () => D.bundle['patch-info'],

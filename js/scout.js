@@ -99,7 +99,7 @@
           <div class="kpis"><div class="kpi"><span>위험 점수(낮을수록 좋음)</span><b class="${res.risk >= 4 ? 'red-t' : res.risk >= 2 ? 'gold-t' : 'green-t'}">${res.risk}</b></div></div>
           <div style="margin-top:6px">${res.notes.map(([k, t]) => `<div class="tiny" style="margin-bottom:4px">${{ bad: '🔴', warn: '🟠', ok: '🟢', info: 'ℹ️' }[k]} ${TL.esc(t)}</div>`).join('')}</div>
           <div class="legend" style="margin-top:6px"><span><i style="background:#7a2333"></i>위험 유닛</span><span><i style="background:#7a5a20"></i>주의 구역</span></div>
-          <div class="tiny dim" style="margin-top:4px">근거: 역할(role) 데이터와 직접 표시한 ⚔/광역/암살 플래그 기반의 일반 원칙. 실제 진입 대상·스킬 범위는 챔피언별로 다르니 PBE에서 확인해.</div>
+          <div class="tiny dim" style="margin-top:4px">근거: 역할(role) 데이터와 직접 표시한 ⚔/광역/암살 플래그 기반의 일반 원칙. 실제 진입 대상·스킬 범위는 챔피언별로 다르니 실제 게임에서 확인해.</div>
         </div>
         <div class="panel"><h3>배치안 비교 <span class="pill">${s.layouts.length}</span></h3>${layoutsHTML()}</div>
         <div class="panel"><h3>경쟁 현황</h3>${contestHTML()}</div>

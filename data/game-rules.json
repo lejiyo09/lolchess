@@ -1,15 +1,17 @@
 {
  "meta": {
   "set": 19,
-  "patch": "19.1 (PBE)",
+  "patch": "19.1c (Live)",
   "source": [
+   "Riot 19.1 패치 노트 (12-02 / 12-07 / 12-08 업데이트 포함)",
+   "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/",
    "tftflow.com Set 19 tables (pages marked \"Last Updated: Patch 19.1\"; PBE data)",
    "https://tftflow.com/tables/set19",
    "기본 수입·이자·연속 보너스·판매가: Set 18 출처 유지(carryover)"
   ],
-  "updated": "2026-11-23",
-  "status": "pbe",
-  "note": "Stage 1 구조·피해·XP·증강 등급·회전초밥·조우자 표는 Set 19 PBE 표로 갱신. 기본 수입·이자·연속 보너스·판매가는 Set 19 표가 없어 Set 18 값 유지."
+  "updated": "2026-12-13",
+  "status": "live",
+  "note": "라이브 19.1 확인(Riot 노트): 7→8 XP 60, 1단계 미니언 1재료 시작 제거, 2단계 2코스트/3단계 3코스트 회전초밥 제거, 4단계+ \"More 5-costs\" 감소, 허수아비 체력 650, 해금 규칙(7코스트 이상도 전설 풀 9장, 미보유 해금 유닛 등장률 최소 20%). 그 외 표(조우자·증강 등급·회전초밥·스테이지 피해)는 tftflow Set 19 표. 기본 수입·이자·연속 보너스·판매가는 Set 19 출처가 없어 Set 18 값 유지(carryover)."
  },
  "startingHp": 100,
  "boardRows": 4,
@@ -115,7 +117,7 @@
  "carouselGivesIncome": false,
  "carouselGivesXp": false,
  "carouselNote": "회전초밥: Stage 2~7의 x-4. 챔피언 수(9/11/13)와 구성·아이템 배열 확률은 표 기준. \"Stage N Normal\" 배열의 코스트 구성은 미공개 → 시뮬레이터는 스테이지별 근사 코스트 사용.",
- "unlockShopRule": "해금 조건 달성 시 다음 상점에 해당 챔피언 1장 보장(Riot Set 19 공지).",
+ "unlockShopRule": "해금 조건 달성 시 다음 상점에 해당 챔피언 1장 보장(Riot Set 19 공지). | 19.1: 해금 시 다음 새로고침 상점 가장 오른쪽 칸에 등장. 해금 후 보유하지 않으면 등장률 감소(최소 20%), 다시 구매 시 정상 복귀. 4·5코스트 해금 유닛은 해금한 플레이어가 적으면 3장 보유 후 등장 확률 감소(4명 이상이면 정상).",
  "roundNotes": {
   "1-1": "조우자(Opening Encounter) 등장 + 시작 챔피언 지급. 1-1 회전초밥 없음(Set 19 회전초밥 표는 Stage 2~7).",
   "startingChampion": "기본 시작 챔피언 = 무작위 1코스트 1명 — \"2 Cost Start / 3 Cost Start / Upgraded Start / Superstar\" 조우자 문구(\"your starting champion\")에서 추론. 정확한 선정 규칙은 미공개."
@@ -872,5 +874,9 @@
     ]
    ]
   }
+ },
+ "trainingDummyHp": 650,
+ "stage1Loot": {
+  "note": "19.1: 1단계 미니언에서 재료 1개짜리 시작 제거(Riot 노트). 정확한 전리품 표는 미공개 → 시뮬레이터는 2재료 또는 동급 가치(training-model)."
  }
 }

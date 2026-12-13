@@ -1,15 +1,15 @@
 {
  "meta": {
   "set": 19,
-  "patch": "PBE 16.24 (Set 19, 2026-11-20 16:44 UTC)",
+  "patch": "Live 19.1c (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
   "source": [
-   "PBE 16.24 game data via Blitz.gg Set 19 pages (feed updated 2026-11-20)",
-   "https://blitz.gg/tft/set19"
+   "Live 19.1c game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
+   "https://blitz.gg/tft/comps"
   ],
-  "updated": "2026-11-20",
-  "status": "pbe",
+  "updated": "2026-12-13",
+  "status": "live",
   "count": 145,
-  "note": "Set 19 PBE 아이템 목록. 한국어 이름은 이름이 같은 Set 18 아이템에서 유지"
+  "note": "Set 19 Live 19.1c 아이템 목록. 한국어 이름은 이름이 같은 Set 18 아이템에서 유지"
  },
  "items": [
   {
@@ -21,7 +21,7 @@
    "recipe": null,
    "stats": "공격력 +10%",
    "description": "AD +10% Attack Damage",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "chain-vest",
@@ -32,7 +32,7 @@
    "recipe": null,
    "stats": "방어력 +20",
    "description": "Armor +20 Armor",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "frying-pan",
@@ -43,7 +43,7 @@
    "recipe": null,
    "stats": "",
    "description": "...why else would it be here?",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "giants-belt",
@@ -54,7 +54,7 @@
    "recipe": null,
    "stats": "체력 +150",
    "description": "Health +150 Health",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "needlessly-large-rod",
@@ -65,7 +65,7 @@
    "recipe": null,
    "stats": "주문력 +10",
    "description": "AP +10% Ability Power",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "negatron-cloak",
@@ -76,7 +76,7 @@
    "recipe": null,
    "stats": "마법 저항력 +20",
    "description": "MR +20 Magic Resist",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "recurve-bow",
@@ -87,7 +87,7 @@
    "recipe": null,
    "stats": "공격 속도 +10%",
    "description": "Attack Speed +10% Attack Speed",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "sparring-gloves",
@@ -98,7 +98,7 @@
    "recipe": null,
    "stats": "치명타 확률 +20%",
    "description": "Crit Chance +20% Critical Strike Chance",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "spatula",
@@ -109,7 +109,7 @@
    "recipe": null,
    "stats": "",
    "description": "It must do something...",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "tear-of-the-goddess",
@@ -120,7 +120,7 @@
    "recipe": null,
    "stats": "",
    "description": "Mana Regen +1 Mana Regeneration",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "adaptive-helm",
@@ -134,7 +134,7 @@
    ],
    "stats": "마법 저항력 +20",
    "description": "Gain an additional 15% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 30 Armor and Magic Resistance. Other Roles: Gain 10% Attack Damage and Ability Power.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "arcanist-emblem",
@@ -148,7 +148,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Arcanist trait. Gain 10 Mana on kill.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Arcanist"
   },
   {
@@ -163,7 +163,7 @@
    ],
    "stats": "주문력 +30",
    "description": "Gain 20% Ability Power every 5 seconds in combat.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "bloodthirster",
@@ -176,8 +176,8 @@
     "negatron-cloak"
    ],
    "stats": "공격력 +15%, 주문력 +15, 마법 저항력 +20",
-   "description": "Once per combat at 60% Health, gain a 25% max Health Shield. After this effect triggers gain 15% Omnivamp for the rest of combat.",
-   "status": "pbe"
+   "description": "Once per combat at 50% Health, gain a 25% max Health Shield. After this effect triggers gain 15% Omnivamp for the rest of combat.",
+   "status": "live"
   },
   {
    "id": "blue-buff",
@@ -191,7 +191,7 @@
    ],
    "stats": "공격력 +15%, 주문력 +15",
    "description": "Combat Start: Gain 10 Mana.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "bodyguard-emblem",
@@ -205,7 +205,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Bodyguard trait. Gain Attack Damage equal to 20% of total Armor and Ability Power equal to 20% of total Magic Resist.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Bodyguard"
   },
   {
@@ -220,7 +220,7 @@
    ],
    "stats": "방어력 +50",
    "description": "Gain 6% max Health. Take 5% reduced damage from attacks. When struck by any attack, deal 100 magic damage to all adjacent enemies. Cooldown: 2 seconds",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "choreographer-emblem",
@@ -231,7 +231,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder gains the Choreographer trait and an additional bonus based on if they're placed in the front 2 rows or back 2 rows. Front: 25% increased healing and shielding. Back: 20% Attack Speed and additional movement speed. Elusive - Cannot be crafted.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Choreographer"
   },
   {
@@ -245,8 +245,8 @@
     "needlessly-large-rod"
    ],
    "stats": "주문력 +20, 방어력 +20, 체력 +100",
-   "description": "Combat start: Gain a 20% max Health Shield for 8 seconds. All healing and shielding applied to the holder is increased by 25%.",
-   "status": "pbe"
+   "description": "Combat start: Gain a 20% max Health Shield for 8 seconds. All healing and shielding applied to the holder is increased by 20%.",
+   "status": "live"
   },
   {
    "id": "deathblade",
@@ -260,7 +260,7 @@
    ],
    "stats": "공격력 +55%, 피해 증폭 +10%",
    "description": "Gain 15% additional Attack Damage from all sources.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "rock-emblem",
@@ -274,7 +274,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Rock trait.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Rock"
   },
   {
@@ -289,7 +289,7 @@
    ],
    "stats": "마법 저항력 +60",
    "description": "Gain 6% max Health. Every 2 seconds, heal 2.5% max Health.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "edge-of-night",
@@ -303,7 +303,7 @@
    ],
    "stats": "공격력 +10%, 주문력 +10, 공격 속도 +15%, 방어력 +20",
    "description": "At 40% Health, briefly become untargetable, shed negative effects, and heal 15% missing health.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "evenshroud",
@@ -317,7 +317,7 @@
    ],
    "stats": "마법 저항력 +20, 체력 +250",
    "description": "30% Sunder enemies within 2 hexes. Gain 15 Armor and Magic Resist for the first 15 seconds of combat. Sunder: Reduce Armor",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "frontman-emblem",
@@ -331,7 +331,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Frontman trait. Every 5 seconds, the next attack deals 12% of the holder's max Health as magic damage.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Frontman"
   },
   {
@@ -346,7 +346,7 @@
    ],
    "stats": "방어력 +25, 마법 저항력 +25, 체력 +100",
    "description": "Gain 10 Armor and 10 Magic Resist for each enemy targeting the holder.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "giant-slayer",
@@ -360,7 +360,7 @@
    ],
    "stats": "공격력 +15%, 주문력 +15, 공격 속도 +15%",
    "description": "Gain 15% additional Damage Amp against Tanks.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "hyperpop-emblem",
@@ -371,7 +371,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder gains the Hyperpop trait. Elusive - Cannot be crafted.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Hyperpop"
   },
   {
@@ -386,7 +386,7 @@
    ],
    "stats": "주문력 +10, 공격 속도 +10%",
    "description": "Gain 7% stacking Attack Speed every second.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "hand-of-justice",
@@ -400,7 +400,7 @@
    ],
    "stats": "치명타 확률 +20%",
    "description": "Gain 2 effects: • 18% Attack Damage and 18% Ability Power. • 12% Omnivamp. While above 50% health, double the Attack Damage and Ability Power. While below 50% Health, double the Omnivamp.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "heartsteel-emblem",
@@ -414,7 +414,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Heartsteel trait. Bias Effect: Gain 125% of every Heartsteel bonus.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Heartsteel"
   },
   {
@@ -429,7 +429,7 @@
    ],
    "stats": "공격력 +20%, 주문력 +20",
    "description": "Heal the lowest percent Health ally for 20% of damage dealt. Ally Healing: ?",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "hitmaker-emblem",
@@ -443,7 +443,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Hitmaker trait. Become an additional Big Shot.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Hitmaker"
   },
   {
@@ -458,7 +458,7 @@
    ],
    "stats": "",
    "description": "The holder gains the IllBeats trait.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Illbeats"
   },
   {
@@ -473,7 +473,7 @@
    ],
    "stats": "공격력 +35%, 치명타 확률 +35%",
    "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "ionic-spark",
@@ -487,7 +487,7 @@
    ],
    "stats": "주문력 +15, 마법 저항력 +35, 체력 +250",
    "description": "30% Shred enemies within 2 hexes. When enemies cast an Ability, deal magic damage equal to 150% of the Mana spent. Shred: Reduce Magic Resist",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "ionic-spark-emblem",
@@ -501,7 +501,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Ionic Spark trait.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Ionic Spark"
   },
   {
@@ -513,7 +513,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder gains the Jazz trait. Elusive - Cannot be crafted.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Jazz"
   },
   {
@@ -528,7 +528,7 @@
    ],
    "stats": "주문력 +35, 치명타 확률 +35%",
    "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "juggernaut-emblem",
@@ -539,7 +539,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder gains the Juggernaut trait and becomes unstoppable. They also gain 5% Damage Amp per 1,000 max Health. Elusive - Cannot be crafted.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Juggernaut"
   },
   {
@@ -554,7 +554,7 @@
    ],
    "stats": "",
    "description": "The holder gains the K/DA trait.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "K/DA"
   },
   {
@@ -569,7 +569,7 @@
    ],
    "stats": "공격력 +10%, 공격 속도 +10%, 마법 저항력 +20",
    "description": "Attacks grant 3.5% stacking Attack Damage, up to 15 attacks. After 15 attacks, gain 15% Attack Speed.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "last-whisper",
@@ -583,7 +583,7 @@
    ],
    "stats": "공격력 +15%, 공격 속도 +20%, 치명타 확률 +20%",
    "description": "Attacks and Ability damage 30% Sunders the target for 3 seconds. This effect does not stack. Sunder: Reduce Armor",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "manager-emblem",
@@ -594,7 +594,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder gains the Manager trait. On cast, grant the ally in the Spotlight Hex 20% of Mana spent. Elusive - Cannot be crafted.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Manager"
   },
   {
@@ -609,7 +609,7 @@
    ],
    "stats": "주문력 +20, 체력 +150",
    "description": "Attacks and Abilities deal 1% Burn and 33% Wound to enemies for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "slayer-emblem",
@@ -623,7 +623,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Slayer trait. Deal up to 40% more damage to enemies based on their missing Health.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Slayer"
   },
   {
@@ -638,7 +638,7 @@
    ],
    "stats": "주문력 +15, 공격 속도 +10%, 체력 +150, 치명타 확률 +20%",
    "description": "Attacks grant 2 bonus Mana, increased to 4 if they critically strike.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "beach-pop-emblem",
@@ -652,7 +652,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Beach Pop trait.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Beach Pop"
   },
   {
@@ -667,7 +667,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Pentakill trait.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Pentakill"
   },
   {
@@ -681,8 +681,8 @@
     "tear-of-the-goddess"
    ],
    "stats": "",
-   "description": "The holder gains the Prodigy trait. On cast, gain 1% max Health for every 10 Mana spent.",
-   "status": "pbe",
+   "description": "The holder gains the Prodigy trait. On cast, gain 1% max Health for every 15 Mana spent.",
+   "status": "live",
    "grantsTrait": "Prodigy"
   },
   {
@@ -697,7 +697,7 @@
    ],
    "stats": "방어력 +25, 마법 저항력 +25",
    "description": "Combat Start: Gain 20 Mana. At 40% Health, gain 15 Mana and a Shield equal to 20% max Health.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "quicksilver",
@@ -711,7 +711,7 @@
    ],
    "stats": "공격 속도 +15%, 마법 저항력 +20, 치명타 확률 +20%",
    "description": "Become Unstoppable for the first 18 seconds of combat. Gain 3% stacking Attack Speed every second.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "rabadons-deathcap",
@@ -725,7 +725,7 @@
    ],
    "stats": "주문력 +55, 피해 증폭 +15%",
    "description": "Gain 15% additional Ability Power from all sources.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "red-buff",
@@ -739,7 +739,7 @@
    ],
    "stats": "공격 속도 +45%, 피해 증폭 +6%",
    "description": "Attacks and Abilities 1% Burn and 33% Wound enemies for 5 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "renegade-emblem",
@@ -753,7 +753,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Renegade trait. Critical Strikes have a 50% chance to deal 40% bonus Critical Strike Damage.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Renegade"
   },
   {
@@ -768,7 +768,7 @@
    ],
    "stats": "공격력 +15%, 주문력 +15",
    "description": "Attacks grant 5 bonus Mana.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "spirit-visage",
@@ -782,7 +782,7 @@
    ],
    "stats": "체력 +300",
    "description": "Regenerate 2% of missing Health each second.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "steadfast-heart",
@@ -796,7 +796,7 @@
    ],
    "stats": "방어력 +20, 체력 +250, 치명타 확률 +20%",
    "description": "Gain 5% Durability. While above 50% Health, instead gain 15% Durability.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "steraks-gage",
@@ -809,8 +809,8 @@
     "giants-belt"
    ],
    "stats": "공격력 +45%, 체력 +300",
-   "description": "At 40% Health, gain a Shield equal to 40% of the wearer's maximum Health that rapidly decays over 4 seconds.",
-   "status": "pbe"
+   "description": "At 60% Health, gain a Shield equal to 40% of the wearer's maximum Health that rapidly decays over 4 seconds.",
+   "status": "live"
   },
   {
    "id": "strikers-flail",
@@ -824,7 +824,7 @@
    ],
    "stats": "공격 속도 +10%, 체력 +150, 치명타 확률 +20%",
    "description": "Critical Strikes grant 5% Damage Amp for 5 seconds, stacking up to 4 times.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "sunfire-cape",
@@ -838,7 +838,7 @@
    ],
    "stats": "방어력 +20, 체력 +150",
    "description": "Gain 8% max Health. Every 2 seconds, deal 1% Burn and 33% Wound to an enemy within 2 hexes for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "swiftstriker-emblem",
@@ -852,7 +852,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Swiftstriker trait. Attacks deal ? bonus true damage. Damage increases based on Stage.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Swiftstriker"
   },
   {
@@ -867,7 +867,7 @@
    ],
    "stats": "",
    "description": "Your team gains +1 maximum team size. 10% chance to drop 1 gold after 10 seconds of combat....and a bit of Luck.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "tacticians-crown",
@@ -881,7 +881,7 @@
    ],
    "stats": "",
    "description": "Your team gains +1 maximum team size. 10% chance to drop 1 gold when you win combat....the Heart of a hero...",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "tacticians-shield",
@@ -895,7 +895,7 @@
    ],
    "stats": "",
    "description": "Your team gains +1 maximum team size. 10% chance to drop 1 gold when the holder dies. Imbued with a Philosopher's wisdom...",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "thiefs-gloves",
@@ -909,7 +909,7 @@
    ],
    "stats": "체력 +150, 치명타 확률 +20%",
    "description": "Each round: Equip 2 random items [Consumes 3 item slots.]",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "titans-resolve",
@@ -923,7 +923,7 @@
    ],
    "stats": "공격 속도 +10%, 방어력 +20",
    "description": "Gain 2% Attack Damage and Ability Power when attacking or taking damage, stacking up to 25 times. At full stacks, gain 15% max Health and become Unstoppable.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "true-damage-emblem",
@@ -934,7 +934,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder gains the True Damage trait. Elusive - Cannot be crafted.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "True Damage"
   },
   {
@@ -949,7 +949,7 @@
    ],
    "stats": "",
    "description": "The holder gains the Classical trait. Enemies hit by their Ability are Captivated for 3 seconds. Captivated enemies grant bonuses to Classical champions.",
-   "status": "pbe",
+   "status": "live",
    "grantsTrait": "Classical"
   },
   {
@@ -964,7 +964,7 @@
    ],
    "stats": "주문력 +35, 공격 속도 +15%",
    "description": "Attacks and Ability damage 30% Shred the target for 5 seconds. This effect does not stack. Shred: Reduce Magic Resist",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "warmogs-armor",
@@ -978,7 +978,7 @@
    ],
    "stats": "체력 +500",
    "description": "Gain 18% max Health.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-adaptive-helm",
@@ -989,7 +989,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain an additional 30% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 80 Armor and Magic Resistance. Other Roles: Gain 35% Attack Damage and Ability Power.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-archangels-staff",
@@ -1000,7 +1000,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 40% Ability Power every 5 seconds in combat.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "aegis-of-dawn",
@@ -1011,7 +1011,7 @@
    "recipe": null,
    "stats": "",
    "description": "Every 2.5 seconds, steal 3 Armor from enemies within 1-hex and heal ? of the holder's Armor. If Aegis of Dusk is also equipped, trigger this item's effect every 1.25 seconds instead. Healing increases based on Stage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "aegis-of-dusk",
@@ -1022,7 +1022,7 @@
    "recipe": null,
    "stats": "",
    "description": "Every 2.5 seconds, steal 3 Magic Resist from enemies within 1-hex and deal 18% of the holder's Magic Resist as magic damage. If Aegis of Dawn is also equipped, trigger this item's effect every 1.25 seconds instead. Damage increases based on Stage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "blighting-jewel",
@@ -1033,7 +1033,7 @@
    "recipe": null,
    "stats": "",
    "description": "Dealing magic damage reduces the target’s Magic Resist by 3. If their Magic Resist is 0, grant the holder 2 Mana instead. Damage over time effects can only trigger on each enemy once every 0.5 seconds.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "cappa-juice",
@@ -1044,7 +1044,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder dons a Hat on each takedown. The holder gains 1% Attack Damage and Ability Power per Hat. On death lose 20% of all Hats. Current Hats: ?",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "dawncore",
@@ -1055,7 +1055,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder's Abilities cost 10 less Mana to cast. Subsequent casts make the Ability cost 5% less, to a minimum of 15.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "deaths-defiance",
@@ -1066,7 +1066,7 @@
    "recipe": null,
    "stats": "",
    "description": "50% of the damage the holder receives is instead dealt over 4 seconds as non-lethal damage. Unique - only 1 per champion",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "eternal-pact",
@@ -1077,7 +1077,7 @@
    "recipe": null,
    "stats": "",
    "description": "Once per combat, bind to the highest Max Health allied champion. If they die, gain 10 Mana regen and 40% Ability Power. When the ally uses their ability, gain 10 Mana. Every 6 seconds, shield the ally for 200% of the holder's Ability Power.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "fishbones",
@@ -1088,7 +1088,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder's attacks target random enemies. Gain +2 Attack Range.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "forbidden-idol",
@@ -1099,7 +1099,7 @@
    "recipe": null,
    "stats": "",
    "description": "Shields have 40% of their value converted to max Health instead.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "gamblers-blade",
@@ -1110,7 +1110,7 @@
    "recipe": null,
    "stats": "",
    "description": "Grant 1% bonus Attack Speed per gold in your bank (up to 30 gold). Each attack has a 6% chance to drop 1 gold. Gold generated this game: ? Unique - only 1 per champion",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "gold-collector",
@@ -1120,8 +1120,8 @@
    "type": "artifact",
    "recipe": null,
    "stats": "",
-   "description": "Attacks and Abilities execute enemies below 12% of their maximum Health. Executions on champions have a 33% chance to drop 1 gold. Gold collected: ? Unique - only 1 per champion",
-   "status": "pbe"
+   "description": "Attacks and Abilities execute enemies below 12% of their maximum Health. Executions on champions have a 25% chance to drop 1 gold. Gold collected: ? Unique - only 1 per champion",
+   "status": "live"
   },
   {
    "id": "hellfire-hatchet",
@@ -1132,7 +1132,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks deal 3% of the holder's max Health as bonus physical damage. For every 1% missing Health, gain 1.5% Attack Speed.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "horizon-focus",
@@ -1143,7 +1143,7 @@
    "recipe": null,
    "stats": "",
    "description": "Stunning an enemy causes lightning to strike them, dealing 30% of their max Health as magic damage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "hullcrusher",
@@ -1153,8 +1153,8 @@
    "type": "artifact",
    "recipe": null,
    "stats": "",
-   "description": "Combat Start: If there are no adjacent allies, gain 400 Health, 10% Attack Damage, and 10% Ability Power.",
-   "status": "pbe"
+   "description": "Combat Start: If there are no adjacent allies, gain 500 Health, 15% Attack Damage, and 15% Ability Power.",
+   "status": "live"
   },
   {
    "id": "infinity-force",
@@ -1165,7 +1165,7 @@
    "recipe": null,
    "stats": "",
    "description": "Tons of EVERYTHING!",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "lich-bane",
@@ -1176,7 +1176,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder’s first attack after each Ability cast deals ? bonus magic damage. Damage increases based on Stage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "lightshield-crest",
@@ -1187,7 +1187,7 @@
    "recipe": null,
    "stats": "",
    "description": "Every 3 seconds, Shield the lowest percent Health ally for 70% of the holder’s combined Armor and Magic Resist for 5 seconds. On death, grant this Shield to all allies.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "ludens-tempest",
@@ -1198,7 +1198,7 @@
    "recipe": null,
    "stats": "",
    "description": "100% of overkill damage plus 130 is dealt as magic damage to the two enemies nearest the target.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "manazane",
@@ -1209,7 +1209,7 @@
    "recipe": null,
    "stats": "",
    "description": "After casting the first time in combat, gain 110 Mana over 5 seconds.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "mittens",
@@ -1220,7 +1220,7 @@
    "recipe": null,
    "stats": "",
    "description": "Shrinks the holder, granting them increased movement speed and immunity to Slow, Burn, and Wound. Slow: Reduces Attack Speed. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "moguls-mail",
@@ -1230,8 +1230,8 @@
    "type": "artifact",
    "recipe": null,
    "stats": "",
-   "description": "Grants 1 Armor, 1 Magic Resist, and 5 Health when taking damage, stacking up to 35 times. At full stacks, grant 1 gold and continue gaining 1 gold every 11 seconds. Gold generated this game: ? Unique - only 1 per champion",
-   "status": "pbe"
+   "description": "Grants 1 Armor, 1 Magic Resist, and 3 Health when taking damage, stacking up to 35 times. At full stacks, grant 1 gold and continue gaining 1 gold every 11 seconds. Gold generated this game: ? Unique - only 1 per champion",
+   "status": "live"
   },
   {
    "id": "flickerblades",
@@ -1242,7 +1242,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks grant 4% stacking Attack Speed. Every 3 attacks also grant 2% Attack Damage and 2% Ability Power.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "rapid-firecannon",
@@ -1253,7 +1253,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain +1 Attack Range, increased by 1 whenever the holder kills an enemy.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "seekers-armguard",
@@ -1264,7 +1264,7 @@
    "recipe": null,
    "stats": "",
    "description": "Takedowns increase the holder’s Armor, Magic Resist, and Ability Power by 20.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "silvermere-dawn",
@@ -1275,7 +1275,7 @@
    "recipe": null,
    "stats": "",
    "description": "Grants immunity to Stuns and the holder's attacks Stun the target for 0.8 seconds. The holder’s Attack Speed is locked at 0.5.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "snipers-focus",
@@ -1286,7 +1286,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 40% Damage Amp against targets 4 or more hexes away.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "statikk-shiv",
@@ -1297,7 +1297,7 @@
    "recipe": null,
    "stats": "",
    "description": "Every 3rd attack deals 15 + 35% of the holder's Ability Power as additional magic damage to 6 enemies.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "the-indomitable",
@@ -1308,7 +1308,7 @@
    "recipe": null,
    "stats": "",
    "description": "The holder's Move Speed is drastically reduced. Gain 15% max Health, become unstoppable, and pull the current target into melee range.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "titanic-hydra",
@@ -1319,7 +1319,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks deal 2% of the holder's max Health plus 4% of their Attack Damage as bonus physical damage to the target and adjacent enemies.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "void-gauntlet",
@@ -1330,7 +1330,7 @@
    "recipe": null,
    "stats": "",
    "description": "Store 30% max Health plus 2.5% more every second. On death, unleash the stored Health as magic damage split between enemies within 4 hexes. Unique - only 1 per champion",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "wits-end",
@@ -1341,7 +1341,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks deal ? bonus magic damage. Heals the holder for 25% of all magic damage dealt. Damage increases based on Stage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "zhonyas-paradox",
@@ -1352,7 +1352,7 @@
    "recipe": null,
    "stats": "",
    "description": "Once per combat at 40% Health, become invulnerable, unstoppable, and untargetable for 3 seconds. Unique - only 1 per champion",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-bloodthirster",
@@ -1362,8 +1362,8 @@
    "type": "radiant",
    "recipe": null,
    "stats": "",
-   "description": "Once per combat at 60% Health, gain a 50% max Health Shield. After this effect triggers gain 30% Omnivamp for the rest of combat.",
-   "status": "pbe"
+   "description": "Once per combat at 50% Health, gain a 50% max Health Shield. After this effect triggers gain 30% Omnivamp for the rest of combat.",
+   "status": "live"
   },
   {
    "id": "radiant-blue-buff",
@@ -1374,7 +1374,7 @@
    "recipe": null,
    "stats": "",
    "description": "Combat Start: Gain 20 Mana.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-bramble-vest",
@@ -1385,7 +1385,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 12% max Health. Take 10% reduced damage from attacks. When struck by any attack, deal 200 magic damage to all adjacent enemies. Cooldown: 2 seconds",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "chalice-of-power",
@@ -1396,7 +1396,7 @@
    "recipe": null,
    "stats": "",
    "description": "Grant 25% Ability Power and 1 Mana Regen to the holder and allies within 2 hexes in the same row.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "prismatic-crownguard",
@@ -1407,7 +1407,7 @@
    "recipe": null,
    "stats": "",
    "description": "Combat start: Gain a 30% max Health Shield for 8 seconds. All healing and shielding applied to the holder is increased by 50%.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-deathblade",
@@ -1418,7 +1418,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 30% additional Attack Damage from all sources.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-dragons-claw",
@@ -1429,7 +1429,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 28% max Health. Every 2 seconds, heal 5% max Health.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-edge-of-night",
@@ -1440,7 +1440,7 @@
    "recipe": null,
    "stats": "",
    "description": "At 40% Health, briefly become untargetable, shed negative effects, and heal all missing health.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-evenshroud",
@@ -1451,7 +1451,7 @@
    "recipe": null,
    "stats": "",
    "description": "30% Sunder enemies within 3 hexes. Gain 50 Armor and Magic Resist for the first 20 seconds of combat. Sunder: Reduce Armor",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-gargoyle-stoneplate",
@@ -1462,7 +1462,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 20 Armor and 20 Magic Resist for each enemy targeting the holder.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-giant-slayer",
@@ -1473,7 +1473,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 30% additional Damage Amp against Tanks.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-guinsoos-rageblade",
@@ -1484,7 +1484,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 16% stacking Attack Speed every second.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-hand-of-justice",
@@ -1495,7 +1495,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 2 effects: • 35% Attack Damage and 35% Ability Power. • 25% Omnivamp. While above 50% health, double the Attack Damage and Ability Power. While below 50% Health, double the Omnivamp.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-hextech-gunblade",
@@ -1506,7 +1506,7 @@
    "recipe": null,
    "stats": "",
    "description": "Heal the lowest percent Health ally for 40% of damage dealt. Ally Healing: ?",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-infinity-edge",
@@ -1517,7 +1517,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-ionic-spark",
@@ -1528,7 +1528,7 @@
    "recipe": null,
    "stats": "",
    "description": "30% Shred enemies within 2 hexes. When enemies cast an Ability, deal magic damage equal to 300% of the Mana spent. Shred: Reduce Magic Resist",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "talisman-of-ascension",
@@ -1539,7 +1539,7 @@
    "recipe": null,
    "stats": "",
    "description": "After 22 seconds gain 100% max Health, 12 Mana Regen, and 120% Damage Amp for the rest of combat.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-jeweled-gauntlet",
@@ -1550,7 +1550,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-krakens-fury",
@@ -1561,7 +1561,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks grant 7% stacking Attack Damage, up to 15 attacks. After 15 attacks, gain 30% Attack Speed.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-last-whisper",
@@ -1572,7 +1572,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks and Ability damage 30% Sunders the target for the rest of combat. This effect does not stack. Sunder: Reduce Armor",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-morellonomicon",
@@ -1583,7 +1583,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks and Abilities deal 2% Burn and 33% Wound to enemies for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-nashors-tooth",
@@ -1594,7 +1594,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks grant 4 bonus Mana, increased to 6 if they critically strike.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-protectors-vow",
@@ -1605,7 +1605,7 @@
    "recipe": null,
    "stats": "",
    "description": "Combat Start: Gain 40 Mana. At 40% Health, gain 30 Mana and a Shield equal to 50% max Health",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-quicksilver",
@@ -1616,7 +1616,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain Unstoppable for the first 45 seconds of combat. Gain 6% stacking Attack Speed every second.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-rabadons-deathcap",
@@ -1627,7 +1627,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 30% additional Ability Power from all sources.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-lucky-item-chest",
@@ -1638,7 +1638,7 @@
    "recipe": null,
    "stats": "",
    "description": "Use on a champion to open an armory of items especially suited for them. These items are based on the champion's recommended items.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "randuins-omen",
@@ -1649,7 +1649,7 @@
    "recipe": null,
    "stats": "",
    "description": "Grant 33 Armor and Magic Resist to the holder and allies within 1 hex.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-red-buff",
@@ -1660,7 +1660,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks and Abilities 2% Burn and 33% Wound enemies for 5 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-spear-of-shojin",
@@ -1671,7 +1671,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks grant 10 bonus Mana.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-spirit-visage",
@@ -1682,7 +1682,7 @@
    "recipe": null,
    "stats": "",
    "description": "Regenerate 4% of missing Health each second.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-steadfast-heart",
@@ -1693,7 +1693,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 10% Durability. While above 50% Health, instead gain 30% Durability.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-steraks-gage",
@@ -1703,8 +1703,8 @@
    "type": "radiant",
    "recipe": null,
    "stats": "",
-   "description": "At 40% Health, gain a Shield equal to 80% of the wearer's maximum Health that rapidly decays over 6 seconds.",
-   "status": "pbe"
+   "description": "At 60% Health, gain a Shield equal to 80% of the wearer's maximum Health that rapidly decays over 6 seconds.",
+   "status": "live"
   },
   {
    "id": "radiant-strikers-flail",
@@ -1715,7 +1715,7 @@
    "recipe": null,
    "stats": "",
    "description": "Critical Strikes grant 10% Damage Amp for 5 seconds, stacking up to 4 times.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-sunfire-cape",
@@ -1726,7 +1726,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 16% max Health. Every 2 seconds, deal 2% Burn and 33% Wound to an enemy within 2 hexes for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-thiefs-gloves",
@@ -1737,7 +1737,7 @@
    "recipe": null,
    "stats": "",
    "description": "Each round: Equip 2 random Radiant items [Consumes 3 item slots.]",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-titans-resolve",
@@ -1748,7 +1748,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 4% Attack Damage and Ability Power when attacking or taking damage, stacking up to 25 times. At full stacks, gain 30% max Health and become Unstoppable.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-void-staff",
@@ -1759,7 +1759,7 @@
    "recipe": null,
    "stats": "",
    "description": "Attacks and Ability damage 30% Shred the target for the rest of combat. This effect does not stack. Shred: Reduce Magic Resist",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "radiant-warmogs-armor",
@@ -1770,7 +1770,7 @@
    "recipe": null,
    "stats": "",
    "description": "Gain 36% max Health.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "zzrot-portal",
@@ -1781,7 +1781,7 @@
    "recipe": null,
    "stats": "",
    "description": "Summon a large Voidspawn. Its strength increases with each Stage.",
-   "status": "pbe"
+   "status": "live"
   },
   {
    "id": "zekes-herald",
@@ -1792,7 +1792,7 @@
    "recipe": null,
    "stats": "",
    "description": "Grant 33% Attack Speed to the holder and allies within 2 hexes in the same row.",
-   "status": "pbe"
+   "status": "live"
   }
  ]
 }

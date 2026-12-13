@@ -1,8 +1,12 @@
-/* Meta Comps — PBE meta decks snapshot (data/meta-comps.json): tiers, stats, units/items/traits, details, load into Team Builder */
+/* Meta Comps — two live sources:
+   · 티어덱 (data/tier-decks.json, Blitz.gg analyzed comps): lolchess-style tier list, level-by-level boards with real hex
+     positions, per-unit item builds (3-item trios + avg placement), augments, carousel priority, leveling / roll timing.
+   · 통계 덱 (data/meta-comps.json, tft.ninja): play statistics, core/flex, item tables, variants, pivots. */
 'use strict';
 (function (TL) {
   const V = {};
   let f = { q: '', tier: 'all', style: 'all', sort: 'adjAvp', showHidden: false }, open = {};
+  let tab = 'tier', tf = { q: '', style: 'all' }, tdOpen = {}; // tdOpen[id] = selected level key ('early' | '4'..'10' | 'final')
   const pct = x => (x == null ? '-' : (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%');
   const STYLE = { 'high-roll': '하이롤', consistent: '안정형', reroll: '리롤' };
 
@@ -40,7 +44,7 @@
     const at = c.allTime;
     return `<div class="mc" id="mc-${TL.esc(c.slug)}">
       <div class="mc-head"><span class="mc-tier ${TL.esc(c.tier || 'C')}">${TL.esc(c.tier || '-')}</span><div><div class="mc-name">${TL.esc(c.name)}</div><div class="row" style="gap:4px;margin-top:2px">${c.isReroll ? '<span class="tag reroll">리롤</span>' : ''}${c.style ? `<span class="tag ${TL.esc(c.style)}">${STYLE[c.style] || TL.esc(c.style)}</span>` : ''}${c.hiddenByDefault ? '<span class="tag">저표본</span>' : ''}</div></div>
-        <div class="mc-stats"><div><b class="gold-t">${c.adjAvp ?? '-'}</b><span>평균 등수(보정)</span></div><div><b>${pct(c.top4)}</b><span>TOP 4</span></div><div><b>${pct(c.win)}</b><span>1등</span></div><div><b>${pct(c.playRate)}</b><span>픽률 · ${(c.games || 0).toLocaleString()}판</span></div>${at ? `<div title="PBE 전체 기간"><b class="muted">${at.avp ?? '-'}</b><span>전체기간 평균 (${at.tier || '-'})</span></div>` : ''}</div></div>
+        <div class="mc-stats"><div><b class="gold-t">${c.adjAvp ?? '-'}</b><span>평균 등수(보정)</span></div><div><b>${pct(c.top4)}</b><span>TOP 4</span></div><div><b>${pct(c.win)}</b><span>1등</span></div><div><b>${pct(c.playRate)}</b><span>픽률 · ${(c.games || 0).toLocaleString()}판</span></div>${at ? `<div title="해당 패치 전체 기간"><b class="muted">${at.avp ?? '-'}</b><span>전체기간 평균 (${at.tier || '-'})</span></div>` : ''}</div></div>
       <div class="mc-traits">${c.traits.map(t => `<span class="mt">${TL.ui.trait(t.name, ['none', 'bronze', 'silver', 'gold', 'prism'][t.style] || 'bronze', 'xs')}${t.count} ${TL.esc(t.name)}</span>`).join('')}</div>
       <div class="mc-units">${c.units.map(unitHTML).join('')}</div>
       <div class="row" style="margin-top:8px"><button class="sm gold" data-load="${TL.esc(c.slug)}">팀 빌더로 불러오기</button><button class="sm" data-open="${TL.esc(c.slug)}">${open[c.slug] ? '상세 닫기' : '상세 보기'}</button></div>
@@ -61,12 +65,117 @@
       TL.go('builder'); TL.toast(`${c.name} 불러옴 — 레벨 ${B.level}`, 'ok');
     }, '불러오기');
   }
+
+  /* ---------- 티어덱 (Blitz) ---------- */
+  const TIERS = ['S', 'A', 'B', 'C', 'D'];
+  const nm = id => { const c = TL.data.champ(id); return c ? TL.data.name(c) : id; };
+  const itemName = id => id === 'any-emblem' ? '아무 상징' : (TL.data.item(id)?.nameKo || TL.data.item(id)?.name || id);
+  const itemIcon = id => id === 'any-emblem' ? '<span class="ii any-emb" title="아무 상징(Emblem)">✦</span>' : TL.ui.item(id);
+  function deckTitle(d) {
+    const t = d.titleTrait && TL.data.trait(d.titleTrait); const tn = t && t.type !== 'unique' ? (t.nameKo || t.name) : '';
+    return [tn, ...d.carries.slice(0, 2).map(nm)].filter(Boolean).join(' ');
+  }
+  function tdList(T) {
+    const q = tf.q.trim().toLowerCase();
+    return T.decks.filter(d => (tf.style === 'all' || d.styleGroup === tf.style)
+      && (!q || deckTitle(d).toLowerCase().includes(q) || d.units.some(u => { const c = TL.data.champ(u.champ); return c && (c.name.toLowerCase().includes(q) || (c.nameKo || '').includes(q)); })
+        || d.traits.some(t => t.name.toLowerCase().includes(q) || (TL.data.trait(t.name)?.nameKo || '').includes(q))));
+  }
+  function tdUnit(u, carry) {
+    const c = TL.data.champ(u.champ); if (!c) return '';
+    return `<div class="td-u ${carry ? 'carry' : ''}" title="${TL.esc(c.name + ' · ' + c.cost + '코스트 · ' + c.traits.join(', ') + (u.items.length ? '\n추천 아이템: ' + u.items.map(itemName).join(', ') : ''))}">${u.star >= 3 ? TL.ui.stars(3) : ''}${TL.ui.champ(c)}<span class="uitems">${u.items.map(itemIcon).join('')}</span><span class="un">${TL.esc(TL.data.name(c))}</span></div>`;
+  }
+  function boardUnits(d, key) {
+    const b = key === 'final' ? d.final : key === 'early' ? d.early?.board : d.levels[key]?.board; if (!b) return [];
+    const star = Object.fromEntries(d.units.map(u => [u.champ, u.star])), its = Object.fromEntries(d.units.map(u => [u.champ, u.items]));
+    const lv = key === 'final' ? 9 : key === 'early' ? 4 : +key;
+    return b.map((x, i) => ({ id: 'td' + i, champ: x.champ, pos: x.pos, star: lv >= 7 ? (star[x.champ] || 2) : Math.min(2, star[x.champ] || 2), items: (x.items || (lv >= 6 ? its[x.champ] : []) || []).filter(z => z !== 'any-emblem' && TL.data.item(z)) }));
+  }
+  function levelKeys(d) { return [...(d.early?.board?.length ? ['early'] : []), ...Object.keys(d.levels).sort((a, b) => a - b), 'final']; }
+  function tdDetail(d) {
+    const keys = levelKeys(d); const cur = keys.includes(tdOpen[d.id]) ? tdOpen[d.id] : (keys.includes('8') ? '8' : keys[keys.length - 1]);
+    const L = cur === 'final' ? null : cur === 'early' ? d.early : d.levels[cur];
+    const lab = k => k === 'early' ? '초반' : k === 'final' ? '최종' : 'Lv' + k;
+    const stats = Object.entries(d.unitStats).sort((a, b) => (d.carries.indexOf(a[0]) + 1 || 99) - (d.carries.indexOf(b[0]) + 1 || 99) || b[1].pick - a[1].pick);
+    const lt = Object.entries(d.levelTiming || {}).filter(([lv]) => +lv >= 4).map(([lv, r]) => `<span class="td-lt"><b>Lv${lv}</b>${TL.esc(String(r).replace('.', '-'))}</span>`).join('');
+    const pd = d.placements ? Object.entries(d.placements) : [];
+    return `<div class="td-detail">
+      <div class="td-board-col">
+        <div class="td-tabs">${keys.map(k => `<button class="xs ${k === cur ? 'gold' : ''}" data-tdlv="${TL.esc(d.id)}|${k}">${lab(k)}</button>`).join('')}</div>
+        <div class="board td-board" data-tdboard="${TL.esc(d.id)}|${cur}"></div>
+        <div class="tiny" style="margin-top:4px">${L ? `${lab(cur)}에서 가장 많이 쓰인 배치 · ${(L.games || 0).toLocaleString()}판 · 평균 ${L.avgPlace}등` : '최종 보드(완성형) · 아이템 = 유닛별 추천'} · 위쪽 줄 = 최전방</div>
+        ${L?.alts?.length ? `<div class="tiny dim">대안: ${L.alts.map(a => a.units.map(nm).join('·') + ` (${a.avgPlace}등)`).join(' / ')}</div>` : ''}
+        <div class="row" style="margin-top:6px"><button class="sm gold" data-tdload="${TL.esc(d.id)}|${cur}">이 배치로 팀 빌더에 불러오기</button></div>
+        <h4>운영</h4>
+        <div class="tiny"><b>${TL.esc(d.styleKo || d.style || '')}</b>${d.rollRounds.length ? ` · 주요 리롤 라운드 ${d.rollRounds.map(r => r.replace('.', '-')).join(', ')}` : ''}</div>
+        ${lt ? `<div class="td-lts">${lt}</div><div class="tiny dim">레벨 도달 평균 라운드 (Blitz 집계)</div>` : ''}
+        ${pd.length ? `<h4>등수 분포</h4><div class="td-pd">${pd.map(([k, v]) => `<span title="${k}등 ${(v * 100).toFixed(1)}%"><i style="height:${Math.max(4, v * 160)}px" class="${+k <= 4 ? 'top' : ''}"></i><em>${k}</em></span>`).join('')}</div>` : ''}
+      </div>
+      <div class="td-info-col">
+        <h4>유닛별 추천 아이템 <span class="tiny">(가장 많이 쓴 3아이템 조합 · 평균 등수)</span></h4>
+        ${stats.map(([cid, us]) => { const c = TL.data.champ(cid); if (!c || !us.trios.length) return ''; return `<div class="td-items"><div class="row nw" style="gap:6px;min-width:120px">${TL.ui.champ(c, 'xs')}<b class="small">${TL.esc(TL.data.name(c))}</b>${d.carries.includes(cid) ? '<span class="tag reroll">캐리</span>' : ''}</div>
+          <div class="col" style="gap:2px">${us.trios.slice(0, 3).map((t, i) => `<div class="row nw small" style="gap:3px">${t.items.map(itemIcon).join('')}<span class="tiny ${i === 0 ? 'gold-t' : ''}">${t.avgPlace}등 · ${(t.pick * 100).toFixed(0)}%</span></div>`).join('')}</div></div>`; }).join('') || '<div class="tiny">-</div>'}
+        <h4>추천 증강</h4><div class="col" style="gap:3px">${d.augments.map(id => { const a = TL.data.aug(id); return a ? `<div class="small" title="${TL.esc(a.description)}"><b class="tier-${a.tier}">${TL.esc(a.name)}</b> <span class="tiny">${a.tier}</span></div>` : ''; }).join('') || '<div class="tiny">-</div>'}</div>
+        <h4>회전초밥 우선순위</h4><div class="row">${d.carousel.map((i, k) => `<span class="row nw" style="gap:3px;margin-right:6px">${k + 1}. ${itemIcon(i)}<span class="tiny">${TL.esc(itemName(i))}</span></span>`).join('') || '<span class="tiny">-</span>'}</div>
+      </div>
+    </div>`;
+  }
+  function tdCard(d) {
+    const carry = new Set(d.carries); const traits = d.traits.filter(t => TL.data.trait(t.name)?.type !== 'unique' && t.style > 0);
+    return `<div class="mc td" id="td-${TL.esc(d.id)}">
+      <div class="mc-head"><span class="mc-tier ${d.tier}">${d.tier}</span><div><div class="mc-name">${TL.esc(deckTitle(d))}</div><div class="row" style="gap:4px;margin-top:2px">${d.styleKo ? `<span class="tag ${d.styleGroup === 'reroll' ? 'reroll' : 'consistent'}">${TL.esc(d.styleKo)}</span>` : ''}</div></div>
+        <div class="mc-stats"><div><b class="gold-t">${d.avgPlace}</b><span>평균 등수</span></div><div><b>${pct(d.top4)}</b><span>TOP 4</span></div><div><b>${pct(d.win)}</b><span>1등</span></div><div><b>${pct(d.pick)}</b><span>픽률 · ${(d.games || 0).toLocaleString()}판</span></div></div></div>
+      <div class="mc-traits">${traits.map(t => `<span class="mt">${TL.ui.trait(t.name, ['none', 'bronze', 'silver', 'gold', 'prism'][t.style] || 'bronze', 'xs')}${TL.esc(TL.data.trait(t.name)?.nameKo || t.name)}</span>`).join('')}</div>
+      <div class="mc-units">${d.units.slice().sort((a, b) => (TL.data.champ(a.champ)?.cost || 0) - (TL.data.champ(b.champ)?.cost || 0)).map(u => tdUnit(u, carry.has(u.champ))).join('')}</div>
+      <div class="row" style="margin-top:8px"><button class="sm" data-tdopen="${TL.esc(d.id)}">${tdOpen[d.id] ? '배치·아이템 닫기' : '레벨별 배치 · 아이템 보기'}</button></div>
+      ${tdOpen[d.id] ? tdDetail(d) : ''}
+    </div>`;
+  }
+  function loadDeck(d, key) {
+    const B = TL.state.builder; const units = boardUnits(d, key);
+    TL.confirm('팀 빌더로 불러오기', `<p class="small">"${TL.esc(deckTitle(d))}" ${key === 'final' ? '최종' : key === 'early' ? '초반' : 'Lv' + key} 배치를 팀 빌더에 그대로 놓을까? (현재 보드는 교체)</p>`, () => {
+      const carry = new Set(d.carries);
+      B.board = units.map(u => ({ id: TL.uid('u'), champ: u.champ, star: u.star, items: (d.units.find(x => x.champ === u.champ)?.items || []).filter(i => TL.data.item(i)).slice(0, 3), pos: u.pos, role: carry.has(u.champ) ? 'carry' : null }));
+      B.bench = Array(9).fill(null); B.level = Math.min(11, Math.max(key === 'final' || key === 'early' ? B.board.length : +key, B.board.length, 1)); B.selected = null; TL.save();
+      TL.go('builder'); TL.toast(`${deckTitle(d)} 불러옴 — 레벨 ${B.level}`, 'ok');
+    }, '불러오기');
+  }
+  function renderTier(el) {
+    const T = TL.data.tierDecks();
+    if (!T) return `<div class="notice">티어덱 데이터(tier-decks.json)가 없어.</div>`;
+    const L = tdList(T); const m = T.meta;
+    return `<div class="notice tiny" style="margin-bottom:10px"><b>${TL.esc(m.patch)} · ${TL.esc(m.rank || '')} · ${TL.esc(m.region || '')}</b> · 수집 ${TL.esc((m.fetchedAt || '').replace('T', ' ').slice(0, 16))} UTC · 출처 <a href="${TL.esc(m.source[1])}" target="_blank" rel="noopener">${TL.esc(m.source[0])}</a>. ${TL.esc(m.note)}</div>
+      <div class="panel" style="margin-bottom:12px"><div class="row"><input id="tdQ" placeholder="챔피언·특성 검색 (한/영)" value="${TL.esc(tf.q)}" style="flex:1;min-width:180px"/>
+        <select id="tdStyle"><option value="all">전체 운영</option><option value="reroll" ${tf.style === 'reroll' ? 'selected' : ''}>리롤</option><option value="fast" ${tf.style === 'fast' ? 'selected' : ''}>빠른 레벨업</option><option value="standard" ${tf.style === 'standard' ? 'selected' : ''}>표준</option></select><span class="pill">${L.length}</span></div></div>
+      ${TIERS.map(t => { const ds = L.filter(d => d.tier === t); return ds.length ? `<div class="td-tier"><div class="td-tier-h"><span class="mc-tier ${t}">${t}</span><b>${t} 티어</b><span class="tiny">${ds.length}개</span></div>${ds.map(tdCard).join('')}</div>` : ''; }).join('') || '<div class="empty">조건에 맞는 덱이 없어.</div>'}`;
+  }
+  function bindTier(el) {
+    const T = TL.data.tierDecks(); if (!T) return;
+    const q = TL.$('#tdQ'); if (q) q.oninput = TL.debounce(() => { tf.q = q.value; render(); const i = TL.$('#tdQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
+    const st = TL.$('#tdStyle'); if (st) st.onchange = () => { tf.style = st.value; render(); };
+    const byId = id => T.decks.find(d => d.id === id);
+    TL.$$('[data-tdopen]', el).forEach(b => b.onclick = () => { const id = b.dataset.tdopen; tdOpen[id] = tdOpen[id] ? null : (levelKeys(byId(id)).includes('8') ? '8' : 'final'); render(); document.getElementById('td-' + id)?.scrollIntoView({ block: 'nearest' }); });
+    TL.$$('[data-tdlv]', el).forEach(b => b.onclick = () => { const [id, k] = b.dataset.tdlv.split('|'); tdOpen[id] = k; render(); });
+    TL.$$('[data-tdload]', el).forEach(b => b.onclick = () => { const [id, k] = b.dataset.tdload.split('|'); loadDeck(byId(id), k); });
+    TL.$$('[data-tdboard]', el).forEach(h => { const [id, k] = h.dataset.tdboard.split('|'); TL.board.render(h, boardUnits(byId(id), k), { mini: true }); });
+  }
+  function tabsHTML() {
+    const T = TL.data.tierDecks(), M = TL.data.meta();
+    return `<div class="td-maintabs"><button class="${tab === 'tier' ? 'gold' : ''}" data-mtab="tier">티어덱 <span class="tiny">레벨별 배치·아이템 (Blitz${T ? ' ' + TL.esc(T.meta.patch.split(' ')[0]) : ''})</span></button><button class="${tab === 'stats' ? 'gold' : ''}" data-mtab="stats">통계 덱 <span class="tiny">tft.ninja${M ? ' ' + TL.esc(M.meta.patch || '') : ''}</span></button></div>`;
+  }
+  function bindTabs(el) { TL.$$('[data-mtab]', el).forEach(b => b.onclick = () => { tab = b.dataset.mtab; render(); }); }
   function render() {
-    const el = TL.$('#view-meta'); const M = TL.data.meta();
-    if (!M) { el.innerHTML = '<div class="view-head"><div><h2>Meta Comps</h2></div></div><div class="notice">메타 덱 데이터(meta-comps.json)가 없어. Data &amp; Settings에서 가져와 줘.</div>'; return; }
+    const el = TL.$('#view-meta');
+    if (tab === 'tier' && TL.data.tierDecks()) {
+      const T = TL.data.tierDecks();
+      el.innerHTML = `<div class="view-head"><div><h2>Meta Comps <span class="muted small">티어덱 · ${TL.esc(T.meta.patch)}</span></h2><p>롤체지지 티어덱처럼: 등급별 덱 → 펼치면 레벨별 최적 배치(실제 칸 위치) · 유닛별 추천 아이템 · 증강 · 회전초밥 · 레벨업 타이밍</p></div><div class="row">${TL.statusPill('live')}<span class="tiny">${T.decks.length}개 덱</span></div></div>${tabsHTML()}${renderTier(el)}`;
+      bindTabs(el); bindTier(el); return;
+    }
+    const M = TL.data.meta();
+    if (!M) { el.innerHTML = `<div class="view-head"><div><h2>Meta Comps</h2></div></div>${tabsHTML()}<div class="notice">메타 덱 데이터(meta-comps.json)가 없어. Data &amp; Settings에서 가져와 줘.</div>`; bindTabs(el); return; }
     const L = list(M); const m = M.meta;
-    el.innerHTML = `<div class="view-head"><div><h2>Meta Comps <span class="muted small">PBE 메타 덱</span></h2><p>${TL.esc(m.scope || '')} · 집계 ${TL.esc(m.computedAt || '')} · 출처 <a href="${TL.esc(m.source?.[1] || '#')}" target="_blank" rel="noopener">${TL.esc(m.source?.[0] || '')}</a></p></div><div class="row">${TL.statusPill('pbe')}<span class="tiny">${M.comps.length}개 조합</span></div></div>
-      <div class="notice tiny" style="margin-bottom:10px">${TL.esc(m.note || '')} 등급 기준: 조정 평균 등수 ${m.gradeRules?.tiers?.map(t => `${t.tier} &lt; ${t.below}`).join(' · ') || ''}. 롤체지지(lolchess.gg)는 자동 수집을 차단해 포함하지 못했어.</div>
+    el.innerHTML = `<div class="view-head"><div><h2>Meta Comps <span class="muted small">${m.status === 'live-stats' ? '라이브 ' + TL.esc(m.patch || '') : 'PBE'} 통계 덱</span></h2><p>${TL.esc(m.scope || '')} · 집계 ${TL.esc(m.computedAt || '')} · 출처 <a href="${TL.esc(m.source?.[1] || '#')}" target="_blank" rel="noopener">${TL.esc(m.source?.[0] || '')}</a></p></div><div class="row">${TL.statusPill(m.status === 'live-stats' ? 'live' : 'pbe')}<span class="tiny">${M.comps.length}개 조합</span></div></div>${tabsHTML()}
+      <div class="notice tiny" style="margin-bottom:10px">${TL.esc(m.note || '')} 등급 기준: 조정 평균 등수 ${m.gradeRules?.tiers?.map(t => `${t.tier} &lt; ${t.below}`).join(' · ') || ''}. 롤체지지(lolchess.gg)는 자동 수집을 차단해, 같은 종류의 공개 통계(tft.ninja·Blitz)를 사용해.</div>
       <div class="panel" style="margin-bottom:12px"><div class="row"><input id="mQ" placeholder="챔피언·특성·아이템 검색 (한/영)" value="${TL.esc(f.q)}" style="flex:1;min-width:180px"/>
         <select id="mTier"><option value="all">전체 등급</option>${['S', 'A', 'B'].map(t => `<option ${f.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <select id="mStyle"><option value="all">전체 유형</option><option value="reroll" ${f.style === 'reroll' ? 'selected' : ''}>리롤</option><option value="high-roll" ${f.style === 'high-roll' ? 'selected' : ''}>하이롤</option><option value="consistent" ${f.style === 'consistent' ? 'selected' : ''}>안정형</option></select>
@@ -78,7 +187,9 @@
     ['#mTier', '#mStyle', '#mSort', '#mHidden'].forEach(s => TL.$(s).onchange = re);
     TL.$$('[data-open]', el).forEach(b => b.onclick = () => { open[b.dataset.open] = !open[b.dataset.open]; render(); const t = document.getElementById('mc-' + b.dataset.open); if (t) t.scrollIntoView({ block: 'nearest' }); });
     TL.$$('[data-load]', el).forEach(b => b.onclick = () => load(M.comps.find(c => c.slug === b.dataset.load)));
+    bindTabs(el);
   }
-  V.render = render; V.placeUnits = placeUnits;
+  V.render = render; V.placeUnits = placeUnits; V.boardUnits = boardUnits; V.deckTitle = deckTitle;
+  V.setTab = t => { tab = t; };
   TL.views.meta = V;
 })(window.TL);

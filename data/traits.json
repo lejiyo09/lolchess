@@ -1,15 +1,15 @@
 {
  "meta": {
   "set": 19,
-  "patch": "PBE 16.24 (Set 19, 2026-11-20 16:44 UTC)",
+  "patch": "Live 19.1c (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
   "source": [
-   "PBE 16.24 game data via Blitz.gg Set 19 pages (feed updated 2026-11-20)",
-   "https://blitz.gg/tft/set19"
+   "Live 19.1c game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
+   "https://blitz.gg/tft/comps"
   ],
-  "updated": "2026-11-20",
-  "status": "pbe",
-  "count": 47,
-  "note": "단계 수치는 PBE 값. 라이브 전 변경 가능"
+  "updated": "2026-12-13",
+  "status": "live",
+  "count": 49,
+  "note": "단계 수치는 라이브 19.1c 값"
  },
  "traits": [
   {
@@ -29,7 +29,7 @@
    "champions": [
     "Akali (True Damage)"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Akali_TrueDamage19_UniqueTrait",
    "notes": []
   },
@@ -44,13 +44,13 @@
    "tiers": [
     {
      "min": 1,
-     "effect": "Combat start: If your strongest Alistar has over 500 bonus Health, he gains 15% Durability. Current: ? Bonus Health"
+     "effect": "Combat start: If your strongest Alistar has over 450 bonus Health, he gains 15% Durability. Current: ? Bonus Health"
     }
    ],
    "champions": [
     "Alistar"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Alistar19_UniqueTrait",
    "notes": []
   },
@@ -71,7 +71,7 @@
    "champions": [
     "Amumu"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Amumu19_UniqueTrait",
    "notes": []
   },
@@ -106,7 +106,7 @@
     "Mel",
     "Vladimir"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Arcanist19",
    "notes": []
   },
@@ -127,7 +127,7 @@
    "champions": [
     "Baron Nashor"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_BaronNashor19_UniqueTrait",
    "notes": []
   },
@@ -162,7 +162,7 @@
     "Tibbers",
     "Leona"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Bodyguard19",
    "notes": []
   },
@@ -181,15 +181,15 @@
     },
     {
      "min": 3,
-     "effect": "225 Shield; Damage Amp 10%"
+     "effect": "225 Shield; Damage Amp 9%"
     },
     {
      "min": 4,
-     "effect": "375 Shield; Damage Amp 15%"
+     "effect": "375 Shield; Damage Amp 13%"
     },
     {
      "min": 5,
-     "effect": "550 Shield; Damage Amp 20%"
+     "effect": "550 Shield; Damage Amp 18%"
     }
    ],
    "champions": [
@@ -202,7 +202,7 @@
     "Nidalee",
     "Rakan"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Choreographer19",
    "notes": []
   },
@@ -217,17 +217,22 @@
    "tiers": [
     {
      "min": 3,
-     "effect": "AD AP 8%"
+     "effect": "AD AP 12%"
     },
     {
      "min": 5,
-     "effect": "AD AP 20%"
+     "effect": "AD AP 22%"
     }
    ],
    "champions": [
-    "Sona"
+    "Sona",
+    "Sona (Heartsteel)",
+    "Sona (Ionic Spark)",
+    "Sona (K/DA)",
+    "Sona (Pentakill)",
+    "Sona (True Damage)"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Collab19",
    "notes": []
   },
@@ -266,7 +271,7 @@
     "Vayne",
     "Pyke"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DemonVision19",
    "notes": [
     "Infernal Idol 강도는 Rock 챔피언 별 레벨에 비례(설명). 단계 활성은 유닛 수로 계산 — PBE에서 확인 필요."
@@ -289,7 +294,7 @@
    "champions": [
     "Dr. Mundo"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DrMundo19_UniqueTrait",
    "notes": []
   },
@@ -311,7 +316,7 @@
     "Jax",
     "Vi"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_EDM19",
    "notes": []
   },
@@ -342,7 +347,7 @@
     "Yuumi",
     "Taliyah"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Encore19",
    "notes": []
   },
@@ -380,7 +385,7 @@
     "Thresh",
     "Nunu & Willump"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Frontman19",
    "notes": []
   },
@@ -395,13 +400,13 @@
    "tiers": [
     {
      "min": 1,
-     "effect": "At 35% Health, gain Shield for 6 seconds equal to 50% of Healing and Shielding received this combat."
+     "effect": "At 35% Health, gain Shield for 4 seconds equal to 40% of Healing and Shielding received this combat."
     }
    ],
    "champions": [
     "Garen"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Garen19_UniqueTrait",
    "notes": []
   },
@@ -438,7 +443,7 @@
     "Tristana",
     "Teemo"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_GlitterBomb19",
    "notes": []
   },
@@ -459,7 +464,7 @@
    "champions": [
     "Gwen"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Gwen19_UniqueTrait",
    "notes": []
   },
@@ -496,9 +501,10 @@
     "K'Sante",
     "Alune",
     "Yone",
-    "Aphelios"
+    "Aphelios",
+    "Sona (Heartsteel)"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Heartsteel19",
    "notes": [],
    "prismatic": {
@@ -536,7 +542,7 @@
     "Janna",
     "Lee Sin"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Heavenscale19",
    "notes": [
     "4단계: 두 두루마리 중 하나를 선택, 하나는 레벨 11 경로를 연다(설명)."
@@ -568,7 +574,7 @@
     "Xayah",
     "Miss Fortune"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Hitmaker19",
    "notes": []
   },
@@ -587,11 +593,11 @@
     },
     {
      "min": 3,
-     "effect": "15 Decibels"
+     "effect": "16 Decibels"
     },
     {
      "min": 4,
-     "effect": "18 Decibels. The mix is 65% stronger."
+     "effect": "18 Decibels. The mix is 50% stronger."
     }
    ],
    "champions": [
@@ -600,7 +606,7 @@
     "Draven",
     "Yuumi"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Illbeats19",
    "notes": []
   },
@@ -619,11 +625,11 @@
     },
     {
      "min": 5,
-     "effect": "Health 225; Personalized gifts that grant AD 22% or AP 22%"
+     "effect": "Health 225; Personalized gifts that grant AD 25% or AP 25%"
     },
     {
      "min": 7,
-     "effect": "Health 450; Every 2 player combats, gain gold and a consumable!"
+     "effect": "Health 400; Every 2 player combats, gain gold and a consumable!"
     },
     {
      "min": 10,
@@ -640,9 +646,10 @@
     "Aurora",
     "Jinx",
     "Shyvana",
-    "Gwen"
+    "Gwen",
+    "Sona (Ionic Spark)"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_IonicSpark19",
    "notes": [],
    "prismaticEligible": true
@@ -664,7 +671,7 @@
    "champions": [
     "Janna"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Janna19_UniqueTrait",
    "notes": []
   },
@@ -679,15 +686,15 @@
    "tiers": [
     {
      "min": 2,
-     "effect": "1.5% Health, 1% Damage Amp"
+     "effect": "1% Health, 1% Damage Amp"
     },
     {
      "min": 3,
-     "effect": "2.5% Health, 1.5% Damage Amp"
+     "effect": "1.5% Health, 1.5% Damage Amp"
     },
     {
      "min": 4,
-     "effect": "3.5% Health, 2% Damage Amp"
+     "effect": "2% Health, 1.75% Damage Amp"
     }
    ],
    "champions": [
@@ -696,7 +703,7 @@
     "Galio",
     "Smeech"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Jazz19",
    "notes": []
   },
@@ -733,7 +740,7 @@
     "Zac",
     "Vi"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Juggernaut19",
    "notes": []
   },
@@ -748,7 +755,7 @@
    "tiers": [
     {
      "min": 3,
-     "effect": "POP/STARS: Abilities cost 10% less Mana."
+     "effect": "POP/STARS: Abilities cost 8% less Mana."
     },
     {
      "min": 5,
@@ -764,11 +771,11 @@
     },
     {
      "min": 13,
-     "effect": "WATCH ME: Stun all enemies for 1 second."
+     "effect": "WATCH ME: Stun all enemies for 0.8 second."
     },
     {
      "min": 15,
-     "effect": "FIRESTARTER: Enemies take 12% max Health magic damage over 8 seconds."
+     "effect": "FIRESTARTER: Enemies take 8% max Health magic damage over 8 seconds."
     },
     {
      "min": 21,
@@ -783,9 +790,10 @@
     "Kai'Sa",
     "Ahri",
     "Leona",
-    "Akali (K/DA)"
+    "Akali (K/DA)",
+    "Sona (K/DA)"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_KDA19",
    "notes": [],
    "prismaticEligible": true
@@ -807,7 +815,7 @@
    "champions": [
     "Malzahar"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Malzahar19_UniqueTrait",
    "notes": []
   },
@@ -838,7 +846,7 @@
     "Leona",
     "Dr. Mundo"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Manager19",
    "notes": []
   },
@@ -859,7 +867,7 @@
    "champions": [
     "Miss Fortune"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MissFortune19_UniqueTrait",
    "notes": []
   },
@@ -878,11 +886,11 @@
     },
     {
      "min": 4,
-     "effect": "Attack Speed 40%, Omnivamp 10%"
+     "effect": "Attack Speed 35%, Omnivamp 10%"
     },
     {
      "min": 6,
-     "effect": "Attack Speed 65%, Omnivamp 12%"
+     "effect": "Attack Speed 55%, Omnivamp 12%"
     }
    ],
    "champions": [
@@ -895,7 +903,7 @@
     "Yone",
     "Smeech"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Mosher19",
    "notes": []
   },
@@ -916,7 +924,7 @@
    "champions": [
     "Nidalee"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Nidalee19_UniqueTrait",
    "notes": []
   },
@@ -937,7 +945,7 @@
    "champions": [
     "Nunu & Willump"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Nunu19_UniqueTrait",
    "notes": []
   },
@@ -956,11 +964,11 @@
     },
     {
      "min": 5,
-     "effect": "2 Instruments; Attack Speed 40%, Mana 8"
+     "effect": "2 Instruments; Attack Speed 45%, Mana 9"
     },
     {
      "min": 7,
-     "effect": "AND every 10 seconds, an ocean breeze heals Beach Pop champions for Health 20% and grants them Mana 40"
+     "effect": "AND every 10 seconds, an ocean breeze heals Beach Pop champions for Health 20% and grants them Mana 30"
     }
    ],
    "champions": [
@@ -973,7 +981,7 @@
     "Zac",
     "Taliyah"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_OceanSong19",
    "notes": []
   },
@@ -992,11 +1000,11 @@
     },
     {
      "min": 5,
-     "effect": "30% AD AP, 3 enemies"
+     "effect": "35% AD AP, 3 enemies"
     },
     {
      "min": 7,
-     "effect": "35% AD AP, 4 enemies. The first enemy to die summons the Iron Maiden instead. / 35% AD AP. MOSH PIT!!!!!!!"
+     "effect": "40% AD AP, 4 enemies. The first enemy to die summons the Iron Maiden instead. / 40% AD AP. MOSH PIT!!!!!!!"
     }
    ],
    "champions": [
@@ -1006,9 +1014,10 @@
     "Viego",
     "Kayle",
     "Yorick",
-    "Mordekaiser"
+    "Mordekaiser",
+    "Sona (Pentakill)"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Pentakill19",
    "notes": [],
    "prismaticEligible": true
@@ -1047,7 +1056,7 @@
     "Alune",
     "Janna"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Prodigy19",
    "notes": []
   },
@@ -1068,7 +1077,7 @@
    "champions": [
     "Rakan"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Rakan19_UniqueTrait",
    "notes": []
   },
@@ -1083,13 +1092,13 @@
    "tiers": [
     {
      "min": 1,
-     "effect": "At 50% Health, Rell mounts up and fully heals over 2 seconds. While mounted, her max Mana is reduced by 40 and every 3rd attack deals 70/105/500% of her total Armor and Magic Resist as magic damage in a line."
+     "effect": "At 50% Health, Rell mounts up and fully heals over 1.5 seconds. While mounted, her max Mana is reduced by 45 and every 3rd attack deals 70/105/500% of her total Armor and Magic Resist as magic damage in a line."
     }
    ],
    "champions": [
     "Rell"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Rell19_UniqueTrait",
    "notes": []
   },
@@ -1108,15 +1117,15 @@
     },
     {
      "min": 3,
-     "effect": "Crit Chance 20%, Crit Damage 18%"
+     "effect": "Crit Chance 20%, Crit Damage 16%"
     },
     {
      "min": 4,
-     "effect": "Crit Chance 25%, Crit Damage 22%"
+     "effect": "Crit Chance 25%, Crit Damage 20%"
     },
     {
      "min": 5,
-     "effect": "Crit Chance 35%, Crit Damage 25% Additionally, Renegades gain 10% Durability."
+     "effect": "Crit Chance 35%, Crit Damage 22% Additionally, Renegades gain 10% Durability."
     }
    ],
    "champions": [
@@ -1127,7 +1136,7 @@
     "Graves",
     "Pyke"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Renegade19",
    "notes": []
   },
@@ -1146,14 +1155,14 @@
     },
     {
      "min": 2,
-     "effect": "Your strongest Mel and Rell are soul-linked. 70% of damage Mel takes is redirected to Rell. Rell heals for 20% of damage dealt by Mel."
+     "effect": "Your strongest Mel and Rell are soul-linked. 70% of damage Mel takes is redirected to Rell. Rell heals for 25% of damage dealt by Mel."
     }
    ],
    "champions": [
     "Mel",
     "Rell"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_RnB19",
    "notes": []
   },
@@ -1174,8 +1183,50 @@
    "champions": [
     "Seraphine"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Seraphine19_IndieTrait",
+   "notes": []
+  },
+  {
+   "id": "rising-star",
+   "name": "Rising Star",
+   "nameKo": null,
+   "type": "unique",
+   "traitClass": "origin",
+   "description": "",
+   "countMode": "units",
+   "tiers": [
+    {
+     "min": 1,
+     "effect": "After combat, Seraphine attracts new followers, granting you a random champion. When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring 4 champions, she becomes a Superstar!"
+    }
+   ],
+   "champions": [
+    "Seraphine (Rising Star)"
+   ],
+   "status": "live",
+   "apiName": "DA_Seraphine19_RisingStarTrait",
+   "notes": []
+  },
+  {
+   "id": "superstar",
+   "name": "Superstar",
+   "nameKo": null,
+   "type": "unique",
+   "traitClass": "origin",
+   "description": "",
+   "countMode": "units",
+   "tiers": [
+    {
+     "min": 1,
+     "effect": "After combat, Seraphine attracts new followers, granting you a random champion. When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring 4 champions, she becomes a Superstar!"
+    }
+   ],
+   "champions": [
+    "Seraphine (Superstar)"
+   ],
+   "status": "live",
+   "apiName": "DA_Seraphine19_SuperstarTrait",
    "notes": []
   },
   {
@@ -1193,9 +1244,14 @@
     }
    ],
    "champions": [
-    "Sona"
+    "Sona",
+    "Sona (Heartsteel)",
+    "Sona (Ionic Spark)",
+    "Sona (K/DA)",
+    "Sona (Pentakill)",
+    "Sona (True Damage)"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Sona19_UniqueTrait",
    "notes": []
   },
@@ -1214,15 +1270,15 @@
     },
     {
      "min": 3,
-     "effect": "Attack Speed 7% per stack"
+     "effect": "Attack Speed 8% per stack"
     },
     {
      "min": 4,
-     "effect": "Attack Speed 13% per stack"
+     "effect": "Attack Speed 15% per stack"
     },
     {
      "min": 5,
-     "effect": "Attack Speed 20% per stack"
+     "effect": "Attack Speed 22% per stack"
     }
    ],
    "champions": [
@@ -1235,7 +1291,7 @@
     "Locke",
     "Zeri"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Swiftstriker19",
    "notes": []
   },
@@ -1256,7 +1312,7 @@
    "champions": [
     "Teemo"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Teemo19_UniqueTrait",
    "notes": []
   },
@@ -1275,11 +1331,11 @@
     },
     {
      "min": 3,
-     "effect": "1 richochet; 33% of previous damage"
+     "effect": "1 richochet; 30% of previous damage"
     },
     {
      "min": 4,
-     "effect": "2 richochets; 33% of previous damage"
+     "effect": "2 richochets; 30% of previous damage"
     }
    ],
    "champions": [
@@ -1290,7 +1346,7 @@
     "Vayne",
     "Twisted Fate"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Trickshot19",
    "notes": []
   },
@@ -1305,7 +1361,7 @@
    "tiers": [
     {
      "min": 3,
-     "effect": "A-Side: Win True Damage members deal 18% bonus true damage. Gain 2 Bling on kill + 15 if you win combat. / B-Side: Lose After losing, gain 14 Bling + 6 per consecutive loss on the B-Side. If you win, lose 50% of your Bling."
+     "effect": "A-Side: Win True Damage members deal 18% bonus true damage. Gain 2 Bling on kill + 15 if you win combat. / B-Side: Lose After losing, gain 20 Bling + 4 per consecutive loss on the B-Side. If you win, lose 20% of your Bling."
     },
     {
      "min": 5,
@@ -1318,9 +1374,10 @@
     "Ekko",
     "Senna",
     "Yasuo",
-    "Akali (True Damage)"
+    "Akali (True Damage)",
+    "Sona (True Damage)"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TrueDamage19",
    "notes": [],
    "prismatic": {
@@ -1335,7 +1392,7 @@
      "30% true damage. 4 Bling on kill + 20 if you win combat."
     ],
     "B": [
-     "B-Side: Lose After losing, gain 14 Bling + 6 per consecutive loss on the B-Side. If you win, lose 50% of your Bling.",
+     "B-Side: Lose After losing, gain 20 Bling + 4 per consecutive loss on the B-Side. If you win, lose 20% of your Bling.",
      "Each round after combat, heal 2 player Health and gain 2 XP."
     ]
    }
@@ -1357,7 +1414,7 @@
    "champions": [
     "Twisted Fate"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TwistedFate19_UniqueTrait",
    "notes": []
   },
@@ -1392,7 +1449,7 @@
     "Thresh",
     "Vladimir"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Virtuosos19",
    "notes": []
   },
@@ -1413,7 +1470,7 @@
    "champions": [
     "Zeri"
    ],
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Zeri19_UniqueTrait",
    "notes": []
   }

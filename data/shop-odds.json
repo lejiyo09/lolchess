@@ -1,13 +1,15 @@
 {
  "meta": {
   "set": 19,
-  "patch": "19.1 (PBE)",
+  "patch": "19.1c (Live)",
   "source": [
    "tftflow.com Set 19 tables (pages marked \"Last Updated: Patch 19.1\"; PBE data)",
-   "https://tftflow.com/tables/set19"
+   "https://tftflow.com/tables/set19",
+   "Riot 19.1 패치 노트: 5코스트 초과(7코스트) 해금 유닛도 전설 풀 9장",
+   "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/"
   ],
-  "updated": "2026-11-23",
-  "status": "pbe",
+  "updated": "2026-12-13",
+  "status": "live",
   "note": "Set 19 PBE 표 기준. 상점 확률은 Set 18과 동일, 레벨 1 = 1코스트 100% 확인, 7코스트 풀 9장 확인."
  },
  "odds": {

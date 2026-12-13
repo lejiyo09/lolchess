@@ -1,14 +1,14 @@
 {
  "meta": {
   "set": 19,
-  "patch": "PBE 16.24 (Set 19, 2026-11-20 16:44 UTC)",
+  "patch": "Live 19.1c (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
   "source": [
-   "PBE 16.24 game data via Blitz.gg Set 19 pages (feed updated 2026-11-20)",
-   "https://blitz.gg/tft/set19"
+   "Live 19.1c game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
+   "https://blitz.gg/tft/comps"
   ],
-  "updated": "2026-11-20",
-  "status": "pbe",
-  "count": 94,
+  "updated": "2026-12-13",
+  "status": "live",
+  "count": 101,
   "note": "한국어 이름·효과 태그는 이전 데이터(CDragon ko_kr / Dev Drop)에서 유지. heroVariant = Hero 증강 형태"
  },
  "champions": [
@@ -29,7 +29,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Elise19",
    "stats": {
     "hp": 700,
@@ -68,7 +68,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Gnar19",
    "stats": {
     "hp": 500,
@@ -99,7 +99,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Katarina19",
    "stats": {
     "hp": 650,
@@ -111,7 +111,7 @@
    },
    "ability": {
     "name": "Blade Sonata",
-    "desc": "Twirl, slashing adjacent enemies for AP 120/180/285 magic damage. Then, eviscerate the current target, dealing AP 240/360/575 magic damage to them. Enemies hit are Captivated for 5 seconds. Captivated enemies grant bonuses to Classical champions.",
+    "desc": "Twirl, slashing adjacent enemies for AP 120/180/285 magic damage. Then, eviscerate the current target, dealing AP 240/360/610 magic damage to them. Enemies hit are Captivated for 8 seconds. Captivated enemies grant bonuses to Classical champions.",
     "manaStart": 0,
     "manaCost": 40
    }
@@ -130,7 +130,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Kayn19",
    "stats": {
     "hp": 650,
@@ -142,7 +142,7 @@
    },
    "ability": {
     "name": "Shadow of the Night",
-    "desc": "Dash and swipe, dealing AD AP 130/200/315 physical damage to enemies in a 2 hex line. Heartsteel Upgrade: At 70% Health, turn into the Shadow Assassin, briefly becoming untargetable and dealing 35% bonus magic damage for the rest of combat.",
+    "desc": "Dash and swipe, dealing AD AP 120/185/285 physical damage to enemies in a 2 hex line. Heartsteel Upgrade: At 70% Health, turn into the Shadow Assassin, briefly becoming untargetable and dealing 35% bonus magic damage for the rest of combat.",
     "manaStart": 0,
     "manaCost": 30
    }
@@ -161,7 +161,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Kennen19",
    "stats": {
     "hp": 700,
@@ -181,7 +181,7 @@
     "role": "Magic Assassin",
     "ability": {
      "name": "He's Electric",
-     "desc": "Summon a surrounding storm and dash to the farthest enemy within 3 hexes. Deal AP 25/35/60 magic damage to enemies hit. Then call down lightning on them, dealing AP 85/130/190 magic damage. Lightning strikes deal 2 additional True Damage for each kill this game. Bonus True Damage: 2"
+     "desc": "Summon a surrounding storm and dash to the farthest enemy within 3 hexes. Deal AP 25/35/60 magic damage to enemies hit. Then call down lightning on them, dealing AP 90/135/215 magic damage. Lightning strikes deal 2 additional True Damage for each kill this game. Bonus True Damage: 2"
     },
     "note": "Hero 증강 선택 시 바뀌는 형태"
    }
@@ -201,8 +201,8 @@
    ],
    "unlock": true,
    "unlockCondition": "2-star Ziggs with 1 item",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Kobuko19",
    "stats": {
     "hp": 700,
@@ -214,7 +214,7 @@
    },
    "ability": {
     "name": "Pump It Up!",
-    "desc": "Passive: Your strongest Kobuko gains bonus Health equal to 85% of your Hyperpop Hype. (Current Health: 0) Active: Amp Up for 8 seconds, healing Health AP 42/52/67 each second.",
+    "desc": "Passive: Your strongest Kobuko gains bonus Health equal to 75% of your Hyperpop Hype. (Current Health: 0) Active: Amp Up for 8 seconds, healing Health AP 42/52/67 each second.",
     "manaStart": 40,
     "manaCost": 90
    }
@@ -235,7 +235,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Lillia19",
    "stats": {
     "hp": 700,
@@ -247,7 +247,7 @@
    },
    "ability": {
     "name": "We Love You K/DA",
-    "desc": "Heal AP 280/350/550 Health and strike the target, dealing AP 120/180/270 magic damage to enemies in a 1 hex radius and 10% Weakening them for 5 seconds. Weaken: reduce Damage Amp",
+    "desc": "Heal AP 305/375/575 Health and strike the target, dealing AP 120/180/270 magic damage to enemies in a 1 hex radius and 10% Weakening them for 5 seconds. Weaken: reduce Damage Amp",
     "manaStart": 40,
     "manaCost": 100
    },
@@ -255,7 +255,7 @@
     "role": "Magic Fighter",
     "ability": {
      "name": "Dancin' n' Prancin'",
-     "desc": "Passive: Gain 18% Omnivamp. Active: Prance up to 3 hexes, prioritizing landing near enemies with fewer stacks of Dream Dust. Then spin, dealing AP 20/30/45 magic damage and applying a stack of Dream Dust to adjacent enemies. Each stack of Dream Dust deals AP 200/300/480 magic damage over 16 seconds."
+     "desc": "Passive: Gain 18% Omnivamp. Active: Prance up to 3 hexes, prioritizing landing near enemies with fewer stacks of Dream Dust. Then spin, dealing AP 20/30/45 magic damage and applying a stack of Dream Dust to adjacent enemies. Each stack of Dream Dust deals AP 215/325/500 magic damage over 16 seconds."
     },
     "note": "Hero 증강 선택 시 바뀌는 형태"
    }
@@ -275,7 +275,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Neeko19",
    "stats": {
     "hp": 500,
@@ -309,7 +309,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Olaf19",
    "stats": {
     "hp": 650,
@@ -329,7 +329,7 @@
     "role": "Attack Marksman",
     "ability": {
      "name": "Axe Crescendo",
-     "desc": "For the next 3 attacks, throw flaming axes that deal AD AP 155/230/365 physical damage. Each time this is cast, increase the number of flaming axe throws by 1 for the rest of combat."
+     "desc": "For the next 3 attacks, throw flaming axes that deal AD AP 170/255/405 physical damage. Each time this is cast, increase the number of flaming axe throws by 1 for the rest of combat."
     },
     "note": "Hero 증강 선택 시 바뀌는 형태"
    }
@@ -350,7 +350,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Sett19",
    "stats": {
     "hp": 700,
@@ -370,7 +370,7 @@
     "role": "Attack Fighter",
     "ability": {
      "name": "Punch Line",
-     "desc": "Punch the target for AD AP 340/510/810 physical damage. Execute enemies below 14% Health, knocking them back in a line and dealing AD 100/150/240 physical damage to enemies they pass through. This effect can cascade. Heartsteel Upgrade: Gain 35% Attack Damage when targeting Tanks."
+     "desc": "Punch the target for AD AP 355/535/850 physical damage. Execute enemies below 14% Health, knocking them back in a line and dealing AD 100/150/240 physical damage to enemies they pass through. This effect can cascade. Heartsteel Upgrade: Gain 45% Attack Damage when targeting Tanks."
     },
     "note": "Hero 증강 선택 시 바뀌는 형태"
    }
@@ -389,7 +389,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Taric19",
    "stats": {
     "hp": 700,
@@ -422,7 +422,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Varus19",
    "stats": {
     "hp": 500,
@@ -434,7 +434,7 @@
    },
    "ability": {
     "name": "One Thousand Arrows",
-    "desc": "Fire a hail of arrows, dealing AD AP 275/415/620 physical damage to the target and AD AP 137.5/207.5/310 damage to adjacent enemies. 20% Slow them for 4 seconds. Slow: Reduce Attack Speed",
+    "desc": "Fire a hail of arrows, dealing AD AP 275/415/660 physical damage to the target and AD AP 137.5/207.5/330 damage to adjacent enemies. 20% Slow them for 4 seconds. Slow: Reduce Attack Speed",
     "manaStart": 30,
     "manaCost": 70
    }
@@ -453,7 +453,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Yunara19",
    "stats": {
     "hp": 500,
@@ -465,7 +465,7 @@
    },
    "ability": {
     "name": "Cultivation of Teen Spirit",
-    "desc": "For the rest of combat, attacks fire an additional orb that deals AD AP 16/25/37 physical damage.",
+    "desc": "For the rest of combat, attacks fire an additional orb that deals AD AP 17/26/40 physical damage.",
     "manaStart": 50,
     "manaCost": 80
    }
@@ -485,7 +485,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Ziggs19",
    "stats": {
     "hp": 500,
@@ -497,7 +497,7 @@
    },
    "ability": {
     "name": "GlitterBOM3S",
-    "desc": "Passive: Attacks deal AP 40/60/90 bonus magic damage. Active: Throw a bomb at the target that deals AP 155/235/355 magic damage to them and AP 70/105/160 magic damage to adjacent enemies.",
+    "desc": "Passive: Attacks deal AP 37/56/84 bonus magic damage. Active: Throw a bomb at the target that deals AP 155/235/355 magic damage to them and AP 70/105/160 magic damage to adjacent enemies.",
     "manaStart": 0,
     "manaCost": 50
    }
@@ -516,7 +516,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Zoe19",
    "stats": {
     "hp": 500,
@@ -528,7 +528,7 @@
    },
    "ability": {
     "name": "Paddle Ball",
-    "desc": "Fire a paddle ball backwards and redirect it towards the farthest enemy, dealing AP 450/675/1100 magic damage to the first enemy hit. If they die, the ball ricochets, dealing excess damage to the next enemy hit.",
+    "desc": "Fire a paddle ball backwards and redirect it towards the farthest enemy, dealing AP 470/705/1200 magic damage to the first enemy hit. If they die, the ball ricochets, dealing excess damage to the next enemy hit.",
     "manaStart": 15,
     "manaCost": 90
    }
@@ -550,7 +550,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Annie19",
    "stats": {
     "hp": 900,
@@ -562,7 +562,7 @@
    },
    "ability": {
     "name": "We DID Start the Fire",
-    "desc": "Gain AP 350/400/550 Shield for 4 seconds. Unleash a cone of fire, dealing AP 80/120/180 magic damage to enemies. 1% Burn and Wound them for 4 seconds.",
+    "desc": "Gain AP 325/375/525 Shield for 4 seconds. Unleash a cone of fire, dealing AP 80/120/180 magic damage to enemies. 1% Burn and Wound them for 4 seconds.",
     "manaStart": 20,
     "manaCost": 80
    },
@@ -570,7 +570,7 @@
     "role": "Magic Caster",
     "ability": {
      "name": "Tibbers! I Can't See the Stage",
-     "desc": "Passive: At the start of combat, leap onto your strongest Tibbers. While riding, become invulnerable to damage and gain 3% Ability Power each second. When Tibbers dies, leap away. Active: Deal AP 155/235/375 magic damage to the target and AP 50/75/125 magic damage to up to 2 other nearby enemies."
+     "desc": "Passive: At the start of combat, leap onto your strongest Tibbers. While riding, become invulnerable to damage and gain 4% Ability Power each second. When Tibbers dies, leap away. Active: Deal AP 190/285/475 magic damage to the target and AP 60/90/145 magic damage to up to 2 other nearby enemies."
     },
     "note": "Hero 증강 선택 시 바뀌는 형태"
    }
@@ -588,8 +588,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "A Beach Pop champion with 2 items",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Ashe19",
    "stats": {
     "hp": 550,
@@ -620,7 +620,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Camille19",
    "stats": {
     "hp": 750,
@@ -651,7 +651,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Ezreal19",
    "stats": {
     "hp": 550,
@@ -663,7 +663,7 @@
    },
    "ability": {
     "name": "Bite the Bullet",
-    "desc": "Fire a missile that marks the target, then fire a second blast that detonates it. The explosion deals AD AP 240/360/545 physical damage to the target and AD AP 79.2/118.8/179.85 physical damage to enemies within 1 hex. Heartsteel Upgrade: Detonation deals 25% more damage. Every 3rd cast hits enemies in a 2 hex radius instead.",
+    "desc": "Fire a missile that marks the target, then fire a second blast that detonates it. The explosion deals AD AP 230/345/530 physical damage to the target and AD AP 75.9/113.85/174.9 physical damage to enemies within 1 hex. Heartsteel Upgrade: Detonation deals 25% more damage. Every 3rd cast hits enemies in a 2 hex radius instead.",
     "manaStart": 0,
     "manaCost": 35
    }
@@ -684,7 +684,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Gragas19",
    "stats": {
     "hp": 950,
@@ -696,7 +696,7 @@
    },
    "ability": {
     "name": "Fan Clubbing",
-    "desc": "Become boisterous for 5 seconds, restoring Health AP 75/80/87 Health per second and dealing Health AP 117/137/157 bonus magic damage on attack. For every 3-star K/DA ally, increase both effects by 15%. (Total Increase: ?)",
+    "desc": "Become boisterous for 5 seconds, restoring Health AP 79/85/93 Health per second and dealing Health AP 117/137/157 bonus magic damage on attack. For every 3-star K/DA ally, increase both effects by 12%. (Total Increase: ?)",
     "manaStart": 30,
     "manaCost": 80
    }
@@ -717,7 +717,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Illaoi19",
    "stats": {
     "hp": 950,
@@ -729,7 +729,7 @@
    },
    "ability": {
     "name": "Smash-Hit Royalties",
-    "desc": "Active: Heal AP 275/325/475 and deal AP 120/180/270 magic damage in a 2 hex line. Quest: On cast during player combat, Illaoi gains 2 Fame + 1 more for every 10g you have, up to 70g. At 200 Fame, Illaoi goes Platinum, gaining 15% Durability and dropping 1 gold on cast instead. (Current Fame: 0/200)Illaoi has gone Platinum! (Gold Generated: 0)",
+    "desc": "Active: Heal AP 300/350/550 and deal AP 120/180/270 magic damage in a 2 hex line. Quest: On cast during player combat, Illaoi gains 3 Fame + 1 more for every 10g you have, up to 70g. At 175 Fame, Illaoi goes Platinum, gaining 15% Durability and dropping 1 gold on cast instead. (Current Fame: 0/175)Illaoi has gone Platinum! (Gold Generated: 0)",
     "manaStart": 30,
     "manaCost": 90
    }
@@ -751,7 +751,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Jax19",
    "stats": {
     "hp": 750,
@@ -782,7 +782,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Karthus19",
    "stats": {
     "hp": 550,
@@ -794,7 +794,7 @@
    },
    "ability": {
     "name": "Requiem",
-    "desc": "After a brief delay, deal AP 440/660/930 magic damage to the current target. If they die, recast this ability at 70% effectiveness.",
+    "desc": "After a brief delay, deal AP 440/660/1000 magic damage to the current target. If they die, recast this ability at 70% effectiveness.",
     "manaStart": 10,
     "manaCost": 50
    }
@@ -814,7 +814,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Lucian19",
    "stats": {
     "hp": 550,
@@ -826,7 +826,7 @@
    },
    "ability": {
     "name": "Relentless Pursuit",
-    "desc": "Dash to a nearby hex, then fire 2 shots at target that each deal AD AP 88/132/198 physical damage.",
+    "desc": "Dash to a nearby hex, then fire 2 shots at target that each deal AD AP 98/147/223 physical damage.",
     "manaStart": 0,
     "manaCost": 20
    }
@@ -844,8 +844,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "Have your Hyperpop champions cast 10 times with the trait active",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Lulu19",
    "stats": {
     "hp": 550,
@@ -876,7 +876,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Lux19",
    "stats": {
     "hp": 550,
@@ -909,7 +909,7 @@
    "unlock": true,
    "unlockCondition": "Equip the required number of items to a Classical champion.",
    "unlockConditionStatus": "preview",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Nasus19",
    "stats": {
     "hp": 950,
@@ -921,7 +921,7 @@
    },
    "ability": {
     "name": "Patron of the Arts",
-    "desc": "Create a magnificent 2 hex field that lasts 5 seconds. While active, heal AP 100/150/250 each second and allies within the field heal AP 25/35/60. Enemies take AP 30/45/70 magic damage and are Captivated if they have less max Health than Nasus. Captivated enemies grant bonuses to Classical champions.",
+    "desc": "Create a magnificent 2 hex field that lasts 5 seconds. While active, heal AP 100/130/225 each second and allies within the field heal AP 20/30/50. Enemies take AP 30/45/70 magic damage and are Captivated if they have less max Health than Nasus. Captivated enemies grant bonuses to Classical champions.",
     "manaStart": 25,
     "manaCost": 75
    }
@@ -942,7 +942,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Qiyana19",
    "stats": {
     "hp": 750,
@@ -954,7 +954,7 @@
    },
    "ability": {
     "name": "Shuffled Playlist",
-    "desc": "Passive: Qiyana's ring changes color periodically, giving her Ability bonus effects. Active: Dash to strike enemies in a line, dealing AD AP 225/335/510 physical damage to the target and AD AP 112.5/167.5/255 to other enemies hit. Red: Deal 20% bonus damage. Green: Heal for 20% of damage dealt. Blue: Refund 10 Mana. Gold: Gain 1 gold and randomly use another effect. (Gold Gained: 0)",
+    "desc": "Passive: Qiyana's ring changes color periodically, giving her Ability bonus effects. Active: Dash to strike enemies in a line, dealing AD AP 240/360/545 physical damage to the target and AD AP 120/180/272.5 to other enemies hit. Red: Deal 20% bonus damage. Green: Heal for 20% of damage dealt. Blue: Refund 10 Mana. Gold: Gain 1 gold and randomly use another effect. (Gold Gained: 0)",
     "manaStart": 0,
     "manaCost": 40
    }
@@ -973,7 +973,7 @@
    "unlock": true,
    "unlockCondition": "Equip the required number of items to a Classical or Choreographer champion.",
    "unlockConditionStatus": "preview",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_RenataGlasc19",
    "stats": {
     "hp": 550,
@@ -985,7 +985,7 @@
    },
    "ability": {
     "name": "Hostile Measures",
-    "desc": "Fire a musical bar at the target, applying 2 stacks of Toxin. Toxin stacks deal AP 160/240/580 magic damage over 15 seconds. Additionally, apply 1 stack of Toxin to 2 nearby enemies, prioritizing unpoisoned enemies. Enemies are Captivated for 3 seconds upon Toxin application, increased to 9 seconds if their star level is less than Renata's. Captivated enemies grant bonuses to Classical champions.",
+    "desc": "Fire a musical bar at the target, applying 2 stacks of Toxin. Toxin stacks deal AP 160/240/580 magic damage over 15 seconds. Additionally, apply 1 stack of Toxin to 2 nearby enemies, prioritizing unpoisoned enemies. Enemies are Captivated for 3 seconds upon Toxin application, increased to 6 seconds if their star level is less than Renata's. Captivated enemies grant bonuses to Classical champions.",
     "manaStart": 0,
     "manaCost": 45
    }
@@ -1004,7 +1004,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Renekton19",
    "stats": {
     "hp": 950,
@@ -1024,7 +1024,7 @@
     "role": "Attack Fighter",
     "ability": {
      "name": "Lifeguard on Duty",
-     "desc": "Passive: Start combat sunbathing, gaining 12% Attack Damage each second. When an ally drops below 60% Health, grant them AP 200/300/600 Shield for 6 seconds and dive in, dealing AD 120/180/270 physical damage to enemies in a 3 hex radius. Active: Smack the target 6 times, dealing AD 55/85/135 physical damage each."
+     "desc": "Passive: Start combat sunbathing, gaining 9% Attack Damage each second. When an ally drops below 60% Health, grant them AP 200/300/600 Shield for 6 seconds and dive in, dealing AD 120/180/270 physical damage to enemies in a 3 hex radius. Active: Smack the target 6 times, dealing AD 50/75/130 physical damage each."
     },
     "note": "Hero 증강 선택 시 바뀌는 형태"
    }
@@ -1043,8 +1043,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "2 items on a Classical, Renegade, or Trickshot champion",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Samira19",
    "stats": {
     "hp": 550,
@@ -1056,7 +1056,7 @@
    },
    "ability": {
     "name": "Bullets N' Roses",
-    "desc": "Passive: When Samira critically strikes an enemy, they become Captivated for 3 seconds. Active: Fire 10 bullets at the current target, each dealing AD AP 42/48/95 damage. Captivated enemies grant bonuses to Classical champions.",
+    "desc": "Passive: When Samira critically strikes an enemy, they become Captivated for 7 seconds. Active: Fire 10 bullets at the current target, each dealing AD AP 35/53/79 damage. Captivated enemies grant bonuses to Classical champions.",
     "manaStart": 0,
     "manaCost": 55
    }
@@ -1073,8 +1073,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "Reroll 4 times before Stage 2 Carousel",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_SeraphineIndie19",
    "stats": {
     "hp": 700,
@@ -1086,10 +1086,72 @@
    },
    "ability": {
     "name": "Livestream of Note",
-    "desc": "Indie: Release a stream of notes at the target while posing for the fans, dealing AP 550/825/1240 magic damage over 2.5 seconds. Rising Star: Release bonus notes at nearby enemies. Superstar: Toss high notes at every enemy.",
+    "desc": "Indie: Release a stream of notes at the target while posing for the fans, dealing AP 550/825/1160 magic damage over 2.5 seconds. Rising Star: Release bonus notes at nearby enemies. Superstar: Toss high notes at every enemy.",
     "manaStart": 0,
     "manaCost": 50
    }
+  },
+  {
+   "id": "seraphine-rising-star",
+   "name": "Seraphine (Rising Star)",
+   "nameKo": null,
+   "cost": 2,
+   "traits": [
+    "Rising Star"
+   ],
+   "role": "Magic Caster",
+   "effects": [],
+   "unlock": false,
+   "unlockCondition": null,
+   "unlockConditionStatus": null,
+   "status": "live",
+   "apiName": "DA_SeraphineRisingStar19",
+   "stats": {
+    "hp": 700,
+    "armor": 30,
+    "mr": 30,
+    "ad": 30,
+    "as": 0.75,
+    "range": 4
+   },
+   "ability": {
+    "name": "Livestream of Note",
+    "desc": "Indie: Release a stream of notes at the target while posing for the fans, dealing AP 550/825/1160 magic damage over 2.5 seconds. Rising Star: While posing, release 6 bonus notes at nearby enemies, each dealing AP 20/30/45 magic damage. Superstar: Toss high notes at every enemy.",
+    "manaStart": 0,
+    "manaCost": 50
+   },
+   "formOf": "Seraphine"
+  },
+  {
+   "id": "seraphine-superstar",
+   "name": "Seraphine (Superstar)",
+   "nameKo": null,
+   "cost": 2,
+   "traits": [
+    "Superstar"
+   ],
+   "role": "Magic Caster",
+   "effects": [],
+   "unlock": false,
+   "unlockCondition": null,
+   "unlockConditionStatus": null,
+   "status": "live",
+   "apiName": "DA_SeraphineSuperstar19",
+   "stats": {
+    "hp": 700,
+    "armor": 30,
+    "mr": 30,
+    "ad": 30,
+    "as": 0.75,
+    "range": 4
+   },
+   "ability": {
+    "name": "Livestream of Note",
+    "desc": "Indie: Release a stream of notes at the target while posing for the fans, dealing AP 550/825/1160 magic damage over 2.5 seconds. Rising Star: While posing, release 6 bonus notes at nearby enemies, each dealing AP 20/30/45 magic damage. Superstar: On cast, also toss a high note at every enemy, dealing AP 45/68/100 magic damage.",
+    "manaStart": 0,
+    "manaCost": 50
+   },
+   "formOf": "Seraphine"
   },
   {
    "id": "tristana",
@@ -1104,8 +1166,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "Get 5 kills with Hyperpop active",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Tristana19",
    "stats": {
     "hp": 550,
@@ -1117,7 +1179,7 @@
    },
    "ability": {
     "name": "Head Banger",
-    "desc": "Throw bombs at 3 nearby enemies and detonate them, each dealing AD AP 140/210/315 physical damage. The final blast deals AD AP 280/420/630 damage instead.",
+    "desc": "Throw bombs at 3 nearby enemies and detonate them, each dealing AD AP 150/225/340 physical damage. The final blast deals AD AP 300/450/680 damage instead.",
     "manaStart": 0,
     "manaCost": 55
    }
@@ -1138,7 +1200,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Amumu19",
    "stats": {
     "hp": 1200,
@@ -1169,7 +1231,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Bard19",
    "stats": {
     "hp": 650,
@@ -1181,7 +1243,7 @@
    },
    "ability": {
     "name": "Come Chime With Me",
-    "desc": "Passive: Gain the Horn of the Traveler. While equipped, casts generate XP and attacks grant bonus Mana. Active: Summon a wave of meeps that deal AP 210/315/505 magic damage to enemies hit, reduced by 30% for each one it passes through (minimum 30%).",
+    "desc": "Passive: Gain the Horn of the Traveler. While equipped, casts generate XP and attacks grant bonus Mana. Active: Summon a wave of meeps that deal AP 265/400/690 magic damage to enemies hit, reduced by 30% for each one it passes through (minimum 25%).",
     "manaStart": 20,
     "manaCost": 80
    }
@@ -1202,7 +1264,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Braum19",
    "stats": {
     "hp": 1100,
@@ -1235,19 +1297,19 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Briar19",
    "stats": {
     "hp": 850,
-    "armor": 50,
-    "mr": 50,
+    "armor": 45,
+    "mr": 45,
     "ad": 50,
     "as": 0.8,
     "range": 1
    },
    "ability": {
     "name": "Snack Attack",
-    "desc": "Heal AP 100/150/200 and kick a snack at the furthest enemy within 3 hexes. Dash toward it, dealing AD 95/145/230 physical damage in a 1 hex area. Then chow down, gaining 200% Attack Speed for the next 3 attacks and replacing them with slashes that deal AD 80/120/190 physical damage.",
+    "desc": "Heal AP 80/120/160 and kick a snack at the furthest enemy within 3 hexes. Dash toward it, dealing AD 95/145/230 physical damage in a 1 hex area. Then chow down, gaining 200% Attack Speed for the next 3 attacks and replacing them with slashes that deal AD 80/120/190 physical damage.",
     "manaStart": 0,
     "manaCost": 30
    }
@@ -1266,7 +1328,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Draven19",
    "stats": {
     "hp": 650,
@@ -1278,7 +1340,7 @@
    },
    "ability": {
     "name": "You Spin Me Round (Like An Axe)",
-    "desc": "Throw a massive spinning record at the target, dealing AD 155/235/370 physical damage. The record leaves behind a vortex that lasts 3 seconds and deals AD AP 130/200/310 physical damage per second split amongst enemies within 1 hex.",
+    "desc": "Throw a massive spinning record at the target, dealing AD 155/235/370 physical damage. The record leaves behind a vortex that lasts 3 seconds and deals AD AP 140/215/335 physical damage per second split amongst enemies within 1 hex.",
     "manaStart": 0,
     "manaCost": 60
    }
@@ -1300,7 +1362,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Ekko19",
    "stats": {
     "hp": 1100,
@@ -1330,8 +1392,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "3 unique K/DA or Renegade champions",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Evelynn19",
    "stats": {
     "hp": 850,
@@ -1364,7 +1426,7 @@
    "unlock": true,
    "unlockCondition": "Have the required number of Bodyguard, Juggernaut, or Frontman traits active.",
    "unlockConditionStatus": "preview",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Galio19",
    "stats": {
     "hp": 1100,
@@ -1376,7 +1438,7 @@
    },
    "ability": {
     "name": "Blow Up a Storm",
-    "desc": "Gain Health AP 435/510/610 Shield for 4 seconds. Stun for 1 second and deal AP 120/180/300 magic damage to the enemy that's dealt the most damage this combat.",
+    "desc": "Gain Health AP 410/460/660 Shield for 4 seconds. Stun for 1 second and deal AP 120/180/300 magic damage to the enemy that's dealt the most damage this combat.",
     "manaStart": 50,
     "manaCost": 120
    }
@@ -1397,7 +1459,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_KSante19",
    "stats": {
     "hp": 1100,
@@ -1428,7 +1490,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Kaisa19",
    "stats": {
     "hp": 650,
@@ -1440,7 +1502,7 @@
    },
    "ability": {
     "name": "Make it Rain",
-    "desc": "Passive: Every 3 attacks, fire 3 missiles that deal AD AP 39/59/95 physical damage. Active: Gain 15% Attack Speed for the rest of combat.",
+    "desc": "Passive: Every 3 attacks, fire 3 missiles that deal AD AP 41/62/100 physical damage. Active: Gain 15% Attack Speed for the rest of combat.",
     "manaStart": 0,
     "manaCost": 30
    }
@@ -1461,7 +1523,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Malzahar19",
    "stats": {
     "hp": 800,
@@ -1473,9 +1535,9 @@
    },
    "ability": {
     "name": "Forbidden Cacophony",
-    "desc": "Fire a beam at the target for 2 seconds, dealing AP 260/390/625 magic damage. The energy rhythmically explodes 4 times, 30% Shredding enemies in a 1 hex area for 4 seconds, and dealing AP 36/54/86 magic damage each time. Shred: reduce Magic Resist",
+    "desc": "Fire a beam at the target for 2 seconds, dealing AP 275/415/660 magic damage. The energy rhythmically explodes 4 times, 30% Shredding enemies in a 1 hex area for 4 seconds, and dealing AP 36/54/86 magic damage each time. Shred: reduce Magic Resist",
     "manaStart": 0,
-    "manaCost": 50
+    "manaCost": 55
    }
   },
   {
@@ -1492,7 +1554,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Senna19",
    "stats": {
     "hp": 650,
@@ -1504,7 +1566,7 @@
    },
    "ability": {
     "name": "Reverberation Devastation",
-    "desc": "Blast the target, dealing AD AP 185/275/445 physical damage and marking them. If they are marked, detonate it instead, dealing AD AP 277.5/412.5/667.5 damage. On detonation or killing a marked enemy, gain 8% Damage Amp until the end of combat.",
+    "desc": "Blast the target, dealing AD AP 200/300/510 physical damage and marking them. If they are marked, detonate it instead, dealing AD AP 300/450/765 damage. On detonation or killing a marked enemy, gain 8% Damage Amp until the end of combat.",
     "manaStart": 0,
     "manaCost": 20
    }
@@ -1526,7 +1588,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Swain19",
    "stats": {
     "hp": 1100,
@@ -1557,7 +1619,7 @@
    "unlock": true,
    "unlockCondition": "Field the required number of unique star levels of Beach Pop or Choreographer.",
    "unlockConditionStatus": "preview",
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Syndra19",
    "stats": {
     "hp": 650,
@@ -1569,7 +1631,7 @@
    },
    "ability": {
     "name": "Serve's Up",
-    "desc": "Spike a volleyball at target, dealing AP 330/495/790 magic damage. It bounces to an enemy behind them with the least items, dealing AP 110/165/265 magic damage.",
+    "desc": "Spike a volleyball at target, dealing AP 350/525/850 magic damage. It bounces to an enemy behind them with the least items, dealing AP 110/165/265 magic damage.",
     "manaStart": 0,
     "manaCost": 30
    }
@@ -1587,8 +1649,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "2-star Annie holding 1 item",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Tibbers19",
    "stats": {
     "hp": 0,
@@ -1620,7 +1682,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Viego19",
    "stats": {
     "hp": 850,
@@ -1632,7 +1694,7 @@
    },
    "ability": {
     "name": "Singled Out",
-    "desc": "Summon 10 swords around the target. After a brief delay, impale them, dealing AD AP 31/47/74 physical damage per sword. Every 8 takedowns, gain a permanent sword. (Current Takedowns: 0)",
+    "desc": "Summon 10 swords around the target. After a brief delay, impale them, dealing AD AP 29/45/70 physical damage per sword. Every 8 takedowns, gain a permanent sword. (Current Takedowns: 0)",
     "manaStart": 0,
     "manaCost": 40
    }
@@ -1651,7 +1713,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Ahri19",
    "stats": {
     "hp": 850,
@@ -1663,7 +1725,7 @@
    },
    "ability": {
     "name": "Burn it Down",
-    "desc": "Passive: Start combat with 6 fox-fires and gain 2 after casting, up to 14. Then enter a flow state, moving faster and empowering subsequent casts. Active: Launch all fox-fires at the target, each dealing AP 28/42/400 magic damage. If in the flow, instead launch a heart at the target that deals AP 235/350/2000 magic damage and split the fox-fires among all enemies within 2 hexes of them.",
+    "desc": "Passive: Start combat with 6 fox-fires and gain 2 after casting, up to 14. Then enter a flow state, moving faster and empowering subsequent casts. Active: Launch all fox-fires at the target, each dealing AP 27/40/400 magic damage. If in the flow, instead launch a heart at the target that deals AP 235/350/2000 magic damage and split the fox-fires among all enemies within 2 hexes of them.",
     "manaStart": 0,
     "manaCost": 30
    }
@@ -1683,8 +1745,8 @@
    ],
    "unlock": true,
    "unlockCondition": "Req. Lvl 7 - A Chain Vest equipped to a Caster or Marksman",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Alistar19",
    "stats": {
     "hp": 1400,
@@ -1715,8 +1777,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "Req. Lvl 7 - 4 unique Heartsteel or Prodigy champions",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Alune19",
    "stats": {
     "hp": 800,
@@ -1728,7 +1790,7 @@
    },
    "ability": {
     "name": "Spotlight",
-    "desc": "Call down a spotlight on the target, dealing AP 315/475/2250 magic damage. All enemies within 2 hexes of them split AP 340/510/2500 magic damage. If the target dies, split excess damage between the 2 nearest enemies. Heartsteel Upgrade: Fire 5 blasts at target that deal AP 30/45/72 AP 30/45/72 magic damage.",
+    "desc": "Call down a spotlight on the target, dealing AP 315/475/2250 magic damage. All enemies within 2 hexes of them split AP 340/510/2750 magic damage. If the target dies, split excess damage between the 2 nearest enemies. Heartsteel Upgrade: Fire 5 blasts at target that deal AP 35/52/72 AP 35/52/72 magic damage.",
     "manaStart": 20,
     "manaCost": 65
    }
@@ -1747,7 +1809,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Aurora19",
    "stats": {
     "hp": 850,
@@ -1759,7 +1821,7 @@
    },
    "ability": {
     "name": "Between Worlds Apart",
-    "desc": "Blink away and fire a blast through the best line. The blast deals AP 300/450/2000 magic damage to the 2 highest Health enemies, and AP 90/135/1500 magic damage to the rest. Then, blink back.",
+    "desc": "Blink away and fire a blast through the best line. The blast deals AP 320/480/2000 magic damage to the 2 highest Health enemies, and AP 95/145/1500 magic damage to the rest. Then, blink back.",
     "manaStart": 0,
     "manaCost": 60
    }
@@ -1780,7 +1842,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Garen19",
    "stats": {
     "hp": 1300,
@@ -1792,7 +1854,7 @@
    },
    "ability": {
     "name": "Sword of Truth",
-    "desc": "Heal Health AP 456/506/2556, then fire a wave towards the current target, dealing AD 70/105/3000 physical damage to enemies hit and 10% Weakening them for 4 seconds. Weaken: Reduce Damage Dealt",
+    "desc": "Heal Health AP 531/591/2556, then fire a wave towards the current target, dealing AD 70/105/2800 physical damage to enemies hit and 10% Weakening them for 4 seconds. Weaken: Reduce Damage Dealt",
     "manaStart": 30,
     "manaCost": 100
    }
@@ -1811,7 +1873,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Graves19",
    "stats": {
     "hp": 1100,
@@ -1823,7 +1885,7 @@
    },
    "ability": {
     "name": "Left Hand Free",
-    "desc": "For the next 2 attacks, gain 125% Attack Speed, dash to targets, and replace attacks with a cone of 5 bullets that deal AD AP 45/67/360 physical damage each. On kill, empower an additional attack.",
+    "desc": "For the next 2 attacks, gain 125% Attack Speed, dash to targets, and replace attacks with a cone of 5 bullets that deal AD AP 47/70/360 physical damage each. On kill, empower an additional attack.",
     "manaStart": 0,
     "manaCost": 30
    }
@@ -1842,7 +1904,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Jhin19",
    "stats": {
     "hp": 804,
@@ -1854,7 +1916,7 @@
    },
    "ability": {
     "name": "String Quartet",
-    "desc": "Passive: Convert 1% bonus Attack Speed into 0.8% Attack Damage. Attacks summon violins that attack in unison, dealing AD 27/41/124 physical damage and Captivating the target for 4 seconds. Every 4th attack is empowered, dealing AD AP 94/141/848 physical damage and resetting the violins. On the 4th sequence onwards, all violins remain out, Jhin gains infinite range, and attacks pierce, dealing 60% reduced damage for each target hit.",
+    "desc": "Passive: Convert 1% bonus Attack Speed into 0.8% Attack Damage. Attacks summon violins that attack in unison, dealing AD 25/38/124 physical damage and Captivating the target for 4 seconds. Every 4th attack is empowered, dealing AD AP 94/141/848 physical damage and resetting the violins. On the 4th sequence onwards, all violins remain out, Jhin gains infinite range, and attacks pierce, dealing 60% reduced damage for each target hit.",
     "manaStart": 4,
     "manaCost": 4
    }
@@ -1872,8 +1934,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "Req. Lvl 7 - 3 items on an Ionic Spark or Hitmaker champion",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Jinx19",
    "stats": {
     "hp": 850,
@@ -1885,7 +1947,7 @@
    },
    "ability": {
     "name": "Boom Boom POW POW",
-    "desc": "Rapidly fire Attack Speed ? missiles at nearby enemies, each dealing AD AP 49/74/330 physical damage.",
+    "desc": "Rapidly fire Attack Speed ? missiles at nearby enemies, each dealing AD AP 49/74/380 physical damage.",
     "manaStart": 30,
     "manaCost": 90
    }
@@ -1903,8 +1965,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "Req. Lvl 7 - 4 unique Pentakill or Swiftstriker champions",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Kayle19",
    "stats": {
     "hp": 850,
@@ -1916,7 +1978,7 @@
    },
    "ability": {
     "name": "Stairway to Hell",
-    "desc": "Passive: Attacks deal AP 40/60/500 bonus magic damage. Active: For 4 seconds, gain 80% Attack Speed, infinite range, and summon a sword with each attack. Afterwards, rain swords on the target, dealing AP 180/270/2000 to all enemies within 2 hexes, plus AP 37/55/400 magic damage to the target for each sword.",
+    "desc": "Passive: Attacks deal AP 45/67/500 bonus magic damage. Active: For 4 seconds, gain 80% Attack Speed, infinite range, and summon a sword with each attack. Afterwards, rain swords on the target, dealing AP 180/270/2000 to all enemies within 2 hexes, plus AP 45/68/480 magic damage to the target for each sword.",
     "manaStart": 0,
     "manaCost": 50
    }
@@ -1938,7 +2000,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Leona19",
    "stats": {
     "hp": 1300,
@@ -1950,7 +2012,7 @@
    },
    "ability": {
     "name": "Coordinated Light Show",
-    "desc": "Gain AP 600/750/2000 Shield for 4 seconds. Call down 7 beams of light on nearby enemies, each dealing AP 50/75/2000 magic damage and reducing their target's Magic Resist by 4.",
+    "desc": "Gain AP 625/775/2000 Shield for 4 seconds. Call down 7 beams of light on nearby enemies, each dealing AP 50/75/1500 magic damage and reducing their target's Magic Resist by 4.",
     "manaStart": 60,
     "manaCost": 115
    }
@@ -1969,21 +2031,21 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Locke19",
    "stats": {
     "hp": 0,
     "armor": 65,
     "mr": 65,
     "ad": 10,
-    "as": 0.9,
+    "as": 0.85,
     "range": 1
    },
    "ability": {
     "name": "Pursue Sin (The Soul Nail Song)",
-    "desc": "Passive: Attacks deal AP 45/68/500 bonus magic damage. All damage Locke deals to enemies is increased by 15% for each mark he has applied to them. Active: Hurl 3 Soul Nails at the furthest enemy within 4 hexes, each dealing AP 15/22/400 magic damage and marking all enemies hit. Then, teleport to the enemy and deal AP 135/205/2000 magic damage.",
+    "desc": "Passive: Attacks deal AP 50/75/500 bonus magic damage. All damage Locke deals to enemies is increased by 15% for each mark he has applied to them. Active: Hurl 3 Soul Nails at the furthest enemy within 4 hexes, each dealing AP 15/22/400 magic damage and marking all enemies hit. Then, teleport to the enemy and deal AP 125/185/2500 magic damage.",
     "manaStart": 0,
-    "manaCost": 30
+    "manaCost": 25
    }
   },
   {
@@ -2000,19 +2062,19 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Mel19",
    "stats": {
     "hp": 850,
     "armor": 40,
     "mr": 40,
     "ad": 30,
-    "as": 0.75,
+    "as": 0.8,
     "range": 4
    },
    "ability": {
     "name": "Chain of Blues",
-    "desc": "Fire 30 missiles split between the 3 closest enemies that each deal AP 18/28/200 magic damage and apply a stack of Blues. For every 3 stacks of Blues, enemies take 5% more damage from this Ability.",
+    "desc": "Fire 30 missiles split between the 3 closest enemies that each deal AP 19/29/200 magic damage and apply a stack of Blues. For every 3 stacks of Blues, enemies take 5% more damage from this Ability.",
     "manaStart": 0,
     "manaCost": 40
    }
@@ -2031,7 +2093,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Shyvana19",
    "stats": {
     "hp": 0,
@@ -2063,8 +2125,8 @@
    ],
    "unlock": true,
    "unlockCondition": "Enemies spend 275 seconds Captivated by Classical",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Thresh19",
    "stats": {
     "hp": 1200,
@@ -2076,7 +2138,7 @@
    },
    "ability": {
     "name": "Dark Passage (Reprise)",
-    "desc": "Passive: Every 6 seconds, Captivate the farthest enemy who is not already Captivated for 12 seconds. Active: Heal AP 350/450/2000. Then drain AP 80/100/1200 max Health from up to 3 nearby enemies over 3 seconds. While draining, gain 15% Durability. Captivated enemies grant bonuses to Classical champions.",
+    "desc": "Passive: Every 6 seconds, Captivate the farthest enemy who is not already Captivated for 12 seconds. Active: Heal AP 320/440/2000. Then drain AP 50/75/1000 max Health from up to 3 nearby enemies over 3 seconds. While draining, gain 15% Durability. Captivated enemies grant bonuses to Classical champions.",
     "manaStart": 40,
     "manaCost": 100
    }
@@ -2093,9 +2155,9 @@
    "role": "Attack Marksman",
    "effects": [],
    "unlock": true,
-   "unlockCondition": "Req. Lvl 7 - Field Rock for 3 combats",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockCondition": "Req. Lvl 7 - 5 unique star levels of Rock or Trickshot",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Vayne19",
    "stats": {
     "hp": 850,
@@ -2107,7 +2169,7 @@
    },
    "ability": {
     "name": "Darkest Hour",
-    "desc": "Passive: On cast or when hit, tumble and gain AP 50% Durability for 2 seconds. (4 second cooldown) Active: Gain demonic power, enhancing the next 3 attacks to deal AD 165/250/2000 physical damage + 1.5% of the target's max Health as true damage.",
+    "desc": "Passive: On cast or when hit, tumble and gain AP 40% Durability for 2 seconds. (4 second cooldown) Active: Gain demonic power, enhancing the next 3 attacks to deal AD 175/265/2400 physical damage + 1.5% of the target's max Health as true damage.",
     "manaStart": 0,
     "manaCost": 50
    }
@@ -2128,8 +2190,8 @@
    ],
    "unlock": true,
    "unlockCondition": "Allies deal 25000 damage while fielding Xayah",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Wukong19",
    "stats": {
     "hp": 1350,
@@ -2141,7 +2203,7 @@
    },
    "ability": {
     "name": "The Tricks of the Many Mythical Tricksters",
-    "desc": "Heal Health AP 508/608/2108 and send out 6 clones in a 2 Hex circle that quickly return. Clones steal 5 Armor and Magic Resist from enemies they pass through and deal AD 30/45/3000 physical damage. When they return, Wukong gains the stolen defenses.",
+    "desc": "Heal Health AP 508/608/2108 and send out 6 clones in a 2 Hex circle that quickly return. Clones steal 5 Armor and Magic Resist from enemies they pass through and deal AD 30/45/2500 physical damage. When they return, Wukong gains the stolen defenses.",
     "manaStart": 40,
     "manaCost": 100
    }
@@ -2162,19 +2224,19 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Xayah19",
    "stats": {
     "hp": 850,
     "armor": 40,
     "mr": 40,
     "ad": 55,
-    "as": 0.75,
+    "as": 0.8,
     "range": 4
    },
    "ability": {
     "name": "Feathers Flying Like Leaves on the Wind",
-    "desc": "Summon 30 feathers that strike the target, each dealing AD AP 25/38/166 physical damage and reducing Armor by 1.",
+    "desc": "Summon 30 feathers that strike the target, each dealing AD AP 26/40/166 physical damage and reducing Armor by 1.",
     "manaStart": 0,
     "manaCost": 60
    }
@@ -2194,8 +2256,8 @@
    ],
    "unlock": true,
    "unlockCondition": "Req. Lvl 7 - 6 unique star levels of True Damage or Slayer champions",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Yasuo19",
    "stats": {
     "hp": 1100,
@@ -2207,7 +2269,7 @@
    },
    "ability": {
     "name": "Last Breath",
-    "desc": "Dash and thrust forward, dealing AD 180/270/1400 physical damage to enemies in a line. Every 3rd cast, knock up the target and deal AD 400/600/2500 physical damage. Then slam them down, dealing AD AP 210/315/1700 physical damage to enemies within 1 Hex.",
+    "desc": "Dash and thrust forward, dealing AD 180/270/1400 physical damage to enemies in a line. Every 3rd cast, knock up the target and deal AD 400/600/2500 physical damage. Then slam them down, dealing AD AP 210/315/2200 physical damage to enemies within 1 Hex.",
     "manaStart": 0,
     "manaCost": 30
    }
@@ -2226,19 +2288,19 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Yone19",
    "stats": {
     "hp": 1150,
     "armor": 70,
     "mr": 70,
-    "ad": 55,
+    "ad": 58,
     "as": 0.85,
     "range": 1
    },
    "ability": {
     "name": "Two Sides",
-    "desc": "Passive: This ability scales Attack Damage or Ability Power, whichever is higher. Attacks deal AD 55/82/123 physical damage. Active: Rapidly strike the target and up to 2 nearby enemies 10 times, each dealing AD 35/55/400 physical damage. After the assault, unleash a massive slash that deals AD 175/265/1500 physical damage to target. Heartsteel Upgrade: Casts strike 2 more times and ignore 25%25% of Armor.",
+    "desc": "Passive: This ability scales Attack Damage or Ability Power, whichever is higher. Attacks deal AD 58/87/130.5 physical damage. Active: Rapidly strike the target and up to 2 nearby enemies 10 times, each dealing AD 42/63/350 physical damage. After the assault, unleash a massive slash that deals AD 235/350/1500 physical damage to target. Heartsteel Upgrade: Casts strike 2 more times and ignore 30%30% of Armor.",
     "manaStart": 0,
     "manaCost": 50
    }
@@ -2260,7 +2322,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Yorick19",
    "stats": {
     "hp": 1300,
@@ -2272,7 +2334,7 @@
    },
    "ability": {
     "name": "Danse Macabre",
-    "desc": "Play an epic solo, restoring Health AP 544/629/2104 Health and creating a 2 Hex zone that deals AP 25/40/1250 magic damage each second to enemies. The final note deals AP 100/150/2400 damage to enemies within and 20% Slows them for 4 seconds. Slow: Reduce Attack Speed",
+    "desc": "Play an epic solo, restoring Health AP 579/669/2104 Health and creating a 2 Hex zone that deals AP 25/40/1250 magic damage each second to enemies. The final note deals AP 100/150/2400 damage to enemies within and 20% Slows them for 4 seconds. Slow: Reduce Attack Speed",
     "manaStart": 50,
     "manaCost": 100
    }
@@ -2293,7 +2355,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Yuumi19",
    "stats": {
     "hp": 850,
@@ -2305,7 +2367,7 @@
    },
    "ability": {
     "name": "Girl, Put Your Records On (Your Head)",
-    "desc": "Throw a spinning disc that deals AP 185/280/1400 magic damage and stacks on the target's head, reducing their Magic Resist by 1 every second. When they have 5 discs, the stack topples over, dealing 40% of the stacked discs' total damage to the target and another 40% split among 4 nearby enemies. If an enemy dies with a disc, it passes to another enemy.",
+    "desc": "Throw a spinning disc that deals AP 195/295/1500 magic damage and stacks on the target's head, reducing their Magic Resist by 1 every second. When they have 5 discs, the stack topples over, dealing 40% of the stacked discs' total damage to the target and another 40% split among 4 nearby enemies. If an enemy dies with a disc, it passes to another enemy.",
     "manaStart": 0,
     "manaCost": 20
    }
@@ -2326,8 +2388,8 @@
    ],
    "unlock": true,
    "unlockCondition": "Req. Lvl 7 - 5 unique Beach Pop or Juggernaut champions",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Zac19",
    "stats": {
     "hp": 1300,
@@ -2356,8 +2418,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "12 unique star levels of K/DA without True Damage Akali unlocked",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_AkaliKDA19",
    "stats": {
     "hp": 1200,
@@ -2386,9 +2448,9 @@
    "role": "Magic Fighter",
    "effects": [],
    "unlock": true,
-   "unlockCondition": "Earn 350 True Damage Bling without K/DA Akali unlocked",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockCondition": "Earn 320 True Damage Bling without K/DA Akali unlocked",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Akali_TrueDamage19",
    "stats": {
     "hp": 1200,
@@ -2400,7 +2462,7 @@
    },
    "ability": {
     "name": "Killin' Like Domino",
-    "desc": "B-Side Passive: After every 4 takedowns, gain 1 Player Health. (0/4) Active: Rapidly slash through the current target, dealing AP 550/825/9999 magic damage, increased by 50% against Tanks. While casting, gain 25% Durability and become untargetable by attacks. Afterwards, blink over the target and throw a bomb that deals AP 620/930/9999 magic damage split amongst all enemies within 2 hexes.",
+    "desc": "B-Side Passive: After every 4 takedowns, gain 1 Player Health. (0/4) Active: Rapidly slash through the current target, dealing AP 550/835/9999 magic damage, increased by 50% against Tanks. While casting, gain 30% Durability and become untargetable by attacks. Afterwards, blink over the target and throw a bomb that deals AP 560/875/9999 magic damage split amongst all enemies within 2 hexes.",
     "manaStart": 0,
     "manaCost": 50
    }
@@ -2417,8 +2479,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "2-star Alune or Yone",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Aphelios19",
    "stats": {
     "hp": 900,
@@ -2430,8 +2492,8 @@
    },
    "ability": {
     "name": "BANG BANG BANGERS",
-    "desc": "Passive: Gain a Chakram every 4 attacks, up to 15. Attacks deal AD 7/10/200 bonus physical damage for every Chakram equipped. After collecting 15, gain 30% Attack Damage and infinite range. Active: Fire bolts at the 3 nearest enemies that deal AD AP 340/510/3300 physical damage, then split into 16 bolts that deal AD AP 51/76.5/3300 physical damage to enemies they pass through. Gain 75% Attack Speed for 4 seconds. Heartsteel Upgrade: Start combat with 5 Chakrams equipped.",
-    "manaStart": 40,
+    "desc": "Passive: Gain a Chakram every 4 attacks, up to 15. Attacks deal AD 9/14/200 bonus physical damage for every Chakram equipped. After collecting 15, gain 30% Attack Damage and infinite range. Active: Fire bolts at the 3 nearest enemies that deal AD AP 375/565/3300 physical damage, then split into 16 bolts that deal AD AP 56.25/84.75/3300 physical damage to enemies they pass through. Gain 75% Attack Speed for 4 seconds. Heartsteel Upgrade: Start combat with 5 Chakrams equipped.",
+    "manaStart": 50,
     "manaCost": 180
    }
   },
@@ -2451,7 +2513,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_DrMundo19",
    "stats": {
     "hp": 1300,
@@ -2463,7 +2525,7 @@
    },
    "ability": {
     "name": "Big Business",
-    "desc": "Passive: While Dr. Mundo has 3000 max Health or more, he becomes Pumped Up, gaining 20% max Health and causing attacks to deal an additional Health 89/114/2300 magic damage. Active: Restore Health 555/605/4300 Health over 5 seconds and deal Health AP 25/29/102 magic damage each second to all enemies within 2 hexes.",
+    "desc": "Passive: While Dr. Mundo has 3000 max Health or more, he becomes Pumped Up, gaining 25% max Health and causing attacks to deal an additional Health 89/114/2300 magic damage. Active: Restore Health 555/605/4300 Health over 5 seconds and deal Health AP 25/29/102 magic damage each second to all enemies within 2 hexes.",
     "manaStart": 20,
     "manaCost": 80
    }
@@ -2481,8 +2543,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "Ionic Spark fans cheer 250 times",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Gwen19",
    "stats": {
     "hp": 1200,
@@ -2494,7 +2556,7 @@
    },
    "ability": {
     "name": "Glimmer in the Night",
-    "desc": "Passive: Attacks deal AP 60/90/1000 bonus magic damage to the target and AP 22/35/500 to other enemies in a cone. Dash to new targets. Active: Summon a massive pair of scissors over the battlefield. After a short delay, snip a horizontal line on the target, dealing AP 90/135/4000 magic damage to all enemies hit + AP 830/1300/8000 split between them. If 1 or fewer enemies are hit, refund 50 Mana.",
+    "desc": "Passive: Attacks deal AP 60/90/1000 bonus magic damage to the target and AP 22/35/500 to other enemies in a cone. Dash to new targets. Active: Summon a massive pair of scissors over the battlefield. After a short delay, snip a horizontal line on the target, dealing AP 90/135/4000 magic damage to all enemies hit + AP 870/1375/8000 split between them. If 1 or fewer enemies are hit, refund 50 Mana.",
     "manaStart": 0,
     "manaCost": 100
    }
@@ -2515,8 +2577,8 @@
    ],
    "unlock": true,
    "unlockCondition": "Earn 25 interest while fielding Xayah",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Janna19",
    "stats": {
     "hp": 900,
@@ -2528,7 +2590,7 @@
    },
    "ability": {
     "name": "Hymn of the Heaven's Gale",
-    "desc": "Fire celestial dragons at up to 3 nearby enemies, each dealing AP 155/250/9999 magic damage. After 4 casts, the arena is enveloped by the Heaven's Gale, dealing AP 1800/2700/9000 magic damage to every enemy over 45 seconds.",
+    "desc": "Fire celestial dragons at up to 3 nearby enemies, each dealing AP 155/250/9999 magic damage. After 4 casts, the arena is enveloped by the Heaven's Gale, dealing AP 1950/3000/9000 magic damage to every enemy over 45 seconds.",
     "manaStart": 0,
     "manaCost": 45
    }
@@ -2547,11 +2609,11 @@
    ],
    "unlock": true,
    "unlockCondition": "Deal 40 player damage while fielding Xayah",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_LeeSin19",
    "stats": {
-    "hp": 1200,
+    "hp": 1300,
     "armor": 70,
     "mr": 70,
     "ad": 60,
@@ -2560,7 +2622,7 @@
    },
    "ability": {
     "name": "Celestial Combo To Impress The Heavens",
-    "desc": "Unleash a devastating 2/2/99-part combo attack, starting from Dragon Slam and performing moves in sequence. Subsequent casts increase the length of the combo. Dragon Slam: Deal AD AP 190/300/10560 physical damage to the target. Other enemies within 2 hexes take 40% of the damage. Tempest Spin: Deal AD AP 256.5/405/14256 physical damage to the target, knocking them up for 1 second. Other enemies within 1 hex take 50% of the damage. Celestial Punch: Deal AD AP 475/750/26400 physical damage to the target and mark them. If they are already marked, the punch strikes their core, dealing 400% bonus true damage.",
+    "desc": "Unleash a devastating 2/2/99-part combo attack, starting from Dragon Slam and performing moves in sequence. Subsequent casts increase the length of the combo. Dragon Slam: Deal AD AP 215/340/10560 physical damage to the target. Other enemies within 2 hexes take 40% of the damage. Tempest Spin: Deal AD AP 290.25/459/14256 physical damage to the target, knocking them up for 1 second. Other enemies within 1 hex take 50% of the damage. Celestial Punch: Deal AD AP 483.75/765/23760 physical damage to the target and mark them. If they are already marked, the punch strikes their core, dealing 400% bonus true damage.",
     "manaStart": 0,
     "manaCost": 50
    }
@@ -2579,19 +2641,19 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_MissFortune19",
    "stats": {
     "hp": 900,
     "armor": 45,
     "mr": 45,
-    "ad": 80,
-    "as": 0.8,
+    "ad": 85,
+    "as": 0.85,
     "range": 4
    },
    "ability": {
     "name": "Pinball Wizard",
-    "desc": "Fire a pinball towards the target, dealing AD AP 155/235/2245 physical damage. After hitting an enemy, it continues bouncing until damaging enemies 12 times, reducing its damage by 30% each hit. (Minimum damage: 20%)",
+    "desc": "Fire a pinball towards the target, dealing AD AP 165/250/2245 physical damage. After hitting an enemy, it continues bouncing until damaging enemies 12 times, reducing its damage by 30% each hit. (Minimum damage: 20%)",
     "manaStart": 0,
     "manaCost": 50
    }
@@ -2610,12 +2672,12 @@
     "Healing"
    ],
    "unlock": true,
-   "unlockCondition": "10 unique star levels of Pentakill",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockCondition": "9 unique star levels of Pentakill",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Mordekaiser19",
    "stats": {
-    "hp": 1200,
+    "hp": 1250,
     "armor": 65,
     "mr": 65,
     "ad": 75,
@@ -2624,7 +2686,7 @@
    },
    "ability": {
     "name": "Hand of Doom",
-    "desc": "Briefly gain 40% Durability. Summon a claw that deals AP 100/150/800 magic damage in a massive line. The 4 closest enemies take 25% more damage and are pulled towards Mordekaiser. For the rest of combat, gain 20% Omnivamp, +1 Attack Range, and replace attacks with a slam that deals AP 300/480/3000 magic damage to the target and AP 70/105/1500 damage to other enemies within 2 hexes.",
+    "desc": "Briefly gain 40% Durability. Summon a claw that deals AP 100/150/800 magic damage in a massive line. The 4 closest enemies take 25% more damage and are pulled towards Mordekaiser. For the rest of combat, gain 20% Omnivamp, +1 Attack Range, and replace attacks with a slam that deals AP 315/500/3000 magic damage to the target and AP 70/105/1500 damage to other enemies within 2 hexes.",
     "manaStart": 0,
     "manaCost": 60
    }
@@ -2645,7 +2707,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Nidalee19",
    "stats": {
     "hp": 1200,
@@ -2657,7 +2719,7 @@
    },
    "ability": {
     "name": "Pounce Party/Dance of Life",
-    "desc": "Pounce Party: Pounce 4 times on enemies, dealing AP 125/185/1500 magic damage, increased by 40% each pounce. Dance of Life: Heal AP 325/500/2000. Hurl a javelin at the target, dealing AP 360/540/3000 magic damage and scattering 3 flowers around them. Flowers deal AP 80/120/500 magic damage to enemies in a 1 Hex radius after a brief delay. Casts Pounce Party in Cougar Form and Dance of Life in Human form.",
+    "desc": "Pounce Party: Pounce 4 times on enemies, dealing AP 150/225/2000 magic damage, increased by 40% each pounce. Dance of Life: Heal AP 350/525/2000. Hurl a javelin at the target, dealing AP 360/540/3000 magic damage and scattering 3 flowers around them. Flowers deal AP 80/120/500 magic damage to enemies in a 1 Hex radius after a brief delay. Casts Pounce Party in Cougar Form and Dance of Life in Human form.",
     "manaStart": 20,
     "manaCost": 45
    }
@@ -2678,7 +2740,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Nunu19",
    "stats": {
     "hp": 1200,
@@ -2708,20 +2770,20 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "Req. Lvl 7 - Have 85 or more gold at the end of combat",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Pyke19",
    "stats": {
     "hp": 1200,
     "armor": 65,
     "mr": 65,
     "ad": 70,
-    "as": 0.9,
+    "as": 0.85,
     "range": 1
    },
    "ability": {
     "name": "Execute Gon' Give it to Ya",
-    "desc": "Passive: Whenever an enemy drops below AP 10%/10%/93% max Health, instantly cast on them, then dash back to the current target. Active: Deal AD 320/515/4000 physical damage to the target and AD 100/150/800 to all other enemies in an X shape. Execute any enemies below AP 10%/10%/93% Health.",
+    "desc": "Passive: Whenever an enemy drops below AP 10%/10%/93% max Health, instantly cast on them, then dash back to the current target. Active: Deal AD 300/470/4000 physical damage to the target and AD 90/135/800 to all other enemies in an X shape. Execute any enemies below AP 10%/10%/93% Health.",
     "manaStart": 0,
     "manaCost": 30
    }
@@ -2742,7 +2804,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Rell19",
    "stats": {
     "hp": 1400,
@@ -2774,8 +2836,8 @@
    ],
    "unlock": true,
    "unlockCondition": "A champion of each cost starts in a Beach Pop hex",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Taliyah19",
    "stats": {
     "hp": 950,
@@ -2787,7 +2849,7 @@
    },
    "ability": {
     "name": "Crowd Surfing",
-    "desc": "Throw 3 rocks at the target, each dealing AP 200/300/2000 magic damage. Every 3rd cast, quickly reposition and surf in a line instead. Enemies hit take AP 160/240/2000 + AP 2%/3%/50% max Health magic damage and are briefly knocked up.",
+    "desc": "Throw 3 rocks at the target, each dealing AP 200/300/2000 magic damage. Every 3rd cast, quickly reposition and surf in a line instead. Enemies hit take AP 160/240/2000 + AP 3%/4%/50% max Health magic damage and are briefly knocked up.",
     "manaStart": 0,
     "manaCost": 40
    }
@@ -2805,8 +2867,8 @@
    "effects": [],
    "unlock": true,
    "unlockCondition": "Collect 900 Hyperpop Hype",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Teemo19",
    "stats": {
     "hp": 900,
@@ -2818,7 +2880,7 @@
    },
    "ability": {
     "name": "Going Viral",
-    "desc": "Passive: Attacks apply Viral, dealing AP 90/135/1337 magic damage over 15 seconds. Infected enemies become zombies on death, seeking out unaffected enemies and exploding, dealing AP 70/105/800 damage to adjacent enemies and applying Viral. Active: Launch a mushroom that applies Viral to enemies in a 3 hex radius and deals AP 530/800/13337 magic damage, reduced by 20% per hex away from the center.",
+    "desc": "Passive: Attacks apply Viral, dealing AP 85/130/1337 magic damage over 15 seconds. Infected enemies become zombies on death, seeking out unaffected enemies and exploding, dealing AP 70/105/800 damage to adjacent enemies and applying Viral. Active: Launch a mushroom that applies Viral to enemies in a 3 hex radius and deals AP 460/725/13337 magic damage, reduced by 20% per hex away from the center.",
     "manaStart": 0,
     "manaCost": 100
    }
@@ -2839,7 +2901,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_TwistedFate19",
    "stats": {
     "hp": 900,
@@ -2851,7 +2913,7 @@
    },
    "ability": {
     "name": "Wildcard Cortado",
-    "desc": "Passive: At Combat Start, draw a card for each champion in the shop. If your shop has refreshed this round, gain loot based on the cards drawn! 1 or 2 of a Kind: 1 Gold 3 of a Kind: Random champion 4 of a Kind: Mystery Box 5 of a Kind: Royale Mystery Box! Active: The next 5 attacks gain 100% Attack Speed and are replaced with cards that deal AP 100/150/2000 magic damage to the target and AP 30/45/1000 magic damage to 2 nearby enemies.",
+    "desc": "Passive: At Combat Start, draw a card for each champion in the shop. If your shop has refreshed this round, gain loot based on the cards drawn! 1 or 2 of a Kind: 1 Gold 3 of a Kind: Random champion 4 of a Kind: Mystery Box 5 of a Kind: Royale Mystery Box! Active: The next 5 attacks gain 100% Attack Speed and are replaced with cards that deal AP 110/165/2000 magic damage to the target and AP 30/45/1000 magic damage to 2 nearby enemies.",
     "manaStart": 0,
     "manaCost": 50
    }
@@ -2872,7 +2934,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Vi19",
    "stats": {
     "hp": 1200,
@@ -2884,7 +2946,7 @@
    },
    "ability": {
     "name": "Drop the Beatdown",
-    "desc": "Summon 2 giant hologram fists. Gain AP 300/400/500 Shield for 2 seconds and grant AP 125/165/215 Shield to 2 nearby allies. Slam the target 5 times, each dealing AD 130/200/1000 physical damage to them and AD 35/55/400 damage to all other enemies within 2 hexes. EDM Upgrade: Slam one more time and heal 15% of damage dealt by this ability.",
+    "desc": "Summon 2 giant hologram fists. Gain AP 300/400/2500 Shield for 2 seconds and grant AP 125/165/215 Shield to 2 nearby allies. Slam the target 5 times, each dealing AD 130/200/1500 physical damage to them and AD 35/55/500 damage to all other enemies within 2 hexes. EDM Upgrade: Slam one more time and heal 15% of damage dealt by this ability.",
     "manaStart": 0,
     "manaCost": 50
    }
@@ -2904,8 +2966,8 @@
    ],
    "unlock": true,
    "unlockCondition": "Req. Lvl 8 - Only 1 champion in the 2 front rows of the battlefield",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Vladimir19",
    "stats": {
     "hp": 1150,
@@ -2917,7 +2979,7 @@
    },
    "ability": {
     "name": "The Opera Phantom",
-    "desc": "Passive: Gain 30% Omnivamp. Debuffed enemies are Captivated. Active: Deal AP 120/180/999 magic damage to the 3 nearest enemies and Captivate them for 3 seconds. Every 5th cast, drop a chandelier on the board. It deals AP 380/600/9999 magic damage to all enemies, reduced by 10% per hex they are away from the epicenter. Debuffs: Burn, Wound, Shred, Sunder, Mana Reave, Weaken, Slow, Vunerable",
+    "desc": "Passive: Gain 30% Omnivamp. Debuffed enemies are Captivated. Active: Deal AP 110/165/999 magic damage to the 3 nearest enemies and Captivate them for 3 seconds. Every 5th cast, drop a chandelier on the board. It deals AP 400/640/9999 magic damage to all enemies, reduced by 10% per hex they are away from the epicenter. Debuffs: Burn, Wound, Shred, Sunder, Mana Reave, Weaken, Slow, Vunerable",
     "manaStart": 0,
     "manaCost": 40
    }
@@ -2936,7 +2998,7 @@
    "unlock": false,
    "unlockCondition": null,
    "unlockConditionStatus": null,
-   "status": "pbe",
+   "status": "live",
    "apiName": "DA_Zeri19",
    "stats": {
     "hp": 900,
@@ -2948,7 +3010,7 @@
    },
    "ability": {
     "name": "Lasers After Midnight",
-    "desc": "Quickly dash around the arena, aiming 6 lasers at the current target. Lasers fire in rapid succession, each dealing AD AP 175/260/1500 physical damage to enemies hit and ignoring 40% of their Armor.",
+    "desc": "Quickly dash around the arena, aiming 6 lasers at the current target. Lasers fire in rapid succession, each dealing AD AP 155/235/1500 physical damage to enemies hit and ignoring 35% of their Armor.",
     "manaStart": 0,
     "manaCost": 150
    }
@@ -2967,8 +3029,8 @@
    ],
    "unlock": true,
    "unlockCondition": "Collect all 5 members of Baron's ensemble. Deal 60000 damage with your strongest Malzahar",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_BaronNashor19",
    "stats": {
     "hp": 2500,
@@ -2980,7 +3042,7 @@
    },
    "ability": {
     "name": "Assemble the Ensemble",
-    "desc": "Summon an 8-man orchestra and a Riff Herald, knocking up all enemies for 1 seconds. Deal AD 550/825/2475 physical damage and AP 650/1000/3000 magic damage split among all enemies. Each minion attacks 4 times, with each attack dealing AD 30/48/250 physical damage.",
+    "desc": "Summon an 8-man orchestra and a Riff Herald, knocking up all enemies for 1 seconds. Deal AD 550/825/2475 physical damage and AP 650/1000/3000 magic damage split among all enemies. Each minion attacks 4 times, with each attack dealing AD 35/55/250 physical damage.",
     "manaStart": 80,
     "manaCost": 120
    }
@@ -3000,8 +3062,8 @@
    ],
    "unlock": true,
    "unlockCondition": "Win 4 combats in a row at Level 8+, Lose 3 combats in a row at Level 8+",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Rakan19",
    "stats": {
     "hp": 1450,
@@ -3013,7 +3075,7 @@
    },
    "ability": {
     "name": "Fly like a Peacock",
-    "desc": "Dash to a nearby group of enemies, then fling 8 feathers split amongst enemies within 1 hex, each dealing AP 115/190/2400 magic damage. The main Rakan hits enemies within 2 hexes and briefly knocks up them up.",
+    "desc": "Dash to a nearby group of enemies, then fling 8 feathers split amongst enemies within 1 hex, each dealing AP 125/210/2400 magic damage. The main Rakan hits enemies within 2 hexes and briefly knocks up them up.",
     "manaStart": 0,
     "manaCost": 55
    }
@@ -3030,9 +3092,9 @@
    "role": "Attack Specialist",
    "effects": [],
    "unlock": true,
-   "unlockCondition": "Req. Lvl 9 - Activate 8 or more non-unique traits",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockCondition": "Req. Lvl 9 - Activate 9 or more non-unique traits",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Smeech19",
    "stats": {
     "hp": 1300,
@@ -3044,7 +3106,7 @@
    },
    "ability": {
     "name": "Upswing",
-    "desc": "Passive: Gain between 1 and 4 Beats per attack. Every 4 seconds, cast. Active: Gain AP 250/375/40000 Shield for 3 seconds and deal AD 100/150/4000 physical damage to all enemies within 2 hexes. Then strike the current target 4 times, each dealing AD 240/360/2600 physical damage + AD 12/18/350 per Beat. After unleashing 15 Beats, gain an emblem of a trait you don't have active and increase the number of Beats required. (Unleashed Beats: 0/15)",
+    "desc": "Passive: Gain between 1 and 4 Beats per attack. Every 4 seconds, cast. Active: Gain AP 200/300/40000 Shield for 3 seconds and deal AD 225/350/6600 physical damage to all enemies within 2 hexes. Then strike the current target 4 times, each dealing AD 200/300/2600 physical damage + AD 10/15/350 per Beat. After unleashing 15 Beats, gain an emblem of a trait you don't have active and increase the number of Beats required. (Unleashed Beats: 0/15)",
     "manaStart": 0,
     "manaCost": 4
    }
@@ -3063,9 +3125,9 @@
     "CC"
    ],
    "unlock": true,
-   "unlockCondition": "Req. Lvl 10 - Collab champions are inspired 15 times during player combat",
-   "unlockConditionStatus": "pbe",
-   "status": "pbe",
+   "unlockCondition": "Req. Lvl 10 - Collab champions are inspired 20 times during player combat",
+   "unlockConditionStatus": "live",
+   "status": "live",
    "apiName": "DA_Sona19",
    "stats": {
     "hp": 0,
@@ -3077,10 +3139,175 @@
    },
    "ability": {
     "name": "feat. Sona",
-    "desc": "Passive: Cannot attack, instead every 3 seconds, gain 31/31/101 Mana, deal AP 120/180/1000 magic damage to the 3 nearest enemies, and 2 allies gain AP 40/65/9999 Shield for 3 seconds. Sona is Unstoppable. Active: Unleash a sonic wave across the battlefield, dealing AP 1500/2400/9999999 magic damage split between all enemies and Stunning them for 2 seconds. Allies gain AP 250/450/99999 Shield split amongst allies for 5 seconds.",
+    "desc": "Passive: Cannot attack, instead every 3 seconds, gain 31/31/101 Mana, deal AP 120/180/1000 magic damage to the 3 nearest enemies, and 2 allies gain AP 40/65/9999 Shield for 3 seconds. Sona is Unstoppable. Active: Unleash a sonic wave across the battlefield, dealing AP 1750/2750/9999999 magic damage split between all enemies and Stunning them for 2 seconds. Allies gain AP 300/650/99999 Shield split amongst allies for 5 seconds.",
     "manaStart": 0,
-    "manaCost": 220
+    "manaCost": 240
    }
+  },
+  {
+   "id": "sona-heartsteel",
+   "name": "Sona (Heartsteel)",
+   "nameKo": null,
+   "cost": 7,
+   "traits": [
+    "Producer",
+    "Heartsteel",
+    "Collab"
+   ],
+   "role": "Magic Specialist",
+   "effects": [],
+   "unlock": false,
+   "unlockCondition": null,
+   "unlockConditionStatus": null,
+   "status": "live",
+   "apiName": "DA_Sona19_Heartsteel",
+   "stats": {
+    "hp": 0,
+    "armor": 50,
+    "mr": 50,
+    "ad": 0,
+    "as": 0.8,
+    "range": 10
+   },
+   "ability": {
+    "name": "feat. Sona",
+    "desc": "Passive: Cannot attack, instead every 3 seconds, gain 31/31/101 Mana, deal AP 120/180/1000 magic damage to the 3 nearest enemies, and 2 allies gain AP 40/65/9999 Shield for 3 seconds. Sona is Unstoppable. Active: Unleash a sonic wave across the battlefield, dealing AP 1750/2750/9999999 magic damage split between all enemies and Stunning them for 2 seconds. Allies gain AP 300/650/99999 Shield split amongst allies for 5 seconds. Heartsteel Upgrade: Gain 2 Mana Regen.",
+    "manaStart": 0,
+    "manaCost": 240
+   },
+   "formOf": "Sona"
+  },
+  {
+   "id": "sona-ionic-spark",
+   "name": "Sona (Ionic Spark)",
+   "nameKo": null,
+   "cost": 7,
+   "traits": [
+    "Producer",
+    "Ionic Spark",
+    "Collab"
+   ],
+   "role": "Magic Specialist",
+   "effects": [],
+   "unlock": false,
+   "unlockCondition": null,
+   "unlockConditionStatus": null,
+   "status": "live",
+   "apiName": "DA_Sona19_IonicSpark",
+   "stats": {
+    "hp": 0,
+    "armor": 50,
+    "mr": 50,
+    "ad": 0,
+    "as": 0.8,
+    "range": 10
+   },
+   "ability": {
+    "name": "feat. Sona",
+    "desc": "Passive: Cannot attack, instead every 3 seconds, gain 31/31/101 Mana, deal AP 120/180/1000 magic damage to the 3 nearest enemies, and 2 allies gain AP 40/65/9999 Shield for 3 seconds. Sona is Unstoppable. Active: Unleash a sonic wave across the battlefield, dealing AP 1750/2750/9999999 magic damage split between all enemies and Stunning them for 2 seconds. Allies gain AP 300/650/99999 Shield split amongst allies for 5 seconds.",
+    "manaStart": 0,
+    "manaCost": 240
+   },
+   "formOf": "Sona"
+  },
+  {
+   "id": "sona-k-da",
+   "name": "Sona (K/DA)",
+   "nameKo": null,
+   "cost": 7,
+   "traits": [
+    "Producer",
+    "K/DA",
+    "Collab"
+   ],
+   "role": "Magic Specialist",
+   "effects": [],
+   "unlock": false,
+   "unlockCondition": null,
+   "unlockConditionStatus": null,
+   "status": "live",
+   "apiName": "DA_Sona19_KDA",
+   "stats": {
+    "hp": 0,
+    "armor": 50,
+    "mr": 50,
+    "ad": 0,
+    "as": 0.8,
+    "range": 10
+   },
+   "ability": {
+    "name": "feat. Sona",
+    "desc": "Passive: Cannot attack, instead every 3 seconds, gain 31/31/101 Mana, deal AP 120/180/1000 magic damage to the 3 nearest enemies, and 2 allies gain AP 40/65/9999 Shield for 3 seconds. Sona is Unstoppable. Active: Unleash a sonic wave across the battlefield, dealing AP 1750/2750/9999999 magic damage split between all enemies and Stunning them for 2 seconds. Allies gain AP 300/650/99999 Shield split amongst allies for 5 seconds.",
+    "manaStart": 0,
+    "manaCost": 240
+   },
+   "formOf": "Sona"
+  },
+  {
+   "id": "sona-pentakill",
+   "name": "Sona (Pentakill)",
+   "nameKo": null,
+   "cost": 7,
+   "traits": [
+    "Producer",
+    "Pentakill",
+    "Collab"
+   ],
+   "role": "Magic Specialist",
+   "effects": [],
+   "unlock": false,
+   "unlockCondition": null,
+   "unlockConditionStatus": null,
+   "status": "live",
+   "apiName": "DA_Sona19_Pentakill",
+   "stats": {
+    "hp": 0,
+    "armor": 50,
+    "mr": 50,
+    "ad": 0,
+    "as": 0.8,
+    "range": 10
+   },
+   "ability": {
+    "name": "feat. Sona",
+    "desc": "Passive: Cannot attack, instead every 3 seconds, gain 31/31/101 Mana, deal AP 120/180/1000 magic damage to the 3 nearest enemies, and 2 allies gain AP 40/65/9999 Shield for 3 seconds. Sona is Unstoppable. Active: Unleash a sonic wave across the battlefield, dealing AP 1750/2750/9999999 magic damage split between all enemies and Stunning them for 2 seconds. Allies gain AP 300/650/99999 Shield split amongst allies for 5 seconds.",
+    "manaStart": 0,
+    "manaCost": 240
+   },
+   "formOf": "Sona"
+  },
+  {
+   "id": "sona-true-damage",
+   "name": "Sona (True Damage)",
+   "nameKo": null,
+   "cost": 7,
+   "traits": [
+    "Producer",
+    "True Damage",
+    "Collab"
+   ],
+   "role": "Magic Specialist",
+   "effects": [],
+   "unlock": false,
+   "unlockCondition": null,
+   "unlockConditionStatus": null,
+   "status": "live",
+   "apiName": "DA_Sona19_TrueDamage",
+   "stats": {
+    "hp": 0,
+    "armor": 50,
+    "mr": 50,
+    "ad": 0,
+    "as": 0.8,
+    "range": 10
+   },
+   "ability": {
+    "name": "feat. Sona",
+    "desc": "Passive: Cannot attack, instead every 3 seconds, gain 31/31/101 Mana, deal AP 120/180/1000 magic damage to the 3 nearest enemies, and 2 allies gain AP 40/65/9999 Shield for 3 seconds. Sona is Unstoppable. Active: Unleash a sonic wave across the battlefield, dealing AP 1750/2750/9999999 magic damage split between all enemies and Stunning them for 2 seconds. Allies gain AP 300/650/99999 Shield split amongst allies for 5 seconds.",
+    "manaStart": 0,
+    "manaCost": 240
+   },
+   "formOf": "Sona"
   }
  ]
 }

@@ -5,7 +5,7 @@
   let mode = 'bank', catF = 'all';
   const D = () => TL.state.drill;
   const SCORE_LABEL = { 3: '최선 계열', 2: '합리적', 1: '상황 의존·위험', 0: '비추천' };
-  // Numbers in explanations follow data/game-rules.json: Set 19 PBE tables (stage damage 2/6/7/10/12/17, 150 at 8+, XP L7→8 60, L8→9 68,
+  // Numbers in explanations follow data/game-rules.json: Set 19 tables (stage damage 2/6/7/10/12/17, 150 at 8+, XP L7→8 60, L8→9 68,
   // 1-1 = Opening Encounter, no 1-1 carousel) + Set 18 carryover for interest 1/10G max 5 and streak 3-4:+1 5:+2 6+:+3.
   const Q = [
     { id: 'e1', cat: '경제', s: { r: '2-5', hp: 82, gold: 28, lv: 4, streak: -3 }, q: '보드가 약해 3연패 중. 이번 라운드 계획 단계에서 무엇을 할까?', key: ['30G 이자 구간', '연패 보너스(4~5연패)', '2스테이지 피해가 작음'],
@@ -57,7 +57,7 @@
         { t: '20G까지 리롤해 2성 만들기', s: 1, w: '레벨업보다 효율이 낮을 수 있어. 페어가 많다면 가능한 선택.', c: '이자 1~2G' },
         { t: '일부러 져서 이자 모으기', s: 0, w: '연승 4는 이미 +1G를 받고 있어. 체력과 보너스를 모두 버려.', c: '체력 + 보너스' },
       ], p: '연승 중에는 "조금 써서 계속 이기기"가 보통 이득이야.' },
-    { id: 'p1', cat: '풀', s: { r: '4-2', hp: 48, gold: 44, lv: 8, streak: 0 }, q: '4코스트 캐리 X를 1장 보유. 정찰해 보니 다른 2명이 X를 각각 3장씩 보유. (Set 19 PBE 기준 4코스트 풀 10장)', key: ['남은 장수 = 10 − 6 − 1 = 3', '2성에 2장 필요', '대체 캐리'],
+    { id: 'p1', cat: '풀', s: { r: '4-2', hp: 48, gold: 44, lv: 8, streak: 0 }, q: '4코스트 캐리 X를 1장 보유. 정찰해 보니 다른 2명이 X를 각각 3장씩 보유. (Set 19 Set 19 기준 4코스트 풀 10장)', key: ['남은 장수 = 10 − 6 − 1 = 3', '2성에 2장 필요', '대체 캐리'],
       o: [
         { t: 'X 2성을 위해 계속 롤다운', s: 1, w: '풀에 3장 남았고 2장이 필요해. 불가능은 아니지만 같은 4코스트 다른 챔피언들 사이에서 3장을 찾는 데 큰 골드가 들어.', c: '골드 대량 소모 + 실패 위험' },
         { t: '같은 아이템/특성을 쓰는 덜 경쟁된 캐리로 전환', s: 3, w: '경쟁이 적은 캐리는 풀이 가득 차 있어 2성 확률이 훨씬 높아. 아이템 호환성을 확인해.', c: 'X 관련 투자' },
@@ -209,7 +209,7 @@
         <div class="panel"><h3>훈련 결과</h3><div class="kpis"><div class="kpi"><span>푼 문제</span><b>${st.n}/${Q.length}</b></div><div class="kpi"><span>평균 판단 점수</span><b class="gold-t">${st.n ? st.avg.toFixed(2) : '-'}</b><small>/3</small></div><div class="kpi"><span>이유 작성률</span><b>${st.n ? Math.round(st.reasonRate * 100) + '%' : '-'}</b></div><div class="kpi"><span>핵심 근거 포함률</span><b>${st.n ? Math.round(st.keyRate * 100) + '%' : '-'}</b></div></div>
           <h4>분야별</h4>${Object.entries(st.byCat).map(([c, a]) => `<div class="row between tiny"><span>${c}</span><span>${(TL.sum(a) / a.length).toFixed(2)} (${a.length})</span></div><div class="bar"><i style="width:${TL.sum(a) / a.length / 3 * 100}%"></i></div>`).join('') || '<div class="tiny">아직 기록 없음</div>'}
           <div class="row" style="margin-top:8px"><button class="xs danger" id="dReset">결과 초기화</button></div></div>
-        <div class="panel"><h3>점수 기준</h3>${[3, 2, 1, 0].map(s => `<div class="tiny"><b>${s}</b> ${SCORE_LABEL[s]}</div>`).join('')}<div class="tiny" style="margin-top:6px">해설 수치는 game-rules.json 기준(Set 19 PBE 표: 피해·XP·1-1 조우자 / Set 18 값: 수입·이자·연속 보너스). 데이터만 교체하면 생성기 계산이 자동으로 바뀌어.</div></div>
+        <div class="panel"><h3>점수 기준</h3>${[3, 2, 1, 0].map(s => `<div class="tiny"><b>${s}</b> ${SCORE_LABEL[s]}</div>`).join('')}<div class="tiny" style="margin-top:6px">해설 수치는 game-rules.json 기준(Set 19 Set 19 표: 피해·XP·1-1 조우자 / Set 18 값: 수입·이자·연속 보너스). 데이터만 교체하면 생성기 계산이 자동으로 바뀌어.</div></div>
       </div>
     </div>`;
     bind();

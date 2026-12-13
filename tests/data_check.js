@@ -22,7 +22,7 @@ const { chromium } = require('playwright'); const path = require('path');
     if (ph === 'carousel') await p.click('[data-car="0"]');
     else if (ph === 'encounter') await p.click('#sEncGo');
     else if (ph === 'augment') { if (!(await p.$('[data-aug]'))) await p.click('[data-augt=""]'); await p.click('[data-aug]'); }
-    else { await p.evaluate(() => { const s = TL.state.sim; s.shop.forEach((c, k) => { if (c && s.gold >= 10) TL.views.sim._api.buy(k); }); }); await p.click('#sFight'); }
+    else { await p.evaluate(() => { const s = TL.state.sim; s.shop.forEach((c, k) => { if (c && s.gold >= 10) TL.views.sim._api.buy(k); }); }); await p.click('#sFight'); if (await p.$('#sBattleDone')) await p.click('#sBattleDone'); }
     await p.waitForTimeout(15);
   }
   const sim = await p.evaluate(() => ({ ph: TL.state.sim.phase, pl: TL.state.sim.placement, r: TL.state.sim.stage + '-' + TL.state.sim.round }));
@@ -35,13 +35,46 @@ const { chromium } = require('playwright'); const path = require('path');
   const mc = await p.evaluate(() => { const M = TL.data.meta(); if (!M) return null; const badU = [], badI = []; M.comps.forEach(c => c.units.forEach(u => { if (!TL.data.champ(u.champ)) badU.push(u.champ); u.items.forEach(i => { if (!TL.data.item(i)) badI.push(i); }); })); return { n: M.comps.length, badU, badI }; });
   if (mc) {
     ok('메타 덱: 유닛·아이템 ID 모두 데이터와 일치', !mc.badU.length && !mc.badI.length, `${mc.n}개 · 불일치 유닛 ${mc.badU.slice(0, 5)} 아이템 ${mc.badI.slice(0, 5)}`);
-    await p.evaluate(() => TL.go('meta')); await p.waitForTimeout(150);
+    await p.evaluate(() => { TL.views.meta.setTab('stats'); TL.go('meta'); }); await p.waitForTimeout(150);
     const cards = (await p.$$('.mc')).length; ok('메타 덱 메뉴 렌더', cards > 0, cards + ' cards');
     await p.selectOption('#mTier', 'S'); await p.waitForTimeout(150);
     ok('메타 덱 등급 필터', await p.evaluate(() => [...document.querySelectorAll('.mc-tier')].every(e => e.textContent.trim() === 'S')));
     await p.click('[data-open]'); await p.waitForTimeout(100); ok('메타 덱 상세 열기', (await p.$$('.mc-detail')).length === 1);
     await p.click('[data-load]'); await p.click('#modalFoot button:has-text("불러오기")'); await p.waitForTimeout(300);
     ok('메타 덱 → 팀 빌더 불러오기', await p.evaluate(() => TL.current === 'builder' && TL.state.builder.board.length >= 5 && new Set(TL.state.builder.board.map(u => u.pos)).size === TL.state.builder.board.length));
+  }
+  // tier decks (Blitz): ids, positions, UI, load at level
+  const td = await p.evaluate(() => { const T = TL.data.tierDecks(); if (!T) return null; const bad = []; let lv = 0, dup = 0;
+    T.decks.forEach(d => { d.units.forEach(u => { if (!TL.data.champ(u.champ)) bad.push(u.champ); u.items.forEach(i => { if (i !== 'any-emblem' && !TL.data.item(i)) bad.push(i); }); });
+      Object.values(d.levels).forEach(L => { lv++; const ps = L.board.map(x => x.pos); if (new Set(ps).size !== ps.length || ps.some(x => x < 0 || x > 27)) dup++; L.board.forEach(x => { if (!TL.data.champ(x.champ)) bad.push(x.champ); }); });
+      d.augments.forEach(a => { if (!TL.data.aug(a)) bad.push(a); }); });
+    return { n: T.decks.length, bad, lv, dup, tiers: [...new Set(T.decks.map(d => d.tier))].join('') }; });
+  if (td) {
+    ok('티어덱: 유닛·아이템·증강 ID 일치 + 레벨별 배치 칸 유효(중복 없음)', !td.bad.length && !td.dup && td.lv > td.n, JSON.stringify(td).slice(0, 200));
+    await p.evaluate(() => { TL.views.meta.setTab('tier'); TL.go('meta'); }); await p.waitForTimeout(200);
+    ok('티어덱 탭 렌더 (등급 줄 + 덱 카드 + 유닛 아래 아이템)', (await p.$$('.td-tier')).length >= 2 && (await p.$$('.mc.td')).length === td.n && (await p.$$('.td-u .uitems .ii, .td-u .uitems img')).length > 20);
+    await p.click('[data-tdopen]'); await p.waitForTimeout(150);
+    ok('티어덱 상세: 레벨 탭 + 보드 + 유닛별 아이템', (await p.$$('[data-tdlv]')).length >= 3 && (await p.$$('.td-board .hex.occ')).length >= 4 && (await p.$$('.td-items')).length >= 3);
+    const lvBtn = await p.$('[data-tdlv$="|6"]'); if (lvBtn) { await lvBtn.click(); await p.waitForTimeout(120); }
+    const want = await p.evaluate(() => { const b = document.querySelector('[data-tdboard]'); const [id, k] = b.dataset.tdboard.split('|'); const d = TL.data.tierDecks().decks.find(x => x.id === id); return { k, pos: (k === 'final' ? d.final : k === 'early' ? d.early.board : d.levels[k].board).map(x => x.champ + '@' + x.pos).sort() }; });
+    await p.click('[data-tdload]'); await p.click('#modalFoot button:has-text("불러오기")'); await p.waitForTimeout(300);
+    const got = await p.evaluate(() => TL.state.builder.board.map(u => u.champ + '@' + u.pos).sort());
+    ok('티어덱 레벨 배치 → 팀 빌더 (실제 칸 위치 그대로)', JSON.stringify(got) === JSON.stringify(want.pos), want.k + ' ' + got.length);
+    // battle engine + bots on tier decks
+    const bt = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random' }); const s = TL.state.sim; const decksOk = s.bots.every(b => TL.data.tierDecks().decks.some(d => d.id === b.deck));
+      s.stage = 4; s.round = 2; const bb = A.botBoard(s.bots[0]); const r = TL.battle.run(bb, A.botBoard(s.bots[1]));
+      return { decksOk, units: bb.length, items: bb.reduce((a, u) => a + u.items.length, 0), winner: r.winner, frames: r.frames.length, dealt: r.units.reduce((a, u) => a + u.dealt, 0) }; });
+    await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random' }); const s = TL.state.sim; s.stage = 2; s.round = 2; s.phase = 'planning'; s.nextOpp = A.pickOpp(); TL.go('sim'); }); await p.waitForTimeout(150);
+    ok('로비 (8명 체력 목록 + 다음 상대 ⚔)', (await p.$$('.lobby .lb-row')).length === 8 && (await p.$$('.lobby .lb-row.next')).length === 1);
+    await p.click('.lobby .lb-row.next'); await p.waitForTimeout(150); ok('정찰: 상대 보드 보기', (await p.$$('#scoutBoard .hex.occ')).length >= 3); await p.click('#modalClose').catch(() => {});
+    await p.click('#sFight'); await p.waitForTimeout(400);
+    ok('실전 전투 화면 (아레나 + 유닛 + 시간)', (await p.$$('#sArena .ar-u')).length >= 4 && /s/.test(await p.innerText('.ar-time')));
+    await p.click('[data-sp="skip"]'); await p.waitForTimeout(150);
+    ok('전투 종료 → 결과 + 피해량 미터', !(await p.$eval('#sBattleRes', e => e.hidden)) && (await p.$$('#sMeter .dm-row')).length >= 4);
+    await p.click('#sBattleDone'); await p.waitForTimeout(150);
+    const h = await p.evaluate(() => TL.state.sim.history.at(-1));
+    ok('결과 적용 → PvP 기록(상대 이름·전투 엔진)', h.type === 'pvp' && h.battle && /Bot/.test(h.vs), JSON.stringify(h));
+    ok('시뮬레이터 봇 = 라이브 티어덱 + 4-2 보드(레벨별 배치·아이템) + 전투 엔진', bt.decksOk && bt.units >= 6 && bt.items >= 4 && ['P', 'E', 'draw'].includes(bt.winner) && bt.frames > 10 && bt.dealt > 1000, JSON.stringify(bt));
   }
   ok('챔피언 초상화 에셋 (현재 데이터 전체)', await p.evaluate(() => TL.data.champs().every(c => TL.img.champ(c.id))));
   ok('JS 오류 없음', !errs.length, errs.slice(0, 3).join(' | '));

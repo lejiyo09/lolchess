@@ -172,7 +172,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, g: TL.state.sim.gold, bench: TL.state.sim.bench.filter(Boolean).length, items: TL.state.sim.items.length, lv: TL.state.sim.level }));
   ok('1-1 → 1-2, 기본 수입 2G (규칙)', sm.r === '1-2' && sm.g === 2 && sm.bench === 1 && sm.items === 0 && sm.lv === 1, JSON.stringify(sm));
   // round progression through stage 1 (PvE)
-  for (let i = 0; i < 3; i++) { await page.click('#sFight'); await page.waitForTimeout(80); }
+  for (let i = 0; i < 3; i++) { await page.click('#sFight'); await page.waitForTimeout(80); if (await page.$('#sBattleDone')) { await page.click('#sBattleDone'); await page.waitForTimeout(60); } }
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, lv: TL.state.sim.level, xp: TL.state.sim.xp, ph: TL.state.sim.phase, items: TL.state.sim.items.length }));
   ok('라운드 진행 1-2→2-1 + 패시브 XP (2-1에 Lv3 2/6)', sm.r === '2-1' && sm.lv === 3 && sm.xp === 2, JSON.stringify(sm));
   ok('2-1 증강 라운드 진입', sm.ph === 'augment');

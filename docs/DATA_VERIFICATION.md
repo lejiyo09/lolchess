@@ -136,3 +136,20 @@ CommunityDragon 확인 결과(2026-11-17): `pbe` = 16.23(Set 18까지), `latest`
 - 미공개라 훈련값/단순화: 시작 챔피언 선정 규칙(무작위 1코스트), Reroll Subscription 무료 횟수(2회), Lucky Treasure 상자 내용(무작위 찬란한 1), 모루(anvil)의 선택지(무작위 지급), Gwen의 가위·Item Forge의 재조합기(미구현), 회전초밥 "Normal" 배열의 코스트 구성, 기본 수입·이자·연속 보너스(Set 18 값).
 - 스냅샷: `tools/sources/tftflow_set19_20261123.json` · 변환기: `tools/apply_tftflow_set19.py` · 데이터: `data/encounters.json`, `data/game-rules.json`, `data/shop-odds.json`.
 - 롤체지지·Liquipedia: 자동 요청 차단(403) → 사용하지 않음.
+
+## 8. 라이브 19.1c 반영 (2026-12-13) — 데이터 `19.1c-live.20261213-0831`
+
+Set 19는 **2026-12-02 정식 출시**. PBE 데이터를 모두 라이브로 교체.
+
+| 파일 | 상태 | 출처 · 확인 |
+|---|---|---|
+| champions / traits / items / augments | `live` | Blitz.gg 공개 페이지(https://blitz.gg/tft/comps) 내장 피드, 클라이언트 16.24, 피드 2026-12-13 08:31 UTC. PBE(11-20) 대비 161건 변경 → Riot 19.1 노트 12-08 항목(Illbeats·Ionic Spark·K/DA·Pentakill)과 수치 일치 확인 |
+| game-rules | `live` (수입·이자·연속·판매가는 `carryover`) | Riot 19.1 패치 노트: 7→8 XP 56→60, 1단계 미니언 1재료 시작 제거, 2단계 2코스트·3단계 3코스트 회전초밥 제거, 4단계+ "More 5-costs" 감소, 허수아비 650, 해금 규칙 + tftflow Set 19 표 |
+| shop-odds | `live` | tftflow 표 + Riot 노트("5코스트 초과 유닛도 전설 풀 9장") |
+| encounters | `live` | tftflow 확률 + Riot 노트(신규 5종·복귀 3종·"조우자 없음" 삭제·Item Forge 조정) — 기존 25종 표와 일치 |
+| tier-decks (신규) | `live-stats` | Blitz 티어덱(analyzed comps, 플래티넘+, WORLD): 43덱, 레벨별 보드 위치(행 0 = 최전방, 앱 보드와 같은 규칙), 유닛별 아이템 3개 조합, 증강, 회전초밥, 레벨업 타이밍 |
+| meta-comps | `live-stats` | tft.ninja 19.1c (Silver+, 최근 3일 9.6M 보드, 116 조합) |
+
+- 변신 형태 7종(Seraphine Rising Star/Superstar, Sona 밴드 5종)은 피드에서 기본 유닛과 같은 `code`를 공유 → `formOf`로 표시하고 상점 풀에서 제외.
+- 롤체지지(lolchess.gg)는 자동 접근을 차단(CloudFront 403)해 사용하지 않음. CommunityDragon `latest`는 2026-12-13 기준 아직 Set 18 내보내기(갱신 지연) → 사용하지 않음.
+- 갱신: `bash tools/refresh_all.sh` (19.2 출시 12-15 이후 실행).
