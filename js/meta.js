@@ -6,6 +6,7 @@
 (function (TL) {
   const V = {};
   let f = { q: '', tier: 'all', style: 'all', sort: 'adjAvp', showHidden: false }, open = {};
+  let shapeSel = {}; // stats-deck board picker: slug → boardShape index or 'full'
   let tab = 'tier', tf = { q: '', style: 'all' }, tdOpen = {}; // tdOpen[id] = selected level key ('early' | '4'..'10' | 'final')
   const pct = x => (x == null ? '-' : (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%');
   const STYLE = { 'high-roll': '하이롤', consistent: '안정형', reroll: '리롤' };
@@ -23,6 +24,32 @@
     return `<div class="mc-u" title="${TL.esc(c.name + ' · ' + c.traits.join(', ') + (u.role ? '\n역할: ' + u.role : '') + (u.threeStarRate != null ? '\n3성 비율 ' + pct(u.threeStarRate) : ''))}">${u.star3 ? TL.ui.stars(3) : ''}${TL.ui.champ(c)}${u.priority ? `<span class="prio" title="아이템 우선순위">${u.priority}</span>` : ''}<span class="uitems">${u.items.map(i => TL.ui.item(i)).join('')}</span><span class="un">${TL.esc(TL.data.name(c))}</span></div>`;
   }
   function delta(d, invert) { if (d == null) return ''; const good = invert ? d < 0 : d > 0; return `<span class="${good ? 'delta-good' : 'delta-bad'}">${d > 0 ? '+' : ''}${d.toFixed(2)}</span>`; }
+  /* stats decks (tft.ninja) carry no hex positions → borrow them from the most similar Blitz tier deck, role-based for the rest */
+  function borrowPositions(ids) {
+    const T = TL.data.tierDecks(); const set = new Set(ids); let best = null;
+    (T ? T.decks : []).forEach(d => { const boards = [d.final, ...Object.values(d.levels).map(l => l.board)];
+      boards.forEach(b => { const hit = b.filter(x => set.has(x.champ)).length; const score = hit * 10 - Math.abs(b.length - ids.length); if (hit && (!best || score > best.score)) best = { d, b, hit, score }; }); });
+    const used = new Set(); const pos = {};
+    if (best) best.b.forEach(x => { if (set.has(x.champ) && pos[x.champ] == null && !used.has(x.pos)) { pos[x.champ] = x.pos; used.add(x.pos); } });
+    const rest = placeUnits(ids.filter(id => pos[id] == null).map(id => ({ champ: id, items: [] })), used);
+    rest.forEach(u => { if (u.pos != null) pos[u.champ] = u.pos; });
+    return { pos, src: best ? { title: deckTitle(best.d), hit: best.hit } : null };
+  }
+  function shapeBoard(c) {
+    const k = shapeSel[c.slug] ?? (c.boardShapes.length ? c.boardShapes.length - 1 : 'full');
+    const ids = k === 'full' ? c.units.map(u => u.champ) : (c.boardShapes[k]?.units || []);
+    const { pos, src } = borrowPositions(ids); const it = Object.fromEntries(c.units.map(u => [u.champ, u]));
+    const units = ids.filter(id => pos[id] != null).map((id, i) => ({ id: 'ms' + i, champ: id, pos: pos[id], star: it[id]?.star3 ? 3 : 2, items: (it[id]?.items || []).filter(x => TL.data.item(x)) }));
+    return { k, units, src, n: ids.length };
+  }
+  function shapeHTML(c) {
+    const sb = shapeBoard(c);
+    return `<h4>레벨별 배치 <span class="tiny">(인원 수 = 레벨)</span></h4>
+      <div class="td-tabs">${c.boardShapes.map((b, i) => `<button class="xs ${sb.k === i ? 'gold' : ''}" data-shape="${TL.esc(c.slug)}|${i}" title="평균 ${b.avp ?? '-'}등 · ${pct(b.share)}">${b.count}명</button>`).join('')}<button class="xs ${sb.k === 'full' ? 'gold' : ''}" data-shape="${TL.esc(c.slug)}|full">덱 전체</button></div>
+      <div class="board td-board" data-msboard="${TL.esc(c.slug)}"></div>
+      <div class="tiny" style="margin-top:4px">${sb.src ? `위치: Blitz 티어덱 "<b>${TL.esc(sb.src.title)}</b>"의 실제 배치에서 ${sb.src.hit}/${sb.n}명 차용` : '비슷한 Blitz 티어덱 없음'}${sb.src && sb.src.hit < sb.n ? ' · 나머지는 역할 기반 자동 배치' : ''} · tft.ninja 자체에는 칸 위치 데이터가 없음 · 위쪽 줄 = 최전방</div>
+      <div class="row" style="margin-top:6px"><button class="sm gold" data-shapeload="${TL.esc(c.slug)}">이 배치로 팀 빌더에 불러오기</button></div>`;
+  }
   function detailHTML(c) {
     const chip = id => { const ch = TL.data.champ(id); return ch ? `<span class="row nw" style="gap:4px">${TL.ui.champ(ch, 'xs')}${TL.esc(TL.data.name(ch))}</span>` : ''; };
     const carries = c.units.filter(u => u.itemTable);
@@ -31,7 +58,8 @@
         <h4>핵심 유닛 <span class="tiny">(빠졌을 때 평균 등수 악화 폭)</span></h4><div class="col" style="gap:3px">${c.core.slice(0, 8).map(x => `<div class="row between small">${chip(x.champ)}<span class="tiny">채용 ${pct(x.share)} · 영향 ${delta(x.delta)}</span></div>`).join('') || '<div class="tiny">-</div>'}</div>
         <h4>유연 슬롯 (flex)</h4><div class="col" style="gap:3px">${c.flex.slice(0, 6).map(x => `<div class="row between small">${chip(x.champ)}<span class="tiny">${pct(x.playRate)} 채용${x.replaces.length ? ' · 대체: ' + x.replaces.map(r => TL.esc(TL.data.name(TL.data.champ(r)))).join(', ') : ''} · ${delta(x.delta)}</span></div>`).join('') || '<div class="tiny">-</div>'}</div>
         <h4>모을 재료</h4><div class="row">${c.components.map(x => `<span class="row nw" style="gap:3px;margin-right:8px" title="${TL.esc(x.forItems.map(i => TL.data.item(i)?.nameKo || i).join(', '))}">${TL.ui.item(x.item)}×${x.count}</span>`).join('') || '<span class="tiny">-</span>'}</div>
-        <h4>레벨별 보드 (인원 수)</h4>${c.boardShapes.map(b => `<div class="row small" style="margin-bottom:3px"><b style="width:34px">${b.count}명</b>${b.units.map(id => TL.ui.champ(TL.data.champ(id), 'xs')).join('')}<span class="tiny">평균 ${b.avp ?? '-'} · ${pct(b.share)}</span></div>`).join('') || '<div class="tiny">-</div>'}
+        ${shapeHTML(c)}
+        <h4>레벨별 보드 구성 (인원 수)</h4>${c.boardShapes.map(b => `<div class="row small" style="margin-bottom:3px"><b style="width:34px">${b.count}명</b>${b.units.map(id => TL.ui.champ(TL.data.champ(id), 'xs')).join('')}<span class="tiny">평균 ${b.avp ?? '-'} · ${pct(b.share)}</span></div>`).join('') || '<div class="tiny">-</div>'}
       </div>
       <div>
         <h4>캐리 아이템 표 <span class="tiny">(채용률 · 평균 등수 변화, 음수가 좋음)</span></h4>${carries.map(u => { const ch = TL.data.champ(u.champ); const T = u.itemTable; return `<div style="margin-bottom:6px"><div class="row small">${TL.ui.champ(ch, 'xs')}<b>${TL.esc(TL.data.name(ch))}</b><span class="tiny">${u.role || ''}${u.damage ? ' · ' + u.damage : ''}</span></div>${['core', 'important', 'optional', 'artifacts', 'radiants'].filter(k => T[k]).map(k => `<div class="row small" style="gap:6px"><span class="tiny" style="width:52px">${{ core: '핵심', important: '중요', optional: '선택', artifacts: '유물', radiants: '찬란한' }[k]}</span>${T[k].map(x => `<span class="row nw" style="gap:2px" title="${TL.esc(TL.data.item(x.id)?.nameKo || x.id)}">${TL.ui.item(x.id)}<span class="tiny">${pct(x.share)} ${delta(x.delta, true)}</span></span>`).join('')}</div>`).join('')}</div>`; }).join('') || '<div class="tiny">-</div>'}
@@ -51,9 +79,9 @@
       ${open[c.slug] ? detailHTML(c) : ''}
     </div>`;
   }
-  function placeUnits(units) {
+  function placeUnits(units, pre) {
     // simple in-game style placement: tanks/fighters front, assassins back corners, ranged back row
-    const used = new Set(); const take = rows => { for (const r of rows) for (const c of [3, 2, 4, 1, 5, 0, 6]) { const p = r * 7 + c; if (!used.has(p)) { used.add(p); return p; } } return null; };
+    const used = new Set(pre || []); const take = rows => { for (const r of rows) for (const c of [3, 2, 4, 1, 5, 0, 6]) { const p = r * 7 + c; if (!used.has(p)) { used.add(p); return p; } } return null; };
     return units.map(u => { const ch = TL.data.champ(u.champ); const role = ch?.role || ''; const front = /Tank|Fighter/.test(role) || u.role === 'tank';
       const pos = /Assassin/.test(role) ? (() => { for (const p of [21, 27, 22, 26]) if (!used.has(p)) { used.add(p); return p; } return take([3, 2]); })() : take(front ? [0, 1] : [3, 2]);
       return { id: TL.uid('u'), champ: u.champ, star: u.star3 ? 3 : 2, items: u.items.filter(i => TL.data.item(i)).slice(0, 3), pos, role: u.priority === 1 ? 'carry' : (u.role === 'tank' ? 'tank' : null) }; });
@@ -185,6 +213,11 @@
     const re = () => { f = { ...f, q: TL.$('#mQ').value, tier: TL.$('#mTier').value, style: TL.$('#mStyle').value, sort: TL.$('#mSort').value, showHidden: TL.$('#mHidden').checked }; render(); };
     TL.$('#mQ').oninput = TL.debounce(() => { re(); const i = TL.$('#mQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
     ['#mTier', '#mStyle', '#mSort', '#mHidden'].forEach(s => TL.$(s).onchange = re);
+    TL.$$('[data-shape]', el).forEach(b => b.onclick = () => { const [slug, k] = b.dataset.shape.split('|'); shapeSel[slug] = k === 'full' ? 'full' : +k; render(); });
+    TL.$$('[data-msboard]', el).forEach(h => { const c = M.comps.find(x => x.slug === h.dataset.msboard); if (c) TL.board.render(h, shapeBoard(c).units, { mini: true }); });
+    TL.$$('[data-shapeload]', el).forEach(b => b.onclick = () => { const c = M.comps.find(x => x.slug === b.dataset.shapeload); const sb = shapeBoard(c);
+      TL.confirm('팀 빌더로 불러오기', `<p class="small">"${TL.esc(c.name)}" ${sb.k === 'full' ? '덱 전체' : sb.n + '명'} 배치를 팀 빌더에 놓을까? (현재 보드는 교체)</p>`, () => { const B = TL.state.builder;
+        B.board = sb.units.map(u => ({ id: TL.uid('u'), champ: u.champ, star: u.star, items: u.items.slice(0, 3), pos: u.pos, role: c.units.find(x => x.champ === u.champ)?.priority === 1 ? 'carry' : null })); B.bench = Array(9).fill(null); B.level = Math.min(11, Math.max(B.board.length, 1)); B.selected = null; TL.save(); TL.go('builder'); TL.toast(`${c.name} 불러옴 — 레벨 ${B.level}`, 'ok'); }, '불러오기'); });
     TL.$$('[data-open]', el).forEach(b => b.onclick = () => { open[b.dataset.open] = !open[b.dataset.open]; render(); const t = document.getElementById('mc-' + b.dataset.open); if (t) t.scrollIntoView({ block: 'nearest' }); });
     TL.$$('[data-load]', el).forEach(b => b.onclick = () => load(M.comps.find(c => c.slug === b.dataset.load)));
     bindTabs(el);
