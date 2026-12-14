@@ -13,14 +13,14 @@
   "Cheaper Levels": {
    "nameKo": "저렴한 레벨 업",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
-   "descriptionKo": "잔나가 각 레벨업에 필요한 경험치를 2 줄여 줍니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "각 레벨의 필요 경험치가 2 감소합니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_unique_cheaperlevels_dsc) — Set 19 진행자 대사는 미수록"
   },
   "Golden Gala": {
    "nameKo": "골드 향연",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
-   "descriptionKo": "멜이 이번 게임의 모든 증강을 골드 등급으로 바꿉니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "이번 게임에서 얻는 모든 증강이 골드 등급이 됩니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_triplegold_desc) — Set 19 진행자 대사는 미수록"
   },
   "Scouting Party": {
    "nameKo": "정찰대",
@@ -31,32 +31,32 @@
   "Completed Item Anvil": {
    "nameKo": "완성 아이템 모루",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr) (아이템명 일치)",
-   "descriptionKo": "에코가 완성 아이템 모루를 줍니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "완성 아이템 모루 1개를 지닌 상태에서 시작합니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_completedanvil_desc (@NumItems@=1)) — Set 19 진행자 대사는 미수록"
   },
   "Component Anvils": {
    "nameKo": "조합 아이템 모루",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
-   "descriptionKo": "징크스가 조합 아이템 모루 2개를 줍니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "조합 아이템 모루 2개를 지닌 상태에서 시작합니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_componentanvil_desc (@NumItems@=2)) — Set 19 진행자 대사는 미수록"
   },
   "Gold Subscription": {
    "nameKo": "골드 구독",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
-   "descriptionKo": "일라오이가 매 스테이지 시작 시 골드를 줍니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "스테이지마다 골드를 무작위로 획득합니다. 모든 플레이어가 같은 양의 골드를 획득합니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_gold_goldsubscription_desc) — Set 19 진행자 대사는 미수록"
   },
   "Golden Finale": {
    "nameKo": "골드 대단원",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
-   "descriptionKo": "렐이 이번 게임의 마지막 증강을 골드 등급으로 바꿉니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "이번 게임에서 얻는 마지막 증강이 골드 등급이 됩니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_augments_goldthird_desc) — Set 19 진행자 대사는 미수록"
   },
   "Golden Prelude": {
    "nameKo": "골드 전주곡",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
-   "descriptionKo": "아리가 이번 게임의 첫 증강을 골드 등급으로 바꿉니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "이번 게임에서 처음으로 얻는 증강이 골드 등급이 됩니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_goldfirst_desc) — Set 19 진행자 대사는 미수록"
   },
   "Gwen's Gifts": {
    "nameKo": "그웬의 선물",
@@ -67,14 +67,14 @@
   "Item Forge": {
    "nameKo": "아이템 대장간",
    "nameKoSource": "Riot 19.1 한국어 패치 노트",
-   "descriptionKo": "이제 스테이지 3-3에서 무작위 완성 아이템 2개와 재조합기 2개를 제공합니다.",
-   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
+   "descriptionKo": "스테이지 3-3에서 무작위 완성 아이템 2개와 재조합기 2개를 제공합니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트 (변경 안내 문구의 \"이제\" 제외)"
   },
   "Reroll Subscription": {
    "nameKo": "새로고침 정기 구독",
    "nameKoSource": "공식 표기 미확인 — 유사 공식 표기에서 추정 (\"해킹: 새로고침 정기 구독\")",
-   "descriptionKo": "티모가 매 스테이지 무료 상점 새로고침을 줍니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "매 스테이지 시작 시 무료 상점 새로고침을 획득합니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_unique_rerollsector_dsc) — Set 19 진행자 대사는 미수록"
   },
   "Scuttle Party": {
    "nameKo": "바위 게 파티",
@@ -97,8 +97,8 @@
   "Upgraded Start": {
    "nameKo": "업그레이드된 시작",
    "nameKoSource": "공식 표기 미확인 — 유사 공식 표기에서 추정 (\"해킹: 업그레이드된 시작\")",
-   "descriptionKo": "코부코가 시작 챔피언을 2성으로 업그레이드해 줍니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "시작 챔피언을 2성으로 업그레이드합니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_encounters_upgradedstart_desc (\"에코가 시작 챔피언을 2성으로 업그레이드합니다.\"에서 진행자 이름 제외)) — Set 19 진행자 대사는 미수록"
   },
   "Beat Drop": {
    "nameKo": "비트 발사",
@@ -109,26 +109,26 @@
   "Emblem Ensemble": {
    "nameKo": "상징 집결",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
-   "descriptionKo": "스미치가 무작위 상징 3개를 주며 여정을 시작합니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "무작위 상징 3개를 보유한 상태로 시작합니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_ortals_unique_emblemensemble_short (@NumOfEmblems@=3)) — Set 19 진행자 대사는 미수록"
   },
   "Prismatic Finale": {
    "nameKo": "프리즘 대단원",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
-   "descriptionKo": "누누와 윌럼프가 마지막 증강 라운드를 프리즘 등급으로 만듭니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "이번 게임에서 얻는 마지막 증강이 프리즘 등급이 됩니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_augments_prismaticthird_desc) — Set 19 진행자 대사는 미수록"
   },
   "Prismatic Opener": {
    "nameKo": "프리즘 개막식",
    "nameKoSource": "공식 표기 미확인 — 유사 공식 표기에서 추정 (\"골드 개막식\"·\"프리즘 전주곡\")",
-   "descriptionKo": "아칼리가 이번 게임의 첫 증강을 프리즘 등급으로 바꿉니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "이번 게임에서 처음으로 얻는 증강이 프리즘 등급이 됩니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_prismaticfirst_desc) — Set 19 진행자 대사는 미수록"
   },
   "Prismatic Party": {
    "nameKo": "프리즘 연회",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
-   "descriptionKo": "라칸이 이번 게임의 모든 증강을 프리즘 등급으로 바꿉니다.",
-   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)"
+   "descriptionKo": "이번 게임에서 얻는 모든 증강이 프리즘 등급이 됩니다.",
+   "descriptionKoSource": "게임 문자열 표 기본 설명(CommunityDragon 16.24 ko_kr, 키 tft_portals_tripleprismatic_desc) — Set 19 진행자 대사는 미수록"
   },
   "Star Attraction": {
    "nameKo": "시선 집중",

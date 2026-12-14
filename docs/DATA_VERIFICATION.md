@@ -159,7 +159,7 @@ Set 19는 **2026-12-02 정식 출시**. PBE 데이터를 모두 라이브로 교
 |---|---|---|---|
 | 챔피언·특성·아이템·증강 | Blitz.gg 한국어 페이지 내장 ko_kr 피드 (`utils.iesdev.com/.../set19/ko_kr/*`, 페이지에 포함된 것만 사용) | en_us 피드와 같은 apiKey | 101 / 49 / 145 / 367 전부 |
 | 조우자 9종 | Riot 19.1 한국어 패치 노트 (`teamfighttactics.leagueoflegends.com/ko-kr/...patch-19-1/`) | 영문 노트와 같은 순서·항목 | 이름+설명 |
-| 조우자 13종 | CommunityDragon `latest/game/ko_kr/data/menu/en_us/tft.stringtable.json` (16.24) | en_us 문자열 표와 같은 키 | 이름(+3종 설명) |
+| 조우자 13종(이름)·16종(설명) | CommunityDragon `latest/game/ko_kr/data/menu/en_us/tft.stringtable.json` (16.24) | en_us 문자열 표와 같은 키 (`tft_portals_*_desc` 등 기본 설명) | 이름 13 · 설명 16 (v2.5.1) |
 | 조우자 3종 | 공식 표기 미확인 | 유사 공식 표기("해킹: 새로고침 정기 구독" 등)에서 추정 | `nameKoSource`에 "추정" |
 
 - 특성 일부는 ko_kr 피드 자체가 영문(예: 컨트리 효과 문구, K/DA·True Damage·Ionic Spark·HEARTSTEEL·EDM·R&B 이름) — 게임 클라이언트 표기 그대로 둠.

@@ -133,7 +133,7 @@ def main():
             x.update(k)
             if x.get('host') in EK['hostKo']:
                 x['hostKo'] = EK['hostKo'][x['host']]
-        d['meta']['koText'] = '이름·설명 한글: Riot 19.1 한국어 패치 노트 / 게임 문자열 표, 일부는 nameKoSource·descriptionKoSource에 "추정"·"번역" 표시'
+        d['meta']['koText'] = '이름·설명 한글: Riot 19.1 한국어 패치 노트 / 게임 문자열 표, 설명은 전부 공식 한글(패치 노트 또는 게임 문자열 표 기본 설명), 이름 3종은 nameKoSource에 "추정" 표시'
         sv('encounters', d)
         print('encounters: Korean text applied' + (f" · missing {miss['encounters']}" if miss.get('encounters') else ''))
 
