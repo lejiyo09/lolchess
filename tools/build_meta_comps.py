@@ -89,7 +89,7 @@ def main():
     comps.sort(key=lambda c: (c['adjAvp'] or 9))
     computed = datetime.datetime.fromtimestamp(L['computedAt'] / 1000, datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
     ver = snap.get('version'); is_live = bool(ver) and 'PBE' not in ver.upper()
-    out = {'meta': {'set': 19, 'patch': ver if is_live else 'PBE', 'scope': L.get('scopeLine'), 'scopeAllTime': AT.get('scopeLine'), 'totalGames': L.get('totalGames'),
+    out = {'meta': {'set': 19, 'patch': ver if is_live else 'PBE', 'scope': L.get('scopeLine'), 'scopeAllTime': AT.get('scopeLine'), 'compareLabel': snap.get('compareLabel') or '전체기간', 'totalGames': L.get('totalGames'),
                     'source': [f'tft.ninja comps ({ver})' if is_live else 'tft.ninja PBE comps', 'https://tft.ninja/comps' if is_live else 'https://tft.ninja/comps?e=pbe'], 'computedAt': computed, 'updated': snap.get('fetched'),
                     'status': 'live-stats' if is_live else 'pbe-stats', 'count': len(comps),
                     'note': (f'라이브 {ver} 랭크 게임 통계(tft.ninja). 등급(S/A/B)은 tft.ninja 기준(조정 평균 등수).' if is_live else 'PBE 플레이 통계(실험적 플레이·비랭크 환경 포함). 라이브 메타와 다를 수 있으며 PBE 패치마다 바뀜. 등급(S/A/B)은 tft.ninja 기준(조정 평균 등수).'),

@@ -53,8 +53,19 @@ def main():
             out.append({'champ': c, 'pos': p['board_position']})
         return out
 
+    def rstats(c):
+        st = c.get('stats') or {}
+        return {'tier': TIER.get(st.get('tier'), 'C'), 'avgPlace': round(st.get('avg_placement') or 0, 2), 'top4': round(st.get('top_4_percent') or 0, 3),
+                'win': round(st.get('top_1_percent') or 0, 3), 'pick': round(st.get('pick_rate') or 0, 4), 'games': st.get('nb_games'),
+                'placements': (c.get('distributions') or {}).get('placement_distribution')}
+    primary = snap.get('primaryRank') or 'PLATINUM+'
+    BR = snap.get('byRank') or {}
+    entries = [(c, primary) for c in snap['comps']['data']] + [(c, rk) for rk, v in BR.items() for c in v.get('extra', [])]
+    rank_stats = {primary: {c.get('slug'): rstats(c) for c in snap['comps']['data']}}
+    for rk, v in BR.items():
+        rank_stats[rk] = {c.get('slug'): rstats(c) for c in v.get('stats', [])}
     decks = []
-    for c in snap['comps']['data']:
+    for c, base_rank in entries:
         st = c.get('stats') or {}
         if c.get('status') not in (None, 'live'):
             continue
@@ -115,19 +126,23 @@ def main():
             'levelTiming': {k: v for k, v in (strat.get('level_stage') or {}).items()},
             'rollRounds': roll_rounds,
             'placements': (c.get('distributions') or {}).get('placement_distribution'),
+            'baseRank': base_rank,
+            'byRank': {rk: m[c.get('slug')] for rk, m in rank_stats.items() if c.get('slug') in m},
         })
     order = {'S': 0, 'A': 1, 'B': 2, 'C': 3, 'D': 4}
     decks.sort(key=lambda d: (order[d['tier']], d['avgPlace']))
     pi = snap.get('patchInfo') or {}
     ninja_ver = None
-    nf = os.path.join(ROOT, 'tools/sources/tftninja_live_comps.json')
-    if os.path.exists(nf):
+    lp = os.path.join(ROOT, 'tools/sources/live_patch.json'); nf = os.path.join(ROOT, 'tools/sources/tftninja_live_comps.json')
+    if os.path.exists(lp):
+        ninja_ver = json.load(open(lp, encoding='utf8')).get('patch')
+    elif os.path.exists(nf):
         ninja_ver = json.load(open(nf, encoding='utf8')).get('version')
     rank = re.search(r'rank=([^&]+)', snap.get('url', '')); rank = rank.group(1).replace('%2B', '+') if rank else None
     out = {'meta': {'set': 19, 'patch': (f'{ninja_ver} (클라이언트 {pi.get("display_patch")})' if ninja_ver else f'client {pi.get("display_patch")}'),
-                    'clientPatch': pi.get('display_patch'), 'rank': rank, 'region': 'WORLD', 'source': ['Blitz.gg 티어덱 (analyzed comps)', 'https://blitz.gg/tft/comps'],
+                    'clientPatch': pi.get('display_patch'), 'rank': rank, 'ranks': [primary] + list(BR), 'primaryRank': primary, 'region': 'WORLD', 'source': ['Blitz.gg 티어덱 (analyzed comps)', 'https://blitz.gg/tft/comps'],
                     'fetchedAt': snap.get('fetchedAt'), 'updated': (snap.get('fetchedAt') or '')[:10], 'status': 'live-stats', 'count': len(decks),
-                    'note': '랭크 게임 통계 기반 티어덱(Blitz). 레벨별 배치 = 해당 레벨에서 가장 많이 쓰인 보드와 실제 칸 위치(행 0 = 최전방). 아이템 = 유닛별 최다 3아이템 조합과 평균 등수. 등급 S~D = Blitz tier 1~5. lolchess.gg는 자동 수집을 차단해 사용하지 않음.',
+                    'note': '랭크 게임 통계 기반 티어덱(Blitz). 랭크 필터(전체·플래티넘+·다이아+·마스터+·챌린저)별 통계를 함께 수록하고, 덱 목록은 모든 랭크의 합집합. 레벨별 배치 = 해당 레벨에서 가장 많이 쓰인 보드와 실제 칸 위치(행 0 = 최전방). 아이템 = 유닛별 최다 3아이템 조합과 평균 등수. 등급 S~D = Blitz tier 1~5. lolchess.gg는 자동 수집을 차단해 사용하지 않음.',
                     'unknownIds': sorted(unknown)},
            'decks': decks}
     json.dump(out, open(os.path.join(DATA, 'tier-decks.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))

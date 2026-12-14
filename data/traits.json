@@ -1,15 +1,15 @@
 {
  "meta": {
   "set": 19,
-  "patch": "Live 19.1c (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
+  "patch": "Live 19.1d (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
   "source": [
-   "Live 19.1c game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
+   "Live 19.1d game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
    "https://blitz.gg/tft/comps"
   ],
   "updated": "2026-12-13",
   "status": "live",
   "count": 49,
-  "note": "단계 수치는 라이브 19.1c 값"
+  "note": "단계 수치는 라이브 19.1d 값"
  },
  "traits": [
   {

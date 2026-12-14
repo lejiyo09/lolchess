@@ -5,9 +5,9 @@
 'use strict';
 (function (TL) {
   const V = {};
-  let f = { q: '', tier: 'all', style: 'all', sort: 'adjAvp', showHidden: false }, open = {};
+  let f = { q: '', tier: 'all', style: 'all', sort: 'adjAvp', showHidden: true }, open = {};
   let shapeSel = {}; // stats-deck board picker: slug → boardShape index or 'full'
-  let tab = 'tier', tf = { q: '', style: 'all' }, tdOpen = {}; // tdOpen[id] = selected level key ('early' | '4'..'10' | 'final')
+  let tab = 'tier', tf = { q: '', style: 'all', rank: 'ALL' }, tdOpen = {}; // tdOpen[id] = selected level key ('early' | '4'..'10' | 'final')
   const pct = x => (x == null ? '-' : (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%');
   const STYLE = { 'high-roll': '하이롤', consistent: '안정형', reroll: '리롤' };
 
@@ -72,7 +72,7 @@
     const at = c.allTime;
     return `<div class="mc" id="mc-${TL.esc(c.slug)}">
       <div class="mc-head"><span class="mc-tier ${TL.esc(c.tier || 'C')}">${TL.esc(c.tier || '-')}</span><div><div class="mc-name">${TL.esc(c.name)}</div><div class="row" style="gap:4px;margin-top:2px">${c.isReroll ? '<span class="tag reroll">리롤</span>' : ''}${c.style ? `<span class="tag ${TL.esc(c.style)}">${STYLE[c.style] || TL.esc(c.style)}</span>` : ''}${c.hiddenByDefault ? '<span class="tag">저표본</span>' : ''}</div></div>
-        <div class="mc-stats"><div><b class="gold-t">${c.adjAvp ?? '-'}</b><span>평균 등수(보정)</span></div><div><b>${pct(c.top4)}</b><span>TOP 4</span></div><div><b>${pct(c.win)}</b><span>1등</span></div><div><b>${pct(c.playRate)}</b><span>픽률 · ${(c.games || 0).toLocaleString()}판</span></div>${at ? `<div title="해당 패치 전체 기간"><b class="muted">${at.avp ?? '-'}</b><span>전체기간 평균 (${at.tier || '-'})</span></div>` : ''}</div></div>
+        <div class="mc-stats"><div><b class="gold-t">${c.adjAvp ?? '-'}</b><span>평균 등수(보정)</span></div><div><b>${pct(c.top4)}</b><span>TOP 4</span></div><div><b>${pct(c.win)}</b><span>1등</span></div><div><b>${pct(c.playRate)}</b><span>픽률 · ${(c.games || 0).toLocaleString()}판</span></div>${at ? `<div title="${TL.esc(TL.data.meta()?.meta?.scopeAllTime || '')}"><b class="muted">${at.avp ?? '-'}</b><span>${TL.esc(TL.data.meta()?.meta?.compareLabel || '전체기간')} 평균 (${at.tier || '-'})</span></div>` : ''}</div></div>
       <div class="mc-traits">${c.traits.map(t => `<span class="mt">${TL.ui.trait(t.name, ['none', 'bronze', 'silver', 'gold', 'prism'][t.style] || 'bronze', 'xs')}${t.count} ${TL.esc(t.name)}</span>`).join('')}</div>
       <div class="mc-units">${c.units.map(unitHTML).join('')}</div>
       <div class="row" style="margin-top:8px"><button class="sm gold" data-load="${TL.esc(c.slug)}">팀 빌더로 불러오기</button><button class="sm" data-open="${TL.esc(c.slug)}">${open[c.slug] ? '상세 닫기' : '상세 보기'}</button></div>
@@ -96,12 +96,17 @@
 
   /* ---------- 티어덱 (Blitz) ---------- */
   const TIERS = ['S', 'A', 'B', 'C', 'D'];
+  const RANK_KO = { ALL: '전체 랭크', 'PLATINUM+': '플래티넘+', 'DIAMOND+': '다이아몬드+', 'MASTER+': '마스터+', CHALLENGER: '챌린저' };
+  const rs = d => (d.byRank && d.byRank[tf.rank]) || null; // stats of the selected rank (null = no sample there)
   const nm = id => { const c = TL.data.champ(id); return c ? TL.data.name(c) : id; };
   const itemName = id => id === 'any-emblem' ? '아무 상징' : (TL.data.item(id)?.nameKo || TL.data.item(id)?.name || id);
   const itemIcon = id => id === 'any-emblem' ? '<span class="ii any-emb" title="아무 상징(Emblem)">✦</span>' : TL.ui.item(id);
   function deckTitle(d) {
     const t = d.titleTrait && TL.data.trait(d.titleTrait); const tn = t && t.type !== 'unique' ? (t.nameKo || t.name) : '';
     return [tn, ...d.carries.slice(0, 2).map(nm)].filter(Boolean).join(' ');
+  }
+  function rankChips(d) { // tier of this deck in every rank bracket (lolchess-style quick compare)
+    return Object.entries(d.byRank || {}).map(([k, v]) => `<span class="tag rk ${k === tf.rank ? 'on' : ''}" title="${TL.esc(RANK_KO[k] || k)}: 평균 ${v.avgPlace}등 · TOP4 ${pct(v.top4)} · ${(v.games || 0).toLocaleString()}판">${TL.esc((RANK_KO[k] || k).replace('다이아몬드', '다이아').replace(' 랭크', ''))} ${v.tier}</span>`).join('');
   }
   function tdList(T) {
     const q = tf.q.trim().toLowerCase();
@@ -126,7 +131,7 @@
     const lab = k => k === 'early' ? '초반' : k === 'final' ? '최종' : 'Lv' + k;
     const stats = Object.entries(d.unitStats).sort((a, b) => (d.carries.indexOf(a[0]) + 1 || 99) - (d.carries.indexOf(b[0]) + 1 || 99) || b[1].pick - a[1].pick);
     const lt = Object.entries(d.levelTiming || {}).filter(([lv]) => +lv >= 4).map(([lv, r]) => `<span class="td-lt"><b>Lv${lv}</b>${TL.esc(String(r).replace('.', '-'))}</span>`).join('');
-    const pd = d.placements ? Object.entries(d.placements) : [];
+    const pd = (rs(d)?.placements || d.placements) ? Object.entries(rs(d)?.placements || d.placements) : [];
     return `<div class="td-detail">
       <div class="td-board-col">
         <div class="td-tabs">${keys.map(k => `<button class="xs ${k === cur ? 'gold' : ''}" data-tdlv="${TL.esc(d.id)}|${k}">${lab(k)}</button>`).join('')}</div>
@@ -149,10 +154,10 @@
     </div>`;
   }
   function tdCard(d) {
-    const carry = new Set(d.carries); const traits = d.traits.filter(t => TL.data.trait(t.name)?.type !== 'unique' && t.style > 0);
+    const r = rs(d) || {}; const carry = new Set(d.carries); const traits = d.traits.filter(t => TL.data.trait(t.name)?.type !== 'unique' && t.style > 0);
     return `<div class="mc td" id="td-${TL.esc(d.id)}">
-      <div class="mc-head"><span class="mc-tier ${d.tier}">${d.tier}</span><div><div class="mc-name">${TL.esc(deckTitle(d))}</div><div class="row" style="gap:4px;margin-top:2px">${d.styleKo ? `<span class="tag ${d.styleGroup === 'reroll' ? 'reroll' : 'consistent'}">${TL.esc(d.styleKo)}</span>` : ''}</div></div>
-        <div class="mc-stats"><div><b class="gold-t">${d.avgPlace}</b><span>평균 등수</span></div><div><b>${pct(d.top4)}</b><span>TOP 4</span></div><div><b>${pct(d.win)}</b><span>1등</span></div><div><b>${pct(d.pick)}</b><span>픽률 · ${(d.games || 0).toLocaleString()}판</span></div></div></div>
+      <div class="mc-head"><span class="mc-tier ${r.tier || 'D'}">${r.tier || '-'}</span><div><div class="mc-name">${TL.esc(deckTitle(d))}</div><div class="row" style="gap:4px;margin-top:2px">${d.styleKo ? `<span class="tag ${d.styleGroup === 'reroll' ? 'reroll' : 'consistent'}">${TL.esc(d.styleKo)}</span>` : ''}${rankChips(d)}</div></div>
+        <div class="mc-stats">${r.avgPlace ? `<div><b class="gold-t">${r.avgPlace}</b><span>평균 등수</span></div><div><b>${pct(r.top4)}</b><span>TOP 4</span></div><div><b>${pct(r.win)}</b><span>1등</span></div><div><b>${pct(r.pick)}</b><span>픽률 · ${(r.games || 0).toLocaleString()}판</span></div>` : `<div><b class="muted">-</b><span>${TL.esc(RANK_KO[tf.rank] || tf.rank)} 표본 없음</span></div>`}</div></div>
       <div class="mc-traits">${traits.map(t => `<span class="mt">${TL.ui.trait(t.name, ['none', 'bronze', 'silver', 'gold', 'prism'][t.style] || 'bronze', 'xs')}${TL.esc(TL.data.trait(t.name)?.nameKo || t.name)}</span>`).join('')}</div>
       <div class="mc-units">${d.units.slice().sort((a, b) => (TL.data.champ(a.champ)?.cost || 0) - (TL.data.champ(b.champ)?.cost || 0)).map(u => tdUnit(u, carry.has(u.champ))).join('')}</div>
       <div class="row" style="margin-top:8px"><button class="sm" data-tdopen="${TL.esc(d.id)}">${tdOpen[d.id] ? '배치·아이템 닫기' : '레벨별 배치 · 아이템 보기'}</button></div>
@@ -172,15 +177,19 @@
     const T = TL.data.tierDecks();
     if (!T) return `<div class="notice">티어덱 데이터(tier-decks.json)가 없어.</div>`;
     const L = tdList(T); const m = T.meta;
-    return `<div class="notice tiny" style="margin-bottom:10px"><b>${TL.esc(m.patch)} · ${TL.esc(m.rank || '')} · ${TL.esc(m.region || '')}</b> · 수집 ${TL.esc((m.fetchedAt || '').replace('T', ' ').slice(0, 16))} UTC · 출처 <a href="${TL.esc(m.source[1])}" target="_blank" rel="noopener">${TL.esc(m.source[0])}</a>. ${TL.esc(m.note)}</div>
+    return `<div class="notice tiny" style="margin-bottom:10px"><b>${TL.esc(m.patch)} · ${T.decks.length}덱 (랭크 ${(m.ranks || []).length}종 합침) · ${TL.esc(m.region || '')}</b> · 수집 ${TL.esc((m.fetchedAt || '').replace('T', ' ').slice(0, 16))} UTC · 출처 <a href="${TL.esc(m.source[1])}" target="_blank" rel="noopener">${TL.esc(m.source[0])}</a>. ${TL.esc(m.note)}</div>
       <div class="panel" style="margin-bottom:12px"><div class="row"><input id="tdQ" placeholder="챔피언·특성 검색 (한/영)" value="${TL.esc(tf.q)}" style="flex:1;min-width:180px"/>
+        <select id="tdRank">${(m.ranks || ['ALL']).slice().sort((a, b) => ['ALL', 'PLATINUM+', 'DIAMOND+', 'MASTER+', 'CHALLENGER'].indexOf(a) - ['ALL', 'PLATINUM+', 'DIAMOND+', 'MASTER+', 'CHALLENGER'].indexOf(b)).map(r => `<option value="${r}" ${tf.rank === r ? 'selected' : ''}>${TL.esc(RANK_KO[r] || r)} (${T.decks.filter(d => d.byRank?.[r]).length})</option>`).join('')}</select>
         <select id="tdStyle"><option value="all">전체 운영</option><option value="reroll" ${tf.style === 'reroll' ? 'selected' : ''}>리롤</option><option value="fast" ${tf.style === 'fast' ? 'selected' : ''}>빠른 레벨업</option><option value="standard" ${tf.style === 'standard' ? 'selected' : ''}>표준</option></select><span class="pill">${L.length}</span></div></div>
-      ${TIERS.map(t => { const ds = L.filter(d => d.tier === t); return ds.length ? `<div class="td-tier"><div class="td-tier-h"><span class="mc-tier ${t}">${t}</span><b>${t} 티어</b><span class="tiny">${ds.length}개</span></div>${ds.map(tdCard).join('')}</div>` : ''; }).join('') || '<div class="empty">조건에 맞는 덱이 없어.</div>'}`;
+      ${TIERS.map(t => { const ds = L.filter(d => rs(d)?.tier === t).sort((a, b) => rs(a).avgPlace - rs(b).avgPlace); return ds.length ? `<div class="td-tier"><div class="td-tier-h"><span class="mc-tier ${t}">${t}</span><b>${t} 티어</b><span class="tiny">${ds.length}개 · ${TL.esc(RANK_KO[tf.rank] || tf.rank)}</span></div>${ds.map(tdCard).join('')}</div>` : ''; }).join('')}
+      ${(() => { const ns = L.filter(d => !rs(d)); return ns.length ? `<div class="td-tier"><div class="td-tier-h"><span class="mc-tier D">?</span><b>${TL.esc(RANK_KO[tf.rank] || tf.rank)} 표본 없음</b><span class="tiny">${ns.length}개 · 다른 랭크에서만 집계된 덱 (배치·아이템은 그대로 볼 수 있어)</span></div>${ns.map(tdCard).join('')}</div>` : ''; })() || ''}
+      ${L.length ? '' : '<div class="empty">조건에 맞는 덱이 없어.</div>'}`;
   }
   function bindTier(el) {
     const T = TL.data.tierDecks(); if (!T) return;
     const q = TL.$('#tdQ'); if (q) q.oninput = TL.debounce(() => { tf.q = q.value; render(); const i = TL.$('#tdQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
     const st = TL.$('#tdStyle'); if (st) st.onchange = () => { tf.style = st.value; render(); };
+    const rk = TL.$('#tdRank'); if (rk) rk.onchange = () => { tf.rank = rk.value; render(); };
     const byId = id => T.decks.find(d => d.id === id);
     TL.$$('[data-tdopen]', el).forEach(b => b.onclick = () => { const id = b.dataset.tdopen; tdOpen[id] = tdOpen[id] ? null : (levelKeys(byId(id)).includes('8') ? '8' : 'final'); render(); document.getElementById('td-' + id)?.scrollIntoView({ block: 'nearest' }); });
     TL.$$('[data-tdlv]', el).forEach(b => b.onclick = () => { const [id, k] = b.dataset.tdlv.split('|'); tdOpen[id] = k; render(); });
@@ -208,7 +217,7 @@
         <select id="mTier"><option value="all">전체 등급</option>${['S', 'A', 'B'].map(t => `<option ${f.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <select id="mStyle"><option value="all">전체 유형</option><option value="reroll" ${f.style === 'reroll' ? 'selected' : ''}>리롤</option><option value="high-roll" ${f.style === 'high-roll' ? 'selected' : ''}>하이롤</option><option value="consistent" ${f.style === 'consistent' ? 'selected' : ''}>안정형</option></select>
         <select id="mSort"><option value="adjAvp" ${f.sort === 'adjAvp' ? 'selected' : ''}>평균 등수순</option><option value="playRate" ${f.sort === 'playRate' ? 'selected' : ''}>픽률순</option><option value="top4" ${f.sort === 'top4' ? 'selected' : ''}>TOP4순</option><option value="win" ${f.sort === 'win' ? 'selected' : ''}>1등률순</option></select>
-        <label class="row tiny"><input type="checkbox" id="mHidden" ${f.showHidden ? 'checked' : ''}/> 저표본 포함</label><span class="pill">${L.length}</span></div></div>
+        <label class="row tiny" title="tft.ninja가 기본으로 숨기는 덱(픽률 낮음·표본 적음·평균 등수 낮음)"><input type="checkbox" id="mHidden" ${f.showHidden ? 'checked' : ''}/> 저표본·숨김 덱 포함 (${M.comps.filter(c => c.hiddenByDefault).length})</label><span class="pill">${L.length}</span></div></div>
       <div id="mList">${L.map(compHTML).join('') || '<div class="empty">조건에 맞는 조합이 없어.</div>'}</div>`;
     const re = () => { f = { ...f, q: TL.$('#mQ').value, tier: TL.$('#mTier').value, style: TL.$('#mStyle').value, sort: TL.$('#mSort').value, showHidden: TL.$('#mHidden').checked }; render(); };
     TL.$('#mQ').oninput = TL.debounce(() => { re(); const i = TL.$('#mQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);

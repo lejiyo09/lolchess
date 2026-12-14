@@ -1,11 +1,11 @@
 {
  "schemaVersion": 2,
- "dataVersion": "19.1c-live.20261213-0831",
+ "dataVersion": "19.1d-live.20261213-0831",
  "set": 19,
  "setName": "Prismatic Tour",
  "targetPatch": "19.2",
- "currentDataPatch": "Live 19.1c (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
- "built": "2026-12-13",
+ "currentDataPatch": "Live 19.1d (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
+ "built": "2026-12-14",
  "statusLegend": {
   "live": "라이브 서버 패치로 검증됨",
   "pbe": "PBE 데이터로 검증됨",
@@ -48,7 +48,7 @@
  ],
  "sources": [
   {
-   "name": "Live 19.1c 게임 데이터 — Blitz.gg (페이지 내장 데이터, 클라이언트 16.24)",
+   "name": "Live 19.1d 게임 데이터 — Blitz.gg (페이지 내장 데이터, 클라이언트 16.24)",
    "url": "https://blitz.gg/tft/comps",
    "used": "champions, traits, items, augments, unlocks (status: live)"
   },
@@ -99,6 +99,31 @@
   }
  ],
  "changelog": [
+  {
+   "version": "19.1d-live.20261213-0831",
+   "date": "2026-12-14",
+   "changes": [
+    "Live 19.1d 게임 데이터로 갱신 (Blitz.gg 페이지 내장 데이터, 클라이언트 16.24, 2026-12-13) — CommunityDragon은 Set 19 미반영",
+    "챔피언 101 · 특성 49 · 증강 367 · 아이템 145",
+    "추가된 수치: 특성 단계별 수치, 챔피언 스탯·마나·스킬 수치, 증강 수치(설명 내), 해금 조건 수치, 상징 조합법, 증강 등장 라운드",
+    "상점 확률 / XP / 경제 규칙: 출처 없음 → carryover 유지",
+    "Live 19.1d 밸런스 변경 (이전 19.1c-live.20261213-0831 대비): 0건",
+    "구성원 없는 내부 특성 제외: Mystical Instrument (Baron Nashor 악기 수집 / Seraphine 성장 단계 추적용)",
+    "역할 변경 Gnar: Attack Specialist → Hybrid Specialist",
+    "특성 변경 Janna: Gu Feng/Windblessed/Prodigy → Windblessed/Gu Feng/Prodigy",
+    "특성 변경 Rakan: Boy Band → Boy Band/Choreographer",
+    "신규 변신 형태(상점 미판매) Seraphine (Rising Star) ← Seraphine",
+    "신규 변신 형태(상점 미판매) Seraphine (Superstar) ← Seraphine",
+    "신규 변신 형태(상점 미판매) Sona (Heartsteel) ← Sona",
+    "신규 변신 형태(상점 미판매) Sona (Ionic Spark) ← Sona",
+    "신규 변신 형태(상점 미판매) Sona (K/DA) ← Sona",
+    "신규 변신 형태(상점 미판매) Sona (Pentakill) ← Sona",
+    "신규 변신 형태(상점 미판매) Sona (True Damage) ← Sona",
+    "증강 등급 변경 Bundle o' Shrooms: Gold → Silver",
+    "증강 등급 변경 Tons of Stats!: Prismatic → Gold",
+    "증강: Dev Drop 329 → PBE 367 (신규 42, PBE에 없음 7, 일반 모드 제외/카탈로그 제외 16)"
+   ]
+  },
   {
    "version": "19.1c-live.20261213-0831",
    "date": "2026-12-13",

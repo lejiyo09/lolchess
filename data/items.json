@@ -1,15 +1,15 @@
 {
  "meta": {
   "set": 19,
-  "patch": "Live 19.1c (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
+  "patch": "Live 19.1d (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
   "source": [
-   "Live 19.1c game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
+   "Live 19.1d game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
    "https://blitz.gg/tft/comps"
   ],
   "updated": "2026-12-13",
   "status": "live",
   "count": 145,
-  "note": "Set 19 Live 19.1c 아이템 목록. 한국어 이름은 이름이 같은 Set 18 아이템에서 유지"
+  "note": "Set 19 Live 19.1d 아이템 목록. 한국어 이름은 이름이 같은 Set 18 아이템에서 유지"
  },
  "items": [
   {

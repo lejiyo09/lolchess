@@ -10,7 +10,9 @@ What it stores (only public pages that a browser would load; no private APIs are
     carousel priority, leveling / rolling timing).
       -> tools/sources/blitz_live_set19.json   (same format as blitz_pbe_16.24_set19.json for update_from_blitz_pbe.py)
       -> tools/sources/blitz_comps_live.json   (analyzed_comps + unit_stats + patch_info)
-  * tft.ninja/comps — the version currently shown (e.g. 19.1c) and the page's own JSON (/api/comps, /api/comps/family)
+  * blitz.gg/tft/comps?rank=… for ALL / DIAMOND+ / MASTER+ / CHALLENGER (per-rank stats + decks only those ranks have)
+  * tftflow.com/patch-changes/set19 — latest live patch label (e.g. 19.1d) → tools/sources/live_patch.json
+  * tft.ninja/comps — the version currently shown (e.g. 19.1c), whole patch, every comp family with details (/api/comps, /api/comps/family)
       -> tools/sources/tftninja_live_comps.json (same format as tftninja_pbe_comps_*.json for build_meta_comps.py)
 
 lolchess.gg is NOT fetched: it refuses automated clients (CloudFront 403) and that refusal is respected.
@@ -72,6 +74,21 @@ def slim(comps):
     return {'data': out, 'meta': comps.get('meta')}
 
 
+RANKS = ['PLATINUM+', 'ALL', 'DIAMOND+', 'MASTER+', 'CHALLENGER']  # first = primary (full deck data)
+
+
+def comps_of(B, rk=None):
+    hits = [(u, b) for u, b in B.items() if '/analyzed_comps?' in u]
+    for u, b in hits:  # a rank page embeds the default rank too → pick the requested one
+        if rk and ('rank=' + rk.replace('+', '%2B') + '&') in u + '&':
+            return u, b
+    return hits[0] if hits and not rk else (None, None)
+
+
+def stats_only(c):
+    return {'slug': c.get('slug'), 'stats': c.get('stats'), 'distributions': {'placement_distribution': (c.get('distributions') or {}).get('placement_distribution')}}
+
+
 def blitz():
     page = get('https://blitz.gg/tft/comps')
     B = sveltekit_blocks(page)
@@ -95,11 +112,39 @@ def blitz():
             'patchInfo': pinfo.get('latest') or pinfo.get('pbe'), 'patchInfoAll': pinfo, 'fetched': NOW.date().isoformat(),
             'fetchedAt': NOW.isoformat(timespec='seconds'), 'feeds': {k: feeds[k] for k in need}, 'feedUrls': {k: urls[k] for k in need}}
     json.dump(snap, open(os.path.join(SRC, 'blitz_live_set19.json'), 'w', encoding='utf8'), ensure_ascii=False)
+    # the same page per rank filter (lolchess-style rank selector): other ranks contribute their stats, and full data only
+    # for decks the primary rank does not have (keeps the snapshot small)
+    have = {c.get('slug') for c in comps.get('data', [])}; by_rank = {}
+    for rk in RANKS[1:]:
+        try:
+            u, body = comps_of(sveltekit_blocks(get('https://blitz.gg/tft/comps?rank=' + rk.replace('+', '%2B'))), rk)
+        except Exception as e:
+            print('  blitz rank failed', rk, e, file=sys.stderr); continue
+        if not body or ('rank=' + rk.replace('+', '%2B')) not in (u or ''):
+            print('  blitz rank not served', rk, file=sys.stderr); continue
+        extra = [c for c in body.get('data', []) if c.get('slug') not in have]; have |= {c.get('slug') for c in extra}
+        by_rank[rk] = {'url': u, 'stats': [stats_only(c) for c in body.get('data', [])], 'extra': slim({'data': extra})['data']}
+        time.sleep(1)
     cs = {'source': 'Blitz.gg tier decks https://blitz.gg/tft/comps (analyzed_comps, embedded in the public page)', 'url': urls['analyzed_comps'],
-          'fetchedAt': NOW.isoformat(timespec='seconds'), 'patchInfo': latest, 'comps': slim(comps)}
+          'fetchedAt': NOW.isoformat(timespec='seconds'), 'patchInfo': latest, 'primaryRank': RANKS[0], 'comps': slim(comps), 'byRank': by_rank}
     json.dump(cs, open(os.path.join(SRC, 'blitz_comps_live.json'), 'w', encoding='utf8'), ensure_ascii=False)
-    print(f'blitz: patch {latest.get("patch")} · {len(comps.get("data", []))} comps · feeds {", ".join(need)}')
+    print(f'blitz: patch {latest.get("patch")} · {len(comps.get("data", []))} comps ({RANKS[0]}) + ' + ', '.join(f'{k} {len(v["stats"])}(+{len(v["extra"])})' for k, v in by_rank.items()) + f' · feeds {", ".join(need)}')
     return latest
+
+
+def game_patch():
+    """Latest live TFT patch label (e.g. 19.1d) from tftflow's Set 19 patch-changes page."""
+    try:
+        t = get('https://tftflow.com/patch-changes/set19')
+    except Exception as e:
+        print('  tftflow patch label failed', e, file=sys.stderr); return None
+    vs = set(re.findall(r'Patch (19\.\d+[a-z]?)\b', t))
+    if not vs:
+        return None
+    best = max(vs, key=lambda v: (int(v.split('.')[1].rstrip('abcdefghijklmnopqrstuvwxyz')), v[-1] if v[-1].isalpha() else ''))
+    json.dump({'source': 'https://tftflow.com/patch-changes/set19', 'fetchedAt': NOW.isoformat(timespec='seconds'), 'patch': best, 'seen': sorted(vs)},
+              open(os.path.join(SRC, 'live_patch.json'), 'w', encoding='utf8'))
+    print('live patch (tftflow):', best, sorted(vs)); return best
 
 
 def ninja(n_details):
@@ -108,11 +153,11 @@ def ninja(n_details):
     ver = m.group(1) if m else None
     if not ver:
         raise SystemExit('tft.ninja: current version not found on /comps')
-    days = 3
-    L = json.loads(get(f'https://tft.ninja/api/comps?version={ver}&days={days}'))
-    AT = json.loads(get(f'https://tft.ninja/api/comps?version={ver}&days=0'))
+    days = 0  # whole patch = most comps (recent 3 days kept for comparison)
+    L = json.loads(get(f'https://tft.ninja/api/comps?version={ver}&days=0'))
+    AT = json.loads(get(f'https://tft.ninja/api/comps?version={ver}&days=3'))
     fams = {}
-    top = sorted([f for f in L['families'] if not f.get('defaultHidden')], key=lambda f: -f.get('games', 0))[:n_details]
+    top = sorted(L['families'], key=lambda f: -f.get('games', 0))[:n_details]
     for f in top:
         try:
             fams[f['slug']] = json.loads(get(f'https://tft.ninja/api/comps/family?version={ver}&days={days}&slug={f["slug"]}'))
@@ -121,7 +166,7 @@ def ninja(n_details):
         time.sleep(0.4)  # be gentle
     snap = {'source': f'tft.ninja comps (https://tft.ninja/comps, patch {ver}) — site JSON endpoints /api/comps and /api/comps/family used by that page',
             'fetched': NOW.date().isoformat(), 'fetchedAt': NOW.isoformat(timespec='seconds'), 'version': ver, 'days': days,
-            'list': L, 'allTime': AT, 'families': fams}
+            'list': L, 'allTime': AT, 'compareLabel': '최근 3일', 'families': fams}
     json.dump(snap, open(os.path.join(SRC, 'tftninja_live_comps.json'), 'w', encoding='utf8'), ensure_ascii=False)
     print(f'tft.ninja: {ver} · {L.get("scopeLine")} · {len(L["families"])} families · {len(fams)} details')
     return ver
@@ -129,11 +174,12 @@ def ninja(n_details):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--ninja-details', type=int, default=30)
+    ap.add_argument('--ninja-details', type=int, default=200)
     ap.add_argument('--skip-ninja', action='store_true')
     ap.add_argument('--skip-blitz', action='store_true')
     a = ap.parse_args()
     os.makedirs(SRC, exist_ok=True)
+    game_patch()
     if not a.skip_blitz:
         blitz()
     if not a.skip_ninja:
