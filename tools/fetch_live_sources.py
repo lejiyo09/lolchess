@@ -171,6 +171,22 @@ def ninja(n_details):
     print(f'tft.ninja: {ver} · {L.get("scopeLine")} · {len(L["families"])} families · {len(fams)} details')
     return ver
 
+def blitz_ko():
+    """Official Korean client text (ko_kr feeds embedded in https://blitz.gg/ko/tft/comps) → names/descriptions in Korean."""
+    B = sveltekit_blocks(get('https://blitz.gg/ko/tft/comps'))
+    feeds, urls = {}, {}
+    for url, body in B.items():
+        m = re.search(r'/set19/ko_kr/([a-z-]+)$', url)
+        if m:
+            feeds[m.group(1)] = body; urls[m.group(1)] = url
+    need = [k for k in ('units', 'traits', 'items', 'augments', 'unlockables', 'champion-roles') if k in feeds]
+    if 'units' not in feeds:
+        print('  blitz ko_kr feeds missing', file=sys.stderr); return
+    json.dump({'source': 'Blitz.gg Korean page https://blitz.gg/ko/tft/comps (embedded ko_kr game text)', 'fetchedAt': NOW.isoformat(timespec='seconds'),
+               'feeds': {k: feeds[k] for k in need}, 'feedUrls': {k: urls[k] for k in need}},
+              open(os.path.join(SRC, 'blitz_live_set19_ko.json'), 'w', encoding='utf8'), ensure_ascii=False)
+    print(f'blitz ko_kr: {", ".join(f"{k} {len(feeds[k])}" for k in need)}')
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -182,6 +198,7 @@ def main():
     game_patch()
     if not a.skip_blitz:
         blitz()
+        blitz_ko()
     if not a.skip_ninja:
         ninja(a.ninja_details)
 

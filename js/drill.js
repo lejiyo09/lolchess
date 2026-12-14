@@ -181,7 +181,7 @@
       if (o.k === 'save') { o.s = urgent ? 0 : safe && g.gold < 50 ? 2 : 1; o.w = urgent ? `패배 1번이면 탈락권(예상 피해 ${loss}). 저축의 미래 가치가 거의 없어.` : safe ? `약 ${lossesLeft}번 더 질 수 있어. 보드가 버티면 이자를 쌓는 것도 합리적.` : '중간 상황 — 보드 상태에 따라 판단.'; return; }
       const rel = best ? o.p / best : 0;
       o.s = urgent ? (rel >= 0.9 ? 3 : rel >= 0.6 ? 2 : 1) : safe ? (o.k === 'half' ? (rel >= 0.5 ? 3 : 2) : rel >= 0.9 ? 2 : 1) : (rel >= 0.9 ? 3 : rel >= 0.6 ? 2 : 1);
-      o.w = `${c.name} ${want}장 확보 확률 ≈ ${(o.p * 100).toFixed(0)}% (몬테카를로)` + (urgent ? ' · 생존이 최우선' : safe ? ' · 체력 여유 → 골드 보존 가치 있음' : '');
+      o.w = `${TL.data.name(c)} ${want}장 확보 확률 ≈ ${(o.p * 100).toFixed(0)}% (몬테카를로)` + (urgent ? ' · 생존이 최우선' : safe ? ' · 체력 여유 → 골드 보존 가치 있음' : '');
     });
     return { loss, lossesLeft, lvCost, xpNeed, opts, c, want, pool: E.poolSize(c.cost) };
   }
@@ -191,7 +191,7 @@
     return `<div class="panel"><h3>상황 생성기 <span class="row">${TL.statusPill('training-model')}<button class="sm primary" id="gNew">새 상황</button></span></h3>
       <div class="tiny" style="margin-bottom:6px">실제 데이터(상점 확률·풀 크기·XP 표·스테이지 피해)로 계산한 확률을 근거로 평가해. 같은 코스트의 다른 챔피언 풀은 가득 찬 것으로 가정.</div>
       <div class="row" style="margin-bottom:6px"><span class="pill gold">${g.stage}-${g.round}</span><span class="pill">체력 ${g.hp}</span><span class="pill">${g.gold}G</span><span class="pill">Lv${g.level}${ev.xpNeed != null ? ` · 다음 레벨까지 ${ev.xpNeed}XP(${ev.lvCost}G)` : ''}</span><span class="pill">${g.streak > 0 ? g.streak + '연승' : g.streak < 0 ? -g.streak + '연패' : '연속 없음'}</span></div>
-      <p style="font-weight:700">목표: <span class="cost-${ev.c.cost}" style="color:var(--cc)">${TL.esc(ev.c.name)} (${ev.c.cost}코스트)</span> 2성 — 보유 ${g.owned}장, 다른 플레이어 ${g.others}장 보유 (풀 ${ev.pool ?? '?'}장). 무엇을 할까?</p>
+      <p style="font-weight:700">목표: <span class="cost-${ev.c.cost}" style="color:var(--cc)">${TL.esc(TL.data.name(ev.c))} (${ev.c.cost}코스트)</span> 2성 — 보유 ${g.owned}장, 다른 플레이어 ${g.others}장 보유 (풀 ${ev.pool ?? '?'}장). 무엇을 할까?</p>
       <div class="tiny">예상 패배 피해 ≈ ${ev.loss} (기본 ${TL.engine.stageDamage(g.stage)} + 생존 유닛 추정) → 약 <b>${ev.lossesLeft}</b>번 더 질 수 있음</div>
       ${ev.opts.map((o, i) => `<button class="choice ${ans != null ? 's' + o.s : ''} ${ans === i ? 'picked' : ''}" data-gans="${i}" ${ans != null ? 'disabled' : ''}><b>${'ABCD'[i]}.</b> ${TL.esc(o.t)}${ans != null ? `<div class="tiny"><b>${SCORE_LABEL[o.s]}</b> — ${TL.esc(o.w)}</div>` : ''}</button>`).join('')}
       ${ans != null ? `<div class="feedback tiny">확률은 상점 확률(Lv별 코스트 비율) × 풀에 남은 목표 장수 비율로 슬롯마다 계산했어. 실제 판단에는 보드 강도, 아이템, 남은 상대 수도 함께 고려해.</div>` : ''}</div>
@@ -199,7 +199,7 @@
   }
   function render() {
     const el = TL.$('#view-drill'); const st = stats();
-    el.innerHTML = `<div class="view-head"><div><h2>Decision Training <span class="muted small">판단력 훈련</span></h2><p>정답 하나를 맞히는 퀴즈가 아니라, 선택지마다 합리성(0~3)과 기회비용을 평가해. 최선 계열 답이 여러 개인 문제도 있어.</p></div></div>
+    el.innerHTML = `<div class="view-head"><div><h2>판단력 훈련 <span class="muted small">Decision Training</span></h2><p>정답 하나를 맞히는 퀴즈가 아니라, 선택지마다 합리성(0~3)과 기회비용을 평가해. 최선 계열 답이 여러 개인 문제도 있어.</p></div></div>
     <div class="split">
       <div>
         <div class="tabs-mini"><button data-mode="bank" class="${mode === 'bank' ? 'active' : ''}">상황 문제 (${Q.length})</button><button data-mode="gen" class="${mode === 'gen' ? 'active' : ''}">상황 생성기 (데이터 기반)</button></div>

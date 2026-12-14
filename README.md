@@ -7,7 +7,7 @@
 - GitHub Pages에 그대로 올려도 동작 (서비스 워커로 첫 방문 후 오프라인 캐시)
 - 기록은 브라우저 localStorage, 데이터셋 교체본과 백업은 IndexedDB에 저장
 
-> ✅ **데이터 상태 (2026-12-13 기준, Set 19 정식 출시 12-02)** — 챔피언·특성·증강·아이템: **라이브 19.1d** 게임 데이터(Blitz.gg 페이지 내장 피드, 클라이언트 16.24, 2026-12-13 08:31 UTC). 규칙: Riot **19.1 패치 노트**로 확인(7→8 XP 60, 7코스트 풀 9장, 1-1 조우자, 2·3단계 2/3코스트 회전초밥 제거 등) + tftflow Set 19 표. 기본 수입·이자·연속 보너스·판매가만 Set 18 값(`carryover`, Set 19 출처 없음). **티어덱: Blitz 라이브 51덱(전체·플래티넘+·다이아+·마스터+·챌린저 랭크별 통계, 레벨별 실제 배치·유닛별 아이템)**, 통계 덱: tft.ninja 19.1c 패치 전체 145개(1,770만 보드, 전부 레벨별 배치 포함). 대회 기준 19.2는 2026-12-15 예정 → `bash tools/refresh_all.sh`로 갱신. 자세한 내용: [`docs/DATA_VERIFICATION.md`](docs/DATA_VERIFICATION.md)
+> ✅ **데이터 상태 (2026-12-13 기준, Set 19 정식 출시 12-02)** — 챔피언·특성·증강·아이템: **라이브 19.1d** 게임 데이터(**이름·설명 모두 게임 내 공식 한글**)(Blitz.gg 페이지 내장 피드, 클라이언트 16.24, 2026-12-13 08:31 UTC). 규칙: Riot **19.1 패치 노트**로 확인(7→8 XP 60, 7코스트 풀 9장, 1-1 조우자, 2·3단계 2/3코스트 회전초밥 제거 등) + tftflow Set 19 표. 기본 수입·이자·연속 보너스·판매가만 Set 18 값(`carryover`, Set 19 출처 없음). **티어덱: Blitz 라이브 51덱(전체·플래티넘+·다이아+·마스터+·챌린저 랭크별 통계, 레벨별 실제 배치·유닛별 아이템)**, 통계 덱: tft.ninja 19.1c 패치 전체 145개(1,770만 보드, 전부 레벨별 배치 포함). 대회 기준 19.2는 2026-12-15 예정 → `bash tools/refresh_all.sh`로 갱신. 자세한 내용: [`docs/DATA_VERIFICATION.md`](docs/DATA_VERIFICATION.md)
 
 ## 실행
 
@@ -179,6 +179,7 @@ node tests/data_check.js
 - Riot Games Set 19 Dev Drop(2026-11-15) — TFT Ninja 전사본: https://tft.ninja/sets/19/units · /traits · /augments
 - 패치 일정: https://tft.ninja/guides/news/set-19-release-date
 - CommunityDragon (아이템 조합표·한국어 이름, live 16.22 / Set 18): https://raw.communitydragon.org/latest/cdragon/tft/
+- 공식 한글 명칭·설명: Blitz.gg 한국어 페이지 내장 ko_kr 게임 텍스트(https://blitz.gg/ko/tft/comps), Riot 19.1 한국어 패치 노트, CommunityDragon 게임 문자열 표(ko_kr) — `tools/apply_korean.py`
 - League of Legends Wiki (TFT:Gold, TFT:Experience): https://wiki.leagueoflegends.com/en-us/TFT:Gold
 - TFT Ninja 메커닉 가이드 (Set 18 기준 상점 확률·XP·경제·피해): https://tft.ninja/guides/game-mechanics
 

@@ -30,9 +30,9 @@
       rel.forEach(t => { const x = traits.find(y => y.name === t); if (x && (!best || x.active > best.active || x.count > best.count)) best = x; });
       let w, why;
       if (!rel.length) { w = 0.5; why = '관련 특성 정보 없음'; }
-      else if (best && best.active >= 0) { w = 1.4; why = `${best.name} 활성(${best.count}) — 보드와 직접 시너지`; }
-      else if (best) { w = 1.0; why = `${best.name} ${best.count}명 보유(미활성) — 활성까지 ${best.next ? best.next - best.count : '?'}`; }
-      else { w = (a.kind === 'trait' || a.kind === 'emblem') ? 0.3 : 0.6; why = `관련 특성(${rel.join(', ')}) 미보유 — 전환 필요`; }
+      else if (best && best.active >= 0) { w = 1.4; why = `${best.ko} 활성(${best.count}) — 보드와 직접 시너지`; }
+      else if (best) { w = 1.0; why = `${best.ko} ${best.count}명 보유(미활성) — 활성까지 ${best.next ? best.next - best.count : '?'}`; }
+      else { w = (a.kind === 'trait' || a.kind === 'emblem') ? 0.3 : 0.6; why = `관련 특성(${rel.map(TL.data.tn).join(', ')}) 미보유 — 전환 필요`; }
       add('특성 적합도', w, why);
     }
     if (!parts.length) add('기타', 0.6, '키워드 분류 불가 — 설명을 직접 판단');
@@ -56,9 +56,9 @@
   function augCard(a, ev, opts = {}) {
     const note = A().notes[a.id];
     return `<div class="aug ${a.tier} ${opts.sel ? 'sel' : ''}" ${opts.click ? `data-pickaug="${a.id}" role="button" tabindex="0" style="cursor:pointer"` : ''}>
-      <div class="row between"><span class="an">${TL.esc(a.name)}</span><span class="row"><span class="tier-${a.tier} tiny">${a.tier}</span>${a.kind !== 'general' ? `<span class="pill">${a.kind}</span>` : ''}</span></div>
-      <span class="tiny" style="color:#c3cbec">${TL.esc(a.description)}</span>
-      <span class="chips">${(a.rounds || []).map(r => `<span class="chip" style="border-color:var(--line2)" title="Riot RoundVariant">${r}</span>`).join('')}${a.categories.map(c => `<span class="chip">${CAT_KO[c] || c}</span>`).join('')}${a.relatedTraits.map(t => `<span class="chip on">${TL.esc(t)}</span>`).join('')}</span>
+      <div class="row between"><span class="an">${TL.esc(TL.data.name(a))}</span><span class="row"><span class="tier-${a.tier} tiny">${TL.data.tierKo(a.tier)}</span>${a.kind !== 'general' ? `<span class="pill">${TL.data.kindKo(a.kind)}</span>` : ''}</span></div>
+      <span class="tiny" style="color:#c3cbec">${TL.esc(TL.data.desc(a))}</span>
+      <span class="chips">${(a.rounds || []).map(r => `<span class="chip" style="border-color:var(--line2)" title="Riot RoundVariant">${r}</span>`).join('')}${a.categories.map(c => `<span class="chip">${CAT_KO[c] || c}</span>`).join('')}${a.relatedTraits.map(t => `<span class="chip on">${TL.esc(TL.data.tn(t))}</span>`).join('')}</span>
       ${ev ? `<div style="margin-top:4px"><div class="row between tiny"><span>상황 적합도(휴리스틱)</span><b class="gold-t">${ev.score}</b></div><div class="bar"><i style="width:${ev.score}%"></i></div>${ev.parts.map(p => `<div class="tiny">· <b>${p.label}</b> ${p.v.toFixed(2)} — ${TL.esc(p.why)}</div>`).join('')}</div>` : ''}
       ${note && (note.rec || note.memo) ? `<div class="tiny gold-t">📝 ${TL.esc([note.rec, note.memo].filter(Boolean).join(' / ').slice(0, 120))}</div>` : ''}
       ${opts.actions ? `<div class="row" style="margin-top:4px"><button class="xs" data-cmpadd="${a.id}">${A().compare.includes(a.id) ? '비교에서 빼기' : '비교에 추가'}</button><button class="xs" data-note="${a.id}">메모</button></div>` : ''}
@@ -67,9 +67,9 @@
   function render() {
     const el = TL.$('#view-augments'); const a = A(); const ctx = a.ctx; const src = ctx.src || 'builder';
     const meta = TL.data.bundle().augments.meta; const traits = myTraits(src);
-    el.innerHTML = `<div class="view-head"><div><h2>Augment Lab <span class="muted small">증강체 연구실</span></h2><p>티어 순위 대신 "지금 내 상황"에서 무엇이 유리한지 근거를 비교하는 연습. ${TL.data.augs().length}개 전체 (Silver ${TL.data.augs().filter(x => x.tier === 'Silver').length} · Gold ${TL.data.augs().filter(x => x.tier === 'Gold').length} · Prismatic ${TL.data.augs().filter(x => x.tier === 'Prismatic').length})</p></div><div class="row">${TL.statusPill(meta.status)}<span class="tiny">${TL.esc(meta.patch)} · ${TL.esc(meta.updated)}</span></div></div>
-    <div class="notice tiny" style="margin-bottom:10px">설명 출처: <b>${TL.esc(meta.patch)}</b> (${TL.esc(meta.status)}). ${meta.status === 'preview' ? 'Dev Drop 원문이라 <b>수치가 없어</b>. ' : '수치는 설명에 포함돼 있지만 라이브 전 바뀔 수 있어. '}분류 태그와 적합도는 Riot 태그·설명 키워드 기반 <b>휴리스틱(training-model)</b>이야 — 정답이 아니라 판단 근거를 정리하는 도구로 써. 증강 등급 출현 확률은 비공개라 등급은 직접 선택해. 칩의 2-1/3-2/4-2는 등장 가능 라운드.</div>
-    <div class="panel" style="margin-bottom:12px"><h3>현재 상황 <span class="tiny">내 특성: ${traits.filter(t => t.active >= 0).map(t => TL.esc(t.name + ' ' + t.count)).join(', ') || '없음'}</span></h3>${ctxHTML(ctx, src)}</div>
+    el.innerHTML = `<div class="view-head"><div><h2>증강 연구실 <span class="muted small">Augment Lab</span></h2><p>티어 순위 대신 "지금 내 상황"에서 무엇이 유리한지 근거를 비교하는 연습. ${TL.data.augs().length}개 전체 (실버 ${TL.data.augs().filter(x => x.tier === 'Silver').length} · 골드 ${TL.data.augs().filter(x => x.tier === 'Gold').length} · 프리즘 ${TL.data.augs().filter(x => x.tier === 'Prismatic').length})</p></div><div class="row">${TL.statusPill(meta.status)}<span class="tiny">${TL.esc(TL.data.patchLabel(meta.patch))} · ${TL.esc(meta.updated)}</span></div></div>
+    <div class="notice tiny" style="margin-bottom:10px">설명 출처: <b>${TL.esc(TL.data.patchLabel(meta.patch))}</b> (${TL.esc(meta.status)}). ${meta.status === 'preview' ? 'Dev Drop 원문이라 <b>수치가 없어</b>. ' : '수치는 설명에 포함돼 있지만 라이브 전 바뀔 수 있어. '}분류 태그와 적합도는 Riot 태그·설명 키워드 기반 <b>휴리스틱(training-model)</b>이야 — 정답이 아니라 판단 근거를 정리하는 도구로 써. 증강 등급 출현 확률은 비공개라 등급은 직접 선택해. 칩의 2-1/3-2/4-2는 등장 가능 라운드.</div>
+    <div class="panel" style="margin-bottom:12px"><h3>현재 상황 <span class="tiny">내 특성: ${traits.filter(t => t.active >= 0).map(t => TL.esc(t.ko + ' ' + t.count)).join(', ') || '없음'}</span></h3>${ctxHTML(ctx, src)}</div>
     <div class="tabs-mini">${[['practice', '선택 연습'], ['compare', `비교 (${a.compare.length})`], ['db', '전체 데이터베이스'], ['history', `선택 기록 (${a.history.length})`]].map(([k, l]) => `<button data-atab="${k}" class="${tab === k ? 'active' : ''}">${l}</button>`).join('')}</div>
     <div id="aBody"></div>`;
     ['#aStage', '#aHp', '#aGold', '#aLv', '#aStreak', '#aPlan', '#aSrc'].forEach(s => TL.$(s).onchange = () => { readCtx(); render(); });
@@ -86,10 +86,10 @@
   function practice(host, traits) {
     const a = A(); const ctx = a.ctx;
     const offer = a.offer.map(id => TL.data.aug(id)).filter(Boolean);
-    host.innerHTML = `<div class="panel"><h3>3개 선택지 연습 <span class="row"><select id="aTier">${['Silver', 'Gold', 'Prismatic', 'random'].map(t => `<option value="${t}" ${ctx.tier === t ? 'selected' : ''}>${t === 'random' ? '실제 확률로 등급' : t}</option>`).join('')}</select>${(() => { const o = tierOdds(ctx.stage); return o ? `<span class="tiny">${ctx.stage} 등급 확률: ${Object.entries(o).map(([k, v]) => `<span class="tier-${k}">${k[0]} ${(v * 100).toFixed(1)}%</span>`).join(' · ')}</span>` : ''; })()}<button class="sm primary" id="aRoll">선택지 뽑기</button><label class="row tiny"><input type="checkbox" id="aReveal" ${revealed ? 'checked' : ''}/> 적합도 미리 보기</label></span></h3>
+    host.innerHTML = `<div class="panel"><h3>3개 선택지 연습 <span class="row"><select id="aTier">${['Silver', 'Gold', 'Prismatic', 'random'].map(t => `<option value="${t}" ${ctx.tier === t ? 'selected' : ''}>${t === 'random' ? '실제 확률로 등급' : TL.data.tierKo(t)}</option>`).join('')}</select>${(() => { const o = tierOdds(ctx.stage); return o ? `<span class="tiny">${ctx.stage} 등급 확률: ${Object.entries(o).map(([k, v]) => `<span class="tier-${k}">${TL.data.tierKo(k)} ${(v * 100).toFixed(1)}%</span>`).join(' · ')}</span>` : ''; })()}<button class="sm primary" id="aRoll">선택지 뽑기</button><label class="row tiny"><input type="checkbox" id="aReveal" ${revealed ? 'checked' : ''}/> 적합도 미리 보기</label></span></h3>
       ${offer.length ? `<div class="grid g3">${offer.map(x => augCard(x, revealed || a.picked ? evaluate(x, ctx, traits) : null, { click: true, sel: a.picked === x.id, actions: true })).join('')}</div>
       <textarea id="aReason" rows="2" style="margin-top:8px" placeholder="선택 이유: 체력/골드/레벨/보드/아이템 관점 + 포기한 선택지의 기회비용">${TL.esc(a._reason || '')}</textarea>
-      <div class="row between" style="margin-top:6px"><span class="tiny">${a.picked ? `선택: <b class="gold-t">${TL.esc(TL.data.aug(a.picked)?.name)}</b> — 아래 버튼으로 기록` : '카드를 클릭해 선택 → 적합도 비교가 공개돼.'}</span><button class="sm gold" id="aSave" ${a.picked ? '' : 'disabled'}>선택 기록</button></div>` : '<div class="empty">"선택지 뽑기"를 눌러 시작해. (같은 등급 3개)</div>'}
+      <div class="row between" style="margin-top:6px"><span class="tiny">${a.picked ? `선택: <b class="gold-t">${TL.esc(TL.data.name(TL.data.aug(a.picked)))}</b> — 아래 버튼으로 기록` : '카드를 클릭해 선택 → 적합도 비교가 공개돼.'}</span><button class="sm gold" id="aSave" ${a.picked ? '' : 'disabled'}>선택 기록</button></div>` : '<div class="empty">"선택지 뽑기"를 눌러 시작해. (같은 등급 3개)</div>'}
     </div>`;
     TL.$('#aTier').onchange = e => { ctx.tier = e.target.value; TL.save(); };
     TL.$('#aReveal').onchange = e => { revealed = e.target.checked; render(); };
@@ -114,13 +114,13 @@
   }
   function db(host, traits) {
     const q = dbF.q.trim().toLowerCase();
-    const list = TL.data.augs().filter(x => (dbF.tier === 'all' || x.tier === dbF.tier) && (dbF.kind === 'all' || x.kind === dbF.kind) && (dbF.cat === 'all' || x.categories.includes(dbF.cat)) && (dbF.trait === 'all' || x.relatedTraits.includes(dbF.trait)) && (!q || x.name.toLowerCase().includes(q) || x.description.toLowerCase().includes(q) || (A().notes[x.id]?.rec || '').toLowerCase().includes(q)));
-    const traitsWith = [...new Set(TL.data.augs().flatMap(x => x.relatedTraits))].sort();
+    const list = TL.data.augs().filter(x => (dbF.tier === 'all' || x.tier === dbF.tier) && (dbF.kind === 'all' || x.kind === dbF.kind) && (dbF.cat === 'all' || x.categories.includes(dbF.cat)) && (dbF.trait === 'all' || x.relatedTraits.includes(dbF.trait)) && (!q || x.name.toLowerCase().includes(q) || x.description.toLowerCase().includes(q) || (x.nameKo || '').includes(q) || (x.descriptionKo || '').includes(q) || (A().notes[x.id]?.rec || '').toLowerCase().includes(q)));
+    const traitsWith = [...new Set(TL.data.augs().flatMap(x => x.relatedTraits))].sort((a, b) => TL.data.tn(a).localeCompare(TL.data.tn(b), 'ko'));
     host.innerHTML = `<div class="panel"><div class="row" style="margin-bottom:8px"><input id="dQ" placeholder="이름·설명·메모 검색" value="${TL.esc(dbF.q)}" style="flex:1;min-width:160px"/>
-      <select id="dTier"><option value="all">전체 등급</option>${['Silver', 'Gold', 'Prismatic'].map(t => `<option ${dbF.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
-      <select id="dKind"><option value="all">전체 종류</option>${['general', 'emblem', 'trait', 'hero'].map(t => `<option ${dbF.kind === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <select id="dTier"><option value="all">전체 등급</option>${['Silver', 'Gold', 'Prismatic'].map(t => `<option value="${t}" ${dbF.tier === t ? 'selected' : ''}>${TL.data.tierKo(t)}</option>`).join('')}</select>
+      <select id="dKind"><option value="all">전체 종류</option>${['general', 'emblem', 'trait', 'hero'].map(t => `<option value="${t}" ${dbF.kind === t ? 'selected' : ''}>${TL.data.kindKo(t)}</option>`).join('')}</select>
       <select id="dCat"><option value="all">전체 분류</option>${Object.entries(CAT_KO).map(([k, v]) => `<option value="${k}" ${dbF.cat === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-      <select id="dTrait"><option value="all">관련 특성</option>${traitsWith.map(t => `<option ${dbF.trait === t ? 'selected' : ''}>${TL.esc(t)}</option>`).join('')}</select><span class="pill">${list.length}</span></div>
+      <select id="dTrait"><option value="all">관련 특성</option>${traitsWith.map(t => `<option value="${TL.esc(t)}" ${dbF.trait === t ? 'selected' : ''}>${TL.esc(TL.data.tn(t))}</option>`).join('')}</select><span class="pill">${list.length}</span></div>
       <div class="grid g3" style="max-height:640px;overflow:auto;align-content:start">${list.map(x => augCard(x, openId === x.id ? evaluate(x, A().ctx, traits) : null, { actions: true })).join('') || '<div class="empty">결과 없음</div>'}</div></div>`;
     const re = () => { dbF = { q: TL.$('#dQ').value, tier: TL.$('#dTier').value, kind: TL.$('#dKind').value, cat: TL.$('#dCat').value, trait: TL.$('#dTrait').value }; db(host, traits); };
     TL.$('#dQ').oninput = TL.debounce(() => { re(); const i = TL.$('#dQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 200);
@@ -133,9 +133,9 @@
     const catCount = {}; h.forEach(x => { const a = TL.data.augs().find(y => y.name === x.picked); (a?.categories || []).forEach(c => catCount[c] = (catCount[c] || 0) + 1); });
     const agree = h.filter(x => x.scores && x.scores.length).map(x => { const best = x.scores.reduce((p, q) => q.score > p.score ? q : p); return best.name === x.picked; });
     host.innerHTML = `<div class="panel"><h3>선택 기록 <span class="row"><button class="xs" id="hExp">CSV 내보내기</button><button class="xs danger" id="hClr">기록 비우기</button></span></h3>
-      <div class="kpis" style="margin-bottom:8px"><div class="kpi"><span>기록 수</span><b>${h.length}</b></div>${tierCount.map(([t, n]) => `<div class="kpi"><span class="tier-${t}">${t}</span><b>${n}</b></div>`).join('')}<div class="kpi"><span>휴리스틱 1순위와 일치</span><b>${agree.length ? Math.round(agree.filter(Boolean).length / agree.length * 100) + '%' : '-'}</b><small>낮아도 괜찮음 — 이유가 핵심</small></div></div>
+      <div class="kpis" style="margin-bottom:8px"><div class="kpi"><span>기록 수</span><b>${h.length}</b></div>${tierCount.map(([t, n]) => `<div class="kpi"><span class="tier-${t}">${TL.data.tierKo(t)}</span><b>${n}</b></div>`).join('')}<div class="kpi"><span>휴리스틱 1순위와 일치</span><b>${agree.length ? Math.round(agree.filter(Boolean).length / agree.length * 100) + '%' : '-'}</b><small>낮아도 괜찮음 — 이유가 핵심</small></div></div>
       <div class="tiny" style="margin-bottom:6px">자주 고른 분류: ${Object.entries(catCount).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${CAT_KO[c] || c} ${n}`).join(' · ') || '-'}</div>
-      <div class="scroll" style="max-height:520px">${h.length ? `<table class="table"><thead><tr><th>날짜</th><th>상황</th><th>선택지</th><th>선택</th><th>이유</th></tr></thead><tbody>${h.map(x => `<tr><td class="tiny">${TL.fmtDate(x.date)}</td><td class="tiny">${TL.esc(x.ctx?.stage || '')} ${x.ctx?.hp != null ? '· HP ' + x.ctx.hp : ''} ${x.ctx?.gold != null ? '· ' + x.ctx.gold + 'G' : ''} ${x.ctx?.level ? '· Lv' + x.ctx.level : ''} ${x.ctx?.plan ? '· ' + (PLAN[x.ctx.plan] || x.ctx.plan) : ''}${x.ctx?.source === 'sim' ? ' · 시뮬' : ''}</td><td class="tiny">${TL.esc((x.offers || []).join(' / '))}</td><td><b class="tier-${x.pickedTier}">${TL.esc(x.picked)}</b></td><td class="tiny">${TL.esc(x.reason || '')}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 기록 없음</div>'}</div></div>`;
+      <div class="scroll" style="max-height:520px">${h.length ? `<table class="table"><thead><tr><th>날짜</th><th>상황</th><th>선택지</th><th>선택</th><th>이유</th></tr></thead><tbody>${h.map(x => `<tr><td class="tiny">${TL.fmtDate(x.date)}</td><td class="tiny">${TL.esc(x.ctx?.stage || '')} ${x.ctx?.hp != null ? '· HP ' + x.ctx.hp : ''} ${x.ctx?.gold != null ? '· ' + x.ctx.gold + 'G' : ''} ${x.ctx?.level ? '· Lv' + x.ctx.level : ''} ${x.ctx?.plan ? '· ' + (PLAN[x.ctx.plan] || x.ctx.plan) : ''}${x.ctx?.source === 'sim' ? ' · 시뮬' : ''}</td><td class="tiny">${TL.esc((x.offers || []).map(TL.data.augLabel).join(' / '))}</td><td><b class="tier-${x.pickedTier}">${TL.esc(TL.data.augLabel(x.picked))}</b></td><td class="tiny">${TL.esc(x.reason || '')}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 기록 없음</div>'}</div></div>`;
     TL.$('#hClr').onclick = () => TL.confirm('선택 기록 비우기', '증강 선택 기록을 모두 지울까?', () => { A().history = []; TL.save(); render(); }, '비우기', 'danger');
     TL.$('#hExp').onclick = () => { const rows = [['date', 'stage', 'hp', 'gold', 'level', 'plan', 'offers', 'picked', 'tier', 'reason']].concat(h.map(x => [x.date, x.ctx?.stage, x.ctx?.hp, x.ctx?.gold, x.ctx?.level, x.ctx?.plan, (x.offers || []).join(' / '), x.picked, x.pickedTier, x.reason])); TL.download('tft19-augment-history.csv', '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv'); };
   }
@@ -144,7 +144,7 @@
     TL.$$('[data-cmpadd]', host).forEach(b => b.onclick = () => { const id = b.dataset.cmpadd; a.compare = a.compare.includes(id) ? a.compare.filter(x => x !== id) : [...a.compare, id].slice(-4); TL.save(); render(); });
     TL.$$('[data-note]', host).forEach(b => b.onclick = () => {
       const id = b.dataset.note; const x = TL.data.aug(id); const n = a.notes[id] || {};
-      TL.modal('증강 메모 · ' + x.name, `<div class="tiny" style="margin-bottom:6px">${TL.esc(x.description)}</div><div class="field"><label>추천 조합 (직접 기록)</label><input id="nR" value="${TL.esc(n.rec || '')}" placeholder="예: Rock 7, Heartsteel 리롤"/></div><div class="field" style="margin-top:6px"><label>상황별 효율 메모</label><textarea id="nM" rows="4" placeholder="언제 좋은지/나쁜지, 라이브에서 확인한 수치">${TL.esc(n.memo || '')}</textarea></div><div class="field" style="margin-top:6px"><label>개인 평가 (1~5, 선택)</label><input type="number" id="nS" min="1" max="5" value="${n.rating || ''}"/></div>`,
+      TL.modal('증강 메모 · ' + TL.data.name(x), `<div class="tiny" style="margin-bottom:6px">${TL.esc(TL.data.desc(x))}</div><div class="field"><label>추천 조합 (직접 기록)</label><input id="nR" value="${TL.esc(n.rec || '')}" placeholder="예: 락 7, HEARTSTEEL 리롤"/></div><div class="field" style="margin-top:6px"><label>상황별 효율 메모</label><textarea id="nM" rows="4" placeholder="언제 좋은지/나쁜지, 라이브에서 확인한 수치">${TL.esc(n.memo || '')}</textarea></div><div class="field" style="margin-top:6px"><label>개인 평가 (1~5, 선택)</label><input type="number" id="nS" min="1" max="5" value="${n.rating || ''}"/></div>`,
         { buttons: [{ label: '취소' }, { label: '저장', cls: 'primary', onClick: () => { a.notes[id] = { rec: TL.$('#nR').value, memo: TL.$('#nM').value, rating: +TL.$('#nS').value || null, updated: new Date().toISOString() }; TL.save(); render(); } }] });
     });
   }

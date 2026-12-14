@@ -16,7 +16,7 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
   };
   TL.refreshHeader = () => {
     const p = TL.data.patch(); const days = Math.ceil((new Date(TL.state.settings.eventDate + 'T00:00:00') - new Date(TL.today() + 'T00:00:00')) / 864e5);
-    TL.$('#hdrStatus').innerHTML = `<span class="pill purple">데이터 ${TL.esc(p.dataVersion)}</span><span class="pill ${TL.data.isOverridden() ? 'cyan' : ''}">${TL.data.isOverridden() ? '사용자 데이터' : '내장 데이터'}</span><span class="pill gold keep" title="${TL.esc(p.currentDataPatch)}">기준: ${TL.esc(p.currentDataPatch)}</span><span class="pill keep ${days <= 14 ? 'red' : 'green'}">대회 ${days >= 0 ? 'D-' + days : 'D+' + (-days)}</span>`;
+    TL.$('#hdrStatus').innerHTML = `<span class="pill purple">데이터 ${TL.esc(p.dataVersion)}</span><span class="pill ${TL.data.isOverridden() ? 'cyan' : ''}">${TL.data.isOverridden() ? '사용자 데이터' : '내장 데이터'}</span><span class="pill gold keep" title="${TL.esc(TL.data.patchLabel(p.currentDataPatch))}">기준: ${TL.esc(TL.data.patchLabel(p.currentDataPatch))}</span><span class="pill keep ${days <= 14 ? 'red' : 'green'}">대회 ${days >= 0 ? 'D-' + days : 'D+' + (-days)}</span>`;
     TL.$('#navFoot').innerHTML = `v${TL.APP_VERSION} · ${TL.pwa && TL.pwa.standalone() ? '앱 모드' : '오프라인 동작'}<br>저장: localStorage + ${TL.idb.available ? 'IndexedDB' : '로컬 대체'}`;
   };
   async function autoBackup() {

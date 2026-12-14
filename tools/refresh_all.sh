@@ -12,6 +12,7 @@ if [ "$KIND" = "pbe" ]; then
 else
   python3 tools/update_from_blitz_pbe.py --src tools/sources/blitz_live_set19.json --prev data --live "$VER"
 fi
+python3 tools/apply_korean.py   # official ko_kr names/text (blitz.gg/ko) + encounters_ko.json
 python3 tools/build_meta_comps.py
 python3 tools/build_tier_decks.py
 python3 tools/build_bundle.py

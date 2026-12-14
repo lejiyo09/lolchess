@@ -472,3 +472,7 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .lobby .lb-row b{min-width:26px;text-align:right}
 .tag.rk{font-size:10px;padding:0 5px;opacity:.75}
 .tag.rk.on{opacity:1;border-color:#f0c45a;color:#f0c45a}
+/* Korean champion names in shop cards: wrap to 2 lines instead of "엘.." */
+.card .cd-bot .nm{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere;font-size:11.5px;letter-spacing:-.2px}
+.card .cd-bot{flex-direction:column;align-items:stretch;gap:1px}
+.card .cd-bot .coin{align-self:flex-end;margin-top:-2px}

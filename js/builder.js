@@ -17,13 +17,13 @@
   }
   function addChamp(cid, target) {
     const c = TL.data.champ(cid); if (!c) return;
-    if (unlockMode) { if (c.unlock) { B().unlocked[cid] = !B().unlocked[cid]; TL.save(); render(); TL.toast(`${c.name}: ${B().unlocked[cid] ? '해금 완료로 표시' : '미해금으로 표시'}`); } else TL.toast('기본 상점 챔피언은 해금이 필요 없어.'); return; }
+    if (unlockMode) { if (c.unlock) { B().unlocked[cid] = !B().unlocked[cid]; TL.save(); render(); TL.toast(`${TL.data.name(c)}: ${B().unlocked[cid] ? '해금 완료로 표시' : '미해금으로 표시'}`); } else TL.toast('기본 상점 챔피언은 해금이 필요 없어.'); return; }
     const u = mk(cid);
     if (target && target.zone === 'board') { if (B().board.length >= cap() && !target.uid) return TL.toast(`배치 인원 초과 (레벨 ${B().level} → 최대 ${cap()}명)`, 'err'); if (target.uid) { const old = detach(target.uid); const s = freeSlot(); if (old && s >= 0) B().bench[s] = old; } u.pos = target.pos; B().board.push(u); }
     else if (target && target.zone === 'bench') { if (target.uid) return TL.toast('빈 대기석 칸에 놓아 줘.'); B().bench[target.slot] = u; }
     else if (B().board.length < cap() && freeHex() >= 0) { u.pos = freeHex(); B().board.push(u); }
     else { const s = freeSlot(); if (s < 0) return TL.toast('보드와 대기석이 가득 찼어.', 'err'); B().bench[s] = u; TL.toast('배치 인원 상한 → 대기석에 추가'); }
-    if (c.unlock && !B().unlocked[cid]) TL.toast(`${c.name}은(는) 해금형이야 — 해금 조건: ${c.unlockCondition || '미공개'}`);
+    if (c.unlock && !B().unlocked[cid]) TL.toast(`${TL.data.name(c)}은(는) 해금형이야 — 해금 조건: ${(TL.data.ko() && c.unlockConditionKo) || c.unlockCondition || '미공개'}`);
     B().selected = u.id; TL.save(); render();
   }
   function moveUnit(id, target) {
@@ -65,7 +65,7 @@
     const unlockCount = TL.data.champs().filter(c => c.unlock).length, unlocked = Object.values(b.unlocked).filter(Boolean).length;
     const totalCost = TL.sum(b.board.map(u => (TL.data.champ(u.champ)?.cost || 0) * TL.engine.copies(u.star)));
     el.innerHTML = `
-    <div class="view-head"><div><h2>Team Builder <span class="muted small">덱 구성 연구실</span></h2><p>드래그 앤 드롭 또는 클릭으로 배치 · 우클릭 = 제거 · 아이템은 유닛 위로 드래그(완성 아이템 자동 조합) · 특성은 단계(브레이크포인트)를 계산하고, 데이터에 있으면 단계별 효과 수치를 보여 줘.</p></div>
+    <div class="view-head"><div><h2>덱 구성 연구실 <span class="muted small">Team Builder</span></h2><p>드래그 앤 드롭 또는 클릭으로 배치 · 우클릭 = 제거 · 아이템은 유닛 위로 드래그(완성 아이템 자동 조합) · 특성은 단계(브레이크포인트)를 계산하고, 데이터에 있으면 단계별 효과 수치를 보여 줘.</p></div>
       <div class="row">${TL.statusPill(TL.data.bundle().champions.meta.status)}<span class="tiny">${TL.esc(TL.data.bundle().champions.meta.patch)}</span></div></div>
     <div class="split3">
       <div class="panel" id="bRosterPanel">
@@ -96,7 +96,7 @@
       </div>
       <div class="col" style="gap:12px">
         <div class="panel"><h3>특성 <span class="tiny">${traits.filter(t => t.active >= 0).length}개 활성</span></h3>${TL.engine.traitsHTML(traits)}
-          <details><summary>Collab 지정 (게임마다 바뀜)</summary><div class="tiny" style="margin:4px 0">Riot: "Each game a different set of champions gain the Collab trait!" 이번 게임의 Collab 챔피언을 직접 지정해.</div><div class="chips">${[...new Set(b.board.map(u => u.champ))].map(id => `<span class="chip ${b.collab.includes(id) ? 'on' : ''}" data-collab="${id}">${TL.esc(TL.data.name(TL.data.champ(id)))}</span>`).join('') || '<span class="tiny">보드에 챔피언을 먼저 배치해.</span>'}</div></details>
+          <details><summary>${TL.esc(TL.data.tn('Collab'))} 지정 (게임마다 바뀜)</summary><div class="tiny" style="margin:4px 0">게임 설명: "${TL.esc(TL.data.desc(TL.data.trait('Collab')))}" 이번 게임의 ${TL.esc(TL.data.tn('Collab'))} 챔피언을 직접 지정해.</div><div class="chips">${[...new Set(b.board.map(u => u.champ))].map(id => `<span class="chip ${b.collab.includes(id) ? 'on' : ''}" data-collab="${id}">${TL.esc(TL.data.name(TL.data.champ(id)))}</span>`).join('') || '<span class="tiny">보드에 챔피언을 먼저 배치해.</span>'}</div></details>
         </div>
         <div class="panel"><h3>조합 저장</h3>
           <div class="field"><label>조합 이름</label><input id="bName" placeholder="예: K/DA 8레벨 · 아리 캐리"/></div>
@@ -114,15 +114,15 @@
     const b = B(); const u = findUnit(b.selected);
     if (!u) return '<h3>선택 유닛</h3><div class="tiny">보드/대기석의 유닛을 클릭하면 별 레벨, 아이템, 역할(캐리/탱커)을 편집할 수 있어. 선택 상태에서 빈 칸을 클릭하면 이동.</div>';
     const c = TL.data.champ(u.champ); const onBoard = b.board.includes(u);
-    return `<h3>${TL.esc(c.name)} ${c.nameKo ? `<span class="muted small">${TL.esc(c.nameKo)}</span>` : ''} <span class="row"><span class="pill cost-${c.cost}" style="color:var(--cc)">${c.cost}코스트</span>${TL.statusPill(c.status)}</span></h3>
-      <div class="tiny">${TL.esc(c.role)} · ${c.traits.map(TL.esc).join(' / ')} ${c.effects?.length ? '· 효과: ' + c.effects.join(', ') : ''}</div>
-      ${c.unlock ? `<div class="tiny gold-t">해금 조건: ${TL.esc(c.unlockCondition || '미공개')}${c.unlockConditionStatus ? ` <span class="dim">(${TL.esc(c.unlockConditionStatus)})</span>` : ''}</div>` : ''}
+    return `<h3>${TL.esc(TL.data.name(c))} ${c.nameKo && TL.data.ko() ? `<span class="muted small">${TL.esc(c.name)}</span>` : ''} <span class="row"><span class="pill cost-${c.cost}" style="color:var(--cc)">${c.cost}코스트</span>${TL.statusPill(c.status)}</span></h3>
+      <div class="tiny">${TL.esc(TL.data.role(c))} · ${c.traits.map(t => TL.esc(TL.data.tn(t))).join(' / ')} ${c.effects?.length ? '· 효과: ' + c.effects.map(TL.data.effKo).join(', ') : ''}</div>
+      ${c.unlock ? `<div class="tiny gold-t">해금 조건: ${TL.esc((TL.data.ko() && c.unlockConditionKo) || c.unlockCondition || '미공개')}${c.unlockConditionStatus ? ` <span class="dim">(${TL.esc(c.unlockConditionStatus)})</span>` : ''}</div>` : ''}
       ${c.stats && c.stats.hp ? `<div class="tiny">체력 ${c.stats.hp} · 공격력 ${c.stats.ad ?? '-'} · 공속 ${c.stats.as ?? '-'} · 방어 ${c.stats.armor ?? '-'} · 마저 ${c.stats.mr ?? '-'} · 사거리 ${c.stats.range ?? '-'}${c.ability && c.ability.manaCost != null ? ` · 마나 ${c.ability.manaStart ?? 0}/${c.ability.manaCost}` : ''} <span class="dim">(1성 기준)</span></div>` : ''}
-      ${c.ability && c.ability.desc ? `<details style="margin-top:4px"><summary>스킬: ${TL.esc(c.ability.name || '')}</summary><div class="tiny">${TL.esc(c.ability.desc)}</div>${c.heroVariant ? `<div class="tiny gold-t" style="margin-top:4px">Hero 증강 형태 (${TL.esc(c.heroVariant.role)}): ${TL.esc(c.heroVariant.ability?.name || '')} — ${TL.esc(c.heroVariant.ability?.desc || '')}</div>` : ''}</details>` : ''}
+      ${c.ability && c.ability.desc ? `<details style="margin-top:4px"><summary>스킬: ${TL.esc(TL.data.abil(c).name)}</summary><div class="tiny">${TL.esc(TL.data.abil(c).desc)}</div>${c.heroVariant ? `<div class="tiny gold-t" style="margin-top:4px">영웅 증강 형태: ${TL.esc((TL.data.ko() && c.heroVariant.ability?.nameKo) || c.heroVariant.ability?.name || '')} — ${TL.esc((TL.data.ko() && c.heroVariant.ability?.descKo) || c.heroVariant.ability?.desc || '')}</div>` : ''}</details>` : ''}
       <div class="row" style="margin-top:8px"><button class="sm" id="buDown">★−</button><span class="pill gold">${'★'.repeat(u.star)}</span><button class="sm" id="buUp">★+</button>
         <button class="sm ${u.role === 'carry' ? 'on' : ''}" id="buCarry">⚔ 핵심 딜러</button><button class="sm ${u.role === 'tank' ? 'on' : ''}" id="buTank">🛡 핵심 탱커</button>
         <button class="sm" id="buBench">${onBoard ? '대기석으로' : '보드로'}</button><button class="sm danger" id="buDel">제거</button></div>
-      <div class="row" style="margin-top:8px">${(u.items || []).map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type}" title="${TL.esc(it?.description || '')}">${TL.ui.item(i)}<span class="iname">${TL.esc(it?.nameKo || it?.name || i)}</span> <button class="xs ghost" data-unequip="${k}" title="해제">✕</button></span>`; }).join('') || '<span class="tiny">아이템 없음 (최대 3개)</span>'}</div>`;
+      <div class="row" style="margin-top:8px">${(u.items || []).map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type}" title="${TL.esc(TL.data.desc(it))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span> <button class="xs ghost" data-unequip="${k}" title="해제">✕</button></span>`; }).join('') || '<span class="tiny">아이템 없음 (최대 3개)</span>'}</div>`;
   }
 
   function bind(traits) {
@@ -194,7 +194,7 @@
     if (!TL.state.comps.length) { host.innerHTML = '<div class="empty">저장된 조합이 없어.</div>'; return; }
     host.innerHTML = TL.state.comps.map(c => { const s = compSummary(c); return `<div style="border:1px solid var(--line);border-radius:9px;padding:7px;margin-bottom:6px">
       <div class="row between"><label class="row" style="color:var(--text)"><input type="checkbox" data-cmp="${c.id}" ${b.compare.includes(c.id) ? 'checked' : ''}/> <b>${TL.esc(c.name)}</b></label><span class="tiny">Lv${c.level} · ${c.board.length}명 · ${s.cost}G</span></div>
-      <div class="tiny">${s.tr.slice(0, 6).map(t => `${TL.esc(t.name)} ${t.count}`).join(' · ') || '활성 특성 없음'}</div>
+      <div class="tiny">${s.tr.slice(0, 6).map(t => `${TL.esc(t.ko)} ${t.count}`).join(' · ') || '활성 특성 없음'}</div>
       ${s.carry.length || s.tank.length ? `<div class="tiny">⚔ ${TL.esc(s.carry.join(', ') || '-')} · 🛡 ${TL.esc(s.tank.join(', ') || '-')}</div>` : ''}
       ${c.migrated ? '<div class="tiny gold-t">v0.1.0에서 이전됨</div>' : ''}
       <div class="row" style="margin-top:4px"><button class="xs" data-load="${c.id}">불러오기</button><button class="xs" data-over="${c.id}" title="현재 보드/메모로 덮어쓰기">덮어쓰기</button><button class="xs" data-edit="${c.id}">메모</button><button class="xs" data-dup="${c.id}">복제</button><button class="xs danger" data-del="${c.id}">삭제</button></div></div>`; }).join('');
@@ -213,7 +213,7 @@
     const html = `<div class="grid" style="grid-template-columns:repeat(${cs.length},minmax(0,1fr))">${cs.map(c => { const s = compSummary(c); return `<div><b class="gold-t">${TL.esc(c.name)}</b><div class="tiny">Lv${c.level} · ${c.board.length}명 · 보드 가치 ${s.cost}G</div><div class="mini-board board" data-mini="${c.id}" style="margin:6px 0"></div>
       <div class="tiny"><b>⚔ 딜러</b> ${TL.esc(s.carry.join(', ') || '미지정')}<br><b>🛡 탱커</b> ${TL.esc(s.tank.join(', ') || '미지정')}</div>
       <div class="tiny" style="margin-top:4px"><b>장점</b> ${TL.esc(c.notes?.pros || '-')}<br><b>단점</b> ${TL.esc(c.notes?.cons || '-')}<br><b>핵심 아이템</b> ${TL.esc(c.keyItems || '-')}</div></div>`; }).join('')}</div>
-      <h4>특성 비교</h4><table class="table"><thead><tr><th>특성</th>${cs.map(c => `<th>${TL.esc(c.name)}</th>`).join('')}</tr></thead><tbody>${allTraits.map(t => `<tr><td>${TL.esc(t)}</td>${cs.map(c => { const x = compSummary(c).tr.find(y => y.name === t); return `<td>${x ? `<b class="gold-t">${x.count}</b> <span class="tiny">(${x.tiers[x.active]})</span>` : '<span class="dim">-</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>
+      <h4>특성 비교</h4><table class="table"><thead><tr><th>특성</th>${cs.map(c => `<th>${TL.esc(c.name)}</th>`).join('')}</tr></thead><tbody>${allTraits.map(t => `<tr><td>${TL.esc(TL.data.tn(t))}</td>${cs.map(c => { const x = compSummary(c).tr.find(y => y.name === t); return `<td>${x ? `<b class="gold-t">${x.count}</b> <span class="tiny">(${x.tiers[x.active]})</span>` : '<span class="dim">-</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>
       <h4>공유 챔피언 (풀 경쟁 주의)</h4><div class="tiny">${(() => { const sets = cs.map(c => new Set(c.board.map(u => u.champ))); const shared = [...sets[0]].filter(id => sets.every(s => s.has(id))); return shared.map(id => TL.esc(TL.data.name(TL.data.champ(id)))).join(', ') || '없음'; })()}</div>`;
     TL.modal('조합 비교', html, { onOpen: body => cs.forEach(c => TL.board.render(TL.$(`[data-mini="${c.id}"]`, body), c.board, { mini: true, marks: Object.fromEntries(c.board.filter(u => u.role).map(u => [u.id, u.role])) })) });
   }
@@ -227,7 +227,7 @@
     const tb = TL.engine.traits(before, { collab: b.collab }).filter(t => t.active >= 0), ta = TL.engine.traits(after, { collab: b.collab }).filter(t => t.active >= 0);
     TL.modal('배치 변경 전후 비교', `<div class="g2 grid"><div><b>변경 전</b> <span class="tiny">${TL.fmtDate(b.snapshot.at)}</span><div class="board mini-board" id="snapA" style="margin-top:6px"></div></div><div><b>변경 후 (현재)</b><div class="board mini-board" id="snapB" style="margin-top:6px"></div></div></div>
       <div class="tiny" style="margin-top:8px">하늘색 = 위치가 바뀐 유닛 · 추가: ${TL.esc(added.join(', ') || '-')} · 제거: ${TL.esc(removed.join(', ') || '-')}</div>
-      <div class="tiny">특성 변화: ${TL.esc(tb.map(t => t.name + ' ' + t.count).join(', ') || '-')} → ${TL.esc(ta.map(t => t.name + ' ' + t.count).join(', ') || '-')}</div>`, { onOpen: body => { TL.board.render(TL.$('#snapA', body), before, { mini: true, highlight: movedBefore }); TL.board.render(TL.$('#snapB', body), after, { mini: true, highlight: moved }); } });
+      <div class="tiny">특성 변화: ${TL.esc(tb.map(t => t.ko + ' ' + t.count).join(', ') || '-')} → ${TL.esc(ta.map(t => t.ko + ' ' + t.count).join(', ') || '-')}</div>`, { onOpen: body => { TL.board.render(TL.$('#snapA', body), before, { mini: true, highlight: movedBefore }); TL.board.render(TL.$('#snapB', body), after, { mini: true, highlight: moved }); } });
   }
   function exportPNG(board, traits, title) {
     const W = 1200, H = 640, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -243,13 +243,13 @@
       if (u) {
         g.fillStyle = '#e9ecfb'; g.font = 'bold 13px system-ui, sans-serif'; g.textAlign = 'center'; const nm = TL.data.name(ch); g.fillText(nm.length > 9 ? nm.slice(0, 9) + '…' : nm, cx, cy - 4);
         g.fillStyle = '#f6d58e'; g.font = '13px system-ui'; g.fillText('★'.repeat(u.star), cx, cy + 13);
-        if (u.role) { g.fillStyle = '#5ad1e6'; g.font = '11px system-ui'; g.fillText(u.role === 'carry' ? 'CARRY' : 'TANK', cx, cy - 22); }
-        g.fillStyle = '#c3cbec'; g.font = '10px system-ui'; (u.items || []).forEach((i, k) => { const it = TL.data.item(i); const t = (it?.nameKo || it?.name || i); g.fillText(t.length > 8 ? t.slice(0, 8) : t, cx, cy + 27 + k * 11); });
+        if (u.role) { g.fillStyle = '#5ad1e6'; g.font = '11px system-ui'; g.fillText(u.role === 'carry' ? '딜러' : '탱커', cx, cy - 22); }
+        g.fillStyle = '#c3cbec'; g.font = '10px system-ui'; (u.items || []).forEach((i, k) => { const it = TL.data.item(i); const t = TL.data.itn(i); g.fillText(t.length > 8 ? t.slice(0, 8) : t, cx, cy + 27 + k * 11); });
         g.textAlign = 'left';
       }
     }
     g.fillStyle = '#f6d58e'; g.font = 'bold 16px system-ui'; g.fillText('활성 특성', 900, 120);
-    traits.filter(t => t.active >= 0).slice(0, 18).forEach((t, k) => { g.fillStyle = { bronze: '#c08a5a', silver: '#c0cad8', gold: '#f0c76a', prism: '#d6b3ff', unique: '#e8b85a' }[t.style] || '#8e98c2'; g.font = '14px system-ui'; g.fillText(`${t.count}  ${t.name}  (${t.tiers.slice(0, t.active + 1).join('/')})`, 900, 148 + k * 24); });
+    traits.filter(t => t.active >= 0).slice(0, 18).forEach((t, k) => { g.fillStyle = { bronze: '#c08a5a', silver: '#c0cad8', gold: '#f0c76a', prism: '#d6b3ff', unique: '#e8b85a' }[t.style] || '#8e98c2'; g.font = '14px system-ui'; g.fillText(`${t.count}  ${t.ko}  (${t.tiers.slice(0, t.active + 1).join('/')})`, 900, 148 + k * 24); });
     g.fillStyle = '#66709a'; g.font = '11px system-ui'; g.fillText('Unofficial fan-made practice tool · not endorsed by Riot Games', 30, H - 18);
     cv.toBlob(blob => { if (blob) TL.download(`tft19-board-${TL.today()}.png`, blob, 'image/png'); });
   }

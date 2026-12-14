@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.4.0';
+  const APP_VERSION = '2.5.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -28,7 +28,7 @@ window.TL = window.TL || {};
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
   TL.readFile = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); });
-  TL.statusPill = st => `<span class="pill st st-${TL.esc(st)}" title="${TL.esc((TL.data && TL.data.statusLegend()[st]) || st)}">${TL.esc(st)}</span>`;
+  TL.statusPill = st => `<span class="pill st st-${TL.esc(st)}" title="${TL.esc(st + ' — ' + ((TL.data && TL.data.statusLegend()[st]) || st))}">${TL.esc(({ live: '라이브', pbe: 'PBE', preview: '미리보기', carryover: '이전 세트 값', unverified: '미확인', 'training-model': '훈련 모델', 'live-stats': '라이브 통계', verified: '확인됨', model: '모델' })[st] || st)}</span>`;
 
   /* ---------------- game art (bundled assets; graceful text fallback) ---------------- */
   const ASSET_SETS = {};
@@ -51,16 +51,16 @@ window.TL = window.TL || {};
     champ(c, cls = '') {
       if (!c) return `<span class="cp ${cls}">?</span>`;
       const src = TL.img.champ(c.id);
-      return src ? `<img class="cp cost-${c.cost} ${cls}" src="${src}" alt="${TL.esc(c.name)}" loading="lazy" draggable="false">` : `<span class="cp cpf cost-${c.cost} ${cls}">${TL.esc((TL.data.name(c) || '?').slice(0, 2))}</span>`;
+      return src ? `<img class="cp cost-${c.cost} ${cls}" src="${src}" alt="${TL.esc(TL.data.name(c))}" title="${TL.esc(TL.data.name(c))}" loading="lazy" draggable="false">` : `<span class="cp cpf cost-${c.cost} ${cls}">${TL.esc((TL.data.name(c) || '?').slice(0, 2))}</span>`;
     },
     item(id, cls = '') {
-      const it = TL.data.item(id); const src = TL.img.item(id); const tip = it ? (it.nameKo || it.name) : id;
+      const it = TL.data.item(id); const src = TL.img.item(id); const tip = it ? TL.data.name(it) : id;
       if (!src) return `<span class="ii iif ${cls} ${it?.type || ''}" title="${TL.esc(tip)}">${TL.esc((tip || '?').slice(0, 2))}</span>`;
       return `<img class="ii ${cls} ${it?.type || ''}" src="${src}" alt="${TL.esc(tip)}" title="${TL.esc(tip)}" loading="lazy" draggable="false">`;
     },
     trait(name, style = 'none', cls = '') {
-      const src = TL.img.traitByName(name);
-      return `<span class="ti t-${style} ${cls}" title="${TL.esc(name)}">${src ? `<img src="${src}" alt="" draggable="false">` : `<b>${TL.esc(name.slice(0, 2))}</b>`}</span>`;
+      const src = TL.img.traitByName(name); const kn = TL.data.tn(name);
+      return `<span class="ti t-${style} ${cls}" title="${TL.esc(kn)}">${src ? `<img src="${src}" alt="" draggable="false">` : `<b>${TL.esc(kn.slice(0, 2))}</b>`}</span>`;
     },
     stars(n) { return `<span class="stars s${n}">${'★'.repeat(n || 1)}</span>`; },
     coin(n) { return `<span class="coin"><i></i>${n}</span>`; },
@@ -149,7 +149,7 @@ window.TL = window.TL || {};
   const KEY = 'tftLab19.v2', LEGACY_KEY = 'tftLab19';
   TL.defaultState = () => ({
     version: 2,
-    settings: { board3d: true, eventDate: '2026-12-20', eventName: 'TFT 대회 (Set 19)', playerName: '나', showKo: true, scorePresets: [{ id: 'std', name: '기본 8-1', map: [8, 7, 6, 5, 4, 3, 2, 1] }], activePreset: 'std', defaultPatch: '19.2', lastAutoBackup: null },
+    settings: { board3d: true, eventDate: '2026-12-20', eventName: 'TFT 대회 (Set 19)', playerName: '나', showKo: true, scorePresets: [{ id: 'std', name: '기본 8-1', map: [8, 7, 6, 5, 4, 3, 2, 1] }], activePreset: 'std', defaultPatch: '19.2', lastAutoBackup: null, koText: 1 },
     checklist: [
       { t: 'Set 19 핵심 조합 2개 이상 연구 (팀 빌더에 저장)', d: false },
       { t: '각 조합의 대체 캐리/전환 경로 정리', d: false },
@@ -198,7 +198,7 @@ window.TL = window.TL || {};
   TL.loadState = () => {
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
-    if (raw) { try { return deepMerge(TL.defaultState(), JSON.parse(raw)); } catch (e) { console.warn('state parse failed', e); TL._stateCorrupt = raw; } }
+    if (raw) { try { const st = deepMerge(TL.defaultState(), JSON.parse(raw)); if (!st.settings.koText) { st.settings.showKo = true; st.settings.koText = 1; } return st; } catch (e) { console.warn('state parse failed', e); TL._stateCorrupt = raw; } } // koText: v2.5 official Korean text → turn Korean display on once
     try { const old = localStorage.getItem(LEGACY_KEY); if (old) { const st = TL.migrateLegacy(JSON.parse(old)); TL._migrated = true; return st; } } catch (e) { console.warn('legacy migrate failed', e); }
     return TL.defaultState();
   };
@@ -242,7 +242,7 @@ window.TL = window.TL || {};
       b.traits.traits.forEach(t => { idx.trait[t.name] = t; });
       b.items.items.forEach(i => { idx.item[i.id] = i; idx.itemName[i.name.toLowerCase()] = i; if (i.nameKo) idx.itemName[i.nameKo] = i; if (i.recipe && i.recipe.length === 2) idx.recipe[[...i.recipe].sort().join('+')] = i; });
       b.augments.augments.forEach(a => { idx.aug[a.id] = a; });
-      D.idx = idx;
+      D.idx = idx; D._lbl = null; D._txt = null;
     },
     bundle: () => D.bundle, base: () => D.base, isOverridden: () => D.overridden,
     meta: () => (D.bundle && D.bundle['meta-comps']) || (D.base && D.base['meta-comps']) || null,
@@ -265,7 +265,41 @@ window.TL = window.TL || {};
     odds: () => D.bundle['shop-odds'],
     rules: () => D.bundle['game-rules'],
     legacyOrder: () => (window.TL_LEGACY_ORDER || []),
-    name(c) { if (!c) return '?'; return (TL.state && TL.state.settings.showKo && c.nameKo) ? c.nameKo : c.name; },
+    ko() { return !TL.state || TL.state.settings.showKo !== false; },
+    patchLabel: s => !s || !TL.data.ko() ? (s || '') : String(s).replace(/^Live /, '라이브 ').replace(/\(Live\)/, '(라이브)').replace(/client /, '클라이언트 ').replace(/, Set 19, feed /, ' · 피드 ').replace(/, feed /, ' · 피드 '),
+    tierKo: t => ({ Silver: '실버', Gold: '골드', Prismatic: '프리즘' }[t] || t || ''),
+    kindKo: k => ({ general: '일반', emblem: '상징', trait: '특성', hero: '영웅' }[k] || k || ''),
+    augByName: n => TL.data.augs().find(a => a.name === n || a.nameKo === n),
+    augLabel: n => { const a = TL.data.augs().find(x => x.name === n); return a ? TL.data.name(a) : n; },
+    // display text: official Korean client text when present (nameKo / *Ko fields), English kept as lookup key
+    name(c) { if (!c) return '?'; return (TL.data.ko() && c.nameKo) ? c.nameKo : c.name; },
+    tn(n) { if (!n) return ''; const t = TL.data.trait(n); return (TL.data.ko() && t?.nameKo) || n; },
+    desc(x) { if (!x) return ''; return (TL.data.ko() && x.descriptionKo) || x.description || ''; },
+    eff(r) { if (!r) return ''; return (TL.data.ko() && r.effectKo) || r.effect || ''; },
+    role(c) { if (!c) return ''; return (TL.data.ko() && c.roleKo) || c.role || ''; },
+    abil(c) { const a = c && c.ability; if (!a) return null; const k = TL.data.ko(); return { name: (k && a.nameKo) || a.name || '', desc: (k && a.descKo) || a.desc || '' }; },
+    cn: id => TL.data.name(TL.data.champ(id)),
+    itn: id => { const it = TL.data.item(id); return it ? TL.data.name(it) : id; },
+    an: a => TL.data.name(a),
+    // tft.ninja / Blitz deck labels are English ("Manager Baron Nashor") → swap known trait/champion names for Korean
+    // longer free text (patch-change log lines): also augments, items, roles, encounters
+    koText(s) {
+      if (!s || !TL.data.ko()) return s || '';
+      if (!D._txt) { const m = []; const add = (en, ko) => en && ko && en !== ko && m.push([en, ko]);
+        TL.data.traits().forEach(t => add(t.name, t.nameKo)); TL.data.champs().forEach(c => { add(c.name, c.nameKo); add(c.role, c.roleKo); });
+        TL.data.augs().forEach(a => add(a.name, a.nameKo)); TL.data.items().forEach(i => add(i.name, i.nameKo)); TL.data.encounters().forEach(e => add(e.name, e.nameKo));
+        m.sort((a, b) => b[0].length - a[0].length); D._txt = m.map(([en, ko]) => [new RegExp('(^|[^A-Za-z])' + en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z])', 'g'), ko]); }
+      let out = s; D._txt.forEach(([re, ko]) => { out = out.replace(re, (m0, p) => p + ko); });
+      return out.replace(/: Gold → Silver/g, ': 골드 → 실버').replace(/: Prismatic → Gold/g, ': 프리즘 → 골드').replace(/: Gold → Prismatic/g, ': 골드 → 프리즘').replace(/: Silver → Gold/g, ': 실버 → 골드').replace(/: Prismatic → Silver/g, ': 프리즘 → 실버').replace(/: Silver → Prismatic/g, ': 실버 → 프리즘');
+    },
+    effKo: e => ({ Burn: '화상', CC: '군중 제어', Healing: '회복', Shred: '마법 저항력 감소', Slow: '둔화', Sunder: '방어력 감소' }[e] || e),
+    koLabel(s) {
+      if (!s || !TL.data.ko()) return s || '';
+      if (!D._lbl) { const m = []; TL.data.traits().forEach(t => t.nameKo && m.push([t.name, t.nameKo])); TL.data.champs().forEach(c => c.nameKo && !c.formOf && m.push([c.name, c.nameKo])); m.sort((a, b) => b[0].length - a[0].length); D._lbl = m; }
+      let out = s; const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      D._lbl.forEach(([en, ko]) => { out = out.replace(new RegExp('(^|[^A-Za-z])' + esc(en) + '(?![A-Za-z])', 'g'), (m0, p) => p + ko); });
+      return out.replace(/^Most played$/, '최다 사용').replace(/^Best average$/, '최고 평균').replace(/\bVertical\b/g, '수직').replace(/\bReroll\b/g, '리롤').replace(/\bFlex\b/g, '유연').replace(/\bEmblem\b/g, '상징');
+    },
     costs() { return [...new Set(this.champs().map(c => c.cost))].sort((a, b) => a - b); },
     async apply(bundle, label, kind = 'import') {
       const v = this.validate(bundle); if (v.errors.length) throw new Error(v.errors.join('\n'));
@@ -414,7 +448,7 @@ window.TL = window.TL || {};
           else if (ai === 0) style = 'bronze';
           else style = (ai >= tiers.length - 2 && tiers.length >= 4) ? 'gold' : 'silver';
         }
-        out.push({ name, trait: t, count, tiers, active: ai, next, style, mode: t?.countMode || 'units' });
+        out.push({ name, ko: (TL.data.ko() && t?.nameKo) || name, trait: t, count, tiers, active: ai, next, style, mode: t?.countMode || 'units' });
       });
       out.sort((a, b) => (b.active >= 0) - (a.active >= 0) || (b.active - a.active) || b.count - a.count || a.name.localeCompare(b.name));
       return out;
@@ -423,10 +457,10 @@ window.TL = window.TL || {};
       if (!list.length) return '<div class="empty">보드에 챔피언을 배치하면 특성이 집계돼.</div>';
       // in-game style trait tracker: hex badge (tier colour) with trait icon, count, breakpoint chain
       return '<div class="traits">' + list.map(x => {
-        const t = x.trait, ko = t?.nameKo && TL.state.settings.showKo ? ` <span class="tiny">${TL.esc(t.nameKo)}</span>` : '';
-        const tip = t ? `${t.description}\n` + t.tiers.map(r => `(${r.min}) ${r.effect}`).join('\n') + (t.notes?.length ? '\n※ ' + t.notes.join('\n※ ') : '') : '데이터에 없는 특성';
-        const eff = (() => { const r = t && (x.active >= 0 ? t.tiers[x.active] : t.tiers[0]); return r && r.effect ? `<div class="teff">${x.active >= 0 ? '' : '(' + r.min + ') '}${TL.esc(r.effect.length > 90 ? r.effect.slice(0, 90) + '…' : r.effect)}</div>` : ''; })();
-        return `<div class="trait t-${x.style} ${x.active < 0 ? 'inactive' : ''}" title="${TL.esc(tip)}">${TL.ui.trait(x.name, x.style, 'badge')}<div class="tbody"><div class="tn"><span class="tcount">${x.count}</span>${TL.esc(x.name)}${ko}${x.mode === 'stars' ? '<span class="pill xs" title="총 별 레벨로 집계">★합</span>' : ''}${t?.type === 'unique' ? '<span class="tiny">고유</span>' : ''}</div>${compact ? '' : `<div class="bps">${x.tiers.map((m, i) => `<span class="${i <= x.active ? 'hit' : ''} ${m === x.next ? 'next' : ''}">${m}</span>`).join('<i>›</i>')}${x.next ? `<span class="tiny" style="background:none">+${x.next - x.count}</span>` : ''}</div>${eff}`}</div></div>`;
+        const t = x.trait, ko = '';
+        const tip = t ? `${TL.data.desc(t)}\n` + t.tiers.map(r => `(${r.min}) ${TL.data.eff(r)}`).join('\n') + (t.notes?.length ? '\n※ ' + t.notes.join('\n※ ') : '') : '데이터에 없는 특성';
+        const eff = (() => { const r = t && (x.active >= 0 ? t.tiers[x.active] : t.tiers[0]); const e = TL.data.eff(r); return e ? `<div class="teff">${x.active >= 0 ? '' : '(' + r.min + ') '}${TL.esc(e.length > 90 ? e.slice(0, 90) + '…' : e)}</div>` : ''; })();
+        return `<div class="trait t-${x.style} ${x.active < 0 ? 'inactive' : ''}" title="${TL.esc(tip)}">${TL.ui.trait(x.name, x.style, 'badge')}<div class="tbody"><div class="tn"><span class="tcount">${x.count}</span>${TL.esc(x.ko)}${ko}${x.mode === 'stars' ? '<span class="pill xs" title="총 별 레벨로 집계">★합</span>' : ''}${t?.type === 'unique' ? '<span class="tiny">고유</span>' : ''}</div>${compact ? '' : `<div class="bps">${x.tiers.map((m, i) => `<span class="${i <= x.active ? 'hit' : ''} ${m === x.next ? 'next' : ''}">${m}</span>`).join('<i>›</i>')}${x.next ? `<span class="tiny" style="background:none">+${x.next - x.count}</span>` : ''}</div>${eff}`}</div></div>`;
       }).join('') + '</div>';
     },
     sellValue(cost, star) {
@@ -493,7 +527,7 @@ window.TL = window.TL || {};
           const mark = u && opts.marks?.[u.id];
           const items = u ? (u.items || []).map(i => TL.ui.item(i)).join('') : '';
           const art = u && TL.img.champ(u.champ);
-          html += `<button type="button" class="hex ${u ? 'occ cost-' + ch?.cost : 'empty'} ${hl} ${sel}" data-pos="${pos}" ${u ? `data-uid="${u.id}" draggable="${opts.mini ? 'false' : 'true'}"` : ''} title="${u ? TL.esc((ch ? ch.name + (ch.nameKo ? ' / ' + ch.nameKo : '') + ' · ' + ch.cost + '코스트 · ' + ch.traits.join(', ') : '?') + ((u.items || []).length ? '\n아이템: ' + u.items.map(i => TL.data.item(i)?.nameKo || TL.data.item(i)?.name || i).join(', ') : '')) : `${r + 1}행 ${c + 1}열`}">`
+          html += `<button type="button" class="hex ${u ? 'occ cost-' + ch?.cost : 'empty'} ${hl} ${sel}" data-pos="${pos}" ${u ? `data-uid="${u.id}" draggable="${opts.mini ? 'false' : 'true'}"` : ''} title="${u ? TL.esc((ch ? TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') : '?') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')) : `${r + 1}행 ${c + 1}열`}">`
             + (u ? `<span class="hx-in">${art ? `<img class="hx-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hx-shade"></span>${mark ? `<span class="role">${mark === 'carry' ? '⚔' : '🛡'}</span>` : ''}<span class="hs">${'★'.repeat(u.star || 1)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${items ? `<span class="hi">${items}</span>` : ''}</span>` : `<span class="pos">${r + 1}-${c + 1}</span>`)
             + '</button>';
         }
@@ -514,7 +548,7 @@ window.TL = window.TL || {};
       });
     },
     renderBench(el, bench, opts = {}) {
-      el.innerHTML = bench.map((u, i) => { const ch = u && TL.data.champ(u.champ); const art = u && TL.img.champ(u.champ); return `<div class="slot ${u ? 'occ cost-' + ch?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" data-slot="${i}" ${u ? `data-uid="${u.id}" draggable="true" title="${TL.esc(ch?.name + ' · ' + ch?.traits.join(', '))}"` : ''} tabindex="0">${u ? `${art ? `<img class="sl-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hs">${'★'.repeat(u.star)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${u.items?.length ? `<span class="hi">${u.items.map(x => TL.ui.item(x)).join('')}</span>` : ''}` : `<span class="dim">${i + 1}</span>`}</div>`; }).join('');
+      el.innerHTML = bench.map((u, i) => { const ch = u && TL.data.champ(u.champ); const art = u && TL.img.champ(u.champ); return `<div class="slot ${u ? 'occ cost-' + ch?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" data-slot="${i}" ${u ? `data-uid="${u.id}" draggable="true" title="${TL.esc(TL.data.name(ch) + ' · ' + (ch?.traits || []).map(TL.data.tn).join(', '))}"` : ''} tabindex="0">${u ? `${art ? `<img class="sl-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hs">${'★'.repeat(u.star)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${u.items?.length ? `<span class="hi">${u.items.map(x => TL.ui.item(x)).join('')}</span>` : ''}` : `<span class="dim">${i + 1}</span>`}</div>`; }).join('');
       TL.$$('.slot', el).forEach(s => {
         const i = +s.dataset.slot;
         s.onclick = () => opts.onClick && opts.onClick(i, s.dataset.uid || null);
@@ -535,22 +569,22 @@ window.TL = window.TL || {};
   /* ---------------- roster (champion picker) ---------------- */
   TL.roster = {
     filterHTML(prefix, f) {
-      const costs = TL.data.costs(); const traits = TL.data.traits().slice().sort((a, b) => (a.type === 'unique') - (b.type === 'unique') || a.name.localeCompare(b.name));
+      const costs = TL.data.costs(); const traits = TL.data.traits().slice().sort((a, b) => (a.type === 'unique') - (b.type === 'unique') || TL.data.tn(a.name).localeCompare(TL.data.tn(b.name), 'ko'));
       return `<div class="roster-tools"><input id="${prefix}Q" placeholder="챔피언·특성 검색 (한/영)" value="${TL.esc(f.q || '')}"/>
         <select id="${prefix}Cost"><option value="all">전체 코스트</option>${costs.map(c => `<option value="${c}" ${String(f.cost) === String(c) ? 'selected' : ''}>${c}코스트</option>`).join('')}</select>
-        <select id="${prefix}Trait"><option value="all">전체 특성</option>${traits.map(t => `<option value="${TL.esc(t.name)}" ${f.trait === t.name ? 'selected' : ''}>${TL.esc(t.name)}${t.type === 'unique' ? ' (고유)' : ''}</option>`).join('')}</select>
+        <select id="${prefix}Trait"><option value="all">전체 특성</option>${traits.map(t => `<option value="${TL.esc(t.name)}" ${f.trait === t.name ? 'selected' : ''}>${TL.esc(TL.data.tn(t.name))}${t.type === 'unique' ? ' (고유)' : ''}</option>`).join('')}</select>
         ${f.unlock !== undefined ? `<select id="${prefix}Unlock"><option value="all">해금: 전체</option><option value="base" ${f.unlock === 'base' ? 'selected' : ''}>기본 상점</option><option value="unlock" ${f.unlock === 'unlock' ? 'selected' : ''}>해금형 전체</option><option value="unlocked" ${f.unlock === 'unlocked' ? 'selected' : ''}>해금 완료</option><option value="locked" ${f.unlock === 'locked' ? 'selected' : ''}>미해금</option></select>` : ''}</div>`;
     },
     list(f, unlocked = {}) {
       const q = (f.q || '').trim().toLowerCase();
       return TL.data.champs().filter(c => (f.cost === 'all' || !f.cost || String(c.cost) === String(f.cost)) && (f.trait === 'all' || !f.trait || c.traits.includes(f.trait))
         && (!f.unlock || f.unlock === 'all' || (f.unlock === 'base' && !c.unlock) || (f.unlock === 'unlock' && c.unlock) || (f.unlock === 'unlocked' && c.unlock && unlocked[c.id]) || (f.unlock === 'locked' && c.unlock && !unlocked[c.id]))
-        && (!q || c.name.toLowerCase().includes(q) || (c.nameKo || '').includes(q) || c.traits.some(t => t.toLowerCase().includes(q)) || c.role.toLowerCase().includes(q)))
-        .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+        && (!q || c.name.toLowerCase().includes(q) || (c.nameKo || '').includes(q) || c.traits.some(t => t.toLowerCase().includes(q) || TL.data.tn(t).includes(q)) || c.role.toLowerCase().includes(q) || (c.roleKo || '').includes(q)))
+        .sort((a, b) => a.cost - b.cost || TL.data.name(a).localeCompare(TL.data.name(b), 'ko'));
     },
     cardsHTML(list, opts = {}) {
       if (!list.length) return '<div class="empty" style="grid-column:1/-1">검색 결과 없음</div>';
-      return list.map(c => { const locked = c.unlock && !(opts.unlocked || {})[c.id]; return `<div class="ch cost-${c.cost} ${locked && opts.dimLocked ? 'locked' : ''} ${opts.sel === c.id ? 'sel' : ''}" draggable="true" data-champ="${c.id}" tabindex="0" title="${TL.esc(c.name + ' · ' + c.role + (c.unlock ? '\n해금 조건: ' + (c.unlockCondition || '미공개') : ''))}">${TL.ui.champ(c, 'ch-art')}<span class="ch-body"><span class="nm">${TL.esc(TL.data.name(c))}</span><span class="tr">${c.traits.map(t => TL.ui.trait(t, 'none', 'xs') + `<em>${TL.esc(t)}</em>`).join('')}</span></span><span class="cs">${c.cost}</span>${c.unlock ? `<span class="lk" title="${(opts.unlocked || {})[c.id] ? '해금됨' : '해금형'}">${(opts.unlocked || {})[c.id] ? '🔓' : '🔒'}</span>` : ''}</div>`; }).join('');
+      return list.map(c => { const locked = c.unlock && !(opts.unlocked || {})[c.id]; return `<div class="ch cost-${c.cost} ${locked && opts.dimLocked ? 'locked' : ''} ${opts.sel === c.id ? 'sel' : ''}" draggable="true" data-champ="${c.id}" tabindex="0" title="${TL.esc(TL.data.name(c) + ' · ' + TL.data.role(c) + (c.unlock ? '\n해금 조건: ' + ((TL.data.ko() && c.unlockConditionKo) || c.unlockCondition || '미공개') : ''))}">${TL.ui.champ(c, 'ch-art')}<span class="ch-body"><span class="nm">${TL.esc(TL.data.name(c))}</span><span class="tr">${c.traits.map(t => TL.ui.trait(t, 'none', 'xs') + `<em>${TL.esc(TL.data.tn(t))}</em>`).join('')}</span></span><span class="cs">${c.cost}</span>${c.unlock ? `<span class="lk" title="${(opts.unlocked || {})[c.id] ? '해금됨' : '해금형'}">${(opts.unlocked || {})[c.id] ? '🔓' : '🔒'}</span>` : ''}</div>`; }).join('');
     },
     bind(host, onPick) {
       TL.$$('[data-champ]', host).forEach(el => {
@@ -565,7 +599,7 @@ window.TL = window.TL || {};
   TL.itemsUI = {
     paletteHTML(filter = 'component') {
       const list = TL.data.items().filter(i => filter === 'all' || i.type === filter);
-      return list.map(i => `<span class="itm icon ${i.type}" draggable="true" data-item="${i.id}" tabindex="0" title="${TL.esc((i.nameKo ? i.nameKo + ' / ' : '') + i.name + (i.recipe ? '\n조합: ' + i.recipe.map(r => TL.data.item(r)?.nameKo || r).join(' + ') : '') + (i.stats ? '\n' + i.stats : '') + (i.description ? '\n' + i.description : '') + '\n상태: ' + i.status)}">${TL.ui.item(i.id)}<span class="iname">${TL.esc(i.nameKo || i.name)}</span></span>`).join('');
+      return list.map(i => `<span class="itm icon ${i.type}" draggable="true" data-item="${i.id}" tabindex="0" title="${TL.esc(TL.data.name(i) + (i.recipe ? '\n조합: ' + i.recipe.map(TL.data.itn).join(' + ') : '') + (i.stats ? '\n' + i.stats : '') + (TL.data.desc(i) ? '\n' + TL.data.desc(i) : '') + '\n상태: ' + i.status)}">${TL.ui.item(i.id)}<span class="iname">${TL.esc(TL.data.name(i))}</span></span>`).join('');
     },
     bind(host, onPick) {
       TL.$$('[data-item]', host).forEach(el => {
@@ -577,11 +611,11 @@ window.TL = window.TL || {};
     equip(unit, itemId, maxItems = 3) {
       const it = TL.data.item(itemId); const ch = TL.data.champ(unit.champ); if (!it || !ch) return { ok: false, msg: '알 수 없는 아이템' };
       const items = (unit.items || []).slice();
-      if (it.type === 'emblem' && (ch.traits.includes(it.grantsTrait) || items.some(x => TL.data.item(x)?.grantsTrait === it.grantsTrait))) return { ok: false, msg: `${ch.name}은(는) 이미 ${it.grantsTrait} 특성을 가지고 있어 상징을 장착할 수 없어.` };
+      if (it.type === 'emblem' && (ch.traits.includes(it.grantsTrait) || items.some(x => TL.data.item(x)?.grantsTrait === it.grantsTrait))) return { ok: false, msg: `${TL.data.name(ch)}은(는) 이미 ${TL.data.tn(it.grantsTrait)} 특성을 가지고 있어 상징을 장착할 수 없어.` };
       if (items.includes(TL.THIEF)) return { ok: false, msg: '도적의 장갑은 아이템 슬롯 3개를 차지해.' };
       if (it.type === 'component') {
         const ci = items.findIndex(x => TL.data.item(x)?.type === 'component');
-        if (ci >= 0) { const res = TL.data.combine(items[ci], itemId); if (res) { if (res.id === TL.THIEF && items.length > 1) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지 — 다른 아이템이 있으면 완성 불가.' }; items[ci] = res.id; return { ok: true, items, msg: `${res.nameKo || res.name} 완성!`, combined: res }; } }
+        if (ci >= 0) { const res = TL.data.combine(items[ci], itemId); if (res) { if (res.id === TL.THIEF && items.length > 1) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지 — 다른 아이템이 있으면 완성 불가.' }; items[ci] = res.id; return { ok: true, items, msg: `${TL.data.name(res)} 완성!`, combined: res }; } }
       }
       if (items.length >= maxItems) return { ok: false, msg: `아이템은 최대 ${maxItems}개까지야.` };
       if (itemId === TL.THIEF && items.length) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지해.' };

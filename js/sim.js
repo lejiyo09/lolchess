@@ -44,7 +44,7 @@
     assignDecks();
     const enc = startEncounter(opts.encounter);
     if (opts.scenario) applyScenario(opts.scenario);
-    else if (hasStage1Encounter()) { TL.state.sim.phase = 'encounter'; applyEncounterStart(enc); log(`게임 시작 — 1-1 조우자: ${enc ? enc.name + (enc.host ? ' (' + enc.host + ')' : '') : '없음'}`, 'sys'); }
+    else if (hasStage1Encounter()) { TL.state.sim.phase = 'encounter'; applyEncounterStart(enc); log(`게임 시작 — 1-1 조우자: ${enc ? TL.data.name(enc) + (enc.host ? ' (' + (enc.hostKo || enc.host) + ')' : '') : '없음'}`, 'sys'); }
     else { genCarousel(); log('게임 시작 — 1-1 회전초밥(공유 드래프트): 챔피언 1명을 고르세요.', 'sys'); }
     TL.save();
   }
@@ -63,7 +63,7 @@
     for (let i = 0; i < Math.max(2, s.stage * 2 - 1); i++) s.items.push(TL.pick(comps).id);
     botsTick(true);
     s.phase = 'planning'; startPlanning(true);
-    log(`시나리오 시작: ${rid()} · 체력 ${s.hp} · ${s.gold}G · Lv${s.level} (보드/아이템은 무작위 생성)${encOf() ? ' · 조우자 ' + encOf().name : ''}`, 'sys');
+    log(`시나리오 시작: ${rid()} · 체력 ${s.hp} · ${s.gold}G · Lv${s.level} (보드/아이템은 무작위 생성)${encOf() ? ' · 조우자 ' + TL.data.name(encOf()) : ''}`, 'sys');
   }
   function pickPos(c) {
     const used = new Set(S().board.map(u => u.pos));
@@ -88,7 +88,7 @@
   const comps = () => TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id));
   function grantChamp(cid, star = 1, extra = {}) {
     const s = S(); const free = benchFree(); const c = TL.data.champ(cid); if (!c) return null;
-    if (free < 0) { log(`대기석이 가득 차서 ${c.name} 지급을 건너뜀`, 'sys'); return null; }
+    if (free < 0) { log(`대기석이 가득 차서 ${TL.data.name(c)} 지급을 건너뜀`, 'sys'); return null; }
     const u = { id: TL.uid('u'), champ: cid, star, items: [], ...extra }; s.bench[free] = u; s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - E.copies(star)); return u;
   }
   const randChamp = (cost, filter = () => true) => { const s = S(); const l = TL.data.champs().filter(c => c.cost === cost && !c.unlock && (s.pool[c.id] || 0) > 0 && filter(c)); return l.length ? TL.pick(l) : null; };
@@ -105,7 +105,7 @@
     list.forEach(([kind, n]) => {
       if (kind === 'gold') { s.gold += n; got.push(`${n}G`); return; }
       if (/^(unique|random)-(\d)cost$/.test(kind)) { const cost = +kind.match(/(\d)cost/)[1]; const seen = new Set(); for (let k = 0; k < n; k++) { const c = randChamp(cost, x => !kind.startsWith('unique') || !seen.has(x.id)); if (c && grantChamp(c.id)) { seen.add(c.id); got.push(c.name); } } return; }
-      for (let k = 0; k < n; k++) { const id = pickOf(kind); if (id) { s.items.push(id); got.push(TL.data.item(id)?.nameKo || id); } }
+      for (let k = 0; k < n; k++) { const id = pickOf(kind); if (id) { s.items.push(id); got.push(TL.data.itn(id)); } }
     });
     if (got.length) log(`${why}: ${got.join(', ')}`, 'item');
     merge(); return got;
@@ -132,10 +132,10 @@
       for (let k = 0; k < (eff.units || 3); k++) { const c = randChamp(1, x => x.traits.some(t => (eff.bands || []).includes(t)) && !seen.has(x.id)); if (c && grantChamp(c.id)) { seen.add(c.id); s.enc.granted.push(TL.data.name(c)); } }
       s.enc.startingChamp = [...seen][0] || null;
     }
-    if (eff.type === 'grant' && eff.at === 'start') s.enc.granted.push(...grantItems(eff.items, `조우자 ${enc.name}`));
+    if (eff.type === 'grant' && eff.at === 'start') s.enc.granted.push(...grantItems(eff.items, `조우자 ${TL.data.name(enc)}`));
     if (eff.type === 'star-attraction') {
       const c = randChamp(eff.cost || 5); const it = TL.pick(TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF));
-      if (c) { const u = grantChamp(c.id, 1, { lockedUntil: eff.fieldableFrom || '4-6' }); if (u) { u.items = [it.id]; s.enc.granted.push(`${TL.data.name(c)} + ${it.nameKo || it.name} (${eff.fieldableFrom} 전 배치 불가)`); } }
+      if (c) { const u = grantChamp(c.id, 1, { lockedUntil: eff.fieldableFrom || '4-6' }); if (u) { u.items = [it.id]; s.enc.granted.push(`${TL.data.name(c)} + ${TL.data.name(it)} (${eff.fieldableFrom} 전 배치 불가)`); } }
     }
     if (s.enc.goldRow) { s.gold += s.enc.goldRow[0] || 0; if (s.enc.goldRow[0]) s.enc.granted.push(`Stage 1 골드 +${s.enc.goldRow[0]}`); }
   }
@@ -146,11 +146,11 @@
   }
   function roundEffects() { // called at every planning start
     const s = S(); const eff = effOf(); const r = rid();
-    if (eff.type === 'grant' && eff.at === r) grantItems(eff.items, `조우자 ${encOf().name} (${r})`);
+    if (eff.type === 'grant' && eff.at === r) grantItems(eff.items, `조우자 ${TL.data.name(encOf())} (${r})`);
   }
   function combatTick() { // every combat (PvE or PvP)
     const s = S(); const eff = effOf(); if (!s.enc) return; s.enc.combats++;
-    if (eff.type === 'superstar' && s.enc.startingChamp && s.enc.combats % (eff.every || 2) === 0) { if (grantChamp(s.enc.startingChamp)) { log(`조우자 Superstar: ${TL.data.name(TL.data.champ(s.enc.startingChamp))} 복사본 +1`, 'item'); merge(); } }
+    if (eff.type === 'superstar' && s.enc.startingChamp && s.enc.combats % (eff.every || 2) === 0) { if (grantChamp(s.enc.startingChamp)) { log(`조우자 슈퍼스타: ${TL.data.name(TL.data.champ(s.enc.startingChamp))} 복사본 +1`, 'item'); merge(); } }
   }
   function beatDropCheck() {
     const s = S(); const eff = effOf(); const R = TL.data.rules();
@@ -175,7 +175,7 @@
   function refreshShop() {
     const s = S(); const shown = {};
     s.shop = Array.from({ length: 5 }, () => { const id = drawChamp(s.level, shown); if (id) shown[id] = (shown[id] || 0) + 1; return id; });
-    if (s.guaranteed.length) { const g = s.guaranteed.shift(); if ((s.pool[g] || 0) > 0) { s.shop[TL.rand(5)] = g; log(`해금 보장: ${TL.data.champ(g)?.name} 상점 등장`, 'sys'); } }
+    if (s.guaranteed.length) { const g = s.guaranteed.shift(); if ((s.pool[g] || 0) > 0) { s.shop[TL.rand(5)] = g; log(`해금 보장: ${TL.data.name(TL.data.champ(g))} 상점 등장`, 'sys'); } }
   }
   function reroll() {
     const s = S(); if (s.phase !== 'planning') return;
@@ -207,7 +207,7 @@
     s.gold -= c.cost; s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - 1); s.shop[slot] = null; s.stats.buys++;
     const u = { id: TL.uid('u'), champ: cid, star: 1, items: [] };
     if (free >= 0) s.bench[free] = u; else { s.bench.push(u); }
-    log(`${c.name} 구매 −${c.cost}G`, 'buy'); merge(); s.bench = s.bench.slice(0, TL.data.rules().benchSize || 9); while (s.bench.length < (TL.data.rules().benchSize || 9)) s.bench.push(null);
+    log(`${TL.data.name(c)} 구매 −${c.cost}G`, 'buy'); merge(); s.bench = s.bench.slice(0, TL.data.rules().benchSize || 9); while (s.bench.length < (TL.data.rules().benchSize || 9)) s.bench.push(null);
     TL.save(); render();
   }
   function merge() {
@@ -223,7 +223,7 @@
           three.slice(1).forEach(u => { const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null; });
           host.star = star + 1; host.items = [];
           items.forEach(i => { const r = TL.itemsUI.equip(host, i, 3); if (r.ok) host.items = r.items; else s.items.push(i); });
-          log(`★ ${TL.data.champ(cid).name} ${host.star}성 완성!`, 'star'); TL.toast(`${TL.data.champ(cid).name} ${host.star}성!`, 'ok'); changed = true;
+          log(`★ ${TL.data.name(TL.data.champ(cid))} ${host.star}성 완성!`, 'star'); TL.toast(`${TL.data.name(TL.data.champ(cid))} ${host.star}성!`, 'ok'); changed = true;
         }
       }
     }
@@ -234,7 +234,7 @@
     const v = E.sellValue(c.cost, u.star); s.gold += v; s.pool[u.champ] = (s.pool[u.champ] || 0) + E.copies(u.star); s.stats.sells++;
     (u.items || []).forEach(i => s.items.push(i));
     const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null;
-    if (sel === uid) sel = null; log(`${c.name} ${u.star}★ 판매 +${v}G${u.items?.length ? ' (아이템 반환)' : ''}`, 'sell'); TL.save(); render();
+    if (sel === uid) sel = null; log(`${TL.data.name(c)} ${u.star}★ 판매 +${v}G${u.items?.length ? ' (아이템 반환)' : ''}`, 'sell'); TL.save(); render();
   }
   function moveUnit(uid, target) {
     const s = S(); const u = findU(uid); if (!u) return; const onBoard = s.board.includes(u);
@@ -253,11 +253,11 @@
   function equipFromBench(itemIdx, uid) {
     const s = S(); const u = findU(uid); const id = s.items[itemIdx]; if (!u || !id) return;
     const r = TL.itemsUI.equip(u, id, TL.data.rules().maxItemsPerUnit || 3); if (!r.ok) return TL.toast(r.msg, 'err');
-    u.items = r.items; s.items.splice(itemIdx, 1); log(`${TL.data.item(id)?.nameKo || id} → ${TL.data.champ(u.champ).name}${r.combined ? ` (${r.combined.nameKo || r.combined.name} 완성)` : ''}`, 'item'); selItem = null; TL.save(); render();
+    u.items = r.items; s.items.splice(itemIdx, 1); log(`${TL.data.itn(id)} → ${TL.data.name(TL.data.champ(u.champ))}${r.combined ? ` (${TL.data.name(r.combined)} 완성)` : ''}`, 'item'); selItem = null; TL.save(); render();
   }
   function combineOnBench(i, j) {
     const s = S(); const a = s.items[i], b = s.items[j]; const r = TL.data.combine(a, b); if (!r) return TL.toast('조합법이 없는 재료 조합이야.', 'err');
-    s.items = s.items.filter((_, k) => k !== i && k !== j); s.items.push(r.id); log(`아이템 조합: ${r.nameKo || r.name} (훈련 편의 기능 — 실제 게임은 유닛에 장착해 조합)`, 'item'); TL.save(); render();
+    s.items = s.items.filter((_, k) => k !== i && k !== j); s.items.push(r.id); log(`아이템 조합: ${TL.data.name(r)} (훈련 편의 기능 — 실제 게임은 유닛에 장착해 조합)`, 'item'); TL.save(); render();
   }
 
   /* ---------- round flow ---------- */
@@ -307,9 +307,9 @@
     const s = S(); const o = s.carousel[i]; if (!o) return;
     const free = benchFree(); const u = { id: TL.uid('u'), champ: o.champ, star: 1, items: [] };
     if (free >= 0) s.bench[free] = u; s.pool[o.champ] = Math.max(0, (s.pool[o.champ] || 0) - 1); s.items.push(o.item);
-    log(`회전초밥: ${TL.data.champ(o.champ).name} + ${TL.data.item(o.item)?.nameKo || o.item}`, 'item'); merge();
+    log(`회전초밥: ${TL.data.name(TL.data.champ(o.champ))} + ${TL.data.itn(o.item)}`, 'item'); merge();
     s.history.push({ r: rid(), type: 'carousel' });
-    if (s.enc) { s.enc.carousels = (s.enc.carousels || 0) + 1; const eff = effOf(); if (eff.type === 'after-carousels' && s.enc.carousels <= (eff.count || 2)) grantItems(eff.items, `조우자 ${encOf().name} (${s.enc.carousels}번째 회전초밥 후)${eff.note ? ' — ' + eff.note : ''}`); }
+    if (s.enc) { s.enc.carousels = (s.enc.carousels || 0) + 1; const eff = effOf(); if (eff.type === 'after-carousels' && s.enc.carousels <= (eff.count || 2)) grantItems(eff.items, `조우자 ${TL.data.name(encOf())} (${s.enc.carousels}번째 회전초밥 후)${eff.note ? ' — ' + eff.note : ''}`); }
     if (TL.data.rules().carouselGivesXp && !(s.stage === 1 && s.round === 1)) addXp(TL.data.rules().passiveXpPerRound ?? 2);
     nextRound();
   }
@@ -365,7 +365,7 @@
   function pveBoard() {
     const s = S(); const st = s.stage; const scuttle = effOf().type === 'pve-bonus' && /scuttle/i.test(encOf()?.id || '');
     const n = st === 1 ? s.round : 3 + Math.min(2, Math.floor(st / 3));
-    const name = scuttle ? '스커틀 크랩' : st === 1 ? '미니언' : `PvE 몬스터 ${st}-${s.round}`;
+    const name = scuttle ? '바위 게' : st === 1 ? '미니언' : `PvE 몬스터 ${st}-${s.round}`;
     const k = st === 1 ? 1 : Math.pow(st, 1.55);
     const pos = [2, 4, 3, 1, 5, 9, 11];
     return Array.from({ length: n }, (_, i) => ({ pos: pos[i], monster: { name, hp: Math.round((st === 1 ? 260 : 330) * k), ad: Math.round((st === 1 ? 22 : 30) * k), as: 0.7, armor: 20 + st * 5, mr: 20 + st * 5, range: i % 2 && st === 1 ? 3 : 1 } }));
@@ -411,7 +411,7 @@
     else { const n = s.stage <= 4 ? 2 : 1; for (let k = 0; k < n; k++) got.push(TL.pick(comps).id); if (s.stage >= 5) got.push(TL.pick(done).id); gold = TL.rand(s.stage * 2 + 1); }
     if (effOf().type === 'pve-bonus') got.push(TL.pick(comps).id);
     s.items.push(...got); s.gold += gold;
-    log(`PvE 전리품(훈련 모델): ${got.map(i => TL.data.item(i)?.nameKo || i).join(', ')}${gold ? ' + ' + gold + 'G' : ''}`, 'item');
+    log(`PvE 전리품(훈련 모델): ${got.map(i => TL.data.itn(i)).join(', ')}${gold ? ' + ' + gold + 'G' : ''}`, 'item');
   }
   function power(board, traitsList) {
     let p = 0; board.forEach(u => { const c = TL.data.champ(u.champ); if (!c) return; const done = (u.items || []).filter(i => TL.data.item(i)?.type !== 'component').length, cmp = (u.items || []).length - done; p += (COSTW[c.cost] || 1) * (STARW[u.star] || 1) * (1 + 0.12 * done + 0.04 * cmp); });
@@ -506,7 +506,7 @@
   function gameOver() {
     const s = S(); const alive = s.bots.filter(b => b.alive).length; s.placement = s.hp > 0 ? 1 : alive + 1; s.phase = 'over'; s.hp = Math.max(0, s.hp);
     log(`게임 종료 — ${s.placement}위`, 'sys');
-    const tr = E.traits(s.board).filter(t => t.active >= 0).slice(0, 4).map(t => `${t.name} ${t.count}`);
+    const tr = E.traits(s.board).filter(t => t.active >= 0).slice(0, 4).map(t => `${t.ko} ${t.count}`);
     TL.state.simHistory.unshift({ id: s.id, date: new Date().toISOString(), placement: s.placement, end: rid(), level: s.level, hp: s.hp, traits: tr, augments: s.augments.map(a => a.name), stats: s.stats, levelLog: s.levelLog, decisions: s.decisions, dataVersion: s.dataVersion, mode: s.combatMode });
     TL.state.simHistory = TL.state.simHistory.slice(0, 100);
     TL.save(); render(); review();
@@ -524,7 +524,7 @@
     const s = S(); const a = TL.data.aug(id); if (!a) return;
     s.augments.push({ id, name: a.name, tier: a.tier, at: rid(), reason });
     TL.state.augLab.history.unshift({ id: TL.uid('a'), date: new Date().toISOString(), offers: s.augOffer.map(x => TL.data.aug(x)?.name), picked: a.name, pickedTier: a.tier, reason, ctx: { stage: rid(), hp: s.hp, gold: s.gold, level: s.level, streak: s.streak, source: 'sim' } });
-    log(`증강 선택: ${a.name} (${a.tier})`, 'aug'); s.augOffer = []; s.phase = 'planning'; TL.save(); render();
+    log(`증강 선택: ${TL.data.name(a)} (${TL.data.tierKo(a.tier)})`, 'aug'); s.augOffer = []; s.phase = 'planning'; TL.save(); render();
     TL.toast('증강 효과는 자동 적용되지 않아. 설명의 수치를 보고 필요하면 "수동 보정"으로 골드/아이템/XP를 반영해.', '');
   }
 
@@ -539,9 +539,9 @@
     const nextInterest = E.interest(s.gold); const toNextThreshold = s.gold >= 50 ? 0 : 10 - (s.gold % 10);
     const me = power(s.board, tr), typ = typicalOpp(s.stage, s.round);
     el.innerHTML = `
-    <div class="view-head"><div><h2>Game Simulator <span class="muted small">운영 시뮬레이터</span></h2><p>단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 판매</p></div>
+    <div class="view-head"><div><h2>운영 시뮬레이터 <span class="muted small">Game Simulator</span></h2><p>단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 판매</p></div>
       <div class="row"><span class="pill">${({ battle: '전투: 실전 전투 엔진', auto: '전투: 자동 추정', manual: '전투: 수동 입력' })[s.combatMode] || s.combatMode}</span><button class="sm" id="sMode">모드 전환</button><button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button></div></div>
-    <div class="notice purple tiny" style="margin-bottom:10px"><b>실제 규칙 적용 (${TL.esc(TL.data.rules().meta?.patch || '')})</b>: 1-1 조우자·증강 등급 순서·스테이지 피해·XP 표·상점 확률·풀 크기(7코 포함)·회전초밥 크기·조우자 효과표(Gold Subscription·Beat Drop) — Set 19 표·Riot 19.1 노트 / 수입·이자·연속 보너스·판매가 — Set 18 값 유지. ${s.combatMode === 'battle' ? '<b>실전 전투</b>: 헥스 전투 엔진(실제 스탯·스킬 수치·아이템·특성 수치, 이동/마나 규칙은 모델) · 상대 7명 = 라이브 티어덱(Blitz) 레벨별 실제 배치 · 봇끼리도 전투. ' : ''}<b>훈련용 모델</b>: ${s.combatMode === 'battle' ? '' : '전투 결과 추정, '}봇의 성장(별·아이템 속도), PvE 전리품, 회전초밥 챔피언 구성, 시작 챔피언 선정(무작위 1코스트, 추론), 다른 플레이어의 풀 사용량.</div>
+    <div class="notice purple tiny" style="margin-bottom:10px"><b>실제 규칙 적용 (${TL.esc(TL.data.patchLabel(TL.data.rules().meta?.patch || ''))})</b>: 1-1 조우자·증강 등급 순서·스테이지 피해·XP 표·상점 확률·풀 크기(7코 포함)·회전초밥 크기·조우자 효과표(골드 구독·비트 발사) — Set 19 표·Riot 19.1 노트 / 수입·이자·연속 보너스·판매가 — Set 18 값 유지. ${s.combatMode === 'battle' ? '<b>실전 전투</b>: 헥스 전투 엔진(실제 스탯·스킬 수치·아이템·특성 수치, 이동/마나 규칙은 모델) · 상대 7명 = 라이브 티어덱(Blitz) 레벨별 실제 배치 · 봇끼리도 전투. ' : ''}<b>훈련용 모델</b>: ${s.combatMode === 'battle' ? '' : '전투 결과 추정, '}봇의 성장(별·아이템 속도), PvE 전리품, 회전초밥 챔피언 구성, 시작 챔피언 선정(무작위 1코스트, 추론), 다른 플레이어의 풀 사용량.</div>
     <div class="hud">
       <div class="kpi"><span>라운드</span><b class="gold-t">${rid()}</b><small>${({ pvp: 'PvP', pve: 'PvE', carousel: '회전초밥', encounter: '조우자' })[type] || type}${E.isAugmentRound(s.stage, s.round) ? ' · 증강' : ''}</small></div>
       <div class="kpi"><span>체력</span><b class="${s.hp <= 30 ? 'red-t' : ''}">${s.hp}</b><small>패배 피해 ${E.stageDamage(s.stage)}+α</small></div>
@@ -564,12 +564,12 @@
         <div class="panel"><h3>롤다운 확률 계산 <span class="pill st st-training-model">model</span></h3>${calcHTML()}</div>
         <div class="panel"><h3>해금 · 경쟁 설정</h3>
           <div class="tiny">해금 조건은 시뮬레이션하지 않아. 실제 게임처럼 조건을 달성했다고 판단되면 해금 처리 → 다음 상점에 1장 보장(Riot 공지).</div>
-          <select id="sUnlockSel" style="width:100%;margin-top:6px"><option value="">해금형 챔피언 선택…</option>${TL.data.champs().filter(c => c.unlock && c.cost <= 5).map(c => `<option value="${c.id}" ${s.unlocked[c.id] ? 'disabled' : ''}>${c.cost}코 ${TL.esc(c.name)}${s.unlocked[c.id] ? ' (해금됨)' : ''}</option>`).join('')}</select>
+          <select id="sUnlockSel" style="width:100%;margin-top:6px"><option value="">해금형 챔피언 선택…</option>${TL.data.champs().filter(c => c.unlock && c.cost <= 5).map(c => `<option value="${c.id}" ${s.unlocked[c.id] ? 'disabled' : ''}>${c.cost}코 ${TL.esc(TL.data.name(c))}${s.unlocked[c.id] ? ' (해금됨)' : ''}</option>`).join('')}</select>
           <div class="tiny" id="sUnlockCond" style="margin-top:4px"></div><button class="sm" id="sUnlock" style="margin-top:4px">해금 처리</button>
           <div class="tiny" style="margin-top:4px">7코스트 4명은 상점 확률/풀 미공개라 시뮬레이터 상점에서 제외.</div>
           <div class="divider"></div>
           <div class="tiny">경쟁 시나리오: 다른 플레이어가 특정 챔피언을 모으는 상황</div>
-          <div class="row" style="margin-top:4px"><select id="sContestC" style="flex:1"><option value="">없음</option>${TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && !c.unlock).map(c => `<option value="${c.id}" ${s.contest.champ === c.id ? 'selected' : ''}>${c.cost}코 ${TL.esc(c.name)}</option>`).join('')}</select><select id="sContestN">${[0, 1, 2, 3].map(n => `<option ${s.contest.players === n ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="tiny">명</span></div>
+          <div class="row" style="margin-top:4px"><select id="sContestC" style="flex:1"><option value="">없음</option>${TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && !c.unlock).map(c => `<option value="${c.id}" ${s.contest.champ === c.id ? 'selected' : ''}>${c.cost}코 ${TL.esc(TL.data.name(c))}</option>`).join('')}</select><select id="sContestN">${[0, 1, 2, 3].map(n => `<option ${s.contest.players === n ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="tiny">명</span></div>
         </div>
       </div>
       <div class="col" style="gap:12px">
@@ -578,7 +578,7 @@
           <div class="board" id="sBoard"></div><div class="bench" id="sBench"></div>
           <div class="divider"></div>
           <div class="row between"><b class="small">아이템 (${s.items.length})</b><span class="tiny">${selItem != null ? '<b class="gold-t">아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합</b>' : '클릭 선택 후 유닛 클릭, 또는 드래그'}</span></div>
-          <div class="itembench" id="sItems" style="margin-top:4px">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc((it?.nameKo || it?.name || '') + '\n' + (it?.description || '') + (it?.recipe ? '\n조합: ' + it.recipe.map(r => TL.data.item(r)?.nameKo).join(' + ') : ''))}">${TL.ui.item(i)}<span class="iname">${TL.esc(it?.nameKo || it?.name || i)}</span></span>`; }).join('') || '<span class="tiny">없음</span>'}</div>
+          <div class="itembench" id="sItems" style="margin-top:4px">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc(TL.data.itn(i) + '\n' + TL.data.desc(it) + (it?.recipe ? '\n조합: ' + it.recipe.map(TL.data.itn).join(' + ') : ''))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny">없음</span>'}</div>
           <div id="sSel" style="margin-top:8px"></div>
         </div>
       </div>
@@ -586,10 +586,10 @@
         ${lobbyHTML()}
         ${s.phase !== 'encounter' && encOf() ? encounterHTML(false) : ''}
         <div class="panel"><h3>특성</h3>${E.traitsHTML(tr, false)}</div>
-        <div class="panel"><h3>증강 (${s.augments.length})</h3>${s.augments.map(a => `<div class="tiny"><b class="tier-${a.tier}">${TL.esc(a.name)}</b> · ${a.at}${a.reason ? ' — ' + TL.esc(a.reason) : ''}</div>`).join('') || '<div class="tiny">아직 없음 (2-1 / 3-2 / 4-2)</div>'}
+        <div class="panel"><h3>증강 (${s.augments.length})</h3>${s.augments.map(a => `<div class="tiny"><b class="tier-${a.tier}">${TL.esc(TL.data.augLabel(a.name))}</b> · ${a.at}${a.reason ? ' — ' + TL.esc(a.reason) : ''}</div>`).join('') || '<div class="tiny">아직 없음 (2-1 / 3-2 / 4-2)</div>'}
           <details><summary>수동 보정 (증강·특성 효과 반영)</summary><div class="tiny" style="margin:4px 0">증강/특성 효과(설명의 수치 참고)를 직접 반영. 모든 보정은 로그에 "수동"으로 기록돼.</div>
             <div class="row"><input type="number" id="adjG" placeholder="골드 ±" style="width:80px"/><button class="xs" id="adjGB">골드</button><input type="number" id="adjX" placeholder="XP +" style="width:70px"/><button class="xs" id="adjXB">XP</button><input type="number" id="adjH" placeholder="체력 ±" style="width:80px"/><button class="xs" id="adjHB">체력</button></div>
-            <div class="row" style="margin-top:4px"><select id="adjI" style="flex:1">${TL.data.items().filter(i => i.type !== 'emblem' || true).map(i => `<option value="${i.id}">${TL.esc((i.nameKo || i.name) + ' (' + i.type + ')')}</option>`).join('')}</select><button class="xs" id="adjIB">아이템 추가</button></div></details>
+            <div class="row" style="margin-top:4px"><select id="adjI" style="flex:1">${TL.data.items().filter(i => i.type !== 'emblem' || true).map(i => `<option value="${i.id}">${TL.esc(TL.data.name(i) + ' (' + ({ component: '재료', completed: '완성', emblem: '상징', special: '특수', artifact: '유물', radiant: '찬란한', support: '지원' }[i.type] || i.type) + ')')}</option>`).join('')}</select><button class="xs" id="adjIB">아이템 추가</button></div></details>
         </div>
         <div class="panel"><h3>로그 <button class="xs" id="sReview">복기 보기</button></h3><div class="log" id="sLog">${s.log.slice(0, 120).map(l => `<div><b>${l.r}</b><span class="${l.type === 'loss' ? 'red-t' : l.type === 'win' ? 'green-t' : l.type === 'star' ? 'gold-t' : ''}">${TL.esc(l.t)}</span></div>`).join('')}</div></div>
       </div>
@@ -634,10 +634,10 @@
     if (s.phase === 'over') return `<div class="panel"><h3>게임 종료 — <span class="gold-t">${s.placement}위</span></h3><div class="row"><button class="primary" id="sReview2">복기 보기</button><button id="sNew2">새 게임</button></div></div>`;
     if (s.phase === 'encounter') return encounterHTML(true);
     if (s.phase === 'combat') return combatHTML();
-    if (s.phase === 'carousel') return `<div class="panel"><h3>${rid()} 회전초밥 <span class="pill st st-training-model">구성: training-model</span></h3><div class="shop" style="grid-template-columns:repeat(3,minmax(0,1fr))">${s.carousel.map((o, i) => { const c = TL.data.champ(o.champ), it = TL.data.item(o.item); return shopCard(c, { attr: `data-car="${i}"`, extra: `<span class="own" style="display:flex;align-items:center;gap:3px">${TL.ui.item(o.item)}${TL.esc(it?.nameKo || it?.name || '')}</span>`, noCoin: true }); }).join('')}</div><div class="tiny" style="margin-top:6px">실제 회전초밥 순서는 체력 낮은 순(1-1은 동시) — 여기서는 원하는 1명을 고르는 연습만 해.</div></div>`;
+    if (s.phase === 'carousel') return `<div class="panel"><h3>${rid()} 회전초밥 <span class="pill st st-training-model">구성: training-model</span></h3><div class="shop" style="grid-template-columns:repeat(3,minmax(0,1fr))">${s.carousel.map((o, i) => { const c = TL.data.champ(o.champ), it = TL.data.item(o.item); return shopCard(c, { attr: `data-car="${i}"`, extra: `<span class="own" style="display:flex;align-items:center;gap:3px">${TL.ui.item(o.item)}${TL.esc(it ? TL.data.name(it) : '')}</span>`, noCoin: true }); }).join('')}</div><div class="tiny" style="margin-top:6px">실제 회전초밥 순서는 체력 낮은 순(1-1은 동시) — 여기서는 원하는 1명을 고르는 연습만 해.</div></div>`;
     if (s.phase === 'augment') {
-      if (!s.augOffer.length) return `<div class="panel"><h3>${rid()} 증강 선택</h3><div class="tiny" style="margin-bottom:6px">증강 등급 출현 확률은 공개되지 않아 직접 고르거나 무작위(동일 확률)로 뽑아. (training-model)</div><div class="row">${['Silver', 'Gold', 'Prismatic'].map(t => `<button class="sm" data-augt="${t}"><span class="tier-${t}">${t}</span></button>`).join('')}<button class="sm" data-augt="">무작위</button></div></div>`;
-      return `<div class="panel"><h3>${rid()} 증강 선택 · <span class="tier-${s.augTier}">${s.augTier}</span> <span class="row"><span class="tiny">등급 순서 ${(s.augPlan || []).map(t => t ? `<span class="tier-${t}">${t[0]}</span>` : '?').join('→')}</span><button class="xs" id="sAugRe" ${(s.augRerolls || 0) >= (s.augRerollsMax || 1) ? 'disabled' : ''}>선택지 새로고침 (${(s.augRerollsMax || 1) - (s.augRerolls || 0)}회 남음)</button></span></h3><div class="grid g3">${s.augOffer.map(id => { const a = TL.data.aug(id); return `<button class="aug ${a.tier}" data-aug="${id}"><span class="an">${TL.esc(a.name)}</span><span class="tiny">${TL.esc(a.description)}</span><span class="chips">${a.categories.map(c => `<span class="chip">${c}</span>`).join('')}${a.relatedTraits.map(t => `<span class="chip">${TL.esc(t)}</span>`).join('')}</span></button>`; }).join('')}</div><textarea id="sAugReason" rows="2" style="margin-top:8px" placeholder="선택 이유 (현재 체력/골드/보드/아이템 관점)"></textarea><div class="tiny">증강 연구실에서 같은 선택지를 상황별로 비교할 수 있어. 설명은 현재 데이터(${TL.esc(TL.data.bundle().augments.meta.patch)}) 원문(영문). 이 라운드에 등장 가능한 증강만 제시(데이터에 등장 라운드가 있을 때).</div></div>`;
+      if (!s.augOffer.length) return `<div class="panel"><h3>${rid()} 증강 선택</h3><div class="tiny" style="margin-bottom:6px">증강 등급 출현 확률은 공개되지 않아 직접 고르거나 무작위(동일 확률)로 뽑아. (training-model)</div><div class="row">${['Silver', 'Gold', 'Prismatic'].map(t => `<button class="sm" data-augt="${t}"><span class="tier-${t}">${TL.data.tierKo(t)}</span></button>`).join('')}<button class="sm" data-augt="">무작위</button></div></div>`;
+      return `<div class="panel"><h3>${rid()} 증강 선택 · <span class="tier-${s.augTier}">${TL.data.tierKo(s.augTier)}</span> <span class="row"><span class="tiny">등급 순서 ${(s.augPlan || []).map(t => t ? `<span class="tier-${t}">${TL.data.tierKo(t)}</span>` : '?').join('→')}</span><button class="xs" id="sAugRe" ${(s.augRerolls || 0) >= (s.augRerollsMax || 1) ? 'disabled' : ''}>선택지 새로고침 (${(s.augRerollsMax || 1) - (s.augRerolls || 0)}회 남음)</button></span></h3><div class="grid g3">${s.augOffer.map(id => { const a = TL.data.aug(id); return `<button class="aug ${a.tier}" data-aug="${id}"><span class="an">${TL.esc(TL.data.name(a))}</span><span class="tiny">${TL.esc(TL.data.desc(a))}</span><span class="chips">${a.categories.map(c => `<span class="chip">${({ econ: '경제', items: '아이템', trait: '특성', combat: '전투', units: '챔피언', hp: '체력' }[c] || c)}</span>`).join('')}${a.relatedTraits.map(t => `<span class="chip">${TL.esc(TL.data.tn(t))}</span>`).join('')}</span></button>`; }).join('')}</div><textarea id="sAugReason" rows="2" style="margin-top:8px" placeholder="선택 이유 (현재 체력/골드/보드/아이템 관점)"></textarea><div class="tiny">증강 연구실에서 같은 선택지를 상황별로 비교할 수 있어. 설명은 현재 데이터(${TL.esc(TL.data.patchLabel(TL.data.bundle().augments.meta.patch))}) 게임 내 한글 문구. 이 라운드에 등장 가능한 증강만 제시(데이터에 등장 라운드가 있을 때).</div></div>`;
     }
     const s2 = S();
     const R2 = TL.data.rules(); const need = E.xpToNext(s2.level);
@@ -653,23 +653,23 @@
     if (!e) return full ? `<div class="panel"><h3>1-1 조우자</h3><div class="tiny">조우자 데이터가 없어.</div><button class="primary" id="sEncGo">1-2로 진행 ▶</button></div>` : '';
     const host = e.hostChamp && TL.data.champ(e.hostChamp);
     return `<div class="panel enc-card"><h3>${full ? '1-1 조우자 (Opening Encounter)' : '이번 판 조우자'} ${TL.statusPill(e.status || 'pbe')}</h3>
-      <div class="row nw" style="gap:12px;align-items:flex-start">${host ? TL.ui.champ(host, 'enc-host') : `<span class="cp cpf enc-host">${TL.esc((e.host || '?').slice(0, 2))}</span>`}
-        <div><div class="mc-name">${TL.esc(e.name)}</div><div class="tiny">${TL.esc(e.host || '진행자 없음')} · 등장 확률 ${e.odds}%</div><div class="small" style="margin-top:4px">${TL.esc(e.description)}</div>
+      <div class="row nw" style="gap:12px;align-items:flex-start">${host ? TL.ui.champ(host, 'enc-host') : `<span class="cp cpf enc-host">${TL.esc((e.hostKo || e.host || '?').slice(0, 2))}</span>`}
+        <div><div class="mc-name" title="${TL.esc(e.name)}">${TL.esc(TL.data.name(e))}</div><div class="tiny">${TL.esc(e.hostKo || e.host || '진행자 없음')} · 등장 확률 ${e.odds}%</div><div class="small" style="margin-top:4px">${TL.esc(TL.data.desc(e))}</div>${TL.data.ko() && e.descriptionKoSource && /번역|추정/.test(e.descriptionKoSource + (e.nameKoSource || '')) ? `<div class="tiny dim">※ ${/추정/.test(e.nameKoSource || '') ? '한글 이름은 공식 표기 미확인(추정) · ' : ''}${/번역/.test(e.descriptionKoSource) ? '설명은 영문 번역' : ''}</div>` : ''}
         ${e.effect?.note ? `<div class="tiny gold-t" style="margin-top:3px">※ ${TL.esc(e.effect.note)}</div>` : ''}
         ${full && s.enc?.granted?.length ? `<div class="notice green tiny" style="margin-top:6px">받은 것: ${s.enc.granted.map(TL.esc).join(' · ')}</div>` : ''}
-        <div class="tiny" style="margin-top:4px">증강 등급 순서(2-1/3-2/4-2): ${(s.augPlan || []).map(t => t ? `<b class="tier-${t}">${t}</b>` : '?').join(' → ')}</div></div></div>
+        <div class="tiny" style="margin-top:4px">증강 등급 순서(2-1/3-2/4-2): ${(s.augPlan || []).map(t => t ? `<b class="tier-${t}">${TL.data.tierKo(t)}</b>` : '?').join(' → ')}</div></div></div>
       ${full ? `<div class="tiny" style="margin-top:8px">${TL.esc(meta?.note || '')}</div><div class="row" style="margin-top:8px"><button class="primary" id="sEncGo">1-2로 진행 ▶</button></div>` : ''}</div>`;
   }
   function shopCard(c, o = {}) {
     const art = TL.img.champ(c.id);
-    return `<button class="card cost-${c.cost}" ${o.attr || ''}>${art ? `<img class="cd-art" src="${art}" alt="" draggable="false">` : ''}<span class="cd-traits">${c.traits.map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}${TL.esc(t)}</span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span></button>`;
+    return `<button class="card cost-${c.cost}" ${o.attr || ''}>${art ? `<img class="cd-art" src="${art}" alt="" draggable="false">` : ''}<span class="cd-traits">${c.traits.map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}${TL.esc(TL.data.tn(t))}</span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span></button>`;
   }
   function calcHTML() {
     const s = S(); const opts = TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && (!c.unlock || s.unlocked[c.id]));
     const cid = calcTarget || (s.board[0]?.champ) || opts[0].id; const c = TL.data.champ(cid); const pl = poolLeftObj();
     const own = ownedCopies(cid), next = own >= 3 ? 9 - own : 3 - own;
     const per = E.shopHitChance(s.level, cid, pl);
-    return `<select id="sCalcC" style="width:100%">${opts.map(o => `<option value="${o.id}" ${o.id === cid ? 'selected' : ''}>${o.cost}코 ${TL.esc(o.name)}${ownedCopies(o.id) ? ' · 보유 ' + ownedCopies(o.id) : ''}</option>`).join('')}</select>
+    return `<select id="sCalcC" style="width:100%">${opts.map(o => `<option value="${o.id}" ${o.id === cid ? 'selected' : ''}>${o.cost}코 ${TL.esc(TL.data.name(o))}${ownedCopies(o.id) ? ' · 보유 ' + ownedCopies(o.id) : ''}</option>`).join('')}</select>
       <div class="tiny" style="margin-top:4px">풀 남은 수 <b>${s.pool[cid]}</b>/${E.poolSize(c.cost) ?? '?'} · 내 보유 ${own} · 다른 플레이어(봇) 보유 ${s.botsHeld[cid] || 0}</div>
       <div class="tiny">Lv${s.level} 상점 1회에 1장 이상 볼 확률 ≈ <b class="gold-t">${(per * 100).toFixed(1)}%</b></div>
       <div class="row" style="margin-top:4px"><label class="tiny">목표 ${next}장 · 예산</label><input type="number" id="sCalcG" value="${Math.max(0, s.gold)}" style="width:70px"/><button class="xs" id="sCalcRun">계산</button></div><div class="tiny" id="sCalcOut"></div>`;
@@ -677,7 +677,7 @@
   function selHTML() {
     const u = findU(sel); if (!u) return '';
     const c = TL.data.champ(u.champ); const v = E.sellValue(c.cost, u.star);
-    return `<div class="notice blue"><b>${TL.esc(c.name)} ${'★'.repeat(u.star)}</b> · ${c.traits.join(' / ')} · ${(u.items || []).map(i => TL.esc(TL.data.item(i)?.nameKo || i)).join(', ') || '아이템 없음'} <button class="xs danger" id="sSell">판매 +${v}G</button></div>`;
+    return `<div class="notice blue"><b>${TL.esc(TL.data.name(c))} ${'★'.repeat(u.star)}</b> · ${c.traits.map(TL.data.tn).join(' / ')} · ${(u.items || []).map(i => TL.esc(TL.data.itn(i))).join(', ') || '아이템 없음'} <button class="xs danger" id="sSell">판매 +${v}G</button></div>`;
   }
   function bind() {
     const s = S();
@@ -714,23 +714,23 @@
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
     TL.$$('#sItems [data-idx]').forEach(x => { x.onclick = () => { const k = +x.dataset.idx; if (selItem != null && selItem !== k) { const a = TL.data.item(s.items[selItem]), b = TL.data.item(s.items[k]); if (a?.type === 'component' && b?.type === 'component') { const i = selItem; selItem = null; return combineOnBench(i, k); } } selItem = selItem === k ? null : k; render(); }; x.ondragstart = e => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); });
     const us = TL.$('#sUnlockSel'); if (us) us.onchange = () => { const c = TL.data.champ(us.value); TL.$('#sUnlockCond').textContent = c ? '조건: ' + (c.unlockCondition || '미공개') : ''; };
-    q('#sUnlock', () => { const id = TL.$('#sUnlockSel').value; if (!id) return; s.unlocked[id] = true; s.guaranteed.push(id); log(`해금 처리: ${TL.data.champ(id).name} (다음 상점 1장 보장)`, 'sys'); TL.save(); render(); });
-    const cc = TL.$('#sContestC'), cn = TL.$('#sContestN'); if (cc) { const upd = () => { s.contest = { champ: cc.value || null, players: +cn.value }; botsTick(true); log(`경쟁 설정: ${cc.value ? TL.data.champ(cc.value).name + ' × ' + cn.value + '명' : '없음'}`, 'sys'); TL.save(); render(); }; cc.onchange = upd; cn.onchange = upd; }
+    q('#sUnlock', () => { const id = TL.$('#sUnlockSel').value; if (!id) return; s.unlocked[id] = true; s.guaranteed.push(id); log(`해금 처리: ${TL.data.name(TL.data.champ(id))} (다음 상점 1장 보장)`, 'sys'); TL.save(); render(); });
+    const cc = TL.$('#sContestC'), cn = TL.$('#sContestN'); if (cc) { const upd = () => { s.contest = { champ: cc.value || null, players: +cn.value }; botsTick(true); log(`경쟁 설정: ${cc.value ? TL.data.name(TL.data.champ(cc.value)) + ' × ' + cn.value + '명' : '없음'}`, 'sys'); TL.save(); render(); }; cc.onchange = upd; cn.onchange = upd; }
     const calcSel = TL.$('#sCalcC'); if (calcSel) calcSel.onchange = () => { calcTarget = calcSel.value; render(); };
     q('#sCalcRun', () => { const cid = TL.$('#sCalcC').value; const own = ownedCopies(cid); const need = own >= 3 ? 9 - own : 3 - own; const r = E.rolldown({ level: s.level, champId: cid, need, gold: +TL.$('#sCalcG').value || 0, otherHeld: (E.poolSize(TL.data.champ(cid).cost) || 0) - (s.pool[cid] || 0) - own, ownedHeld: own, sims: 2000 }); TL.$('#sCalcOut').innerHTML = r.error ? r.error : `${need}장 확보 확률 <b class="gold-t">${(r.p * 100).toFixed(1)}%</b>${r.avgGold != null ? ` · 성공 시 평균 ${r.avgGold.toFixed(0)}G / ${r.avgRolls.toFixed(1)}회` : ''} <span class="dim">(몬테카를로 ${r.sims}회, 같은 코스트 다른 챔피언 풀은 가득 찬 것으로 가정)</span>`; });
     const adj = (key, fn) => q(key, fn);
     adj('#adjGB', () => { const v = +TL.$('#adjG').value || 0; s.gold = Math.max(0, s.gold + v); log(`수동 보정: 골드 ${v >= 0 ? '+' : ''}${v}`, 'sys'); TL.save(); render(); });
     adj('#adjXB', () => { const v = Math.max(0, +TL.$('#adjX').value || 0); addXp(v); log(`수동 보정: XP +${v}`, 'sys'); TL.save(); render(); });
     adj('#adjHB', () => { const v = +TL.$('#adjH').value || 0; s.hp = Math.min(100, s.hp + v); log(`수동 보정: 체력 ${v >= 0 ? '+' : ''}${v}`, 'sys'); if (s.hp <= 0) return gameOver(); TL.save(); render(); });
-    adj('#adjIB', () => { const id = TL.$('#adjI').value; s.items.push(id); log(`수동 보정: ${TL.data.item(id)?.nameKo || id} 추가`, 'sys'); TL.save(); render(); });
+    adj('#adjIB', () => { const id = TL.$('#adjI').value; s.items.push(id); log(`수동 보정: ${TL.data.itn(id)} 추가`, 'sys'); TL.save(); render(); });
   }
   function renderStart(el) {
     const hist = TL.state.simHistory;
     const avg = hist.length ? (TL.sum(hist.map(h => h.placement)) / hist.length).toFixed(2) : '-';
-    el.innerHTML = `<div class="view-head"><div><h2>Game Simulator <span class="muted small">운영 시뮬레이터</span></h2><p>1-1 조우자부터 끝까지 라운드를 진행하며 골드·레벨·리롤·배치·아이템·증강 판단을 연습해. (Set 19: 1-1 회전초밥 없음 — 조우자 + 시작 챔피언)</p></div></div>
+    el.innerHTML = `<div class="view-head"><div><h2>운영 시뮬레이터 <span class="muted small">Game Simulator</span></h2><p>1-1 조우자부터 끝까지 라운드를 진행하며 골드·레벨·리롤·배치·아이템·증강 판단을 연습해. (Set 19: 1-1 회전초밥 없음 — 조우자 + 시작 챔피언)</p></div></div>
     <div class="grid g2">
       <div class="panel"><h3>새 게임</h3>
-        <div class="field"><label>1-1 조우자 (Set 19 라이브 ${TL.data.encounters().length}종)</label><select id="ngEnc"><option value="random">무작위 (실제 등장 확률)</option>${TL.data.encounters().map(e => `<option value="${e.id}">${TL.esc(e.name)}${e.host ? ' — ' + TL.esc(e.host) : ''} (${e.odds}%)</option>`).join('')}</select></div>
+        <div class="field"><label>1-1 조우자 (Set 19 라이브 ${TL.data.encounters().length}종)</label><select id="ngEnc"><option value="random">무작위 (실제 등장 확률)</option>${TL.data.encounters().map(e => `<option value="${e.id}">${TL.esc(TL.data.name(e))}${e.host ? ' — ' + TL.esc(e.hostKo || e.host) : ''} (${e.odds}%)</option>`).join('')}</select></div>
         <div class="field" style="margin-top:6px"><label>전투 결과 처리</label><select id="ngMode"><option value="battle">실전 전투 (헥스 전투 엔진 · 관전 · 티어덱 봇)</option><option value="auto">자동 추정 (훈련용 전투력 모델)</option><option value="manual">수동 입력 (매 PvP마다 승/패 직접 입력)</option></select></div>
         <div class="row" style="margin-top:8px"><button class="primary" id="ngStart">1-1 조우자부터 시작</button></div>
         <div class="divider"></div>

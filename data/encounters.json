@@ -10,8 +10,9 @@
   "updated": "2026-12-13",
   "status": "live",
   "count": 25,
-  "note": "게임 시작(1-1)에 조우자 1명이 무작위로 등장해 그 판 전체 규칙을 바꿈. Set 19 표에는 \"조우자 없음\" 항목이 없음(합계 99.94%). Set 19에는 1-1 회전초밥이 없음(회전초밥 표가 Stage 2부터). Riot 19.1 노트: \"조우자 없음\"은 삭제됨(Removed encounters: No encounter) → 매 판 조우자 등장. Item Forge = 3-3에 무작위 완성 아이템 2개 + 재조합기 2개.",
-  "oddsSum": 99.94
+  "note": "게임 시작(1-1)에 조우자 1명이 무작위로 등장해 그 판 전체 규칙을 바꿈. Set 19 표에는 \"조우자 없음\" 항목이 없음(합계 99.94%). Set 19에는 1-1 회전초밥이 없음(회전초밥 표가 Stage 2부터). Riot 19.1 노트: \"조우자 없음\"은 삭제됨 → 매 판 조우자 등장. 아이템 대장간(Item Forge) = 3-3에 무작위 완성 아이템 2개 + 재조합기 2개.",
+  "oddsSum": 99.94,
+  "koText": "이름·설명 한글: Riot 19.1 한국어 패치 노트 / 게임 문자열 표, 일부는 nameKoSource·descriptionKoSource에 \"추정\"·\"번역\" 표시"
  },
  "encounters": [
   {
@@ -29,7 +30,12 @@
      "Prismatic"
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "증강 크레센도",
+   "nameKoSource": "Riot 19.1 한국어 패치 노트",
+   "descriptionKo": "이번 게임의 증강이 순서대로 실버, 골드, 프리즘이 됩니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트",
+   "hostKo": "말자하"
   },
   {
    "id": "cheaper-levels",
@@ -42,7 +48,12 @@
     "type": "cheaper-levels",
     "xp": 2
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "저렴한 레벨 업",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "잔나가 각 레벨업에 필요한 경험치를 2 줄여 줍니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "잔나"
   },
   {
    "id": "golden-gala",
@@ -59,7 +70,12 @@
      "Gold"
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "골드 향연",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "멜이 이번 게임의 모든 증강을 골드 등급으로 바꿉니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "멜"
   },
   {
    "id": "scouting-party",
@@ -72,7 +88,11 @@
     "type": "augment-rerolls",
     "extra": 1
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "정찰대",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "이번 게임에서 증강 새로고침 +1회를 얻습니다.",
+   "descriptionKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)"
   },
   {
    "id": "completed-item-anvil",
@@ -91,7 +111,12 @@
      ]
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "완성 아이템 모루",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr) (아이템명 일치)",
+   "descriptionKo": "에코가 완성 아이템 모루를 줍니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "에코"
   },
   {
    "id": "component-anvils",
@@ -110,7 +135,12 @@
      ]
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "조합 아이템 모루",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "징크스가 조합 아이템 모루 2개를 줍니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "징크스"
   },
   {
    "id": "gold-subscription",
@@ -122,7 +152,12 @@
    "effect": {
     "type": "gold-subscription"
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "골드 구독",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "일라오이가 매 스테이지 시작 시 골드를 줍니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "일라오이"
   },
   {
    "id": "golden-finale",
@@ -139,7 +174,12 @@
      "Gold"
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "골드 대단원",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "렐이 이번 게임의 마지막 증강을 골드 등급으로 바꿉니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "렐"
   },
   {
    "id": "golden-prelude",
@@ -156,7 +196,12 @@
      null
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "골드 전주곡",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "아리가 이번 게임의 첫 증강을 골드 등급으로 바꿉니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "아리"
   },
   {
    "id": "gwens-gifts",
@@ -176,7 +221,11 @@
     ],
     "note": "특수 가위(아이템 제거) 포함 — 시뮬레이터는 재료만 지급"
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "그웬의 선물",
+   "nameKoSource": "Riot 19.1 한국어 패치 노트",
+   "descriptionKo": "첫 공동 선택 2회 후 그웬이 플레이어에게 조합 아이템 1개와 특별한 가위 1개를 선물합니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
   },
   {
    "id": "item-forge",
@@ -196,7 +245,11 @@
     ],
     "note": "재조합기 2개 포함 — 시뮬레이터는 완성 아이템만 지급"
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "아이템 대장간",
+   "nameKoSource": "Riot 19.1 한국어 패치 노트",
+   "descriptionKo": "이제 스테이지 3-3에서 무작위 완성 아이템 2개와 재조합기 2개를 제공합니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
   },
   {
    "id": "reroll-subscription",
@@ -210,7 +263,12 @@
     "count": null,
     "note": "스테이지당 무료 새로고침 횟수 미공개 → 시뮬레이터 훈련값 2회"
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "새로고침 정기 구독",
+   "nameKoSource": "공식 표기 미확인 — 유사 공식 표기에서 추정 (\"해킹: 새로고침 정기 구독\")",
+   "descriptionKo": "티모가 매 스테이지 무료 상점 새로고침을 줍니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "티모"
   },
   {
    "id": "scuttle-party",
@@ -223,7 +281,11 @@
     "type": "pve-bonus",
     "note": "추가 전리품 게 — 정확한 보상 미공개 → 시뮬레이터 PvE마다 재료 +1(훈련값)"
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "바위 게 파티",
+   "nameKoSource": "Riot 19.1 한국어 패치 노트",
+   "descriptionKo": "플레이어 대상 전투가 아닌 라운드가 추가 전리품을 떨어뜨리는 바위 게로 대체됩니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
   },
   {
    "id": "2-cost-start",
@@ -236,7 +298,11 @@
     "type": "starting-champion",
     "cost": 2
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "2단계 시작",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "무작위 2단계 챔피언 1명을 보유한 상태로 게임을 시작합니다.",
+   "descriptionKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)"
   },
   {
    "id": "3-cost-start",
@@ -249,7 +315,11 @@
     "type": "starting-champion",
     "cost": 3
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "3단계 시작",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "무작위 3단계 챔피언 1명을 보유한 상태로 게임을 시작합니다.",
+   "descriptionKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)"
   },
   {
    "id": "upgraded-start",
@@ -262,7 +332,12 @@
     "type": "starting-champion",
     "star": 2
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "업그레이드된 시작",
+   "nameKoSource": "공식 표기 미확인 — 유사 공식 표기에서 추정 (\"해킹: 업그레이드된 시작\")",
+   "descriptionKo": "코부코가 시작 챔피언을 2성으로 업그레이드해 줍니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "코부코"
   },
   {
    "id": "beat-drop",
@@ -275,7 +350,12 @@
     "type": "beat-drop",
     "hp": 40
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "비트 발사",
+   "nameKoSource": "Riot 19.1 한국어 패치 노트",
+   "descriptionKo": "플레이어 체력이 40에 도달하면 강력한 전리품 구를 획득합니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트",
+   "hostKo": "브라움"
   },
   {
    "id": "emblem-ensemble",
@@ -294,7 +374,12 @@
      ]
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "상징 집결",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "스미치가 무작위 상징 3개를 주며 여정을 시작합니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "스미치"
   },
   {
    "id": "prismatic-finale",
@@ -311,7 +396,12 @@
      "Prismatic"
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "프리즘 대단원",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "누누와 윌럼프가 마지막 증강 라운드를 프리즘 등급으로 만듭니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "누누와 윌럼프"
   },
   {
    "id": "prismatic-opener",
@@ -328,7 +418,12 @@
      null
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "프리즘 개막식",
+   "nameKoSource": "공식 표기 미확인 — 유사 공식 표기에서 추정 (\"골드 개막식\"·\"프리즘 전주곡\")",
+   "descriptionKo": "아칼리가 이번 게임의 첫 증강을 프리즘 등급으로 바꿉니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "아칼리"
   },
   {
    "id": "prismatic-party",
@@ -345,7 +440,12 @@
      "Prismatic"
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "프리즘 연회",
+   "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "descriptionKo": "라칸이 이번 게임의 모든 증강을 프리즘 등급으로 바꿉니다.",
+   "descriptionKoSource": "영문 설명 번역(공식 한글 설명 미확인)",
+   "hostKo": "라칸"
   },
   {
    "id": "star-attraction",
@@ -359,7 +459,11 @@
     "cost": 5,
     "fieldableFrom": "4-6"
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "시선 집중",
+   "nameKoSource": "Riot 19.1 한국어 패치 노트",
+   "descriptionKo": "추천 아이템을 장착한 5단계 챔피언을 획득합니다. 이 유닛은 스테이지 4-6부터 배치할 수 있습니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
   },
   {
    "id": "superstar",
@@ -372,7 +476,11 @@
     "type": "superstar",
     "every": 2
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "슈퍼스타",
+   "nameKoSource": "Riot 19.1 한국어 패치 노트",
+   "descriptionKo": "전투 2회마다 시작 챔피언의 복사본을 하나 획득합니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
   },
   {
    "id": "lucky-treasure",
@@ -392,7 +500,11 @@
     ],
     "note": "Radiant Lucky Item Chest 내용 미공개 → 시뮬레이터 무작위 찬란한 아이템 1개"
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "행운의 보물",
+   "nameKoSource": "Riot 19.1 한국어 패치 노트",
+   "descriptionKo": "스테이지 3-5에 모든 플레이어가 찬란한 행운의 아이템 상자 1개를 획득합니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
   },
   {
    "id": "prismatic-tour",
@@ -417,7 +529,11 @@
      "K/DA"
     ]
    },
-   "status": "live"
+   "status": "live",
+   "nameKo": "프리즘 투어",
+   "nameKoSource": "Riot 19.1 한국어 패치 노트",
+   "descriptionKo": "이번 게임에서 얻는 모든 증강이 프리즘 등급이 됩니다. 1단계 프리즘 투어 멤버 3명을 획득합니다.",
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
   }
  ]
 }

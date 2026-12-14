@@ -105,8 +105,8 @@
     const rows = [['patch-info', p.dataVersion, p.currentDataPatch, '-', p.built, '-'], ...TL.DATA_FILES.slice(1).map(f => { const m = b[f].meta || {}; const n = (b[f][f] || b[f].champions || b[f].traits || b[f].items || b[f].augments || []).length || (f === 'shop-odds' ? Object.keys(b[f].odds || {}).length + ' 레벨' : f === 'game-rules' ? Object.keys(b[f]).length - 1 + ' 항목' : ''); return [f, n, m.patch, Array.isArray(m.source) ? m.source.join(' · ') : m.source, m.updated, m.status]; })];
     const MC = TL.data.meta(); if (MC) rows.push(['meta-comps', MC.comps.length + ' 조합', MC.meta.scope, (MC.meta.source || []).join(' · '), MC.meta.computedAt, MC.meta.status]);
     const TD = TL.data.tierDecks(); if (TD) rows.push(['tier-decks', TD.decks.length + ' 덱', `${TD.meta.patch} · ${TD.meta.rank || ''}`, (TD.meta.source || []).join(' · '), (TD.meta.fetchedAt || '').slice(0, 16), TD.meta.status]);
-    el.innerHTML = `<div class="view-head"><div><h2>Data &amp; Settings <span class="muted small">데이터 · 설정</span></h2><p>패치가 바뀌면 data/*.json만 교체하면 돼. 앱 안에서 가져오기/검증/복구/백업까지 처리할 수 있어.</p></div><div class="row">${TL.data.isOverridden() ? '<span class="pill cyan">사용자 데이터 사용 중</span>' : '<span class="pill">내장 데이터</span>'}<span class="pill ${v.errors.length ? 'red' : 'green'}">검증 ${v.errors.length ? '오류 ' + v.errors.length : '통과'} · 경고 ${v.warnings.length}</span></div></div>
-    <div class="notice" style="margin-bottom:12px"><b>대회 기준 패치 19.2는 2026-12-15 예정이라 아직 존재하지 않아.</b> 현재 챔피언·특성·증강·아이템 기준: <b>${TL.esc(p.currentDataPatch)}</b> (${TL.statusPill(b.champions.meta.status)}). 상점 확률·XP·경제 규칙은 ${TL.esc(b['shop-odds'].meta.patch)} 값(${TL.statusPill(b['shop-odds'].meta.status)})이야. 19.1(12-02)과 19.2 패치 노트가 나오면 반드시 교체·재검증해.</div>
+    el.innerHTML = `<div class="view-head"><div><h2>데이터 · 설정 <span class="muted small">Data &amp; Settings</span></h2><p>패치가 바뀌면 data/*.json만 교체하면 돼. 앱 안에서 가져오기/검증/복구/백업까지 처리할 수 있어.</p></div><div class="row">${TL.data.isOverridden() ? '<span class="pill cyan">사용자 데이터 사용 중</span>' : '<span class="pill">내장 데이터</span>'}<span class="pill ${v.errors.length ? 'red' : 'green'}">검증 ${v.errors.length ? '오류 ' + v.errors.length : '통과'} · 경고 ${v.warnings.length}</span></div></div>
+    <div class="notice" style="margin-bottom:12px"><b>대회 기준 패치 19.2는 2026-12-15 예정이라 아직 존재하지 않아.</b> 현재 챔피언·특성·증강·아이템 기준: <b>${TL.esc(TL.data.patchLabel(p.currentDataPatch))}</b> (${TL.statusPill(b.champions.meta.status)}). 상점 확률·XP·경제 규칙은 ${TL.esc(b['shop-odds'].meta.patch)} 값(${TL.statusPill(b['shop-odds'].meta.status)})이야. 19.1(12-02)과 19.2 패치 노트가 나오면 반드시 교체·재검증해.</div>
     <div class="split">
       <div class="col" style="gap:12px">
         <div class="panel"><h3>데이터 파일 상태</h3><div class="scroll"><table class="table"><thead><tr><th>파일</th><th>항목</th><th>패치</th><th>출처</th><th>업데이트</th><th>상태</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}.json</b></td><td>${TL.esc(r[1])}</td><td class="tiny">${TL.esc(r[2] || '')}</td><td class="tiny" style="max-width:300px">${TL.esc(r[3] || '')}</td><td class="tiny">${TL.esc(r[4] || '')}</td><td>${r[5] && r[5] !== '-' ? TL.statusPill(r[5]) : ''}</td></tr>`).join('')}</tbody></table></div>
@@ -122,7 +122,7 @@
         <div class="panel"><h3>백업 (IndexedDB) <button class="xs" id="bkNow">지금 기록 백업</button></h3><div id="bkList" class="tiny">불러오는 중…</div></div>
         <div class="panel"><h3>패치 · 데이터 변경 내역</h3>
           <h4>일정</h4><div class="timeline">${p.schedule.map(x => `<div class="${x.date < TL.today() ? 'past' : ''}"><span>${TL.esc(x.date)}</span><span class="pill ${x.confirmed ? 'green' : ''}">${TL.esc(x.patch)}</span><span class="tiny">${TL.esc(x.what)}${x.confirmed ? '' : ' (미확정)'}</span></div>`).join('')}</div>
-          <h4>데이터 버전 기록</h4>${p.changelog.map(c => `<details ${c.version === p.dataVersion ? 'open' : ''}><summary>${TL.esc(c.version)} · ${TL.esc(c.date)}</summary><ul class="tiny">${c.changes.map(x => `<li>${TL.esc(x)}</li>`).join('')}</ul></details>`).join('')}
+          <h4>데이터 버전 기록</h4>${p.changelog.map(c => `<details ${c.version === p.dataVersion ? 'open' : ''}><summary>${TL.esc(c.version)} · ${TL.esc(c.date)}</summary><ul class="tiny">${c.changes.map(x => `<li>${TL.esc(TL.data.koText(x))}</li>`).join('')}</ul></details>`).join('')}
           <h4>가져오기 기록</h4>${TL.state.importLog.length ? TL.state.importLog.map(l => `<div class="tiny">${TL.fmtDate(l.date)} · <b>${TL.esc(l.label)}</b> · ${TL.esc(l.version || '')} · ${TL.esc(TL.data.diffSummary(l.diff))}</div>`).join('') : '<div class="tiny">아직 없음</div>'}
           <h4>출처</h4>${p.sources.map(x => `<div class="tiny">· <a href="${TL.esc(x.url)}" target="_blank" rel="noopener">${TL.esc(x.name)}</a> — ${TL.esc(x.used)}</div>`).join('')}
         </div>
@@ -134,7 +134,7 @@
           <div class="field" style="margin-top:6px"><label>대회 날짜</label><input type="date" id="stDate" value="${TL.esc(s.eventDate)}"/></div>
           <div class="field" style="margin-top:6px"><label>기본 패치 표기</label><input id="stPatch" value="${TL.esc(s.defaultPatch)}"/></div>
           <label class="row" style="margin-top:8px;color:var(--text)"><input type="checkbox" id="st3d" ${s.board3d !== false ? 'checked' : ''}/> 인게임 스타일 3D 기울임 보드 (끄면 평면 — 저사양 기기용)</label>
-          <label class="row" style="margin-top:8px;color:var(--text)"><input type="checkbox" id="stKo" ${s.showKo ? 'checked' : ''}/> 한국어 챔피언 이름 표시 (CommunityDragon ko_kr 확인분)</label>
+          <label class="row" style="margin-top:8px;color:var(--text)"><input type="checkbox" id="stKo" ${s.showKo ? 'checked' : ''}/> 한글 표시 — 챔피언·특성·아이템·증강·조우자 이름과 설명을 게임 내 공식 한글로 (끄면 영문)</label>
           <div class="row" style="margin-top:8px"><button class="primary sm" id="stSave">설정 저장</button></div>
         </div>
         <div class="panel"><h3>대회 점수 체계</h3>

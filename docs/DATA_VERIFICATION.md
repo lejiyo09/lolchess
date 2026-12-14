@@ -153,3 +153,14 @@ Set 19는 **2026-12-02 정식 출시**. PBE 데이터를 모두 라이브로 교
 - 변신 형태 7종(Seraphine Rising Star/Superstar, Sona 밴드 5종)은 피드에서 기본 유닛과 같은 `code`를 공유 → `formOf`로 표시하고 상점 풀에서 제외.
 - 롤체지지(lolchess.gg)는 자동 접근을 차단(CloudFront 403)해 사용하지 않음. CommunityDragon `latest`는 2026-12-13 기준 아직 Set 18 내보내기(갱신 지연) → 사용하지 않음.
 - 갱신: `bash tools/refresh_all.sh` (19.2 출시 12-15 이후 실행).
+
+## 9. 공식 한글 명칭·설명 (2026-12-14)
+| 항목 | 출처 | 매칭 | 결과 |
+|---|---|---|---|
+| 챔피언·특성·아이템·증강 | Blitz.gg 한국어 페이지 내장 ko_kr 피드 (`utils.iesdev.com/.../set19/ko_kr/*`, 페이지에 포함된 것만 사용) | en_us 피드와 같은 apiKey | 101 / 49 / 145 / 367 전부 |
+| 조우자 9종 | Riot 19.1 한국어 패치 노트 (`teamfighttactics.leagueoflegends.com/ko-kr/...patch-19-1/`) | 영문 노트와 같은 순서·항목 | 이름+설명 |
+| 조우자 13종 | CommunityDragon `latest/game/ko_kr/data/menu/en_us/tft.stringtable.json` (16.24) | en_us 문자열 표와 같은 키 | 이름(+3종 설명) |
+| 조우자 3종 | 공식 표기 미확인 | 유사 공식 표기("해킹: 새로고침 정기 구독" 등)에서 추정 | `nameKoSource`에 "추정" |
+
+- 특성 일부는 ko_kr 피드 자체가 영문(예: 컨트리 효과 문구, K/DA·True Damage·Ionic Spark·HEARTSTEEL·EDM·R&B 이름) — 게임 클라이언트 표기 그대로 둠.
+- 나무위키는 자동 접근 차단(403)이라 사용하지 않음. CommunityDragon `cdragon/tft/ko_kr.json`에는 아직 Set 19가 없음.

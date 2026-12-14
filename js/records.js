@@ -41,7 +41,7 @@
       <div class="grid g4" style="gap:6px">${lobby.slice(0, 8).map((p, i) => `<div class="row nw"><input data-ln="${i}" value="${TL.esc(p.name || '')}" placeholder="참가자 ${i + 1}" style="flex:1;min-width:0"/><select data-lp="${i}" style="width:62px"><option value="">-</option>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option ${+p.place === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('')}</div>
       <div class="fgrid" style="margin-top:8px"><div class="field" style="grid-column:span 2"><label>사용 조합</label><input id="rComp" list="rComps" value="${TL.esc(g.comp || '')}" placeholder="저장 조합 또는 직접 입력"/></div>${[0, 1, 2].map(i => `<div class="field"><label>증강 ${i + 1}</label><input id="rAug${i}" list="rAugs" value="${TL.esc((g.augments || [])[i] || '')}"/></div>`).join('')}<div class="field" style="grid-column:span 2"><label>핵심 아이템</label><input id="rItems" value="${TL.esc(g.items || '')}" placeholder="예: 구인수, 내셔, 정의의 손길"/></div></div>
       <datalist id="rComps">${[...new Set([...TL.state.comps.map(c => c.name), ...R().games.map(x => x.comp)].filter(Boolean))].map(c => `<option value="${TL.esc(c)}">`).join('')}</datalist>
-      <datalist id="rAugs">${TL.data.augs().map(a => `<option value="${TL.esc(a.name)}">`).join('')}</datalist>
+      <datalist id="rAugs">${TL.data.augs().map(a => `<option value="${TL.esc(TL.data.name(a))}">`).join('')}</datalist>
       <div class="field" style="margin-top:6px"><label>경기 메모 · 복기</label><textarea id="rNote" rows="3" placeholder="오프닝, 레벨/롤다운 시점, 패배 원인, 다음 판 수정점">${TL.esc(g.note || '')}</textarea></div>`;
   }
   function readForm() {
@@ -58,7 +58,7 @@
     const events = [...new Set(R().games.map(g => g.event).filter(Boolean))], patches = [...new Set(R().games.map(g => g.patch).filter(Boolean))];
     const editing = editId ? R().games.find(g => g.id === editId) : null;
     const st = standings(list);
-    el.innerHTML = `<div class="view-head"><div><h2>Tournament Records <span class="muted small">대회 · 스크림 기록</span></h2><p>8인 로비 기준. 점수표: <b class="gold-t">${TL.esc(preset().name)}</b> (${preset().map.join('-')}) — Data &amp; Settings에서 수정.</p></div>
+    el.innerHTML = `<div class="view-head"><div><h2>대회 · 스크림 기록 <span class="muted small">Tournament Records</span></h2><p>8인 로비 기준. 점수표: <b class="gold-t">${TL.esc(preset().name)}</b> (${preset().map.join('-')}) — Data &amp; Settings에서 수정.</p></div>
       <div class="row"><select id="fEvent"><option value="all">전체 대회/스크림</option>${events.map(e => `<option ${filt.event === e ? 'selected' : ''}>${TL.esc(e)}</option>`).join('')}</select><select id="fPatch"><option value="all">전체 패치</option>${patches.map(p => `<option ${filt.patch === p ? 'selected' : ''}>${TL.esc(p)}</option>`).join('')}</select><button class="sm" id="rCsv">CSV</button></div></div>
     <div class="kpis" style="margin-bottom:12px"><div class="kpi"><span>총 경기</span><b>${a.n || 0}</b></div><div class="kpi"><span>평균 순위</span><b class="gold-t">${a.n ? a.avg.toFixed(2) : '-'}</b></div><div class="kpi"><span>1등</span><b>${a.n ? a.wins : 0}</b><small>${a.n ? Math.round(a.wins / a.n * 100) + '%' : ''}</small></div><div class="kpi"><span>TOP 4 비율</span><b>${a.n ? Math.round(a.top4 * 100) + '%' : '-'}</b></div><div class="kpi"><span>총 점수</span><b>${a.n ? a.pts : 0}</b><small>${a.n ? '경기당 ' + (a.pts / a.n).toFixed(2) : ''}</small></div><div class="kpi"><span>최근 5경기 평균</span><b>${mine.length ? (TL.sum(mine.slice(0, 5).map(g => +g.myPlace)) / Math.min(5, mine.length)).toFixed(2) : '-'}</b></div></div>
     <div class="split">

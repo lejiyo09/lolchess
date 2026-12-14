@@ -72,7 +72,7 @@
     const list = TL.roster.list(rf);
     const res = analyze(s.myBoard, o.board, s.scenario);
     const eTraits = TL.engine.traits(o.board);
-    el.innerHTML = `<div class="view-head"><div><h2>Scouting <span class="muted small">정찰 · 배치 훈련</span></h2><p>상대 보드를 기록하고 내 배치를 바꿔 가며 암살자·광역·딜러 보호 상황을 비교해. 분석은 <b>휴리스틱 체크(전투 시뮬레이션 아님)</b>.</p></div></div>
+    el.innerHTML = `<div class="view-head"><div><h2>정찰 · 배치 훈련 <span class="muted small">Scouting</span></h2><p>상대 보드를 기록하고 내 배치를 바꿔 가며 암살자·광역·딜러 보호 상황을 비교해. 분석은 <b>휴리스틱 체크(전투 시뮬레이션 아님)</b>.</p></div></div>
     <div class="split3">
       <div class="col" style="gap:12px">
         <div class="panel"><h3>로비 상대 <button class="xs" id="oAdd" ${s.opponents.length >= 7 ? 'disabled' : ''}>+ 추가</button></h3>
@@ -121,7 +121,7 @@
   function selHTML() {
     const t = editTarget; const b = boardOf(t); const id = t === 'enemy' ? selE : selM; const u = b.find(x => x.id === id); if (!u) return '<div class="tiny">유닛을 클릭하면 별/아이템/역할/플래그를 편집할 수 있어. 선택 후 빈 칸 클릭 = 이동, 우클릭 = 제거. (편집 대상: ' + (t === 'enemy' ? '상대' : '내') + ' 보드)</div>';
     const c = TL.data.champ(u.champ);
-    return `<div class="notice blue"><b>${t === 'enemy' ? '상대' : '내'} · ${TL.esc(c.name)}</b> ${TL.esc(c.role)} · ${c.traits.join('/')}
+    return `<div class="notice blue"><b>${t === 'enemy' ? '상대' : '내'} · ${TL.esc(TL.data.name(c))}</b> ${TL.esc(TL.data.role(c))} · ${c.traits.map(TL.data.tn).join('/')}
       <div class="row" style="margin-top:4px">${[1, 2, 3].map(n => `<button class="xs ${u.star === n ? 'on' : ''}" data-star="${n}">${'★'.repeat(n)}</button>`).join('')}<button class="xs ${u.role === 'carry' ? 'on' : ''}" data-role="carry">⚔ 핵심 딜러</button><button class="xs ${u.role === 'tank' ? 'on' : ''}" data-role="tank">🛡 탱커</button>${t === 'enemy' ? `<button class="xs ${u.flag === 'aoe' ? 'on' : ''}" data-flag="aoe">광역</button><button class="xs ${u.flag === 'assassin' ? 'on' : ''}" data-flag="assassin">암살/후방 진입</button>` : ''}<button class="xs danger" data-urem>제거</button></div>
       <div class="row" style="margin-top:4px">${(u.items || []).map((i, k) => `<span class="itm ${TL.data.item(i)?.type}">${TL.esc(TL.data.item(i)?.nameKo || i)} <button class="xs ghost" data-uneq="${k}">✕</button></span>`).join('') || '<span class="tiny">아이템 없음</span>'}</div></div>`;
   }
