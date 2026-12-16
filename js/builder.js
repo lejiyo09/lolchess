@@ -98,13 +98,17 @@
         <div class="panel"><h3>특성 <span class="tiny">${traits.filter(t => t.active >= 0).length}개 활성</span></h3>${TL.engine.traitsHTML(traits)}
           <details><summary>${TL.esc(TL.data.tn('Collab'))} 지정 (게임마다 바뀜)</summary><div class="tiny" style="margin:4px 0">게임 설명: "${TL.esc(TL.data.desc(TL.data.trait('Collab')))}" 이번 게임의 ${TL.esc(TL.data.tn('Collab'))} 챔피언을 직접 지정해.</div><div class="chips">${[...new Set(b.board.map(u => u.champ))].map(id => `<span class="chip ${b.collab.includes(id) ? 'on' : ''}" data-collab="${id}">${TL.esc(TL.data.name(TL.data.champ(id)))}</span>`).join('') || '<span class="tiny">보드에 챔피언을 먼저 배치해.</span>'}</div></details>
         </div>
+        <div class="panel" id="bTP"><h3>팀 코드 내보내기 · 가져오기 <span class="tiny">게임 내 팀 플래너 코드</span></h3>
+          ${(() => { const r = TL.planner.encode(b.board.map(u => u.champ)); return r.champs.length ? `<div class="row nw" style="gap:6px"><input class="tp-code" id="bTPOut" readonly value="${TL.esc(r.code)}" style="flex:1;min-width:0"/><button class="sm gold" id="bTPCopy">내보내기 (복사)</button></div><div class="tiny" style="margin-top:3px">보드 챔피언 ${r.champs.length}명${r.dropped.length ? ` (10명 초과 ${r.dropped.length}명 제외)` : ''} · 게임 팀 플래너는 챔피언 구성만 저장(위치·별·아이템 없음)</div>` : '<div class="tiny">보드에 챔피언을 배치하면 코드가 생겨.</div>'; })()}
+          <div class="row nw" style="gap:6px;margin-top:8px"><input id="bTPIn" placeholder="코드 붙여넣기 예: 0241340f44a4…TFTSet19" style="flex:1;min-width:0"/><button class="sm" id="bTPLoad">불러오기</button></div>
+        </div>
         <div class="panel"><h3>조합 저장</h3>
           <div class="field"><label>조합 이름</label><input id="bName" placeholder="예: K/DA 8레벨 · 아리 캐리"/></div>
           <div class="g2 grid" style="margin-top:6px;gap:6px"><div class="field"><label>장점</label><textarea id="bPros" rows="2" placeholder="강한 구간, 상성"></textarea></div><div class="field"><label>단점</label><textarea id="bCons" rows="2" placeholder="약점, 경쟁 위험"></textarea></div></div>
           <div class="field" style="margin-top:6px"><label>핵심 아이템 조합 / 메모</label><textarea id="bKey" rows="2" placeholder="캐리: 구인수+... / 탱커: ... / 전환 경로"></textarea></div>
           <div class="row" style="margin-top:6px"><button class="gold sm" id="bSave">새로 저장</button><button class="sm" id="bExport">조합 JSON</button><button class="sm" id="bImportBtn">JSON 불러오기</button><input type="file" id="bImport" accept="application/json,.json" hidden/></div>
         </div>
-        <div class="panel"><h3>저장된 조합 <span class="row"><span class="pill">${TL.state.comps.length}</span><button class="xs" id="bCompare" ${b.compare.length >= 2 ? '' : 'disabled'}>비교 (${b.compare.length})</button></span></h3><div id="bComps" style="max-height:320px;overflow:auto"></div></div>
+        <div class="panel"><h3>저장된 조합 <span class="row"><span class="pill">${TL.state.comps.length}</span><button class="xs" id="bTPAll" ${TL.state.comps.length ? '' : 'disabled'} title="저장된 조합 전체의 팀 코드를 목록·.txt로 내보내기">📋 코드 일괄 내보내기</button><button class="xs" id="bCompare" ${b.compare.length >= 2 ? '' : 'disabled'}>비교 (${b.compare.length})</button></span></h3><div id="bComps" style="max-height:320px;overflow:auto"></div></div>
       </div>
     </div>`;
     bind(traits);
@@ -160,6 +164,17 @@
     TL.$('#bSnapCmp').onclick = () => compareSnapshot();
     TL.$('#bPng').onclick = () => exportPNG(b.board, traits, TL.$('#bName').value || '현재 보드');
     TL.$('#bSave').onclick = () => saveComp();
+    TL.$('#bTPAll').onclick = () => TL.planner.exportList('저장된 조합', TL.state.comps.map(c => ({ name: c.name, champs: c.board.map(u => u.champ) })), 'tft19-saved-comps-codes');
+    const tpc = TL.$('#bTPCopy'); if (tpc) tpc.onclick = () => TL.planner.copy(TL.$('#bTPOut').value);
+    const tpLoad = () => {
+      const r = TL.planner.decode(TL.$('#bTPIn').value);
+      if (!r.ok) return TL.toast(r.error, 'err');
+      const names = r.champs.map(id => TL.data.name(TL.data.champ(id))).join(', ');
+      TL.confirm('팀 코드 불러오기', `<p class="small">${TL.esc(names)} (${r.champs.length}명)을 보드에 배치할까? 현재 보드는 교체돼.</p><p class="tiny">팀 플래너 코드에는 위치·별·아이템이 없어서 탱커·전사는 앞줄, 나머지는 뒷줄에 자동 배치해.${r.unknown.length ? ` 알 수 없는 번호 ${r.unknown.length}개는 건너뜀.` : ''}${r.setMismatch ? ` ⚠ 코드의 세트(${TL.esc(r.set)})가 현재 데이터(${TL.esc(TL.planner.setId())})와 달라.` : ''}</p>`, () => {
+        b.board = TL.planner.toBoard(r.champs); b.bench = Array(9).fill(null); b.level = Math.min(10, Math.max(b.level, r.champs.length)); b.selected = null; TL.save(); render(); TL.toast('팀 코드 불러옴', 'ok');
+      });
+    };
+    TL.$('#bTPLoad').onclick = tpLoad; TL.$('#bTPIn').onkeydown = e => { if (e.key === 'Enter') tpLoad(); };
     TL.$('#bExport').onclick = () => TL.download('tft19-board.json', { type: 'tft-lab-comp', set: 19, dataVersion: TL.data.patch().dataVersion, comp: compFromBoard(TL.$('#bName').value || '내보낸 보드') });
     TL.$('#bImportBtn').onclick = () => TL.$('#bImport').click();
     TL.$('#bImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const o = JSON.parse(await TL.readFile(f)); const comps = o.comps || (o.comp ? [o.comp] : []); if (!comps.length) throw Error('comp 없음'); let n = 0; comps.forEach(c => { const v = sanitizeComp(c); if (v) { TL.state.comps.unshift(v); n++; } }); TL.save(); render(); TL.toast(`${n}개 조합을 불러왔어.`, 'ok'); } catch (err) { TL.toast('조합 JSON 형식 오류: ' + err.message, 'err'); } e.target.value = ''; };
@@ -197,10 +212,10 @@
       <div class="tiny">${s.tr.slice(0, 6).map(t => `${TL.esc(t.ko)} ${t.count}`).join(' · ') || '활성 특성 없음'}</div>
       ${s.carry.length || s.tank.length ? `<div class="tiny">⚔ ${TL.esc(s.carry.join(', ') || '-')} · 🛡 ${TL.esc(s.tank.join(', ') || '-')}</div>` : ''}
       ${c.migrated ? '<div class="tiny gold-t">v0.1.0에서 이전됨</div>' : ''}
-      <div class="row" style="margin-top:4px"><button class="xs" data-load="${c.id}">불러오기</button><button class="xs" data-over="${c.id}" title="현재 보드/메모로 덮어쓰기">덮어쓰기</button><button class="xs" data-edit="${c.id}">메모</button><button class="xs" data-dup="${c.id}">복제</button><button class="xs danger" data-del="${c.id}">삭제</button></div></div>`; }).join('');
+      <div class="row" style="margin-top:4px"><button class="xs" data-load="${c.id}">불러오기</button>${TL.planner.chipHTML(c.board.map(u => u.champ))}<button class="xs" data-over="${c.id}" title="현재 보드/메모로 덮어쓰기">덮어쓰기</button><button class="xs" data-edit="${c.id}">메모</button><button class="xs" data-dup="${c.id}">복제</button><button class="xs danger" data-del="${c.id}">삭제</button></div></div>`; }).join('');
     const get = id => TL.state.comps.find(c => c.id === id);
     TL.$$('[data-cmp]', host).forEach(x => x.onchange = () => { const id = x.dataset.cmp; b.compare = x.checked ? [...new Set([...b.compare, id])].slice(-3) : b.compare.filter(y => y !== id); TL.save(); render(); });
-    TL.$$('[data-load]', host).forEach(x => x.onclick = () => { const c = get(x.dataset.load); TL.confirm('조합 불러오기', `현재 보드를 "${TL.esc(c.name)}"로 바꿀까?`, () => { b.board = TL.clone(c.board).filter(u => TL.data.champ(u.champ)); b.bench = TL.clone(c.bench || Array(9).fill(null)).map(u => (u && TL.data.champ(u.champ)) ? u : null); while (b.bench.length < 9) b.bench.push(null); b.level = c.level || 8; b.collab = c.collab || []; b.selected = null; TL.save(); render(); TL.$('#bName').value = c.name; TL.$('#bPros').value = c.notes?.pros || ''; TL.$('#bCons').value = c.notes?.cons || ''; TL.$('#bKey').value = c.keyItems || ''; }); });
+    TL.planner.bind(host); TL.$$('[data-load]', host).forEach(x => x.onclick = () => { const c = get(x.dataset.load); TL.confirm('조합 불러오기', `현재 보드를 "${TL.esc(c.name)}"로 바꿀까?`, () => { b.board = TL.clone(c.board).filter(u => TL.data.champ(u.champ)); b.bench = TL.clone(c.bench || Array(9).fill(null)).map(u => (u && TL.data.champ(u.champ)) ? u : null); while (b.bench.length < 9) b.bench.push(null); b.level = c.level || 8; b.collab = c.collab || []; b.selected = null; TL.save(); render(); TL.$('#bName').value = c.name; TL.$('#bPros').value = c.notes?.pros || ''; TL.$('#bCons').value = c.notes?.cons || ''; TL.$('#bKey').value = c.keyItems || ''; }); });
     TL.$$('[data-over]', host).forEach(x => x.onclick = () => { const c = get(x.dataset.over); TL.confirm('덮어쓰기', `"${TL.esc(c.name)}"를 현재 보드와 입력한 메모로 덮어쓸까?`, () => { const n = compFromBoard(TL.$('#bName').value.trim() || c.name); Object.assign(c, { ...n, id: c.id, created: c.created }); TL.save(); render(); TL.toast('덮어쓰기 완료', 'ok'); }); });
     TL.$$('[data-dup]', host).forEach(x => x.onclick = () => { const c = TL.clone(get(x.dataset.dup)); c.id = TL.uid('c'); c.name += ' (복제)'; c.created = new Date().toISOString(); TL.state.comps.unshift(c); TL.save(); render(); });
     TL.$$('[data-del]', host).forEach(x => x.onclick = () => { const c = get(x.dataset.del); TL.confirm('조합 삭제', `"${TL.esc(c.name)}"를 삭제할까?`, () => { TL.state.comps = TL.state.comps.filter(y => y.id !== c.id); b.compare = b.compare.filter(y => y !== c.id); TL.save(); render(); }, '삭제', 'danger'); });

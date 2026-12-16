@@ -476,3 +476,6 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .card .cd-bot .nm{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere;font-size:11.5px;letter-spacing:-.2px}
 .card .cd-bot{flex-direction:column;align-items:stretch;gap:1px}
 .card .cd-bot .coin{align-self:flex-end;margin-top:-2px}
+/* in-game team planner code */
+.tp-btn{white-space:nowrap}
+.tp-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;letter-spacing:.2px}

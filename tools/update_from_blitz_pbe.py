@@ -158,7 +158,7 @@ def main():
              'role': r, 'effects': prev.get('effects', []), 'unlock': unlock,
              'unlockCondition': ulk.get(u['apiKey']) or prev.get('unlockCondition'),
              'unlockConditionStatus': status if u['apiKey'] in ulk else ('preview' if prev.get('unlockCondition') else None),
-             'status': status, 'apiName': u['apiKey'],
+             'status': status, 'apiName': u['apiKey'], 'plannerCode': u.get('code'),
              'stats': {'hp': de.get('health'), 'armor': de.get('armor'), 'mr': de.get('magicResist'), 'ad': off.get('damage'), 'as': off.get('attackSpeed'), 'range': off.get('range')},
              'ability': {'name': ab.get('name'), 'desc': clean(ab.get('description')), 'manaStart': ab.get('manaStart'), 'manaCost': ab.get('manaCost')}}
         if form_of:

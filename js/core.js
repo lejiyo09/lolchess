@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.5.1';
+  const APP_VERSION = '2.6.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -593,6 +593,73 @@ window.TL = window.TL || {};
         el.ondragstart = e => { e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'champ', champ: el.dataset.champ })); e.dataTransfer.effectAllowed = 'copy'; };
       });
     },
+  };
+
+  /* ---------------- in-game Team Planner code ----------------
+     Format (TFT client "팀 플래너" code): "02" + 10 slots x 3 hex digits (champion team_planner_code, "000" = empty)
+     + set id ("TFTSet19"). Champion numbers = Riot unit `code` (Blitz Set 19 feed), e.g. 0x413 = 1043 = Lillia.
+     The planner holds champions only (no positions / stars / items); transformation forms share the base unit's code. */
+  TL.planner = {
+    SLOTS: 10,
+    setId() { const m = TL.data.bundle()?.champions?.meta || {}; return m.plannerSet || ('TFTSet' + (m.set || 19)); },
+    // code number -> base champion (forms excluded)
+    byCode() {
+      const m = {};
+      TL.data.champs().forEach(c => { if (c.plannerCode && (!m[c.plannerCode] || (m[c.plannerCode].formOf && !c.formOf))) m[c.plannerCode] = c; });
+      return m;
+    },
+    base(id) { const c = TL.data.champ(id); return c && c.formOf ? (TL.data.champByName(c.formOf) || c) : c; },
+    encode(champIds) {
+      const seen = new Set(); const list = [];
+      (champIds || []).forEach(id => { const c = TL.planner.base(id); if (c && c.plannerCode && !seen.has(c.plannerCode)) { seen.add(c.plannerCode); list.push(c); } });
+      list.sort((a, b) => a.cost - b.cost || TL.data.name(a).localeCompare(TL.data.name(b), 'ko'));
+      const used = list.slice(0, this.SLOTS);
+      const hex = used.map(c => c.plannerCode.toString(16).padStart(3, '0')).join('').padEnd(this.SLOTS * 3, '0');
+      return { code: '02' + hex + this.setId(), champs: used.map(c => c.id), dropped: list.slice(this.SLOTS).map(c => c.id) };
+    },
+    decode(text) {
+      const raw = String(text || '').replace(/\s+/g, '');
+      const m = raw.match(/02([0-9a-fA-F]{30})(TFTSet\d+)?/);
+      if (!m) return { ok: false, champs: [], unknown: [], error: '팀 코드 형식이 아니야. 예: 0241340f44a427407411412438000000TFTSet19' };
+      const map = this.byCode(); const champs = [], unknown = [];
+      for (let i = 0; i < this.SLOTS; i++) {
+        const n = parseInt(m[1].substr(i * 3, 3), 16); if (!n) continue;
+        const c = map[n]; if (c) { if (!champs.includes(c.id)) champs.push(c.id); } else unknown.push(n);
+      }
+      const set = m[2] || null;
+      return { ok: champs.length > 0, champs, unknown, set, setMismatch: !!(set && set !== this.setId()), error: champs.length ? null : '코드에 현재 데이터(' + this.setId() + ')의 챔피언이 없어.' };
+    },
+    // champions -> board with role-based placement (front: tanks/fighters, back: the rest)
+    toBoard(champIds) {
+      const front = [], back = [];
+      champIds.forEach(id => { const c = TL.data.champ(id); (/Tank|Fighter/.test(c?.role || '') ? front : back).push(id); });
+      const frontPos = [3, 2, 4, 1, 5, 0, 6, 10, 9, 11, 8, 12, 7, 13], backPos = [21, 27, 22, 26, 23, 25, 24, 14, 20, 15, 19, 16, 18, 17], used = new Set();
+      const take = order => { const p = order.find(x => !used.has(x)); used.add(p); return p; };
+      return [...front.map(id => ({ id, pos: take(frontPos) })), ...back.map(id => ({ id, pos: take(backPos) }))]
+        .map(x => ({ id: TL.uid('u'), champ: x.id, star: 1, items: [], pos: x.pos }));
+    },
+    async copy(code) {
+      try { await navigator.clipboard.writeText(code); TL.toast('팀 코드 복사됨 — 게임 팀 플래너에 붙여넣기', 'ok'); return true; }
+      catch (e) { TL.modal('팀 코드', `<div class="tiny" style="margin-bottom:6px">자동 복사가 막혀 있어. 아래 코드를 직접 복사해.</div><input class="tp-code" readonly value="${TL.esc(code)}" onclick="this.select()" style="width:100%"/>`); return false; }
+    },
+    // reusable copy button for any list of champion ids
+    chipHTML(champIds, label = '팀 코드') {
+      const r = this.encode(champIds); if (!r.champs.length) return '';
+      return `<button type="button" class="xs tp-btn" data-tpcopy="${TL.esc(r.code)}" title="${TL.esc(r.code + '\n게임 팀 플래너에서 코드 가져오기로 붙여넣기 · 챔피언 ' + r.champs.length + '명' + (r.dropped.length ? ' (10명 초과분 제외)' : ''))}">📋 ${TL.esc(label)}</button>`;
+    },
+    // bulk export: entries = [{name, champs:[ids]}] -> modal with every code + copy-all + .txt download
+    exportList(title, entries, fileBase = 'tft-team-codes') {
+      const rows = entries.map(e => ({ name: e.name, r: this.encode(e.champs) })).filter(x => x.r.champs.length);
+      if (!rows.length) return TL.toast('내보낼 팀 코드가 없어.', 'err');
+      const text = `# ${title} · ${this.setId()} · ${new Date().toISOString().slice(0, 10)}\n# 게임 팀 플래너 → 가져오기에 코드를 붙여넣기 (챔피언 구성만, 위치·별·아이템 없음)\n` + rows.map(x => `${x.name}\t${x.r.code}`).join('\n') + '\n';
+      TL.modal(`팀 코드 내보내기 — ${title} (${rows.length}개)`, `<div class="tp-list" style="max-height:52vh;overflow:auto">${rows.map(x => `<div class="row nw" style="gap:6px;margin-bottom:4px"><span class="small" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${TL.esc(x.r.champs.map(id => TL.data.name(TL.data.champ(id))).join(' · '))}">${TL.esc(x.name)}</span><input class="tp-code" readonly value="${TL.esc(x.r.code)}" onclick="this.select()" style="width:min(330px,55%)"/><button class="xs" data-tpcopy="${TL.esc(x.r.code)}">복사</button></div>`).join('')}</div>
+        <div class="row" style="margin-top:8px"><button class="sm gold" id="tpAll">전체 복사</button><button class="sm" id="tpTxt">.txt 파일로 내보내기</button></div>`);
+      this.bind(TL.$('#modalBody'));
+      const all = document.getElementById('tpAll'); if (all) all.onclick = async () => { try { await navigator.clipboard.writeText(text); TL.toast(`${rows.length}개 코드 복사됨`, 'ok'); } catch (e) { TL.download(fileBase + '.txt', text, 'text/plain'); } };
+      const txt = document.getElementById('tpTxt'); if (txt) txt.onclick = () => TL.download(fileBase + '.txt', text, 'text/plain;charset=utf-8');
+      return text;
+    },
+    bind(host) { TL.$$('[data-tpcopy]', host).forEach(b => b.onclick = e => { e.stopPropagation(); TL.planner.copy(b.dataset.tpcopy); }); },
   };
 
   /* ---------------- item palette ---------------- */

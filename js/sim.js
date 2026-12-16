@@ -574,7 +574,7 @@
       </div>
       <div class="col" style="gap:12px">
         ${phaseHTML()}
-        <div class="panel"><h3>내 보드 <span class="tiny">드래그로 배치 · 대기석 ↔ 보드 · 상점 영역으로 드래그 = 판매</span></h3>
+        <div class="panel"><h3>내 보드 <span class="row nw" style="gap:6px"><span class="tiny">드래그로 배치 · 대기석 ↔ 보드 · 상점 영역으로 드래그 = 판매</span>${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></h3>
           <div class="board" id="sBoard"></div><div class="bench" id="sBench"></div>
           <div class="divider"></div>
           <div class="row between"><b class="small">아이템 (${s.items.length})</b><span class="tiny">${selItem != null ? '<b class="gold-t">아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합</b>' : '클릭 선택 후 유닛 클릭, 또는 드래그'}</span></div>
@@ -686,6 +686,7 @@
     q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
     q('#sMode', () => { if (s.phase === 'combat') return; s.combatMode = ({ battle: 'auto', auto: 'manual', manual: 'battle' })[s.combatMode] || 'battle'; TL.save(); render(); });
     q('#sBattleDone', finishBattle);
+    TL.planner.bind(TL.$('#view-sim') || document);
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
     const arena = TL.$('#sArena');
     if (arena && liveRes) { const sp = TL.state.settings.battleSpeed || 1; livePlayer = TL.battle.play(arena, liveRes, { speed: sp, onEnd: () => { const m = TL.$('#sMeter'); if (m) { m.innerHTML = TL.battle.meterHTML(liveRes); m.hidden = false; } const r = TL.$('#sBattleRes'); if (r) r.hidden = false; } }); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
