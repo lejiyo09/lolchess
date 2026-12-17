@@ -134,6 +134,7 @@ node tests/multiplayer.js
 
 ```bash
 node tests/timer.js
+node tests/mechanics.js
 ```
 
 (P2P 모드 테스트는 로컬 PeerJS 서버가 필요합니다: `npm i peer` 후 `PEER_BIN=node_modules/.bin/peerjs`. 릴레이 모드는 `MODE=ws`.)

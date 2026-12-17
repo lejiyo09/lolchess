@@ -911,5 +911,40 @@
    "LoL Wiki \"TFT:Carousel\" patch history V11.9: pick time 6 s, bonus time for final picks 3 s (latest listed change, not re-confirmed for Set 19)"
   ],
   "note": "1-1 조우자 연출 시간은 공개 수치가 없어 타이머를 걸지 않음. 전투는 실제처럼 끝나면 자동으로 다음 라운드로 넘어감."
+ },
+ "hyperpop": {
+  "hypeByStar": [
+   3,
+   6,
+   12,
+   40
+  ],
+  "perTakedown": 1,
+  "levels": [
+   5,
+   15,
+   50,
+   100,
+   200,
+   350,
+   450,
+   600,
+   750,
+   900,
+   1050,
+   1300,
+   1600,
+   2050,
+   2400,
+   2650,
+   2900,
+   3300,
+   3750
+  ],
+  "kobukoHealthPct": 75,
+  "hypeManEvery": 2500,
+  "source": "LoL Wiki TFT:Hyperpop (Set 19, Hype level table); star/takedown Hype and trait multipliers from data/traits.json tier text",
+  "rewardsStatus": "unverified",
+  "rewardsNote": "Hype 레벨별 보상 내용은 위키 표가 비어 있고 CommunityDragon에도 Set 19 문자열이 아직 없어 미구현(레벨 도달만 기록)"
  }
 }

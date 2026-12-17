@@ -4,8 +4,8 @@
    text (0 = first "AP 90/135/200" etc.) and its scaling words (AP / AD / AD AP / Armor MR) are read from the text too.
    Only the SHAPE of the ability (who is hit, order, durations written in the text) is scripted here, so a data update
    that changes numbers is picked up automatically. Plain numbers written in the text (durations, %, counts) are copied.
-   Simplified (model): targeting shapes (line / cone / X → nearby hexes), "briefly" = 0.75 s, trait upgrades
-   (Heartsteel / EDM / quests) and economy passives are not simulated, Sett's "Health 49" hits use AD.
+   Simplified (model): targeting shapes (line / cone / X → nearby hexes), "briefly" = 0.75 s, EDM upgrades, Heartsteel Bias,
+   quests and economy passives are not simulated, Sett's "Health 49" hits use AD. Captivate (Classical) is scripted per champion.
 
    ops: dmg {n, sel, t: 'p'|'m'|'true', hits, split, spread, mult, pen, ramp, falloff} · shield {n, dur} · shieldAllies {n, k, dur, split}
         heal {n, missing} · hot {n, dur} (per second) · hpGain {n | flat} · stun {sel, dur} · as {pct | n, dur} (0 = rest of combat)
@@ -22,7 +22,7 @@
   const S = {
     elise: { cast: [{ op: 'first', a: [{ op: 'hpGain', n: 0 }], b: [{ op: 'heal', n: 2 }] }, D(1, 'top'), { op: 'stun', sel: 'top', dur: 1.5 }] },
     gnar: { passive: { everyN: 3, ops: [D(0, 'tgt', { t: 'p' }), { op: 'as', pct: 9, dur: 0 }] } },
-    katarina: { cast: [D(0, 'self1'), D(1)] },
+    katarina: { cast: [D(0, 'self1'), D(1), { op: 'capt', sel: 'self1', dur: 8 }, { op: 'capt', sel: 'tgt', dur: 8 }] },
     kayn: { cast: [{ op: 'dash' }, D(0, 'line', { t: 'p' })] },
     kennen: { passive: { flatRed: 0, tick: { every: 1, ops: [D(1, 'self1', { sub: true })] } } },
     kobuko: { cast: [{ op: 'hot', n: 0, dur: 8 }] },
@@ -46,11 +46,11 @@
     lucian: { cast: [{ op: 'dash' }, D(0, 'tgt', { t: 'p', hits: 2 })] },
     lulu: { cast: [{ op: 'alt', list: [[{ op: 'allyAs', n: 0, dur: 5 }], [{ op: 'allyHp', n: 2, dur: 5 }, { op: 'zone', n: 3, sel: 'allyAdj', dur: 5 }]] }] },
     lux: { cast: [D(0), D(1, 'nearOther')] },
-    nasus: { cast: [{ op: 'hot', n: 0, dur: 5 }, { op: 'zone', n: 2, sel: 'self2', dur: 5 }] },
+    nasus: { cast: [{ op: 'hot', n: 0, dur: 5 }, { op: 'zone', n: 2, sel: 'self2', dur: 5 }, { op: 'capt', sel: 'self2', dur: 5, lessHp: true }] },
     qiyana: { cast: [{ op: 'dash' }, D(0, 'tgt', { t: 'p' }), D(1, 'others1', { t: 'p' })] },
-    'renata-glasc': { cast: [{ op: 'dot', n: 0, sel: 'tgt', dur: 15, mult: 2 }, { op: 'dot', n: 0, sel: 'near2o', dur: 15 }] },
+    'renata-glasc': { cast: [{ op: 'dot', n: 0, sel: 'tgt', dur: 15, mult: 2 }, { op: 'dot', n: 0, sel: 'near2o', dur: 15 }, { op: 'capt', sel: 'tgt', dur: 3, starDur: 6 }, { op: 'capt', sel: 'near2o', dur: 3, starDur: 6 }] },
     renekton: { cast: [{ op: 'first', a: [{ op: 'hpGain', n: 0 }], b: [] }, D(1, 'self1', { t: 'p' })] },
-    samira: { cast: [D(0, 'tgt', { t: 'p', hits: 10 })] },
+    samira: { passive: { captOnCrit: 7 }, cast: [D(0, 'tgt', { t: 'p', hits: 10 })] },
     seraphine: { cast: [D(0)] },
     'seraphine-rising-star': { cast: [D(0), D(1, 'near3', { hits: 6, spread: true })] },
     'seraphine-superstar': { cast: [D(0), D(1, 'near3', { hits: 6, spread: true }), D(2, 'all')] },
@@ -77,14 +77,14 @@
     aurora: { cast: [D(0, 'top2hp'), D(1, 'line')] },
     garen: { cast: [{ op: 'heal', n: 0 }, D(1, 'line', { t: 'p' }), { op: 'weaken', sel: 'line', pct: 10, dur: 4 }] },
     graves: { cast: [{ op: 'next', k: 2, as: 125, ops: [{ op: 'dash' }, D(0, 'tgt', { t: 'p', hits: 5 })] }] },
-    jhin: { passive: { onhit: { n: 0, t: 'p' }, everyN: 4, ops: [D(1, 'tgt', { t: 'p' })] } },
+    jhin: { passive: { onhit: { n: 0, t: 'p' }, captOnHit: 4, everyN: 4, ops: [D(1, 'tgt', { t: 'p' })] } },
     jinx: { cast: [D(0, 'r2', { t: 'p', hitsFn: 'jinx', spread: true })] },
     kayle: { passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'as', pct: 80, dur: 4 }, { op: 'range', k: 8, dur: 4 }, { op: 'delay', dur: 4, ops: [D(1, 'r2'), D(2, 'tgt', { hitsFn: 'kayle' })] }] },
     leona: { cast: [{ op: 'shield', n: 0, dur: 4 }, D(1, 'self2', { hits: 7, spread: true, resist: 4 })] },
     locke: { passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'dash', to: 'far4' }, D(1, 'tgt', { hits: 3 }), D(2)] },
     mel: { cast: [D(0, 'near3', { hits: 30, spread: true })] },
     shyvana: { passive: { at: [{ pct: 70, ops: [{ op: 'hpGain', flat: 250 }, { op: 'as', pct: 150, dur: 0 }, { op: 'setEveryN', k: 3, ops: [D(0, 'adj', { sub: true })] }] }] }, cast: [{ op: 'shield', n: 1, dur: 4 }] },
-    thresh: { cast: [{ op: 'heal', n: 0 }, D(1, 'near3'), { op: 'dr', pct: 15, dur: 3 }] },
+    thresh: { passive: { captEvery: 6 }, cast: [{ op: 'heal', n: 0 }, D(1, 'near3'), { op: 'dr', pct: 15, dur: 3 }] },
     vayne: { cast: [{ op: 'dr', pct: 40, ap: true, dur: 2 }, { op: 'next', k: 3, as: 0, ops: [D(0, 'tgt', { t: 'p', pctHpTrue: 1.5 })] }] },
     wukong: { cast: [{ op: 'heal', n: 0 }, D(1, 'self2', { t: 'p', steal: 5 })] },
     xayah: { cast: [D(0, 'tgt', { t: 'p', hits: 30, resist: 1, resistType: 'armor' })] },
@@ -103,14 +103,14 @@
     'miss-fortune': { cast: [D(0, 'tgt', { t: 'p', bounce: { n: 12, falloff: 0.3, min: 0.2 } })] },
     mordekaiser: { cast: [{ op: 'dr', pct: 40, dur: 1 }, D(0, 'line'), { op: 'first', a: [{ op: 'vamp', pct: 20 }, { op: 'range', k: 1, dur: 0 }, { op: 'replaceAtk', ops: [D(1), D(2, 'others2')] }], b: [] }] },
     nidalee: { cast: [{ op: 'hpCheck', above: 75, a: [D(0, 'tgt', { hits: 4, ramp: 0.4 })], b: [{ op: 'heal', n: 1 }, D(2), D(3, 'adj')] }] },
-    'nunu-and-willump': { passive: { manaRegen: 10, tick: { every: 1, ops: [D(0, 'line', { mult: 0.5, sub: true })] } }, cast: [{ op: 'tickUp', pct: 30 }] },
+    'nunu-and-willump': { passive: { manaRegen: 10, ball: { n: 0 } }, cast: [{ op: 'ballUp', pct: 30 }] }, // disco ball rolls into enemies (battle.js)
     pyke: { cast: [D(1, 'tgt', { t: 'p' }), D(2, 'others2', { t: 'p' }), { op: 'execute', n: 3 }] },
-    rell: { cast: [{ op: 'shield', n: 0, dur: 4 }, { op: 'zone', n: 1, sel: 'r2', dur: 4 }] },
+    rell: { cast: [{ op: 'ifFlag', f: 'mounted', a: [D(2, 'tgt'), D(3, 'r2', { split: true })], b: [{ op: 'shield', n: 0, dur: 4 }, { op: 'zone', n: 1, sel: 'r2', dur: 4 }] }] }, // Beat Master: Metal Pony Club while mounted
     taliyah: { cast: [{ op: 'every', k: 3, a: [D(1, 'line'), D(2, 'line', { pctHp: true }), { op: 'stun', sel: 'line', dur: 0.75 }], b: [D(0, 'tgt', { hits: 3 })] }] },
     teemo: { passive: { onhitDot: { n: 0, dur: 15 } }, cast: [D(2, 'r3', { falloff: 20 }), { op: 'dot', n: 0, sel: 'r3', dur: 15 }] },
     'twisted-fate': { cast: [{ op: 'next', k: 5, as: 100, ops: [D(0), D(1, 'near2o')] }] },
     vi: { cast: [{ op: 'shield', n: 0, dur: 2 }, { op: 'shieldAllies', n: 1, k: 2, dur: 4 }, D(2, 'tgt', { t: 'p', hits: 5 }), D(3, 'others2', { t: 'p', hits: 5 })] },
-    vladimir: { passive: { vamp: 30 }, cast: [D(0, 'near3'), { op: 'every', k: 5, a: [D(1, 'all', { falloff: 10 })], b: [] }] },
+    vladimir: { passive: { vamp: 30, captDebuffed: true }, cast: [D(0, 'near3'), { op: 'capt', sel: 'near3', dur: 3 }, { op: 'every', k: 5, a: [D(1, 'all', { falloff: 10 })], b: [] }] },
     zeri: { cast: [{ op: 'dash' }, D(0, 'tgt', { t: 'p', hits: 6, pen: 35 })] },
     'baron-nashor': { passive: { unstoppable: true }, cast: [{ op: 'stun', sel: 'all', dur: 1 }, D(0, 'all', { t: 'p', split: true }), D(1, 'all', { split: true }), D(2, 'near3', { t: 'p', hits: 32, spread: true })] },
     rakan: { cast: [{ op: 'dash' }, D(0, 'adj', { hits: 8, spread: true }), { op: 'stun', sel: 'adj', dur: 0.75 }] },

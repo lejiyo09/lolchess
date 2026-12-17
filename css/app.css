@@ -549,3 +549,8 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .tft-shop .card .pool{top:3px;bottom:auto;left:4px;right:auto;background:#000a;border-radius:3px;padding:0 3px}
 .tft-shop .card .own{top:3px;right:3px;left:auto}
 @media (max-width:560px){.tft-shop .card,.tft-shop .card.empty{aspect-ratio:.82/1}.tft-shop .card .pool{display:none}.tft-shop .card .cd-bot{flex-direction:column;align-items:flex-start;height:auto;padding:2px 4px;gap:0}.tft-shop .card .cd-bot .nm{font-size:10.5px;max-width:100%}.tft-shop .card .cd-bot .coin{align-self:flex-end;font-size:11px}}
+.unl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;margin:6px 0;max-height:260px;overflow:auto}
+.unl{display:flex;align-items:center;gap:5px;padding:3px 5px;border:1px solid #26305e;border-radius:6px;background:#0c1230;font-size:11px}
+.unl .cp.xs{width:22px;height:22px}
+.unl .unl-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unl.done{border-color:#2f7d4f;background:#0f2a1c}
