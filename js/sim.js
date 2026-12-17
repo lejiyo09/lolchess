@@ -41,7 +41,7 @@
       id: TL.uid('g'), startedAt: new Date().toISOString(), dataVersion: TL.data.patch().dataVersion,
       stage: 1, round: 1, phase: 'carousel', enc: null, augPlan: [null, null, null], augRerollsMax: 1, augRerolls: 0, freeRerolls: 0, hp: R.startingHp || 100, gold: 0, level: 1, xp: 0, streak: 0, lastResult: null,
       shop: [null, null, null, null, null], locked: false, board: [], bench: Array(R.benchSize || 9).fill(null), items: [],
-      augments: [], augOffer: [], augRerolled: false, pool, botsHeld: {}, bots: BOT_NAMES.map(n => ({ name: n, hp: 100, alive: true })),
+      augments: [], augOffer: [], augRerolled: false, pool, botsHeld: {}, botDiff: opts.botDiff || TL.state.settings.botDiff || 'max', bots: BOT_NAMES.map(n => ({ name: n, hp: 100, alive: true })),
       unlocked: {}, guaranteed: [], carousel: [], history: [], log: [], cons: consInit(), choices: [], decisions: [], levelLog: [{ level: 1, r: '1-1' }],
       stats: { rollGold: 0, rolls: 0, xpGold: 0, xpBuys: 0, buys: 0, sells: 0, interest: 0, streakGold: 0, winGold: 0, passive: 0, damage: 0, wins: 0, losses: 0, goldStarts: [] },
       combatMode: opts.combatMode || 'battle', contest: { champ: null, players: 0 }, placement: null, roundStart: null, pendingCheckpoint: null,
@@ -729,6 +729,16 @@
      Early (stage 1-2) it plays flexibly (pairs / shared traits / upgrades) like a person would; from 3-2 it commits to
      the live tier deck that best matches what it already holds (units + item components), then levels and rolls on
      that deck's real Blitz level timings (levelTiming) and roll rounds (rollRounds). Decision weights = training model. */
+  /* bot difficulty (training handicap — NOT in the real game, shown on screen): extra gold per round from stage 2, the share of
+     looted components that are ones the bot's comp needs (like picking the right item anvil / orb), free shop rolls per round from stage 2 */
+  const BOT_DIFF = { normal: { ko: '보통 (보정 없음)', gold: 0, comp: 0, rolls: 0, xp: 0 }, hard: { ko: '강함', gold: 1, comp: 0.5, rolls: 1, xp: 0 }, max: { ko: '매우 강함', gold: 2, comp: 0.9, rolls: 2, xp: 2 } };
+  const diffOf = () => BOT_DIFF[(S() && S().botDiff) || 'normal'] || BOT_DIFF.normal;
+  function botComp(b, comps) { // one looted component: with the difficulty's chance a component of an item the bot's units use
+    const df = diffOf(); if (!(df.comp > 0) || Math.random() >= df.comp) return TL.pick(comps).id;
+    const d = deckOf(b); const us = d ? d.units.map(u => u.champ) : (b.board || []).map(u => u.champ); const carries = d ? d.carries : us.slice(0, 2);
+    const want = []; us.forEach(cid => { const top = d ? ((parseD(d.unitStats)[cid] || {}).top || []).map(t => t.item) : []; const fin = d ? ((d.final || []).find(u => u.champ === cid)?.items || []) : []; fin.concat(top.slice(0, 3)).forEach(it => { const r = TL.data.item(it)?.recipe; if (r) for (let k = 0; k < (carries.includes(cid) ? 3 : 1); k++) want.push(...r); }); });
+    const ok = want.filter(c => comps.some(x => x.id === c)); return ok.length ? TL.pick(ok) : TL.pick(comps).id;
+  }
   const STD_LV = { 2: '1.3', 3: '1.4', 4: '2.1', 5: '2.5', 6: '3.2', 7: '4.1', 8: '4.2', 9: '5.2', 10: '6.2' }; // fallback curve
   const rnum = r => { const [a, b] = String(r).split(/[.-]/).map(Number); return a * 10 + (b || 0); };
   function assignDecks() { // (re)initialise bots — keeps old saves working
@@ -938,6 +948,7 @@
     b.st = b.st || { inc: 0, xp: 0, roll: 0, buy: 0, sell: 0 }; const g0 = b.gold;
     if (!(s.stage === 1 && s.round < 2)) b.gold += E.interest(b.gold) + E.passiveIncome(s.stage, s.round) + E.streakGold(b.streak) + (b.lastResult === 'win' ? (R.pvpWinGold ?? 1) : 0);
     if (!(s.stage === 1 && s.round <= 2)) { botFire(b, 'round'); botFire(b, 'rounds'); if (s.round === 1) botFire(b, 'stage'); if (E.roundType(s.stage, s.round) === 'pvp') botFire(b, 'pvpRound'); botFire(b, 'atRound'); }
+    if (s.stage >= 2) { b.gold += diffOf().gold; if (diffOf().xp) botXp(b, diffOf().xp); } if (s.stage >= 2 && diffOf().rolls) b.freeRolls = (b.freeRolls || 0) + diffOf().rolls; // difficulty handicap
     b.st.inc += b.gold - g0; b.lastResult = null;
     const now = s.stage * 10 + s.round;
     if (E.isAugmentRound(s.stage, s.round) && !(b.augs || []).some(a => a.at === rid())) botAugment(b);
@@ -999,11 +1010,11 @@
     }
     s.stage = keep[0]; s.round = keep[1]; s.bots.forEach(b => { b.hp = Math.max(5, Math.round(b.hp * 0.5 + hp * 0.5)); });
   }
-  function botsCarouselQuick() { const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); s.bots.forEach(b => { if (!b.alive || b.mirror) return; const id = botDraw(b, Math.min(b.level || 3, 7)); if (id) { s.pool[id]--; b.units.push({ id: TL.uid('b'), champ: id, star: 1, items: [] }); botMerge(b); } b.items.push(TL.pick(comps).id); }); }
+  function botsCarouselQuick() { const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); s.bots.forEach(b => { if (!b.alive || b.mirror) return; const id = botDraw(b, Math.min(b.level || 3, 7)); if (id) { s.pool[id]--; b.units.push({ id: TL.uid('b'), champ: id, star: 1, items: [] }); botMerge(b); } b.items.push(botComp(b, comps)); }); }
   function botsTurn() { const s = S(); (s.bots || []).forEach(b => { if (b.alive && !b.mirror) botTurn(b); }); }
   function botsLoot(kind) { // same PvE loot model as the player
     const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); const done = TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF);
-    s.bots.forEach(b => { if (!b.alive || b.mirror) return; if (s.stage === 1) { b.items.push(TL.pick(comps).id); b.gold += TL.rand(3); } else { const n = s.stage <= 4 ? 2 : 1; for (let k = 0; k < n; k++) b.items.push(TL.pick(comps).id); if (s.stage >= 5) b.items.push(TL.pick(done).id); b.gold += TL.rand(s.stage * 2 + 1); } });
+    s.bots.forEach(b => { if (!b.alive || b.mirror) return; if (s.stage === 1) { b.items.push(botComp(b, comps)); b.gold += TL.rand(3); } else { const n = s.stage <= 4 ? 2 : 1; for (let k = 0; k < n; k++) b.items.push(botComp(b, comps)); if (s.stage >= 5) b.items.push(TL.pick(done).id); b.gold += TL.rand(s.stage * 2 + 1); } });
   }
   function botBoard(b) { if (b.mirror) return (b.board || []).map(x => ({ ...x, items: (x.items || []).slice() })); if (!b.board || b.board.length < Math.min(b.level, new Set((b.units || []).map(u => u.champ)).size)) botBoardBuild(b); /* leveled after placing → fill the new slot */ return b.board.map(x => ({ ...x, items: (x.items || []).slice() })); }
   function pickOpp() {
@@ -1471,6 +1482,7 @@
       <span class="tt-k" title="배치 / 최대 · 대기석 ${s.bench.filter(Boolean).length}/${s.bench.length}"><i>⬢</i><b class="${s.board.length > cap() ? 'red-t' : ''}">${s.board.length}/${cap()}</b></span>
       <span class="tt-k" title="생존 플레이어"><i>👥</i><b>${s.bots.filter(b => b.alive).length + (s.hp > 0 ? 1 : 0)}/8</b>${s.placement ? `<small>${s.placement}위</small>` : ''}</span>
       ${enc0 ? `<span class="tt-k tt-enc" title="${TL.esc(TL.data.name(enc0) + ' — ' + TL.data.desc(enc0))}"><i>🎭</i><small>${TL.esc(TL.data.name(enc0))}</small></span>` : ''}
+      <span class="tt-k" title="봇 난이도 — ${s.botDiff && s.botDiff !== 'normal' ? '훈련용 보정(실제 게임에 없음): 라운드당 +' + diffOf().gold + 'G' + (diffOf().xp ? ' +' + diffOf().xp + 'XP' : '') + ', 필요 재료 ' + Math.round(diffOf().comp * 100) + '%, 무료 새로고침 ' + diffOf().rolls + '회' : '보정 없음'}"><i>🤖</i><small>${TL.esc(diffOf().ko)}</small></span>
       <span class="tt-k tt-pow" title="훈련용 전투력 (model): 내 보드 vs 이 라운드 표준 상대(Lv${typ.units})"><i>⚔</i><small>${me.p.toFixed(0)} vs ${typ.p.toFixed(0)}</small></span>
     </div>
     <div class="tft-main">
@@ -1687,6 +1699,7 @@
     <div class="grid g2">
       <div class="panel"><h3>새 게임</h3>
         <div class="field"><label>1-1 조우자 (Set 19 라이브 ${TL.data.encounters().length}종)</label><select id="ngEnc"><option value="random">무작위 (실제 등장 확률)</option>${TL.data.encounters().map(e => `<option value="${e.id}">${TL.esc(TL.data.name(e))}${e.host ? ' — ' + TL.esc(e.hostKo || e.host) : ''} (${e.odds}%)</option>`).join('')}</select></div>
+        <div class="field" style="margin-top:6px"><label>봇 난이도</label><select id="ngDiff">${Object.entries(BOT_DIFF).map(([k, v]) => `<option value="${k}" ${(TL.state.settings.botDiff || 'max') === k ? 'selected' : ''}>${v.ko}${v.gold ? ` — 라운드당 +${v.gold}G${v.xp ? ' +' + v.xp + 'XP' : ''} · 필요 재료 ${Math.round(v.comp * 100)}% · 무료 새로고침 ${v.rolls}회` : ' — 실제 게임과 같은 자원'}</option>`).join('')}</select><div class="tiny dim">강함·매우 강함은 실제 게임에 없는 <b>훈련용 보정</b>이야 (봇 운영 자체는 같음).</div></div>
         <div class="field" style="margin-top:6px"><label>전투 결과 처리</label><select id="ngMode"><option value="battle">실전 전투 (헥스 전투 엔진 · 관전 · 티어덱 봇)</option><option value="auto">자동 추정 (훈련용 전투력 모델)</option><option value="manual">수동 입력 (매 PvP마다 승/패 직접 입력)</option></select></div>
         <label class="tiny row" style="gap:4px;margin-top:6px"><input type="checkbox" id="ngTimer" ${TL.state.settings.simTimer !== false ? 'checked' : ''}/> 실전 라운드 타이머 (계획 30초 · 증강 라운드 43/58초 · 회전초밥 6초/쌍, 시간이 끝나면 자동 진행 · 멀티는 항상 켜짐)</label>
         <div class="row" style="margin-top:8px"><button class="primary" id="ngStart">1-1 조우자부터 시작</button></div>
@@ -1700,7 +1713,7 @@
         <div class="scroll" style="max-height:420px">${hist.length ? `<table class="table"><thead><tr><th>날짜</th><th>순위</th><th>종료</th><th>Lv</th><th>특성</th><th>리롤/XP 지출</th><th>이자 합</th></tr></thead><tbody>${hist.map(h => `<tr><td>${TL.fmtDate(h.date)}</td><td><b class="${h.placement <= 4 ? 'green-t' : 'red-t'}">${h.placement}</b></td><td>${h.end}</td><td>${h.level}</td><td class="tiny">${TL.esc(h.traits.join(', '))}</td><td>${h.stats.rollGold}G / ${h.stats.xpGold}G</td><td>${h.stats.interest}G</td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 완료한 게임이 없어.</div>'}</div>
       </div>
     </div>`;
-    const tOpt = () => { const on = !!TL.$('#ngTimer')?.checked; TL.state.settings.simTimer = on; return on; };
+    const tOpt = () => { const on = !!TL.$('#ngTimer')?.checked; TL.state.settings.simTimer = on; const df = TL.$('#ngDiff'); if (df) TL.state.settings.botDiff = df.value; return on; };
     TL.$('#ngStart').onclick = () => { const tm = tOpt(); newGame({ combatMode: TL.$('#ngMode').value, encounter: TL.$('#ngEnc').value }); S().timerOn = tm; TL.save(); render(); };
     TL.$('#scStart').onclick = () => { const sc = { stage: TL.clamp(+TL.$('#scS').value, 2, 7), round: TL.clamp(+TL.$('#scR').value, 1, 7), hp: TL.clamp(+TL.$('#scH').value, 1, 100), gold: TL.clamp(+TL.$('#scG').value, 0, 300), level: TL.clamp(+TL.$('#scL').value, 2, 10), xp: TL.clamp(+TL.$('#scX').value, 0, 80), streak: TL.clamp(+TL.$('#scK').value, -12, 12) }; if (E.roundType(sc.stage, sc.round) === 'carousel') sc.round++; const tm = tOpt(); newGame({ combatMode: TL.$('#ngMode').value, scenario: sc, encounter: TL.$('#ngEnc').value }); S().timerOn = tm; TL.save(); render(); };
     if (TL.mp) TL.mp.bindPanel(render);

@@ -31,11 +31,14 @@ const { chromium } = require('playwright'); const path = require('path');
     s.phase = 'planning'; s.stage = 4; s.round = 2; TL.views.sim._api.fight(); TL.views.sim._api.finishBattle(); o.prize8 = s.trk.prizes8 >= 1;
     s.board = [{ id: 's', champ: 'seraphine', star: 2, items: [], pos: 3 }, { id: 'a', champ: 'garen', star: 2, items: [], pos: 4 }]; s.bench = Array(9).fill(null);
     s.bench[0] = { id: 'x1', champ: 'garen', star: 2, items: [] }; s.bench[1] = { id: 'x2', champ: 'garen', star: 2, items: [] }; TL.views.sim._api.merge(); o.risingStar = s.board.some(u => u.champ === 'seraphine-rising-star');
+    // bot difficulty: default 'max' (training handicap), 'normal' = no bonus
+    TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random' }); o.diffDefault = TL.state.sim.botDiff;
+    TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random', botDiff: 'normal' }); o.diffNormal = TL.state.sim.botDiff;
     o.noErr = true; return o;
   });
   const checks = [['Infernal Idol summoned', r.idol], ['Pentakill ghouls', r.ghouls >= 1], ['Boy Band clones', r.clones === 2], ['K/DA GIRLS → 4-star', r.kda4],
     ['Collab inspiration', r.inspire >= 1], ["Mundo permanent Health", Math.round(r.permHp) === 500], ['Synthwave threshold not a flat HP bonus', r.synthNoHp], ['Collab set per game', r.collabSet > 0],
-    ['Record Contract granted', r.contract], ['Baron unlock (5 instruments + 60000)', r.baron], ['Baron takes 2 slots', r.baronSlots], ['8-Bit prize at 50,000', r.prize8], ['Indie Rising Star on 3-star', r.risingStar], ['no JS errors', !errs.length]];
+    ['Record Contract granted', r.contract], ['Baron unlock (5 instruments + 60000)', r.baron], ['Baron takes 2 slots', r.baronSlots], ['8-Bit prize at 50,000', r.prize8], ['Indie Rising Star on 3-star', r.risingStar], ['bot difficulty default max / normal selectable', r.diffDefault === 'max' && r.diffNormal === 'normal'], ['no JS errors', !errs.length]];
   let ok = 0; checks.forEach(([n, v]) => { console.log((v ? '  ✓ ' : '  ✗ ') + n); if (v) ok++; }); if (errs.length) console.log(errs);
   console.log(`set19: ${ok}/${checks.length}`); await b.close(); process.exit(ok === checks.length ? 0 : 1);
 })();
