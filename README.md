@@ -134,6 +134,9 @@ node tests/multiplayer.js
 
 ```bash
 node tests/timer.js
+```
+
+```bash
 node tests/mechanics.js
 ```
 
