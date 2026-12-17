@@ -93,7 +93,7 @@
     </div>`;
     TL.$('#aTier').onchange = e => { ctx.tier = e.target.value; TL.save(); };
     TL.$('#aReveal').onchange = e => { revealed = e.target.checked; render(); };
-    TL.$('#aRoll').onclick = () => { const t = ctx.tier === 'random' ? tierByOdds(ctx.stage) : ctx.tier; a.offer = TL.shuffle(TL.data.augs().filter(x => x.tier === t)).slice(0, 3).map(x => x.id); a.picked = null; a._reason = ''; TL.save(); render(); };
+    TL.$('#aRoll').onclick = () => { const t = ctx.tier === 'random' ? tierByOdds(ctx.stage) : ctx.tier; a.offer = TL.shuffle(TL.data.augs().filter(x => x.tier === t && (x.rounds || []).includes(ctx.stage || '2-1'))).slice(0, 3).map(x => x.id); a.picked = null; a._reason = ''; TL.save(); render(); };
     TL.$$('[data-pickaug]', host).forEach(c => c.onclick = e => { if (e.target.closest('button')) return; a.picked = c.dataset.pickaug; a._reason = TL.$('#aReason')?.value || a._reason; TL.save(); render(); });
     const r = TL.$('#aReason'); if (r) r.oninput = () => { a._reason = r.value; };
     const sv = TL.$('#aSave'); if (sv) sv.onclick = () => {
