@@ -771,6 +771,7 @@
     if (d) { const du = d.units.find(u => u.champ === cid); if (du) { const goal = E.copies(Math.max(2, du.star || 2)) + (d.carries.includes(cid) && d.styleGroup === 'reroll' ? 6 : 0); return own < goal ? (d.carries.includes(cid) ? 3 : 2) : 0; }
       // off-comp unit: people never leave a board slot empty — buy a filler (pairs / shared traits / higher cost first)
       const uniq0 = new Set(b.units.map(u => u.champ)).size; if (!own && uniq0 < b.level) return 1.5 + c.cost * 0.1;
+      const fielded = (b.board || []).some(x => x.champ === cid); if (fielded && own < 3) return 2; // finish the 2★ of what is on the board (people do)
       return own > 0 && own < 3 && s.stage <= 3 ? 0.5 : own > 0 && own < 3 && uniq0 <= b.level ? 1.2 : 0; }
     // flexible early game: pairs, upgrades, shared traits, higher cost
     if (own > 0 && own < 9) return 2;
@@ -791,6 +792,9 @@
       let sc = 0; d.units.forEach(u => { const n = botCopies(b, u.champ); if (n) sc += n * (d.carries.includes(u.champ) ? 2 : 1) * (TL.data.champ(u.champ)?.cost || 1) * 0.5; });
       const want = d.units.filter(u => d.carries.includes(u.champ)).flatMap(u => u.items).flatMap(i => TL.data.item(i)?.recipe || []);
       comps.forEach(cmp => { if (want.includes(cmp)) sc += 1.5; });
+      // play around your items (real players): completed items this deck's units actually use (Blitz unitStats / BiS)
+      const doneIt = b.items.concat(b.units.flatMap(u => u.items || [])).filter(i => TL.data.item(i)?.type === 'completed');
+      doneIt.forEach(it => { const f = Math.max(0, ...d.units.map(u => itemFit(d, u.champ, it) * (d.carries.includes(u.champ) ? 1.5 : 1))); sc += f >= 3 ? 2.5 : f >= 1.4 ? 1.5 : 0; });
       sc += ({ S: 3, A: 2, B: 1, C: 0, D: -1 }[d.tier] || 0) + Math.log10(Math.max(1, (d.pick || 0) * 1000)) - (taken[d.id] || 0) * 2.5 + Math.random() * 2;
       if (d.styleGroup === 'reroll' && b.hp < 50) sc += 1; // low HP → stabilize with reroll comps
       if (d.styleGroup === 'reroll') sc -= Math.max(0, styles.reroll - 1) * 2.5; // real lobbies: usually 1-3 rerollers, not everyone
@@ -814,49 +818,59 @@
     if (reroll && !hit && s.stage <= 4) lv = Math.min(lv, +m[2]); // still rolling for 3★ carries at the deck's roll level
     return Math.min(10, lv);
   }
-  function botShopBuy(b, shop, budgetFloor) {
+  function botShopBuy(b, shop, budgetFloor, saving) {
     shop.forEach((cid, i) => {
       if (!cid) return; const c = TL.data.champ(cid); const w = botWants(b, cid);
-      const fl = w >= 1.5 ? Math.max(0, budgetFloor - 10) : budgetFloor; if (w <= 0.9 || b.gold - c.cost < fl) return;
+      const fl = saving ? (w >= 3 ? Math.max(0, budgetFloor - 10) : budgetFloor) : w >= 1.5 ? Math.max(0, budgetFloor - 10) : budgetFloor; /* saving for a level: only carries may dip into it */ if (w <= 0.9 || b.gold - c.cost < fl) return;
       if (b.units.length >= b.level + 9) { const junk = b.units.filter(u => botWants(b, u.champ) < 1 && u.star === 1).sort((x, y) => TL.data.champ(x.champ).cost - TL.data.champ(y.champ).cost)[0]; if (!junk) return; botSell(b, junk); }
       b.gold -= c.cost; if (b.st) b.st.buy += c.cost; S().pool[cid]--; b.units.push({ id: TL.uid('b'), champ: cid, star: 1, items: [] }); shop[i] = null; botMerge(b);
     });
   }
+  // item fit from real data: Blitz per-deck unitStats (each unit's most-used completed items, pick rate) + the deck's final-board
+  // items (exact BiS). Across all decks for bots that have not committed yet. Cached per bundle.
+  let itemFitCache = null;
+  const parseD = x => (typeof x === 'string' ? JSON.parse(x.replace(/'/g, '"').replace(/True/g, 'true').replace(/False/g, 'false').replace(/None/g, 'null')) : x || {});
+  function itemFitAll() {
+    if (itemFitCache) return itemFitCache; const m = {};
+    decks().forEach(d => { const us = parseD(d.unitStats); Object.entries(us).forEach(([cid, st]) => { (st.top || []).forEach(t => { const k = cid + '|' + t.item; m[k] = (m[k] || 0) + (t.pick || 0.05) * (d.pick || 0.01); }); }); });
+    const best = {}; Object.entries(m).forEach(([k, v]) => { const cid = k.split('|')[0]; best[cid] = Math.max(best[cid] || 0, v); });
+    itemFitCache = {}; Object.entries(m).forEach(([k, v]) => { itemFitCache[k] = v / best[k.split('|')[0]]; }); // 0..1 per champion
+    return itemFitCache;
+  }
+  function itemFit(d, cid, it) { // 0..3: deck BiS 3, deck unitStats top list by rank 2.2→1.4, any-deck usage up to 1
+    if (d) { const fin = (d.final || []).concat(d.units || []).find(u => u.champ === cid); if (fin && (fin.items || []).includes(it)) return 3;
+      const top = ((parseD(d.unitStats)[cid] || {}).top || []).map(t => t.item); const k = top.indexOf(it); if (k >= 0) return 2.2 - Math.min(4, k) * 0.2; }
+    return itemFitAll()[cid + '|' + it] || 0;
+  }
   function botItems(b) {
-    // real players build the items their comp wants (Blitz final-board items per unit, carries first) and only slam
-    // generic items when nothing wanted can be made — then give each item to the unit of the comp that uses it
+    // real players build the items their units actually use (Blitz stats) and give each one to the unit that uses it
     const d = deckOf(b); const carries = d ? d.carries : [];
-    const wantBy = {}; (d ? d.units.concat(d.final || []) : []).forEach(u => (u.items || []).forEach(i => { if (TL.data.item(i) && !(wantBy[i] || []).includes(u.champ)) (wantBy[i] = wantBy[i] || []).push(u.champ); }));
-    const owned = new Set(b.units.map(u => u.champ));
-    const prio = i => (wantBy[i] || []).reduce((m, c) => Math.max(m, (carries.includes(c) ? 3 : 1) + (owned.has(c) ? 1 : 0)), 0);
-    const want = Object.keys(wantBy).sort((x, y) => prio(y) - prio(x));
+    const field = () => { const brd = (b.board || []).map(x => x.champ); const us = b.units.slice().sort((x, y) => (brd.includes(y.champ) - brd.includes(x.champ)) || (carries.includes(y.champ) - carries.includes(x.champ)) || (y.star * 10 + TL.data.champ(y.champ).cost) - (x.star * 10 + TL.data.champ(x.champ).cost)); const seen = new Set(); return us.filter(u => !seen.has(u.champ) && seen.add(u.champ)).slice(0, Math.max(b.level, 1)); };
+    const wUnit = u => (carries.includes(u.champ) ? 3 : 1) * (1 + 0.3 * (u.star - 1)) * (d && d.units.some(x => x.champ === u.champ) ? 1.2 : 1);
+    const value = (it, fl) => Math.max(fl.reduce((m, u) => Math.max(m, itemFit(d, u.champ, it) * wUnit(u)), 0), d ? Math.max(0, ...d.units.map(u => itemFit(d, u.champ, it) * (carries.includes(u.champ) ? 2.4 : 1))) : 0);
     const comps = () => b.items.filter(i => TL.data.item(i)?.type === 'component');
     let guard = 10;
     while (comps().length >= 2 && guard-- > 0) {
-      const cs = comps(); let made = null;
-      for (const w of want) { const r = TL.data.item(w)?.recipe; if (!r) continue; const a = cs.indexOf(r[0]); const bb = cs.indexOf(r[1], r[0] === r[1] ? a + 1 : 0); if (a >= 0 && bb >= 0 && a !== bb) { made = { a: r[0], b: r[1], id: w }; break; } }
-      if (!made && (S().stage >= 3 || !d || cs.length >= 4)) { // any recipe — people slam for tempo (try every pair: spatula/pan pairs may not combine)
-        let best = null; for (let i = 0; i < cs.length && !best; i++) for (let j = i + 1; j < cs.length; j++) { const r = TL.data.combine(cs[i], cs[j]); if (r && r.id !== TL.THIEF && TL.data.item(r.id)?.type === 'completed') { best = { a: cs[i], b: cs[j], id: r.id }; break; } }
-        made = best; }
-      if (!made) break;
-      b.items.splice(b.items.indexOf(made.a), 1); b.items.splice(b.items.indexOf(made.b), 1); b.items.push(made.id);
+      const cs = comps(); const fl = field(); let best = null;
+      for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) { const r = TL.data.combine(cs[i], cs[j]); if (!r || r.id === TL.THIEF || TL.data.item(r.id)?.type !== 'completed') continue; const v = value(r.id, fl); if (!best || v > best.v) best = { a: cs[i], b: cs[j], id: r.id, v }; }
+      if (!best) break;
+      // always slam the best-fitting recipe: any completed item beats a held component in a fight (tested)
+      b.items.splice(b.items.indexOf(best.a), 1); b.items.splice(b.items.indexOf(best.b), 1); b.items.push(best.id);
     }
-    // re-seat items like a real player with removers/reforges over a game: wanted items go to the comp unit that uses them
-    const strength = u => u.star * 10 + TL.data.champ(u.champ).cost;
+    // re-seat completed items (model of removers/reforgers/selling over a game): each to the fielded unit that uses it most
     const pool = b.items.filter(i => TL.data.item(i)?.type !== 'component'); b.items = b.items.filter(i => TL.data.item(i)?.type === 'component');
-    if (d) b.units.forEach(u => { pool.push(...(u.items || [])); u.items = []; }); // committed: free re-seat (model of removers/reforgers)
-    pool.sort((x, y) => prio(y) - prio(x)).forEach(it => {
-      const users = wantBy[it] || []; const cand = b.units.filter(u => (u.items || []).length < 3);
-      const h = cand.filter(u => users.includes(u.champ)).sort((x, y) => (carries.includes(y.champ) - carries.includes(x.champ)) || strength(y) - strength(x))[0]
-        || cand.filter(u => carries.includes(u.champ)).sort((x, y) => strength(y) - strength(x))[0]
-        || cand.filter(u => !d || d.units.some(x => x.champ === u.champ)).sort((x, y) => strength(y) - strength(x))[0] || cand.sort((x, y) => strength(y) - strength(x))[0];
+    b.units.forEach(u => { pool.push(...(u.items || [])); u.items = []; });
+    const fl = field();
+    pool.map(it => ({ it, v: value(it, fl) })).sort((x, y) => y.v - x.v).forEach(({ it }) => {
+      const cand = fl.filter(u => u.items.length < 3);
+      const sc = u => (itemFit(d, u.champ, it) + 0.15) * wUnit(u) * (1 + 0.45 * u.items.length); /* people stack 3 items on one or two holders */ const h = cand.slice().sort((x, y) => sc(y) - sc(x))[0];
       if (h) h.items.push(it); else b.items.push(it);
     });
   }
   function botPickBoard(b, d, cand) { // fill the board greedily by real board power incl. active traits (people field synergies, not just their best singles)
     const n = Math.min(b.level, cand.length); if (cand.length <= n) return cand;
     const inDeck = u => d && d.units.some(x => x.champ === u.champ);
-    const keep = d && S().stage >= 4 ? cand.filter(inDeck).slice(0, n) : []; const out = keep.slice(); const rest = cand.filter(u => !out.includes(u));
+    const keep = d && S().stage >= 4 ? cand.filter(u => d.carries.includes(u.champ)).slice(0, n) : []; /* carries always play; other comp units only when they are actually stronger than what they replace (people keep 2★ placeholders) */ const out = keep.slice(); const rest = cand.filter(u => !out.includes(u));
     while (out.length < n && rest.length) {
       let bi = 0, bv = -1;
       rest.forEach((u, i) => { const brd = [...out, u].map(x => ({ champ: x.champ, star: x.star, items: x.items || [] })); const v = power(brd, TRS(brd)).p + (inDeck(u) ? 0.5 : 0) + (u.items || []).length * 1.5; /* never bench the item holder */ if (v > bv) { bv = v; bi = i; } });
@@ -940,7 +954,16 @@
     const lvT = (d?.levelTiming || STD_LV); const onCurve = L => lvT[L] && rnum(lvT[L]) <= now && rnum(lvT[L]) >= now - 1; // the deck's real level-up round (people level on curve there)
     const xpFloor = () => (b.level + 1 >= spikeLv || onCurve(b.level + 1) || b.hp < 50 || b.style === 'tempo' || s.stage <= 2) ? 0 : Math.min(50, Math.floor(b.gold / 10) * 10);
     let xf = xpFloor();
-    while (b.level < tgt && b.gold - (R.xpBuyCost || 4) >= Math.min(xf, b.gold - (R.xpBuyCost || 4)) && b.gold >= (R.xpBuyCost || 4) && (xf === 0 || b.gold - (R.xpBuyCost || 4) >= xf) && g++ < 30) { b.gold -= R.xpBuyCost || 4; b.st.xp += R.xpBuyCost || 4; botXp(b, (R.xpPerBuy || 4) + (b.xpBonus || 0)); xf = Math.min(xf, xpFloor()); }
+    // level on the deck's real curve: buy the whole level when it is affordable (people save for it — no XP dribbling
+    // that breaks interest without levelling); tempo / low HP / at the spike may also buy partial XP
+    const xpPer = (R.xpPerBuy || 4) + (b.xpBonus || 0), xpCost = R.xpBuyCost || 4;
+    const costToNext = () => { const need = E.xpToNext(b.level); return need == null ? Infinity : Math.ceil(Math.max(0, need - b.xp) / xpPer) * xpCost; };
+    while (b.level < tgt && g++ < 30) { const c = costToNext(); if (c <= b.gold) { while (costToNext() > 0 && b.gold >= xpCost && b.level < tgt) { const L0 = b.level; b.gold -= xpCost; b.st.xp += xpCost; botXp(b, xpPer); if (b.level > L0) break; } continue; }
+      if (b.gold >= xpCost && ((xf === 0 && (b.hp < 50 || b.style === 'tempo')) || (s.stage >= 4 && b.gold - xpCost >= 10))) { b.gold -= xpCost; b.st.xp += xpCost; botXp(b, xpPer); continue; } break; } // late and behind the curve: level whenever gold allows (keep 10)
+    // gold reserved for the next level on the curve (within this stage's next 3 rounds): shop / rolls must leave it
+    const nextL = b.level + 1, nextAt = lvT[nextL] ? rnum(lvT[nextL]) : null;
+    const behindCurve = b.level < tgt; // missed the deck's level timing → save the whole level (real players stop buying extras)
+    const reserve = behindCurve ? Math.min(60, costToNext()) : nextAt && nextAt > now && nextAt - now <= 3 ? Math.max(0, costToNext() - (R.passiveXpPerRound ?? 2) * (nextAt - now) / xpPer * xpCost) : 0;
     const hitCarry = d && d.carries.some(cid => b.units.some(u => u.champ === cid && u.star >= 3));
     const reroll = /^roll_/.test(d?.style || '') && !hitCarry; // above 50g, fast/standard players (and rerollers who hit) spend the excess on XP
     while (!reroll && now >= 35 && b.level < 9 && b.gold - (R.xpBuyCost || 4) >= 50 && g++ < 40) { b.gold -= R.xpBuyCost || 4; b.st.xp += R.xpBuyCost || 4; botXp(b, R.xpPerBuy || 4); }
@@ -951,7 +974,7 @@
     const twoStars = b.units.filter(u => u.star >= 2).length;
     const pairs = new Set(b.units.filter(u => u.star === 1 && b.units.filter(v => v.champ === u.champ && v.star === 1).length === 2).map(u => u.champ)).size;
     // weak board at Lv6 → roll for upgrades (common Plat+ play at 3-2); with several pairs at 2-1 / 2-5 people roll a little for tempo
-    const stabilize = !m && ((roundKey === '3.2' && twoStars < b.level - 2 && b.gold >= 30) || ((roundKey === '2.1' || roundKey === '2.5') && pairs >= 2 && b.gold >= 16));
+    const stabilize = !m && ((roundKey === '3.2' && twoStars < b.level - 2 && b.gold >= 30 && b.hp < 70) || ((roundKey === '2.1' || roundKey === '2.5') && pairs >= 2 && b.gold >= 16));
     const typ = typicalOpp(s.stage, s.round); const myP = power(b.board || [], TRS(b.board || [])).p;
     const behind = s.stage >= 4 && b.hp < 55 && myP < typ.p * 0.85 && b.gold >= 20; // hurt and behind → stabilize; healthy players econ for the next level instead // board clearly weaker than this stage's standard → spend (people roll to stabilize)
     const rd4 = !m && !b.rd4 && s.stage === 4 && s.round <= 2 && b.level >= 7 && (b.level >= 8 || s.round === 2 || b.hp < 60); // standard Lv8 (or Lv7 when hurt) roll-down
@@ -959,7 +982,8 @@
     const rollNow = stabilize || rd4 || behind || (d && (d.rollRounds || []).includes(roundKey)) || (m && b.level >= +m[1] && s.stage >= 3 && b.gold > 50) || (b.hp < 40 && s.stage >= 3) || spike || (!m && d && b.level >= mainLv && s.stage >= 4 && b.gold > 55);
     const keepInt = Math.min(50, Math.floor(b.gold / 10) * 10); // don't break an interest bracket for a non-essential buy
     const floor = stabilize && !(d && (d.rollRounds || []).includes(roundKey)) ? (s.stage === 2 ? Math.max(10, b.gold - 8) : b.hp < 60 ? 10 : 20) : rollNow ? (b.hp < 25 ? 0 : rd4 ? (b.hp < 50 ? 0 : 10) : behind && !rd4 ? Math.max(10, Math.min(30, b.gold - 24)) : 10) : (s.stage <= 2 ? (b.style === 'tempo' ? Math.min(10, keepInt) : keepInt) : keepInt);
-    const shop = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, shop, floor);
+    const floorBuy = rollNow ? floor : Math.max(floor, Math.min(60, Math.ceil(reserve)));
+    const shop = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, shop, floorBuy, !rollNow && reserve > 0);
     while ((b.freeRolls || 0) > 0) { b.freeRolls--; const sh = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, sh, floor); }
     let rolls = 0; while (rollNow && b.gold - (R.rerollCost || 2) >= floor && rolls++ < 40) { b.gold -= R.rerollCost || 2; b.st.roll += R.rerollCost || 2; const sh = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, sh, floor); }
     // trim bench: sell non-plan singles when bench overflows

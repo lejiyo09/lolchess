@@ -1,5 +1,5 @@
 // Bot strength check (training diagnostic): bots' boards vs a 'real Plat+ player' board of the same Blitz deck and level
-// (stars sampled from Blitz final-board star rates, items scaled by round). Prints win rate / level / 2★ share. Usage: node tests/bot_strength.js [games]
+// (stars sampled from Blitz final-board star rates — no 3★ at 3-2 — items = the deck's final items, scaled by round; a strong reference). Prints win rate / level / 2★ share. Usage: node tests/bot_strength.js [games]
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); await p.goto('file://' + path.resolve('/home/user/lolchess/index.html')); await p.waitForTimeout(600);
@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const A = TL.views.sim._api; const res = {};
     const decks = TL.data.tierDecks().decks; const parse = x => (typeof x === 'string' ? JSON.parse(x.replace(/'/g, '"').replace(/True/g, 'true').replace(/False/g, 'false').replace(/None/g, 'null')) : x);
     const refBoard = (d, L, budget) => { const lv = parse(d.levels || {}); const k = Object.keys(lv).map(Number).filter(x => x <= L).sort((a, b) => b - a)[0]; const brd = k ? lv[k].board : parse(d.final); const us = parse(d.unitStats || {}); const fin = parse(d.final || []);
-      return brd.slice(0, L).map(u => { const st = (us[u.champ] || {}).stars || { 2: 1 }; let r = Math.random(), star = 1; for (const [s2, pr] of Object.entries(st)) { r -= pr; if (r < 0) { star = +s2; break; } } const f = fin.find(x => x.champ === u.champ); const it = (f && f.items || []).slice(0, 3).filter(() => budget-- > 0); return { champ: u.champ, pos: u.pos, star, items: it }; }); };
+      return brd.slice(0, L).map(u => { const st = (us[u.champ] || {}).stars || { 2: 1 }; let r = Math.random(), star = 1; for (const [s2, pr] of Object.entries(st)) { r -= pr; if (r < 0) { star = +s2; break; } } if (budget <= 2) star = Math.min(star, 2); /* 3-2: final-board 3★ rates are not mid-game boards */ const f = fin.find(x => x.champ === u.champ); const it = (f && f.items || []).slice(0, 3).filter(() => budget-- > 0); return { champ: u.champ, pos: u.pos, star, items: it }; }); };
     for (let g = 0; g < GAMES; g++) {
       TL.state.sim = null; A.newGame({ combatMode: 'battle', encounter: 'random' }); TL.go('sim'); const s = TL.state.sim; s.hp = 9999; let guard = 0;
       while (guard++ < 400 && s.stage < 6) {
