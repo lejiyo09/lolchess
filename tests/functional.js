@@ -163,7 +163,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   /* ---------- 3. Game Simulator ---------- */
   await go('sim');
   await page.selectOption('#ngEnc', 'golden-gala');
-  await page.click('#ngStart'); await page.waitForTimeout(150);
+  await page.uncheck('#ngTimer'); await page.click('#ngStart'); await page.waitForTimeout(150);
   let sm = await S(() => ({ ph: TL.state.sim.phase, r: TL.state.sim.stage + '-' + TL.state.sim.round, enc: TL.state.sim.enc?.id, plan: TL.state.sim.augPlan, bench: TL.state.sim.bench.filter(Boolean).map(u => TL.data.champ(u.champ).cost) }));
   ok('새 게임 1-1 조우자 (회전초밥 없음) + 시작 챔피언(1코스트)', sm.ph === 'encounter' && sm.r === '1-1' && sm.enc === 'golden-gala' && sm.bench.length === 1 && sm.bench[0] === 1, JSON.stringify(sm));
   ok('조우자 효과: Golden Gala → 증강 등급 순서 골드×3', JSON.stringify(sm.plan) === '["Gold","Gold","Gold"]', JSON.stringify(sm.plan));
@@ -260,7 +260,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   ok('복기 화면 (레벨 타이밍·PvP 기록)', rv.includes('레벨 타이밍') && rv.includes('PvP 결과'));
   await closeModal();
   // scenario start
-  await page.click('#sNew2'); await page.click('[data-preset]'); await page.click('#scStart'); await page.waitForTimeout(100);
+  await page.click('#sNew2'); await page.click('[data-preset]'); await page.uncheck('#ngTimer'); await page.click('#scStart'); await page.waitForTimeout(100);
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, hp: TL.state.sim.hp, lv: TL.state.sim.level, board: TL.state.sim.board.length }));
   ok('상황 시나리오 시작 (3-2 표준)', sm.r === '3-2' && sm.hp === 70 && sm.lv === 5 && sm.board >= 3, JSON.stringify(sm));
   // rolldown calculator

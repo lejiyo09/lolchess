@@ -903,14 +903,21 @@
    "planning": "wiki",
    "augmentRounds": "wiki",
    "carousel": "wiki-old-patch",
-   "encounter": "unknown"
+   "encounter": "unknown",
+   "combatTransition": "training-model",
+   "combatMax": "wiki",
+   "combatSpeed": "training-choice"
   },
   "source": [
    "LoL Wiki \"Teamfight Tactics (game)\": \"Each round begins with a 30-second set-up phase\"; URF Overtime from 30 s (patch 13.22+ stacking buff)",
    "LoL Wiki \"TFT:Augment\": first augment choice timer 43 s, second and third 58 s",
-   "LoL Wiki \"TFT:Carousel\" patch history V11.9: pick time 6 s, bonus time for final picks 3 s (latest listed change, not re-confirmed for Set 19)"
+   "LoL Wiki \"TFT:Carousel\" patch history V11.9: pick time 6 s, bonus time for final picks 3 s (latest listed change, not re-confirmed for Set 19)",
+   "LoL Wiki \"Teamfight Tactics (game)\" (19.1): PvP fight until one team is defeated or 40 seconds have passed; URF Overtime from 30 s for 15 s"
   ],
-  "note": "1-1 조우자 연출 시간은 공개 수치가 없어 타이머를 걸지 않음. 전투는 실제처럼 끝나면 자동으로 다음 라운드로 넘어감."
+  "note": "1-1 조우자 연출 시간은 공개 수치가 없어 싱글 플레이에선 타이머를 걸지 않음. 전투 단계는 4배속 재생(훈련용 선택 — 실제 게임보다 빠름): 전투 시간 ÷ 4 + 보드 복귀 연출 4초(모델). 전투 중에도 상점·XP·새로고침·대기석 사용 가능. 무승부 없음은 사용자 요청에 따른 훈련용 규칙(실제는 40초에 양측 패배).",
+  "combatTransition": 4,
+  "combatMax": 40,
+  "combatSpeed": 4
  },
  "hyperpop": {
   "hypeByStar": [

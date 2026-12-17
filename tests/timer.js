@@ -9,7 +9,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(150);
   const T = await p.evaluate(() => TL.data.rules().timers);
   ok(T && T.planning === 30 && T.augmentRounds.join() === '43,58,58' && T.carouselPick === 6, 'timer values from data (30 s / 43-58-58 s / 6 s)');
-  await p.click('#ngTimer'); await p.click('#ngStart'); await p.waitForTimeout(200);
+  await p.check('#ngTimer'); await p.click('#ngStart'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => TL.state.sim.timerOn && TL.state.settings.simTimer), 'single-player timer option on');
   const expire = () => p.evaluate(() => { const s = TL.state.sim; if (s.timer) s.timer.at = Date.now() - 1; });
   const st = () => p.evaluate(() => { const s = TL.state.sim; return { ph: s.phase, r: `${s.stage}-${s.round}`, augs: s.augments.length, timer: s.timer && s.timer.sec, txt: document.getElementById('rTimer')?.textContent }; });
@@ -30,6 +30,13 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   await p.waitForTimeout(400); s = await st(); ok(s.ph === 'carousel' && s.timer >= 6 && s.timer <= 27, 'carousel timer = 6 s Ã— my pick pair (+3 final) â†’ ' + s.timer + ' s');
   await expire(); await p.waitForTimeout(500); s = await st();
   ok(s.ph !== 'carousel', 'time up in carousel â†’ auto pick (' + s.r + ')');
+  // shopping during combat (real game: shop / reroll / XP / bench usable, board locked, playback keeps running)
+  const cb = await p.evaluate(() => { const A = TL.views.sim._api; TL.state.sim = null; A.newGame({ combatMode: 'battle', scenario: { stage: 3, round: 3, hp: 80, gold: 60, level: 6, xp: 0, streak: 0 }, encounter: 'random' }); const s = TL.state.sim; s.phase = 'planning'; TL.views.sim.render(); A.fight(); TL.views.sim.render();
+    const o = { ph: s.phase, dock: !!document.querySelector('.shop-dock #sRoll'), node: document.querySelector('.combat-panel') }; const g0 = s.gold; A.reroll(); o.rolled = s.gold === g0 - 2;
+    const slot = s.shop.findIndex(id => id && !String(id).startsWith('inst:') && TL.data.champ(id).cost <= s.gold); const b0 = s.bench.filter(Boolean).length; if (slot >= 0) A.buy(slot); o.bought = slot < 0 || s.bench.filter(Boolean).length >= b0;
+    const bu = s.board[0]; const p0 = bu && bu.pos; if (bu) A.moveUnit(bu.id, { zone: 'bench', slot: s.bench.findIndex(x => !x) }); o.locked = !bu || (s.board.includes(bu) && bu.pos === p0);
+    o.kept = document.querySelector('.combat-panel') === o.node; delete o.node; return o; });
+  ok(cb.ph === 'combat' && cb.dock && cb.rolled && cb.bought && cb.locked && cb.kept, 'combat: shop/reroll/buy usable, board locked, playback kept ' + JSON.stringify(cb));
   const ot = await p.evaluate(() => { const ch = TL.data.champs().filter(c => c.cost <= 5 && /Tank/.test(c.role || '')); let draws = 0, long = 0;
     for (let k = 0; k < 40; k++) { const mk = row => Array.from({ length: 7 }, (_, i) => ({ champ: TL.pick(ch).id, star: 3, items: ['warmogs-armor', 'bramble-vest'].filter(x => TL.data.item(x)), pos: row * 7 + i })); const r = TL.battle.run(mk(3), mk(0), {}); if (r.winner === 'draw') draws++; if (r.time > 30) long++; }
     return { draws, long }; });

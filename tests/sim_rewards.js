@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const path = require('path');
 
   // simulator
   await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(200);
-  await p.click('#ngStart'); await p.waitForTimeout(200);
+  await p.uncheck('#ngTimer'); await p.click('#ngStart'); await p.waitForTimeout(200);
   const st = await p.evaluate(() => TL.state.sim.cons.remover);
   ok('게임 시작 자석 제거기 5개', st === 5, String(st));
   ok('소모품 버튼 표시', await p.$('[data-cons="remover"]') !== null);

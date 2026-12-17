@@ -16,7 +16,7 @@ const { chromium } = require('playwright'); const path = require('path');
   for (const id of ids) await p.click(`#bRoster [data-champ="${id}"]`);
   ok('팀 빌더 배치 + 특성 집계', await p.evaluate(() => TL.state.builder.board.length > 0 && TL.engine.traits(TL.state.builder.board).length > 0));
   ok('모든 아이템 조합법 해석 가능', await p.evaluate(() => TL.data.items().filter(i => i.recipe && i.recipe.length === 2).every(i => TL.data.combine(i.recipe[0], i.recipe[1]))));
-  await p.evaluate(() => TL.go('sim')); await p.click('#ngStart');
+  await p.evaluate(() => TL.go('sim')); await p.uncheck('#ngTimer'); await p.click('#ngStart');
   for (let i = 0; i < 80; i++) {
     const ph = await p.evaluate(() => TL.state.sim.phase); if (ph === 'over') break;
     if (ph === 'carousel') await p.click('[data-car="0"]');
