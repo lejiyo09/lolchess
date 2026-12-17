@@ -504,7 +504,7 @@
   function botLevel(b) { return b.level || 1; }
   function botXp(b, n) {
     const R = TL.data.rules(); b.xp += n;
-    while (b.level < (R.maxLevelByXp || 10)) { const need = E.xpToNext(b.level); if (need == null || b.xp < need) break; b.xp -= need; b.level++; }
+    while (b.level < (R.maxLevelByXp || 10)) { const need = E.xpToNext(b.level); if (need == null || b.xp < need) break; b.xp -= need; b.level++; if (b.augTrig) { botFire(b, 'levelup'); botFire(b, 'level', { level: b.level }); } }
   }
   const botCopies = (b, cid) => TL.sum(b.units.filter(u => u.champ === cid).map(u => E.copies(u.star)));
   function botMerge(b) {
@@ -528,22 +528,32 @@
     const s = S(); const D = decks(); if (!D.length) return;
     const taken = {}; s.bots.forEach(x => { if (x !== b && x.alive && x.deck) taken[x.deck] = (taken[x.deck] || 0) + 1; });
     const comps = b.items.filter(i => TL.data.item(i)?.type === 'component');
+    const styles = { reroll: 0 }, carriesTaken = {}; s.bots.forEach(x => { const dx = x !== b && x.alive && deckOf(x); if (!dx) return; if (dx.styleGroup === 'reroll') styles.reroll++; dx.carries.forEach(c => { carriesTaken[c] = 1; }); });
     const score = d => {
       let sc = 0; d.units.forEach(u => { const n = botCopies(b, u.champ); if (n) sc += n * (d.carries.includes(u.champ) ? 2 : 1) * (TL.data.champ(u.champ)?.cost || 1) * 0.5; });
       const want = d.units.filter(u => d.carries.includes(u.champ)).flatMap(u => u.items).flatMap(i => TL.data.item(i)?.recipe || []);
       comps.forEach(cmp => { if (want.includes(cmp)) sc += 1.5; });
       sc += ({ S: 3, A: 2, B: 1, C: 0, D: -1 }[d.tier] || 0) + Math.log10(Math.max(1, (d.pick || 0) * 1000)) - (taken[d.id] || 0) * 2.5 + Math.random() * 2;
       if (d.styleGroup === 'reroll' && b.hp < 50) sc += 1; // low HP → stabilize with reroll comps
+      if (d.styleGroup === 'reroll') sc -= Math.max(0, styles.reroll - 1) * 2.5; // real lobbies: usually 1-3 rerollers, not everyone
+      sc -= d.carries.filter(c => carriesTaken[c]).length * 1.5; // contested carries share one pool
       return sc;
     };
     const best = D.map(d => [d, score(d)]).sort((x, y) => y[1] - x[1])[0];
     if (best) { b.deck = best[0].id; }
   }
   function botTargetLevel(b) {
+    // deck's real Blitz level timings first; levels the deck data does not list (e.g. 9 for "fast_9", 8 for reroll comps
+    // after they hit) follow the standard curve, never earlier than 3 rounds after the deck's last listed level.
     const s = S(); const d = deckOf(b); const now = s.stage * 10 + s.round; const lt = d?.levelTiming || STD_LV; let lv = 1;
     Object.entries(lt).forEach(([L, r]) => { if (rnum(r) <= now) lv = Math.max(lv, +L); });
-    if (b.style === 'tempo' && s.stage >= 2) lv = Math.max(lv, Math.min(9, lv + (s.round >= 3 ? 1 : 0)));
-    const m = /^roll_(\d+)/.exec(d?.style || ''); if (m) { const carriesDone = d.carries.every(cid => !d.units.find(u => u.champ === cid && (u.star || 2) >= 3) || b.units.some(u => u.champ === cid && u.star >= 3)); if (!carriesDone && s.stage <= 5) lv = Math.min(lv, Math.max(+m[1], Math.min(lv, +m[1]))); }
+    const listed = Object.keys(lt).map(Number); const lastL = listed.length ? Math.max(...listed) : 1; const lastT = rnum(lt[lastL] || '1.1');
+    const m = /^(fast|roll)_(\d+)/.exec(d?.style || ''); const reroll = m && m[1] === 'roll';
+    const hit = reroll ? d.carries.some(cid => b.units.some(u => u.champ === cid && u.star >= 3)) : true;
+    const cap = !d ? 9 : m ? (reroll ? (hit || s.stage >= 5 ? 8 : +m[2] + 1) : +m[2]) : 9;
+    for (let L = lastL + 1; L <= cap; L++) { const tStd = rnum(STD_LV[L] || '6.2'); const tAfter = lastT + 3 * (L - lastL); const at = Math.max(tStd, tAfter % 10 > E.roundsInStage(Math.floor(tAfter / 10)) ? (Math.floor(tAfter / 10) + 1) * 10 + 1 : tAfter); if (at <= now) lv = Math.max(lv, L); }
+    if (b.style === 'tempo' && s.stage >= 2 && !reroll) lv = Math.max(lv, Math.min(cap, lv + (s.round >= 3 ? 1 : 0)));
+    if (reroll && !hit && s.stage <= 4) lv = Math.min(lv, +m[2]); // still rolling for 3★ carries at the deck's roll level
     return Math.min(10, lv);
   }
   function botShopBuy(b, shop, budgetFloor) {
@@ -551,7 +561,7 @@
       if (!cid) return; const c = TL.data.champ(cid); const w = botWants(b, cid);
       const fl = w >= 2 ? Math.max(0, budgetFloor - 10) : budgetFloor; if (w <= 0.9 || b.gold - c.cost < fl) return;
       if (b.units.length >= b.level + 9) { const junk = b.units.filter(u => botWants(b, u.champ) < 1 && u.star === 1).sort((x, y) => TL.data.champ(x.champ).cost - TL.data.champ(y.champ).cost)[0]; if (!junk) return; botSell(b, junk); }
-      b.gold -= c.cost; S().pool[cid]--; b.units.push({ id: TL.uid('b'), champ: cid, star: 1, items: [] }); shop[i] = null; botMerge(b);
+      b.gold -= c.cost; if (b.st) b.st.buy += c.cost; S().pool[cid]--; b.units.push({ id: TL.uid('b'), champ: cid, star: 1, items: [] }); shop[i] = null; botMerge(b);
     });
   }
   function botItems(b) {
@@ -586,38 +596,73 @@
     const s = S(); const r = rid(); const tier = weighted([['Silver', 1], ['Gold', 1.2], ['Prismatic', 0.6]], x => x[1])[0];
     const own = new Set((b.augs || []).map(a => a.id)); const l = TL.data.augs().filter(a => a.tier === tier && (a.rounds || []).includes(r) && !own.has(a.id)); if (!l.length) return;
     const a = TL.pick(l); b.augs = [...(b.augs || []), { id: a.id, at: r }];
-    const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id));
-    TL.augGrant.parse(a).grants.forEach(g => { const n = g.n || 1;
+    const P = TL.augGrant.parse(a); botGrants(b, P.grants);
+    // ongoing effects (same parsed triggers the player gets): every round / stage / PvP / win / loss / level
+    (P.triggers || []).forEach(t => { if (['round', 'rounds', 'stage', 'pvpRound', 'win', 'loss', 'pcombat', 'level', 'levelup', 'atRound'].includes(t.on)) (b.augTrig = b.augTrig || []).push({ ...t, cnt: 0, fired: 0, from: r }); });
+    if (P.flags && P.flags.xpBonus) b.xpBonus = (b.xpBonus || 0) + P.flags.xpBonus;
+    botMerge(b);
+  }
+  function botGrants(b, grants) {
+    const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id));
+    (grants || []).forEach(g => { const n = g.n || 1;
       if (g.k === 'gold') b.gold = Math.max(0, b.gold + n); else if (g.k === 'xp') botXp(b, n); else if (g.k === 'item') for (let i = 0; i < n; i++) b.items.push(g.id);
       else if (g.k === 'randComp') for (let i = 0; i < n; i++) b.items.push(TL.pick(comps).id);
       else if (g.k === 'randDone' || g.k === 'randEmblem') for (let i = 0; i < n; i++) b.items.push(TL.pick(itemPool(g.k === 'randDone' ? 'completed' : 'emblem', g)).id);
       else if (g.k === 'choice') b.items.push(TL.pick(itemPool(g.pool, g)).id);
       else if ((g.k === 'randChamp' || g.k === 'champ') && b.units.length < 18) for (let i = 0; i < n; i++) { const id = g.k === 'champ' ? g.id : botDraw(b, 9, g.cost); if (id && (s.pool[id] || 0) >= E.copies(g.star || 1)) { s.pool[id] -= E.copies(g.star || 1); b.units.push({ id: TL.uid('b'), champ: id, star: g.star || 1, items: [] }); } }
+      else if (g.k === 'reroll') b.freeRolls = (b.freeRolls || 0) + (g.perLevel ? b.level + 1 : n);
     });
     botMerge(b);
+  }
+  function botFire(b, on, ctx = {}) { // bot version of fireAug
+    (b.augTrig || []).forEach(t => {
+      if (t.on !== on || t.done) return;
+      if (t.from === rid() && ['round', 'stage', 'rounds', 'pvpRound'].includes(on)) return;
+      let go = false;
+      if (on === 'pcombat' || on === 'rounds') { t.cnt++; go = t.every ? t.cnt % t.n === 0 : t.cnt === t.n; if (t.once && go) t.done = true; }
+      else if (on === 'level') { go = ctx.level === t.n; if (go) t.done = true; }
+      else if (on === 'atRound') { go = rid() === t.r; if (go) t.done = true; }
+      else go = true;
+      if (!go) return; t.fired++; if (t.times && t.fired >= t.times) t.done = true;
+      botGrants(b, t.grants);
+    });
   }
   function botTurn(b) { // one planning phase for one bot
     const s = S(); const R = TL.data.rules();
     // income (same formula as the player)
+    b.st = b.st || { inc: 0, xp: 0, roll: 0, buy: 0, sell: 0 }; const g0 = b.gold;
     if (!(s.stage === 1 && s.round <= 2)) b.gold += E.interest(b.gold) + E.passiveIncome(s.stage, s.round) + E.streakGold(b.streak) + (b.lastResult === 'win' ? (R.pvpWinGold ?? 1) : 0);
-    b.lastResult = null;
+    if (!(s.stage === 1 && s.round <= 2)) { botFire(b, 'round'); botFire(b, 'rounds'); if (s.round === 1) botFire(b, 'stage'); if (E.roundType(s.stage, s.round) === 'pvp') botFire(b, 'pvpRound'); botFire(b, 'atRound'); }
+    b.st.inc += b.gold - g0; b.lastResult = null;
     const now = s.stage * 10 + s.round;
     if (E.isAugmentRound(s.stage, s.round) && !(b.augs || []).some(a => a.at === rid())) botAugment(b);
     if (!b.deck && now >= 32) botChooseDeck(b);
     if (b.deck && now === 41 && Math.random() < 0.5) botChooseDeck(b); // pivot window
     const d = deckOf(b);
     // level up to the deck's real timing (Blitz levelTiming) — buy XP 4g/4xp
-    const tgt = botTargetLevel(b); let g = 0;
-    while (b.level < tgt && b.gold >= (R.xpBuyCost || 4) && g++ < 30) { b.gold -= R.xpBuyCost || 4; botXp(b, R.xpPerBuy || 4); }
-    const reroll = /^roll_/.test(d?.style || ''); // above 50g, fast/standard players spend the excess on XP
-    while (!reroll && now >= 35 && b.level < 9 && b.gold - (R.xpBuyCost || 4) >= 50 && g++ < 40) { b.gold -= R.xpBuyCost || 4; botXp(b, R.xpPerBuy || 4); }
+    const tgt = botTargetLevel(b); let g = 0; const lv0 = b.level;
+    // bench cleanup once committed (people sell what their comp does not use — gold for levels/rolls)
+    if (d && s.stage >= 3) { const onB = new Set((b.board || []).map(x => x.champ)); b.units.filter(u => botWants(b, u.champ) <= 0 && !d.units.some(x => x.champ === u.champ) && !(onB.has(u.champ) && b.units.filter(v => d.units.some(x => x.champ === v.champ)).length < b.level)).forEach(u => { const gb = b.gold; botSell(b, u); b.st.sell += b.gold - gb; }); }
+    // econ: below the deck's power-spike level people level without breaking their interest bracket (unless HP is low or
+    // the bot plays tempo); at the spike (e.g. 8 at 4-2 for fast-8 decks) they spend freely and then roll down
+    const md = /^(fast|roll)_(\d+)/.exec(d?.style || ''); const spikeLv = md ? (md[1] === 'roll' ? +md[2] : Math.min(8, +md[2])) : 8;
+    const lvT = (d?.levelTiming || STD_LV); const onCurve = L => lvT[L] && rnum(lvT[L]) <= now && rnum(lvT[L]) >= now - 1; // the deck's real level-up round (people level on curve there)
+    const xpFloor = () => (b.level + 1 >= spikeLv || onCurve(b.level + 1) || b.hp < 50 || b.style === 'tempo' || s.stage <= 2) ? 0 : Math.min(50, Math.floor(b.gold / 10) * 10);
+    let xf = xpFloor();
+    while (b.level < tgt && b.gold - (R.xpBuyCost || 4) >= Math.min(xf, b.gold - (R.xpBuyCost || 4)) && b.gold >= (R.xpBuyCost || 4) && (xf === 0 || b.gold - (R.xpBuyCost || 4) >= xf) && g++ < 30) { b.gold -= R.xpBuyCost || 4; b.st.xp += R.xpBuyCost || 4; botXp(b, (R.xpPerBuy || 4) + (b.xpBonus || 0)); xf = Math.min(xf, xpFloor()); }
+    const hitCarry = d && d.carries.some(cid => b.units.some(u => u.champ === cid && u.star >= 3));
+    const reroll = /^roll_/.test(d?.style || '') && !hitCarry; // above 50g, fast/standard players (and rerollers who hit) spend the excess on XP
+    while (!reroll && now >= 35 && b.level < 9 && b.gold - (R.xpBuyCost || 4) >= 50 && g++ < 40) { b.gold -= R.xpBuyCost || 4; b.st.xp += R.xpBuyCost || 4; botXp(b, R.xpPerBuy || 4); }
     // roll-down decision: deck roll rounds / reroll deck at its level / low HP
     const roundKey = `${s.stage}.${s.round}`; const m = /^roll_(\d+)/.exec(d?.style || '');
-    const rollNow = (d && (d.rollRounds || []).includes(roundKey)) || (m && b.level >= +m[1] && s.stage >= 3 && b.gold > 50) || (b.hp < 40 && s.stage >= 3);
+    const mainLv = m ? +m[1] : /^fast_(\d+)/.test(d?.style || '') ? Math.min(8, +/^fast_(\d+)/.exec(d.style)[1]) : 8;
+    const spike = !m && d && b.level >= mainLv && lv0 < mainLv && s.stage >= 4; // classic: level to 8, then roll down for the board
+    const rollNow = (d && (d.rollRounds || []).includes(roundKey)) || (m && b.level >= +m[1] && s.stage >= 3 && b.gold > 50) || (b.hp < 40 && s.stage >= 3) || spike || (!m && d && b.level >= mainLv && s.stage >= 4 && b.gold > 55);
     const keepInt = Math.min(50, Math.floor(b.gold / 10) * 10); // don't break an interest bracket for a non-essential buy
     const floor = rollNow ? (b.hp < 25 ? 0 : 10) : (s.stage <= 2 ? (b.style === 'tempo' ? Math.min(10, keepInt) : keepInt) : keepInt);
     const shop = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, shop, floor);
-    let rolls = 0; while (rollNow && b.gold - (R.rerollCost || 2) >= floor && rolls++ < 40) { b.gold -= R.rerollCost || 2; const sh = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, sh, floor); }
+    while ((b.freeRolls || 0) > 0) { b.freeRolls--; const sh = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, sh, floor); }
+    let rolls = 0; while (rollNow && b.gold - (R.rerollCost || 2) >= floor && rolls++ < 40) { b.gold -= R.rerollCost || 2; b.st.roll += R.rerollCost || 2; const sh = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, sh, floor); }
     // trim bench: sell non-plan singles when bench overflows
     while (b.units.length > b.level + 9) { const j = b.units.slice().sort((x, y) => botWants(b, x.champ) - botWants(b, y.champ))[0]; botSell(b, j); }
     botItems(b); botBoardBuild(b);
@@ -758,7 +803,7 @@
     }
   }
   function botOut(b) { const s = S(); b.alive = false; b.hp = 0; b.out = rid(); b.units.forEach(u => { s.pool[u.champ] = (s.pool[u.champ] || 0) + E.copies(u.star); }); b.units = []; b.board = []; log(`${b.name} 탈락 (보유 챔피언 풀에 반환)`, 'sys'); }
-  function botResult(b, win) { if (!b) return; b.streak = win ? (b.streak > 0 ? b.streak + 1 : 1) : (b.streak < 0 ? b.streak - 1 : -1); b.lastResult = win ? 'win' : 'loss'; }
+  function botResult(b, win) { if (!b) return; b.streak = win ? (b.streak > 0 ? b.streak + 1 : 1) : (b.streak < 0 ? b.streak - 1 : -1); b.lastResult = win ? 'win' : 'loss'; if (b.augTrig && !b.mirror) { botFire(b, 'pcombat'); botFire(b, win ? 'win' : 'loss'); } }
   function releaseBot() { const s = S(); Object.keys(s.botsHeld || {}).forEach(id => { s.pool[id] = (s.pool[id] || 0) + s.botsHeld[id]; s.botsHeld[id] = 0; }); }
   function botsTick() {
     // contest scenario only: extra players stacking a chosen champion (other bots now play with the real shared pool)
