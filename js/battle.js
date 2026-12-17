@@ -321,6 +321,8 @@
     function isCapt(v) { return v && v.capt && v.capt.until > t; }
     function captivate(src, v, dur) { if (!v || !v.alive || v.side === src.side) return; if (!isCapt(v) || v.capt.until < t + dur) v.capt = { until: t + dur, side: src.side }; }
     function onDeath(u, src) {
+      if (u.champ === 'annie') { const mates = SIDE[u.side].units; const strongest = !mates.some(x => x !== u && x.champ === 'annie' && x.alive && x.star > u.star);
+        if (strongest) mates.filter(x => x.alive && x.champ === 'tibbers' && x.atList).forEach(x => x.atList.forEach(a => { if (!a.done) { a.done = true; exec(x, a.ops, x.target); } })); }
       if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) stats[src.side].mogulHp += 25; // contracted kills grant Dr. Mundo 25 permanent Health
       if (src && src !== u && src.side !== u.side) { const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++; }
       if (isCapt(u)) { const C = SIDE[u.capt.side].classical; if (C && C.tier >= 1) { const a = SIDE[u.capt.side].units.filter(x => x.alive && x.classicalMem).sort((x, y) => hpPct(x) - hpPct(y))[0]; if (a) heal(a, a.maxHp * 0.1); }
@@ -436,6 +438,10 @@
       onDeath(u, src);
     }
     function titanStack(u) { if (!hasIt(u, 'titans-resolve') || u.st.titan >= 25) return; u.st.titan++; u.adp += 2; u.ap += 2; setAd(u); if (u.st.titan === 25) { u.maxHp *= 1.15; u.hp *= 1.15; u.flags.titanFull = true; } }
+    function pykeCheck(v) { // Pyke: "Whenever an enemy drops below AP 10% max Health, instantly cast on them, then dash back to the current target"
+      if (!v.alive || v.flags.pyked) return;
+      for (const p of foes(v)) { if (!p.pyke || !p.alive || p.stun > 0) continue; if (hpPct(v) * 100 < NV(p, 0)) { v.flags.pyked = true; const back = p.target, r0 = p.r, c0 = p.c; moveTo(p, v); exec(p, p.castOps, v); if (back && back.alive) { p.target = back; moveTo(p, back); } else { p.r = r0; p.c = c0; } return; } }
+    }
     function thresholds(u) {
       if (!u.alive) return; const p = hpPct(u), f = u.flags;
       if (!f.bt && hasIt(u, 'bloodthirster') && p <= 0.5) { f.bt = true; addShield(u, u.maxHp * 0.25, 99); u.vamp += 15; }
@@ -460,6 +466,7 @@
     }
     function hit(src, dst, raw, type, isAbility, sub) {
       if (!dst || !dst.alive || !src || !(raw > 0)) return 0;
+      if (dst.tumble && t - dst.tumble.cd >= 4) tumble(dst);
       let crit = false;
       if ((!isAbility || src.precision) && !sub && Math.random() * 100 < src.crit) { raw *= src.critDmg / 100; crit = true; src.lastCrit = true; }
       if (isCapt(src) && SIDE[src.capt.side].classical) raw *= 0.9; // Classical: the Captivated deal 10% reduced damage
@@ -487,7 +494,7 @@
       let ghoulAt = null;
       if (dst.hp > 0 && dst.hp < dst.maxHp * 0.1 && SIDE[src.side].penta && SIDE[src.side].penta.left > 0 && src.side !== dst.side && !dst.summon) { SIDE[src.side].penta.left--; dst.revive = null; dst.hp = 0; ghoulAt = { r: dst.r, c: dst.c, maxHp: dst.maxHp, ad: dst.ad }; } // Pentakill: the first N enemies below 10% Health are executed and summon an allied ghoul in their place
       if (src.kaynShadow && !sub && dst.alive) hit(src, dst, raw * 0.35, 'magic', isAbility, true); // Kayn Bias: Shadow Assassin deals 35% bonus magic damage
-      if (dst.hp <= 0) kill(dst, src); else thresholds(dst);
+      if (dst.hp <= 0) kill(dst, src); else { thresholds(dst); pykeCheck(dst); }
       if (ghoulAt) { const G = M19.pentakill || {}; const X = SIDE[src.side]; const maiden = X.penta.maiden && !X.penta.maidenDone; if (maiden) X.penta.maidenDone = true; const k = maiden ? (G.ironMaidenMult ?? 2.5) : 1;
         summon(src.side, { name: maiden ? '강철의 여인' : '구울', hp: ghoulAt.maxHp * (G.ghoulHpPct ?? 40) / 100 * k, ad: ghoulAt.ad * (G.ghoulAdPct ?? 40) / 100 * k, as: 0.8, armor: 30 * k, mr: 30 * k, range: 1 }, ghoulAt, { ghoul: true }); stats[src.side].ghouls++; }
       if (!sub && src.tango && dst.alive) { dst.deb.burn = { until: Math.max(t + 3, dst.deb.burn?.until || 0), src, pct: 1 }; dst.deb.wound = Math.max(dst.deb.wound || 0, t + 3); }
@@ -529,6 +536,13 @@
     }
     const dtype = (u, o) => o.t === 'p' ? 'physical' : o.t === 'm' ? 'magic' : o.t === 'true' ? 'true' : u.defType;
     function temp(u, key, v, dur, decay) { u[key] = (u[key] || 0) + v; (u.temps = u.temps || []).push({ key, v, cur: v, until: t + dur, dur, decay }); if (key === 'asB') setAs(u); if (key === 'adp') setAd(u); }
+    function tumble(u) { u.tumble.cd = t; temp(u, 'drBase0', u.tumble.pct * u.ap / 100, 2); kite(u, u.target); } // Vayne passive (shared 4 s cooldown)
+    function kite(u, T) { // "Dash to a nearby hex": stay in range of the target, step away from the closest enemies (ranged repositioning, not a gap-close)
+      const oc = occ(); oc.delete(u.r * 7 + u.c); const F = foes(u); const tg = T && T.alive ? T : u.target;
+      const cand = [[u.r, u.c], ...nbrs(u.r, u.c), ...nbrs(u.r, u.c).flatMap(([y, x]) => nbrs(y, x))].filter(([y, x], i, a) => !oc.has(y * 7 + x) && a.findIndex(q => q[0] === y && q[1] === x) === i);
+      const score = ([y, x]) => { const h = { r: y, c: x }; const md = F.length ? Math.min(...F.map(v => dist(h, v))) : 9; const inR = !tg || dist(h, tg) <= u.range ? 100 : 0; return inR + md * 10 - dist(h, u); };
+      const b = cand.sort((a, c) => score(c) - score(a))[0]; if (b) { u.r = b[0]; u.c = b[1]; }
+    }
     function moveTo(u, o) { const oc = occ(); const f = nbrs(o.r, o.c).filter(([y, x]) => !oc.has(y * 7 + x)); if (f.length) { const b = f.sort((a, c) => dist({ r: a[0], c: a[1] }, u) - dist({ r: c[0], c: c[1] }, u))[0]; u.r = b[0]; u.c = b[1]; } }
     function dmgOp(u, tgt, o) {
       const targets = pick(u, tgt, o.sel || 'tgt'); if (!targets.length) return;
@@ -545,7 +559,10 @@
         if (o.vsTank && v.role === 'Tank') x *= 1 + o.vsTank / 100;
         if (o.pctHp) x = v.maxHp * NV(u, o.n) / 100;
         u.penNow = o.pen || 0; const hp0 = v.hp + shieldOf(v);
+        if (o.pierceMult != null) x *= o.pierceMult;
         hit(u, v, x, type, true, o.sub); u.penNow = 0;
+        if (!v.alive) { if (o.manaOnKill) { u.mana += o.manaOnKill; } if (o.apOnKill) { u.ap += o.apOnKill; } if (o.nextOnKill && u.next) u.next.k += o.nextOnKill;
+          if (o.overkill) { const ex = Math.max(0, x - hp0); const nx = foes(u).filter(w => w !== v).sort((a, b) => dist(a, v) - dist(b, v))[0]; if (ex > 0 && nx) hit(u, nx, ex, type, true, true); } }
         if (o.lifesteal) heal(u, Math.max(0, hp0 - Math.max(0, v.hp + shieldOf(v))) * o.lifesteal / 100);
         if (o.pctHpTrue) hit(u, v, v.maxHp * o.pctHpTrue / 100, 'true', true, true);
         if (o.resist) { if (o.resistType === 'armor') v.armor = Math.max(0, v.armor - o.resist); else v.mr = Math.max(0, v.mr - o.resist); }
@@ -554,6 +571,7 @@
       };
       if (o.bounce) { let cur = T0, k = 1; for (let i = 0; i < o.bounce.n && cur; i++) { one(cur, base * k); k = Math.max(o.bounce.min, k * (1 - o.bounce.falloff)); const nx = foes(u).filter(v => v !== cur).sort((a, b) => dist(a, cur) - dist(b, cur))[0]; cur = nx || (cur.alive ? cur : null); } return; }
       if (o.split) base /= targets.length;
+      if (o.pierce) { targets.slice().sort((a, b) => dist(u, a) - dist(u, b)).forEach((v, i) => { o.pierceMult = Math.max(o.pierce.min / 100, 1 - o.pierce.falloff * i / 100); one(v, base); }); o.pierceMult = null; return; }
       if (o.spread) { for (let h = 0; h < hits; h++) { const L = targets.filter(v => v.alive); if (!L.length) break; one(L[h % L.length], base); } }
       else for (let h = 0; h < hits; h++) targets.forEach(v => one(v, base * (o.ramp ? Math.pow(1 + o.ramp, h) : 1)));
       if (u.encore && !o.sub && T0 && (o.sel || 'tgt') === 'tgt') { const n2 = foes(u).filter(v => v !== T0).sort((a, b) => dist(a, T0) - dist(b, T0))[0]; if (n2) one(n2, base * u.encore / 100); } // Encore: an extra projectile with reduced effectiveness (model: every single-target ability hit)
@@ -589,10 +607,13 @@
           case 'onhit': (u.onhits = u.onhits || []).push({ n: o.n, t: o.t, until: o.dur ? t + o.dur : 99 }); break;
           case 'allyAs': { const a = allies(u).filter(x => x !== u).sort((x, y) => y.dealt - x.dealt)[0] || u; u.st.ally = a; temp(a, 'asB', NV(u, o.n), o.dur, true); break; }
           case 'allyHp': { const a = allies(u).sort((x, y) => hpPct(x) - hpPct(y))[0] || u; u.st.ally = a; const v = NV(u, o.n); a.maxHp += v; a.hp += v; (a.temps = a.temps || []).push({ key: 'maxHp', v, cur: v, until: t + o.dur, dur: o.dur }); break; }
-          case 'dash': { if (o.to === 'far3' || o.to === 'far4') { const f = pick(u, T, o.to)[0]; if (f) u.target = f; } if (u.target && u.target.alive) moveTo(u, u.target); break; }
+          case 'dash': { if (o.to === 'kite') { kite(u, T); break; } if (o.to === 'far3' || o.to === 'far4') { const f = pick(u, T, o.to)[0]; if (f) u.target = f; } if (u.target && u.target.alive) moveTo(u, u.target); break; }
+          case 'rand': exec(u, o.list[Math.floor(Math.random() * o.list.length)], T); break;
+          case 'markDet': { if (T && T.marks && T.marks[u.id]) { delete T.marks[u.id]; exec(u, o.det, T); } else { exec(u, o.mark, T); if (T && T.alive) (T.marks = T.marks || {})[u.id] = true; } break; }
           case 'untarg': u.untarg = Math.max(u.untarg || 0, t + o.dur); all.forEach(v => { if (v.target === u) v.target = null; }); break;
           case 'taunt': pick(u, T, o.sel).forEach(v => { v.target = u; }); break;
-          case 'mana': u.mana = Math.min(u.maxMana * 2 || 999, u.mana + NV(u, o.n, true)); break;
+          case 'mana': u.mana = Math.min(u.maxMana * 2 || 999, u.mana + (o.flat ? o.n : NV(u, o.n, true))); break;
+          case 'tumble': if (u.tumble && t - u.tumble.cd >= 4) tumble(u); break;
           case 'execute': { const p = NV(u, o.n); foes(u).filter(v => T && dist(v, T) <= 2 && hpPct(v) * 100 < p).forEach(v => { v.revive = null; v.hp = 0; kill(v, u); }); break; }
           case 'first': exec(u, u.st.casts === 1 ? o.a : o.b, T); break;
           case 'alt': exec(u, o.list[(u.st.casts - 1) % o.list.length], T); break;
@@ -624,6 +645,9 @@
       if (p.castEvery) { u.maxMana = 0; u.tick = { every: p.castEvery, cast: true }; }
       if (p.at) u.atList = p.at.map(x => ({ ...x }));
       if (p.revive) u.revive = p.revive;
+      if (p.hookshot) u.hookshot = p.hookshot;
+      if (p.pyke) { u.pyke = true; u.castOps = (TL.abilities && TL.abilities.pyke && TL.abilities.pyke.cast) || []; }
+      if (p.tumble) u.tumble = { ...p.tumble, cd: -99 };
       if (p.rewind) u.rewindPct = p.rewind;
       if (p.chakram) u.chakram = { ...p.chakram, have: 0 };
       if (p.onhitDot) u.onhitDot = p.onhitDot;
@@ -767,7 +791,7 @@
         if (u.stun > 0) { if (unstoppable(u)) u.stun = 0; else { u.stun -= DT; continue; } }
         if (u.castLock > 0) { u.castLock -= DT; continue; }
         if (!foes(u).length) break;
-        if (!u.target || !u.target.alive || u.target.untarg > t) { u.target = pickTarget(u); u.chase = 0; }
+        if (!u.target || !u.target.alive || u.target.untarg > t) { const prev = u.target; u.target = pickTarget(u); u.chase = 0; if (u.hookshot && prev && !prev.alive && u.target) { moveTo(u, u.target); exec(u, u.hookshot, u.target); } } // Camille: "When the target dies, hookshot to the next one"
         if (!u.target) continue;
         if (dist(u, u.target) > u.range && u.st.atk > 0 && (u.chase || 0) >= 1) { u.target = pickTarget(u); u.chase = 0; if (!u.target) continue; } // chase 1 hex, then switch to the closest enemy
         if (dist(u, u.target) <= u.range) {

@@ -154,6 +154,18 @@ node tests/sim_rewards.js
 node tests/set19.js
 ```
 
+```bash
+node tests/single_file.js
+```
+
+### 단일 HTML 파일 (포터블)
+
+`dist/TFT-Lab-Set19.html` 한 파일에 앱 전체(데이터·코드·멀티플레이 라이브러리·CSS)가 들어 있습니다. 서버나 설치 없이 더블클릭으로 열리고 오프라인에서도 동작합니다. 챔피언 초상화는 옆에 `assets/` 폴더가 있을 때만 보이고, 없으면 글자로 표시됩니다. 코드나 데이터를 바꾼 뒤 다시 만들려면:
+
+```bash
+python3 tools/build_single.py
+```
+
 `update_from_blitz_pbe.py`는 직전 `data/`와 비교해 **PBE 밸런스 변경 내역**을 `patch-info.json`(`balanceChanges`)에 기록하고 대시보드에 표시합니다. `build_bundle.py`는 `data/bundle.js`와 아트 목록(`assets/index.js`, `assets/files.json`)을 만듭니다.
 
 ## 패치가 바뀌었을 때 (데이터만 교체)

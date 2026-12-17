@@ -1,4 +1,5 @@
-dist/
+dist/*
+!dist/TFT-Lab-Set19.html
 tests/out/
 tests/shots/
 node_modules/
