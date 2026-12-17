@@ -479,3 +479,73 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 /* in-game team planner code */
 .tp-btn{white-space:nowrap}
 .tp-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;letter-spacing:.2px}
+/* ===== v2.10 실제 게임형 HUD: 아이템 레일 + 하단 상점 ===== */
+.game-frame{padding-bottom:10px}
+.gf-arena{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:start}
+.gf-board{min-width:0}
+.item-rail{display:flex;flex-direction:column;gap:4px;padding:6px 5px;border-radius:10px;background:linear-gradient(180deg,#0b0f26,#070915);border:1px solid #2c3670;box-shadow:inset 0 0 12px #000a;min-height:220px}
+.item-rail .ir-h{font-size:10px;color:#9aa6d6;text-align:center;letter-spacing:.02em}
+.item-rail .ir-h b{color:var(--gold2)}
+.item-rail .itembench{display:grid;grid-template-columns:repeat(2,30px);gap:4px;justify-content:center}
+.item-rail .itm.icon{width:30px;height:30px;padding:0;border-radius:6px;justify-content:center;background:#05070f;border:1px solid #3a4475;box-shadow:0 1px 3px #000c}
+.item-rail .itm.icon .ii{width:28px;height:28px;border-radius:5px}
+.item-rail .itm .iname{display:none}
+.item-rail .itm.completed{border-color:#b98a2c}
+.item-rail .itm.emblem{border-color:#7a63e0}
+.item-rail .itm.special{border-color:#2f8da0}
+.item-rail .itm.sel{outline:2px solid var(--cyan);outline-offset:1px;transform:scale(1.08)}
+.item-rail .itm:hover{border-color:#ffd889}
+.tft-shop{margin-top:10px;padding:6px 8px 8px;border-radius:10px 10px 6px 6px;background:linear-gradient(180deg,#121633 0%,#07091a 40%,#05060f);border:1px solid #a68a4c;border-top:2px solid #c9a75e;box-shadow:0 -4px 18px #000a,inset 0 1px 0 #ffffff12}
+.ts-top{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto auto auto;align-items:center;gap:10px;margin-bottom:6px;padding:0 2px}
+.ts-lv{display:flex;align-items:center;gap:6px;font-size:12px;color:#e9e3cf}
+.ts-lv b{white-space:nowrap}
+.ts-lv small{font-size:10.5px;color:#9aa6d6;white-space:nowrap}
+.ts-xp{flex:1;height:7px;border-radius:4px;background:#1a1f3d;border:1px solid #2f3870;overflow:hidden;min-width:40px}
+.ts-xp i{display:block;height:100%;background:linear-gradient(90deg,#3e7bff,#7fd0ff)}
+.ts-odds{display:flex;gap:9px;justify-content:center;font-size:11px;font-weight:700;color:#d8dcef;flex-wrap:wrap}
+.ts-odds span{display:inline-flex;align-items:center;gap:3px}
+.ts-odds i{width:8px;height:8px;border-radius:50%;background:var(--cc);box-shadow:0 0 4px var(--cc)}
+.ts-gold{font-size:16px;font-weight:800;padding:2px 10px;border-radius:12px;background:#000a;border:1px solid #6b5626}
+.ts-gold .coin{font-size:15px}
+.ts-streak{display:inline-flex;align-items:center;gap:2px;font-size:13px;color:#9aa6d6;min-width:30px;justify-content:center}
+.ts-streak.win b{color:#ffad4a}.ts-streak.loss b{color:#7fc7ff}
+.ts-lock{width:30px;height:30px;padding:0;border-radius:6px;background:#0d1230;border:1px solid #3b4d9a;font-size:14px;line-height:1}
+.ts-lock.on{background:#3a2a0c;border-color:#ffd889;box-shadow:0 0 8px #ffd88966}
+.ts-main{display:grid;grid-template-columns:118px minmax(0,1fr);gap:6px;align-items:stretch}
+.ts-btns{display:flex;flex-direction:column;gap:5px}
+.ts-btn{flex:1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:5px;padding:6px 7px;border-radius:6px;text-align:left;background:linear-gradient(180deg,#1b2552,#0e1431);border:1px solid #3b4d9a;color:#eef;font-weight:700;font-size:12px}
+.ts-btn:hover:not(:disabled){border-color:#ffd889;background:linear-gradient(180deg,#26326a,#121a40)}
+.ts-btn small{display:block;font-weight:400;font-size:9.5px;color:#8f9bcc}
+.ts-btn .ts-ic{font-size:15px;color:#ffd889}
+.ts-btn .ts-free{font-size:10px;color:#7cf0a8}
+.ts-btn:disabled{opacity:.45}
+.tft-shop .shop{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.tft-shop .card{min-height:0;aspect-ratio:1.42/1;border-radius:5px;border:2px solid var(--cc);box-shadow:inset 0 0 0 1px #000,0 2px 6px #000a}
+.tft-shop .card .cd-art{object-position:50% 22%}
+.tft-shop .card::after{background:linear-gradient(180deg,#0000 30%,#0000 55%,#000c 100%)}
+.tft-shop .card .cd-traits{top:auto;bottom:26px;left:4px;gap:1px}
+.tft-shop .card .cd-traits span.tl{font-size:10px;font-weight:600;max-width:100%;white-space:nowrap}
+.tft-shop .card .cd-bot{position:absolute;left:0;right:0;bottom:0;height:22px;padding:0 6px;align-items:center;background:linear-gradient(90deg,#000 0%,color-mix(in srgb,var(--cc) 35%,#000) 100%);border-top:1px solid var(--cc)}
+.tft-shop .card .nm{font-size:12px;font-weight:800}
+.tft-shop .card .own{top:3px;right:3px}
+.tft-shop .card .pool{top:auto;bottom:25px;right:4px}
+.tft-shop .card.owned{box-shadow:inset 0 0 0 1px #000,0 0 10px color-mix(in srgb,var(--cc) 60%,transparent)}
+.tft-shop .card.owned::before{content:"";position:absolute;inset:0;border:1px solid #ffd889aa;border-radius:3px;z-index:3;pointer-events:none;animation:tsGlow 1.6s ease-in-out infinite}
+@keyframes tsGlow{50%{border-color:#ffd88922}}
+.tft-shop .card[data-poor]{filter:grayscale(.75) brightness(.6)}
+.tft-shop .card.empty{aspect-ratio:1.42/1;background:#05060f;border:1px solid #1d2350}
+.tft-shop.sellhint{border-color:#ff6b6b;box-shadow:0 0 0 2px #ff6b6b55,0 -4px 18px #000a}
+.tft-shop.sellhint .shop{opacity:.35}
+@media (max-width:860px){.ts-top{grid-template-columns:1fr auto auto auto}.ts-odds{grid-column:1/-1;order:5}.ts-main{grid-template-columns:1fr}.ts-btns{flex-direction:row}.gf-arena{grid-template-columns:1fr}.item-rail{min-height:0}.item-rail .itembench{grid-template-columns:repeat(auto-fill,30px);justify-content:start}}
+@media (max-width:560px){.tft-shop .shop{gap:3px}.tft-shop .card .cd-traits{display:none}.tft-shop .card .nm{font-size:10.5px}}
+.shop-dock{position:sticky;bottom:0;z-index:30;max-width:1040px;margin:12px auto 0;padding-top:6px;pointer-events:none}
+.shop-dock .tft-shop{pointer-events:auto;margin-top:0}
+.shop-dock .ts-main{grid-template-columns:150px minmax(0,1fr)}
+.shop-dock .tft-shop .shop{gap:6px}
+@media (max-width:860px){.shop-dock{position:static}.shop-dock .ts-main{grid-template-columns:1fr}}
+.tft-shop .card .cd-bot{flex-direction:row;align-items:center;justify-content:space-between;gap:4px}
+.tft-shop .card .cd-bot .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;font-size:12px;letter-spacing:0}
+.tft-shop .card .cd-bot .coin{align-self:center;margin-top:0;flex:none}
+.tft-shop .card .pool{top:3px;bottom:auto;left:4px;right:auto;background:#000a;border-radius:3px;padding:0 3px}
+.tft-shop .card .own{top:3px;right:3px;left:auto}
+@media (max-width:560px){.tft-shop .card,.tft-shop .card.empty{aspect-ratio:.82/1}.tft-shop .card .pool{display:none}.tft-shop .card .cd-bot{flex-direction:column;align-items:flex-start;height:auto;padding:2px 4px;gap:0}.tft-shop .card .cd-bot .nm{font-size:10.5px;max-width:100%}.tft-shop .card .cd-bot .coin{align-self:flex-end;font-size:11px}}

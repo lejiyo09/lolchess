@@ -1163,11 +1163,11 @@
       <div class="col" style="gap:12px">
         ${phaseHTML()}
         ${choiceHTML()}
-        <div class="panel"><h3>내 보드 <span class="row nw" style="gap:6px"><span class="tiny">드래그로 배치 · 대기석 ↔ 보드 · 상점 영역으로 드래그 = 판매</span>${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></h3>
-          <div class="board" id="sBoard"></div><div class="bench" id="sBench"></div>
-          <div class="divider"></div>
-          <div class="row between"><b class="small">아이템 (${s.items.length})</b><span class="tiny">${selItem != null ? '<b class="gold-t">아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합</b>' : '클릭 선택 후 유닛 클릭, 또는 드래그'}</span></div>
-          <div class="itembench" id="sItems" style="margin-top:4px">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc(TL.data.itn(i) + '\n' + TL.data.desc(it) + (it?.recipe ? '\n조합: ' + it.recipe.map(TL.data.itn).join(' + ') : ''))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny">없음</span>'}</div>
+        <div class="panel game-frame"><h3>내 보드 <span class="row nw" style="gap:6px"><span class="tiny">드래그로 배치 · 대기석 ↔ 보드 · 상점으로 드래그 = 판매</span>${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></h3>
+          <div class="gf-arena"><div class="item-rail" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 선택 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}"><div class="ir-h">아이템 <b>${s.items.length}</b></div>
+            <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc(TL.data.itn(i) + '\n' + TL.data.desc(it) + (it?.recipe ? '\n조합: ' + it.recipe.map(TL.data.itn).join(' + ') : ''))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny dim">없음</span>'}</div>
+            ${selItem != null ? '<div class="tiny gold-t" style="margin-top:4px">선택됨 → 유닛 클릭</div>' : ''}</div>
+            <div class="gf-board"><div class="board" id="sBoard"></div><div class="bench" id="sBench"></div></div></div>
           ${consHTML()}
           <div id="sSel" style="margin-top:8px"></div>
         </div>
@@ -1183,7 +1183,8 @@
         </div>
         <div class="panel"><h3>로그 <button class="xs" id="sReview">복기 보기</button></h3><div class="log" id="sLog">${s.log.slice(0, 120).map(l => `<div><b>${l.r}</b><span class="${l.type === 'loss' ? 'red-t' : l.type === 'win' ? 'green-t' : l.type === 'star' ? 'gold-t' : ''}">${TL.esc(l.t)}</span></div>`).join('')}</div></div>
       </div>
-    </div>`;
+    </div>
+    ${s.phase === 'planning' ? `<div class="shop-dock">${shopHTML()}</div>` : ''}`;
     bind();
   }
   function combatHTML() {
@@ -1235,14 +1236,28 @@
       if (!s.augOffer.length) return `<div class="panel"><h3>${rid()} 증강 선택</h3><div class="tiny" style="margin-bottom:6px">증강 등급 출현 확률은 공개되지 않아 직접 고르거나 무작위(동일 확률)로 뽑아. (training-model)</div><div class="row">${['Silver', 'Gold', 'Prismatic'].map(t => `<button class="sm" data-augt="${t}"><span class="tier-${t}">${TL.data.tierKo(t)}</span></button>`).join('')}<button class="sm" data-augt="">무작위</button></div></div>`;
       return `<div class="panel"><h3>${rid()} 증강 선택 · <span class="tier-${s.augTier}">${TL.data.tierKo(s.augTier)}</span> <span class="row"><span class="tiny">등급 순서 ${(s.augPlan || []).map(t => t ? `<span class="tier-${t}">${TL.data.tierKo(t)}</span>` : '?').join('→')}</span><button class="xs" id="sAugRe" ${(s.augRerolls || 0) >= (s.augRerollsMax || 1) ? 'disabled' : ''}>선택지 새로고침 (${(s.augRerollsMax || 1) - (s.augRerolls || 0)}회 남음)</button></span></h3><div class="grid g3">${s.augOffer.map(id => { const a = TL.data.aug(id); return `<button class="aug ${a.tier}" data-aug="${id}"><span class="an">${TL.esc(TL.data.name(a))}</span><span class="tiny">${TL.esc(TL.data.desc(a))}</span><span class="chips">${a.categories.map(c => `<span class="chip">${({ econ: '경제', items: '아이템', trait: '특성', combat: '전투', units: '챔피언', hp: '체력' }[c] || c)}</span>`).join('')}${a.relatedTraits.map(t => `<span class="chip">${TL.esc(TL.data.tn(t))}</span>`).join('')}</span></button>`; }).join('')}</div><textarea id="sAugReason" rows="2" style="margin-top:8px" placeholder="선택 이유 (현재 체력/골드/보드/아이템 관점)"></textarea><div class="tiny">증강 연구실에서 같은 선택지를 상황별로 비교할 수 있어. 설명은 현재 데이터(${TL.esc(TL.data.patchLabel(TL.data.bundle().augments.meta.patch))}) 게임 내 한글 문구. 이 라운드에 등장 가능한 증강만 제시(데이터에 등장 라운드가 있을 때).</div></div>`;
     }
+    return '';
+  }
+  /* 실제 게임 하단 HUD 형태의 상점: 위쪽 줄 = 레벨·XP 바 / 코스트별 확률 / 골드 / 연속 / 잠금, 아래 = XP 구매·새로고침 + 카드 5장 */
+  function shopHTML() {
     const s2 = S();
-    const R2 = TL.data.rules(); const need = E.xpToNext(s2.level);
-    return `<div class="panel" id="sShopPanel"><h3>상점 <span class="row"><span class="tiny">Lv${s2.level} 확률 ${E.oddsRow(s2.level).map((p, i) => `<span class="cost-${i + 1}" style="color:var(--cc);font-weight:700">${p}%</span>`).join(' · ')}</span>${TL.ui.coin(s2.gold)}</span></h3>
-      <div class="shopbar"><div class="sb-left">
-        <button class="sb-btn" id="sXp" ${s2.phase !== 'planning' ? 'disabled' : ''}><span>XP 구매<small>F · Lv${s2.level} ${need ? s2.xp + '/' + need : 'MAX'}</small></span>${TL.ui.coin(R2.xpBuyCost ?? 4)}</button>
-        <button class="sb-btn" id="sRoll" ${s2.phase !== 'planning' ? 'disabled' : ''}><span>새로고침<small>D</small></span>${TL.ui.coin(R2.rerollCost ?? 2)}</button>
-        <button class="sb-btn ${s2.locked ? 'on' : ''}" id="sLock"><span>${s2.locked ? '🔒 잠김' : '🔓 잠금'}<small>다음 라운드 유지</small></span></button>
-      </div><div class="shop">${s2.shop.map((id, i) => { if (!id) return '<div class="card empty"></div>'; const c = TL.data.champ(id); const own = ownedCopies(id); return shopCard(c, { attr: `data-buy="${i}" ${s2.gold < c.cost ? 'style="opacity:.5;filter:grayscale(.5)"' : ''}`, extra: `${own ? `<span class="own">보유 ${own}</span>` : ''}<span class="pool">풀 ${s2.pool[id]}</span>` }); }).join('')}</div></div></div>`;
+    const R2 = TL.data.rules(); const need = E.xpToNext(s2.level); const plan = s2.phase === 'planning';
+    const stk = s2.streak || 0;
+    return `<div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
+      <div class="ts-top">
+        <div class="ts-lv"><b>레벨 ${s2.level}</b><span class="ts-xp"><i style="width:${need ? Math.min(100, s2.xp / need * 100) : 100}%"></i></span><small>${need ? s2.xp + '/' + need : 'MAX'}</small></div>
+        <div class="ts-odds" title="Lv${s2.level} 상점 확률 (1~5코스트)">${E.oddsRow(s2.level).map((p, i) => `<span class="cost-${i + 1}"><i></i>${p}%</span>`).join('')}</div>
+        <div class="ts-gold" title="보유 골드">${TL.ui.coin(s2.gold)}</div>
+        <div class="ts-streak ${stk > 0 ? 'win' : stk < 0 ? 'loss' : ''}" title="${stk > 0 ? stk + '연승' : stk < 0 ? -stk + '연패' : '연속 없음'} · 보너스 ${E.streakGold(stk)}G">${stk > 0 ? '🔥' : stk < 0 ? '❄' : '·'}<b>${Math.abs(stk) || ''}</b></div>
+        <button class="ts-lock ${s2.locked ? 'on' : ''}" id="sLock" title="${s2.locked ? '상점 잠김 — 다음 라운드에 유지' : '상점 잠금 (다음 라운드 유지)'}">${s2.locked ? '🔒' : '🔓'}</button>
+      </div>
+      <div class="ts-main">
+        <div class="ts-btns">
+          <button class="ts-btn" id="sXp" ${!plan ? 'disabled' : ''} title="XP ${R2.xpPerBuy ?? 4} 구매 (F)"><span class="ts-ic">⬆</span><span class="ts-t">XP 구매<small>F</small></span>${TL.ui.coin(R2.xpBuyCost ?? 4)}</button>
+          <button class="ts-btn" id="sRoll" ${!plan ? 'disabled' : ''} title="새로고침 (D)"><span class="ts-ic">↻</span><span class="ts-t">새로고침<small>D${s2.freeRerolls > 0 ? ' · 무료 ' + s2.freeRerolls : ''}</small></span>${s2.freeRerolls > 0 ? '<b class="ts-free">무료</b>' : TL.ui.coin(R2.rerollCost ?? 2)}</button>
+        </div>
+        <div class="shop">${s2.shop.map((id, i) => { if (!id) return '<div class="card empty"></div>'; const c = TL.data.champ(id); const own = ownedCopies(id); return shopCard(c, { attr: `data-buy="${i}" ${s2.gold < c.cost ? 'data-poor="1"' : ''}`, cls: own ? 'owned' : '', extra: `${own ? `<span class="own" title="보유 ${own}장">${own >= 2 ? '★' : ''}보유 ${own}</span>` : ''}<span class="pool" title="풀 남은 수">풀 ${s2.pool[id]}</span>` }); }).join('')}</div>
+      </div></div>`;
   }
   function encounterHTML(full) {
     const s = S(); const e = encOf(); const meta = TL.data.encountersMeta();
@@ -1258,7 +1273,7 @@
   }
   function shopCard(c, o = {}) {
     const art = TL.img.champ(c.id);
-    return `<button class="card cost-${c.cost}" ${o.attr || ''}>${art ? `<img class="cd-art" src="${art}" alt="" draggable="false">` : ''}<span class="cd-traits">${c.traits.map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}${TL.esc(TL.data.tn(t))}</span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span></button>`;
+    return `<button class="card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${art ? `<img class="cd-art" src="${art}" alt="" draggable="false">` : ''}<span class="cd-traits">${c.traits.map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}${TL.esc(TL.data.tn(t))}</span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span></button>`;
   }
   function calcHTML() {
     const s = S(); const opts = TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && (!c.unlock || s.unlocked[c.id]));
@@ -1299,7 +1314,7 @@
     q('#sAugRe', () => { s.augRerolls = (s.augRerolls || 0) + 1; genAugOffer(s.augTier); TL.save(); render(); });
     q('#sEncGo', () => { s.history.push({ r: rid(), type: 'encounter' }); log('1-1 종료 → 1-2', 'sys'); nextRound(); });
     TL.$$('[data-aug]').forEach(b => b.onclick = () => pickAug(b.dataset.aug, TL.$('#sAugReason')?.value || ''));
-    const shopPanel = TL.$('#sShopPanel'); if (shopPanel) { shopPanel.ondragover = e => e.preventDefault(); shopPanel.ondrop = e => { let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } if (d.kind === 'unit') sell(d.uid); }; }
+    const shopPanel = TL.$('#sShopPanel'); if (shopPanel) { shopPanel.ondragover = e => { e.preventDefault(); shopPanel.classList.add('sellhint'); }; shopPanel.ondragleave = e => { if (!shopPanel.contains(e.relatedTarget)) shopPanel.classList.remove('sellhint'); }; shopPanel.ondrop = e => { shopPanel.classList.remove('sellhint'); let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } if (d.kind === 'unit') sell(d.uid); }; }
     const click = zone => (p, uid) => {
       if (selCons && uid) return useCons(selCons, uid);
       if (selItem != null && uid) return equipFromBench(selItem, uid);

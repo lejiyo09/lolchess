@@ -169,8 +169,8 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   ok('조우자 효과: Golden Gala → 증강 등급 순서 골드×3', JSON.stringify(sm.plan) === '["Gold","Gold","Gold"]', JSON.stringify(sm.plan));
   ok('조우자 화면 표시 (진행자 초상화·설명)', (await page.innerText('#view-sim')).includes('Golden Gala') && (await page.$$('.enc-card img.cp')).length >= 1);
   await page.click('#sEncGo'); await page.waitForTimeout(100);
-  sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, g: TL.state.sim.gold, bench: TL.state.sim.bench.filter(Boolean).length, items: TL.state.sim.items.length, lv: TL.state.sim.level }));
-  ok('1-1 → 1-2, 기본 수입 2G (규칙)', sm.r === '1-2' && sm.g === 2 && sm.bench === 1 && sm.items === 0 && sm.lv === 1, JSON.stringify(sm));
+  sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, g: TL.state.sim.gold, bench: TL.state.sim.bench.filter(Boolean).length, board: TL.state.sim.board.length, items: TL.state.sim.items.length, lv: TL.state.sim.level }));
+  ok('1-1 → 1-2, 기본 수입 2G (규칙) · 시작 유닛 자동 배치', sm.r === '1-2' && sm.g === 2 && sm.bench === 0 && sm.board === 1 && sm.items === 0 && sm.lv === 1, JSON.stringify(sm));
   // round progression through stage 1 (PvE)
   for (let i = 0; i < 3; i++) { await page.click('#sFight'); await page.waitForTimeout(80); if (await page.$('#sBattleDone')) { await page.click('#sBattleDone'); await page.waitForTimeout(60); } }
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, lv: TL.state.sim.level, xp: TL.state.sim.xp, ph: TL.state.sim.phase, items: TL.state.sim.items.length }));
