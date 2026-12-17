@@ -1,11 +1,11 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
    Strategy: precache everything on install; network-first for navigations/data/code so updates arrive when online,
    cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.7.0';
+const VERSION = '2.8.0';
 const CACHE = 'tft-lab-' + VERSION;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './data/bundle.js',
-  './assets/index.js', './js/core.js', './js/dashboard.js', './js/meta.js', './js/builder.js', './js/abilities.js', './js/battle.js', './js/sim.js', './js/augments.js', './js/scout.js',
+  './assets/index.js', './js/core.js', './js/dashboard.js', './js/meta.js', './js/builder.js', './js/abilities.js', './js/battle.js', './js/mp.js', './js/sim.js', './js/augments.js', './js/scout.js',
   './js/drill.js', './js/records.js', './js/settings.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',

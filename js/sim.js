@@ -455,7 +455,7 @@
     const d = deckOf(b); const wantItems = d ? d.units.filter(u => d.carries.includes(u.champ)).flatMap(u => u.items).flatMap(i => [i, ...(TL.data.item(i)?.recipe || [])]) : [];
     const sc = x => (wantItems.includes(x.o.item) ? 3 : 0) + (TL.data.item(x.o.item)?.type === 'completed' ? 1.5 : 0) + (b.units && botWants(b, x.o.champ) > 1 ? 1 : 0) + Math.random();
     const best = left.sort((a, b2) => sc(b2) - sc(a))[0]; best.o.takenBy = b.name;
-    if (b.units) { b.units.push({ id: TL.uid('b'), champ: best.o.champ, star: 1, items: [] }); s.pool[best.o.champ] = Math.max(0, (s.pool[best.o.champ] || 0) - 1); b.items.push(best.o.item); botMerge(b); }
+    if (b.units && !b.mirror) { b.units.push({ id: TL.uid('b'), champ: best.o.champ, star: 1, items: [] }); s.pool[best.o.champ] = Math.max(0, (s.pool[best.o.champ] || 0) - 1); b.items.push(best.o.item); botMerge(b); }
   }
   function pickCarousel(i) {
     const s = S(); const o = s.carousel[i]; if (!o || o.takenBy) return;
@@ -631,13 +631,13 @@
     }
     s.stage = keep[0]; s.round = keep[1]; s.bots.forEach(b => { b.hp = Math.max(5, Math.round(b.hp * 0.5 + hp * 0.5)); });
   }
-  function botsCarouselQuick() { const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); s.bots.forEach(b => { if (!b.alive) return; const id = botDraw(b, Math.min(b.level || 3, 7)); if (id) { s.pool[id]--; b.units.push({ id: TL.uid('b'), champ: id, star: 1, items: [] }); botMerge(b); } b.items.push(TL.pick(comps).id); }); }
-  function botsTurn() { const s = S(); (s.bots || []).forEach(b => { if (b.alive) botTurn(b); }); }
+  function botsCarouselQuick() { const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); s.bots.forEach(b => { if (!b.alive || b.mirror) return; const id = botDraw(b, Math.min(b.level || 3, 7)); if (id) { s.pool[id]--; b.units.push({ id: TL.uid('b'), champ: id, star: 1, items: [] }); botMerge(b); } b.items.push(TL.pick(comps).id); }); }
+  function botsTurn() { const s = S(); (s.bots || []).forEach(b => { if (b.alive && !b.mirror) botTurn(b); }); }
   function botsLoot(kind) { // same PvE loot model as the player
     const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); const done = TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF);
-    s.bots.forEach(b => { if (!b.alive) return; if (s.stage === 1) { b.items.push(TL.pick(comps).id); b.gold += TL.rand(3); } else { const n = s.stage <= 4 ? 2 : 1; for (let k = 0; k < n; k++) b.items.push(TL.pick(comps).id); if (s.stage >= 5) b.items.push(TL.pick(done).id); b.gold += TL.rand(s.stage * 2 + 1); } });
+    s.bots.forEach(b => { if (!b.alive || b.mirror) return; if (s.stage === 1) { b.items.push(TL.pick(comps).id); b.gold += TL.rand(3); } else { const n = s.stage <= 4 ? 2 : 1; for (let k = 0; k < n; k++) b.items.push(TL.pick(comps).id); if (s.stage >= 5) b.items.push(TL.pick(done).id); b.gold += TL.rand(s.stage * 2 + 1); } });
   }
-  function botBoard(b) { if (!b.board || !b.board.length) botBoardBuild(b); return b.board.map(x => ({ ...x, items: (x.items || []).slice() })); }
+  function botBoard(b) { if (b.mirror) return (b.board || []).map(x => ({ ...x, items: (x.items || []).slice() })); if (!b.board || !b.board.length) botBoardBuild(b); return b.board.map(x => ({ ...x, items: (x.items || []).slice() })); }
   function pickOpp() {
     const s = S(); const alive = s.bots.map((b, i) => ({ b, i })).filter(x => x.b.alive); if (!alive.length) return null;
     const recent = (s.lastOpps || []).slice(-Math.min(3, alive.length - 1));
@@ -681,8 +681,9 @@
       combatTick(); return endRound();
     }
     const win = pb.winner === 'P';
+    if (pb.mp && s.mp && s.mp.lastRes) { mpApplySeats(s.mp.lastRes); s.mp.lastRes = null; }
     s.lastOpps = [...(s.lastOpps || []), pb.opp].slice(-4); s.nextOpp = null;
-    resolvePvp(win, win ? 0 : Math.max(1, pb.surv), { me: pb.me, opp: pb.op, pWin: 1 / (1 + Math.exp(-(pb.me / Math.max(0.1, pb.op) - 1) * 6)), oppIdx: pb.opp, oppName: pb.oppName, mySurv: pb.mySurv, draw: pb.winner === 'draw', battle: true });
+    resolvePvp(win, win ? 0 : Math.max(1, pb.surv), { me: pb.me, opp: pb.op, pWin: 1 / (1 + Math.exp(-(pb.me / Math.max(0.1, pb.op) - 1) * 6)), oppIdx: pb.opp, oppName: pb.oppName, mySurv: pb.mySurv, draw: pb.winner === 'draw', battle: true, mp: !!pb.mp });
   }
   function lootPvE() {
     const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id));
@@ -712,6 +713,7 @@
     const s = S(); if (s.phase !== 'planning') return;
     const type = E.roundType(s.stage, s.round);
     if (s.board.length > cap()) return TL.toast('배치 인원 초과 상태로는 전투를 시작할 수 없어.', 'err');
+    if (mpOn() && type === 'pvp') { autoFill(); if (s.board.length > cap()) return; return mpReady(); }
     if (s.combatMode === 'battle' && (type === 'pve' || type === 'pvp') && window.TL.battle) { autoFill(); return startBattle(); }
     if (type === 'pve') { lootPvE(); botsLoot(); s.history.push({ r: rid(), type: 'pve', result: 'pve' }); log('PvE 라운드 승리 처리(연속 기록 유지)', 'sys'); combatTick(); return endRound(); }
     if (type === 'pvp') {
@@ -736,9 +738,9 @@
     s.history.push({ r: rid(), type: 'pvp', result: win ? 'win' : 'loss', dmg, me: +(+info.me || 0).toFixed(1), opp: +(+info.opp || 0).toFixed(1), p: +(+info.pWin || 0).toFixed(2), gold: s.gold, level: s.level, hp: s.hp, vs: info.oppName || null, battle: !!info.battle });
     const vs = info.oppName ? ` vs ${info.oppName}` : '';
     log(win ? `PvP 승리${vs}${info.battle ? '' : ` (추정 승률 ${(info.pWin * 100).toFixed(0)}%)`} · ${s.streak}연승` : `PvP ${info.draw ? '무승부(양측 패배)' : '패배'}${vs} −${dmg} (기본 ${E.stageDamage(s.stage)} + 생존 ${surv}) · ${-s.streak}연패 · 체력 ${s.hp}`, win ? 'win' : 'loss');
-    if (info.oppIdx != null) { const ob = s.bots[info.oppIdx]; if (ob) botResult(ob, !win && !info.draw); if (ob && ob.alive && (win || info.draw)) { const d2 = E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); ob.hp -= d2; log(`${ob.name} −${d2}`, 'sys'); if (ob.hp <= 0) botOut(ob); } }
+    if (info.oppIdx != null && !info.mp) { const ob = s.bots[info.oppIdx]; if (ob) botResult(ob, !win && !info.draw); if (ob && ob.alive && (win || info.draw)) { const d2 = E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); ob.hp -= d2; log(`${ob.name} −${d2}`, 'sys'); if (ob.hp <= 0) botOut(ob); } }
     fireAug('pcombat'); fireAug(win ? 'win' : 'loss');
-    botsCombat(info.oppIdx);
+    if (!info.mp) botsCombat(info.oppIdx);
     beatDropCheck(); combatTick();
     endRound();
   }
@@ -767,7 +769,7 @@
   function endRound() {
     const s = S(); const R = TL.data.rules(); const type = E.roundType(s.stage, s.round);
     if (s.hp <= 0) return gameOver();
-    if (type !== 'carousel' || R.carouselGivesXp) { if (!(s.stage === 1 && s.round === 1)) { addXp(R.passiveXpPerRound ?? 2); s.bots.forEach(b => { if (b.alive && b.level != null) botXp(b, R.passiveXpPerRound ?? 2); }); } }
+    if (type !== 'carousel' || R.carouselGivesXp) { if (!(s.stage === 1 && s.round === 1)) { addXp(R.passiveXpPerRound ?? 2); s.bots.forEach(b => { if (b.alive && b.level != null && !b.mirror) botXp(b, R.passiveXpPerRound ?? 2); }); } }
     nextRound();
   }
   function nextRound() {
@@ -778,7 +780,7 @@
     const type = E.roundType(s.stage, s.round);
     if (type === 'carousel') { if (R.carouselGivesIncome) income(); s.phase = 'carousel'; genCarousel(); log(`${rid()} 회전초밥`, 'sys'); fireAug('carousel'); s.stats.goldStarts.push({ r: rid(), g: s.gold }); }
     else startPlanning(false);
-    if (E.roundType(s.stage, s.round) === 'pvp') s.nextOpp = pickOpp();
+    if (E.roundType(s.stage, s.round) === 'pvp') s.nextOpp = mpOn() ? null : pickOpp();
     sel = null; selItem = null; TL.save(); render();
   }
   function gameOver() {
@@ -787,8 +789,182 @@
     const tr = E.traits(s.board).filter(t => t.active >= 0).slice(0, 4).map(t => `${t.ko} ${t.count}`);
     TL.state.simHistory.unshift({ id: s.id, date: new Date().toISOString(), placement: s.placement, end: rid(), level: s.level, hp: s.hp, traits: tr, augments: s.augments.map(a => a.name), stats: s.stats, levelLog: s.levelLog, decisions: s.decisions, dataVersion: s.dataVersion, mode: s.combatMode });
     TL.state.simHistory = TL.state.simHistory.slice(0, 100);
+    if (mpOn() && !s.mp.host) TL.mp.send('host', { k: 'out', seat: s.mp.seat });
     TL.save(); render(); review();
+    if (mpOn() && s.mp.host && s.bots.some(b => b.alive && b.human && !s.mp.gone[b.seat])) { s.mp.spec = true; log('탈락했지만 호스트라서 관전하며 로비(AI·전투 계산)를 계속 진행해. 창을 닫지 마.', 'sys'); mpSpecAdvance(); }
   }
+
+  /* ---------- multiplayer (transport: js/mp.js · relay: server/relay.mjs) ----------
+     Host-authoritative PvP: every human sends its board at fight time (ready barrier). When all connected humans are
+     ready, the host pairs all alive seats (odd → ghost board, recent opponents avoided), runs every battle with a
+     shared seed and broadcasts hp / boards / holdings. Each client replays its own battle with the same seed (same
+     app version → same battle) and applies the host's numbers. AI seats are real bots that run only on the host;
+     other clients see them (and remote humans) as mirror seats. PvE, carousel, augments, encounter and shop stay
+     local; the shared pool subtracts every other seat's holdings. */
+  let mpBuf = {};
+  const mpOn = () => !!(S() && S().mp && !S().mp.ended);
+  const holdOf = list => { const h = {}; (list || []).forEach(u => { if (u && u.champ) h[u.champ] = (h[u.champ] || 0) + E.copies(u.star); }); return h; };
+  const cleanBoard = b => (b || []).map(u => ({ champ: u.champ, star: u.star, items: (u.items || []).slice(), pos: u.pos }));
+  const augIds = l => (l || []).map(a => ({ id: a.id }));
+  function mpHostStart(o = {}) {
+    const M = TL.mp.state; if (!TL.mp.isHost()) return;
+    const all = TL.data.encounters();
+    const enc = (o.enc && o.enc !== 'random' && all.find(e => e.id === o.enc)) || (all.length ? weighted(all, e => e.odds) : null);
+    const humans = M.members.slice(0, 8);
+    const seats = Array.from({ length: 8 }, (_, i) => (i < humans.length ? { seat: i, kind: 'human', pid: humans[i].id, name: humans[i].name } : { seat: i, kind: 'ai', name: 'AI ' + BOT_NAMES[i - humans.length].slice(-1) }));
+    TL.mp.lock();
+    TL.mp.send('all', { k: 'start', seats, enc: enc?.id || 'random', augPlan: augPlan(enc), host: M.id, room: M.room });
+  }
+  function mpStart(m) {
+    const M = TL.mp.state; const me = (m.seats || []).find(x => x.pid === M.id); if (!me) return;
+    mpBuf = {};
+    newGame({ combatMode: 'battle', encounter: m.enc });
+    const s = S(); const host = M.id === m.host;
+    if (Array.isArray(m.augPlan)) s.augPlan = m.augPlan.slice(); // the whole lobby shares the augment tier order
+    const spare = s.bots.slice();
+    s.bots = m.seats.filter(x => x.seat !== me.seat).map(x => {
+      if (host && x.kind === 'ai') { const b = spare.shift(); b.name = x.name; b.seat = x.seat; return b; }
+      return { name: x.name, seat: x.seat, hp: 100, alive: true, mirror: true, human: x.kind === 'human', gold: 0, level: 1, xp: 0, streak: 0, lastResult: null, units: [], items: [], board: [], augs: [], deck: null };
+    });
+    spare.forEach(b => (b.units || []).forEach(u => { s.pool[u.champ] = (s.pool[u.champ] || 0) + E.copies(u.star); }));
+    s.mp = { room: m.room, seat: me.seat, name: me.name, host, hostPid: m.host, seats: m.seats, held: {}, recent: {}, gone: {}, last: {}, wait: null };
+    log(`멀티플레이 시작 — 방 ${m.room} · 사람 ${m.seats.filter(x => x.kind === 'human').length}명 + AI ${m.seats.filter(x => x.kind === 'ai').length}명${host ? ' · 내가 호스트(모든 PvP 전투 계산)' : ''}`, 'sys');
+    TL.save();
+    if (TL.go && !TL.$('#view-sim')?.offsetParent) TL.go('sim'); else render();
+  }
+  function mpHeld(seat, h) { // shared pool: other seats' holdings are not in my pool
+    const s = S(); const old = s.mp.held[seat] || {};
+    new Set([...Object.keys(old), ...Object.keys(h || {})]).forEach(c => { s.pool[c] = Math.max(0, (s.pool[c] || 0) + (old[c] || 0) - ((h || {})[c] || 0)); });
+    s.mp.held[seat] = { ...(h || {}) };
+  }
+  function mpReady() {
+    const s = S(); s.phase = 'mpwait';
+    const ok = TL.mp.send('host', { k: 'ready', r: rid(), seat: s.mp.seat, board: cleanBoard(s.board), level: s.level, augs: augIds(s.augments), hp: s.hp, held: holdOf(units()) });
+    if (!ok) TL.toast('서버 연결이 끊겼어 — 아래 버튼으로 로컬 AI 게임으로 계속할 수 있어.', 'err');
+    TL.save(); render();
+  }
+  function mpOnReady(m, from) {
+    const s = S(); const seat = s.mp.seats.find(x => x.seat === m.seat); if (!seat || seat.pid !== from) return;
+    (mpBuf[m.r] = mpBuf[m.r] || {})[m.seat] = m; s.mp.last[m.seat] = { board: m.board, level: m.level, augs: m.augs, held: m.held };
+    mpTryResolve();
+  }
+  function mpSeatList(buf) {
+    const s = S();
+    return s.mp.seats.map(x => {
+      if (x.seat === s.mp.seat) return { seat: x.seat, kind: x.kind, name: x.name, alive: s.hp > 0, hp: s.hp, board: buf[x.seat] ? buf[x.seat].board : cleanBoard(s.board), level: s.level, augs: augIds(s.augments), held: holdOf(units()) };
+      const b = s.bots.find(y => y.seat === x.seat) || {};
+      if (x.kind === 'ai' && !b.mirror) return { seat: x.seat, kind: x.kind, name: x.name, alive: !!b.alive, hp: b.hp, board: b.alive ? cleanBoard(botBoard(b)) : [], level: b.level, augs: augIds(b.augs), held: holdOf(b.units) };
+      const p = buf[x.seat] || s.mp.last[x.seat] || {};
+      return { seat: x.seat, kind: x.kind, name: x.name, alive: !!b.alive && (buf[x.seat] ? p.hp > 0 : true), hp: buf[x.seat] && p.hp != null ? p.hp : b.hp, board: p.board || b.board || [], level: p.level || b.level || 1, augs: p.augs || b.augs || [], held: p.held || s.mp.held[x.seat] || {} };
+    });
+  }
+  function mpTryResolve(force) {
+    const s = S(); if (!mpOn() || !s.mp.host) return;
+    const r = rid(); const buf = mpBuf[r] || {};
+    if (!s.mp.spec && (s.phase !== 'mpwait' || !buf[s.mp.seat])) return; // host itself not ready yet
+    const roster = new Set(TL.mp.state.members.map(m => m.id));
+    const aliveSeat = x => (x.seat === s.mp.seat ? s.hp > 0 : !!s.bots.find(b => b.seat === x.seat)?.alive);
+    const need = s.mp.seats.filter(x => x.kind === 'human' && roster.has(x.pid) && aliveSeat(x));
+    const missing = need.filter(x => !buf[x.seat]);
+    TL.mp.send('all', { k: 'wait', r, ready: Object.keys(buf).map(Number), need: need.map(x => x.seat) });
+    if (missing.length && !force) return;
+    const list = mpSeatList(buf); const al = list.filter(x => x.alive); if (al.length < 2) return;
+    let best = null, bestSc = 1e9; // avoid the last 2 opponents where possible (training model of Riot matchmaking)
+    for (let k = 0; k < 40 && bestSc; k++) { const o = TL.shuffle(al); let sc = 0; for (let i = 0; i + 1 < o.length; i += 2) if ((s.mp.recent[o[i].seat] || []).includes(o[i + 1].seat)) sc++; if (sc < bestSc) { best = o; bestSc = sc; } }
+    const out = Object.fromEntries(list.map(x => [x.seat, { ...x, win: null, opp: null }]));
+    const base = E.stageDamage(s.stage); const pairs = [];
+    for (let i = 0; i < best.length; i += 2) {
+      const a = best[i], ghost = !best[i + 1]; const b = best[i + 1] || TL.pick(best.filter(x => x !== a));
+      const seed = Math.floor(Math.random() * 4294967296);
+      const res = TL.battle.seeded(seed, () => TL.battle.run(TL.clone(a.board), TL.clone(b.board), { pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level }));
+      pairs.push({ a: a.seat, b: b.seat, ghost, seed, winner: res.winner, sP: res.survivors.P, sE: res.survivors.E, time: res.time });
+      const A = out[a.seat]; A.win = res.winner === 'P'; A.opp = b.seat; A.dmg = A.win ? 0 : base + Math.max(1, res.survivors.E);
+      if (!ghost) { const B = out[b.seat]; B.win = res.winner === 'E'; B.opp = a.seat; B.dmg = B.win ? 0 : base + Math.max(1, res.survivors.P); }
+    }
+    Object.values(out).forEach(x => { if (x.win == null) return; x.hp -= x.dmg; if (x.hp <= 0) x.alive = false; s.mp.recent[x.seat] = [...(s.mp.recent[x.seat] || []), x.opp].slice(-2); });
+    delete mpBuf[r];
+    TL.mp.send('all', { k: 'result', r, stage: s.stage, pairs, seats: Object.values(out) });
+  }
+  function mpApplySeats(m) {
+    const s = S();
+    (m.seats || []).forEach(x => {
+      if (x.seat === s.mp.seat) return; const b = s.bots.find(y => y.seat === x.seat); if (!b) return;
+      if (!(s.mp.host && x.kind === 'ai' && !b.mirror)) { mpHeld(x.seat, x.alive ? x.held : {}); b.board = x.board || []; b.level = x.level; b.augs = x.augs || []; }
+      if (x.win != null) botResult(b, x.win);
+      b.hp = x.hp;
+      if (!x.alive && b.alive) { if (b.mirror) { b.alive = false; b.hp = 0; b.out = rid(); b.board = []; log(`${b.name} 탈락`, 'sys'); } else botOut(b); }
+    });
+  }
+  function mpOnResult(m) {
+    const s = S(); if (m.r !== rid() && !s.mp.spec && s.phase !== 'over') return;
+    if (s.mp.spec || s.phase === 'over' || s.hp <= 0) { mpApplySeats(m); TL.save(); if (s.mp.spec) return mpSpecAdvance(); return render(); }
+    const seat = s.mp.seat; const p = m.pairs.find(q => q.a === seat || (q.b === seat && !q.ghost));
+    if (!p) { mpApplySeats(m); return; }
+    const side = p.a === seat ? 'P' : 'E'; const oppSeat = side === 'P' ? p.b : p.a;
+    const A = m.seats.find(x => x.seat === p.a), B = m.seats.find(x => x.seat === p.b);
+    let res = TL.battle.seeded(p.seed, () => TL.battle.run(A.board, B.board, { pBuffs: augBuffs(A.augs), pLevel: A.level, eBuffs: augBuffs(B.augs), eLevel: B.level }));
+    if (side === 'E') res = TL.battle.flip(res);
+    const sw = w => ({ P: 'E', E: 'P' }[w] || w); const winner = side === 'P' ? p.winner : sw(p.winner);
+    if (res.winner !== winner) log('전투 재생이 호스트 계산과 달라 호스트 결과를 적용 (앱 버전이 서로 다를 수 있음)', 'sys');
+    liveRes = res; livePlayer = null;
+    const oi = s.bots.findIndex(b => b.seat === oppSeat); const ob = s.bots[oi] || { name: '?' }; const O = side === 'P' ? B : A;
+    s.mp.lastRes = { r: m.r, seats: m.seats };
+    s.pendingBattle = { kind: 'pvp', mp: true, r: rid(), winner, surv: side === 'P' ? p.sE : p.sP, mySurv: side === 'P' ? p.sP : p.sE, time: p.time, opp: oi, oppName: ob.name + (p.ghost && side === 'P' ? ' (유령 보드)' : ''), deck: `Lv${O.level} · ${(O.board || []).length}명${O.kind === 'human' ? ' · 사람' : ' · AI'}`, me: 0, op: 0 };
+    s.phase = 'combat'; TL.save(); render();
+  }
+  function mpSpecAdvance() { // eliminated host keeps the lobby running: AI seats play on until the next PvP round
+    const s = S(); const R = TL.data.rules();
+    for (let g = 0; g < 20; g++) {
+      s.round++; if (s.round > E.roundsInStage(s.stage)) { s.stage++; s.round = 1; }
+      const type = E.roundType(s.stage, s.round);
+      if (type === 'carousel') botsCarouselQuick(); else if (type !== 'encounter') { botsTurn(); if (type === 'pve') botsLoot(); }
+      s.bots.forEach(b => { if (b.alive && !b.mirror) botXp(b, R.passiveXpPerRound ?? 2); });
+      if (type === 'pvp') break;
+    }
+    TL.save(); render(); mpTryResolve();
+  }
+  function mpGoLocal(reason) {
+    const s = S(); if (!s || !s.mp || s.mp.ended) return;
+    s.mp.ended = true; s.mp.spec = false;
+    s.bots.forEach(b => {
+      if (!b.mirror) return;
+      const u = (b.board || []).map(x => ({ id: TL.uid('b'), champ: x.champ, star: x.star, items: (x.items || []).slice() }));
+      if (b.alive) mpHeld(b.seat, holdOf(u)); else mpHeld(b.seat, {});
+      Object.assign(b, { mirror: false, units: u, items: [], gold: 10, xp: 0, deck: null, style: 'flex', name: b.name + (b.human ? ' (AI 대체)' : '') });
+    });
+    if (s.phase === 'mpwait') s.phase = 'planning';
+    log(`멀티플레이 종료 (${reason}) — 다른 자리는 AI가 이어서 플레이`, 'sys'); TL.save(); render();
+  }
+  function mpWaitHTML() {
+    const s = S(); const w = s.mp.wait && s.mp.wait.r === rid() ? s.mp.wait : null;
+    const name = seat => (seat === s.mp.seat ? '나' : s.bots.find(b => b.seat === seat)?.name || '?');
+    return `<div class="panel"><h3>${rid()} 전투 대기 <span class="tiny">방 ${TL.esc(s.mp.room)}</span></h3><div class="small">다른 플레이어가 전투를 시작할 때까지 기다리는 중… ${w ? `<b>${w.ready.filter(x => w.need.includes(x)).length}/${w.need.length}</b> 준비` : ''}</div>
+      ${w ? `<div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${w.need.map(x => `<span class="chip ${w.ready.includes(x) ? 'green-t' : ''}">${w.ready.includes(x) ? '✓' : '…'} ${TL.esc(name(x))}</span>`).join('')}</div>` : ''}
+      <div class="tiny" style="margin-top:6px">보드는 전투 시작 시점 그대로 제출됐어. 호스트가 8자리 모두의 대진을 짜고 같은 시드로 전투를 계산해.</div>
+      ${s.mp.host ? '<div class="row" style="margin-top:6px"><button class="sm" id="mpForce">강제 진행 (미준비 플레이어는 마지막 보드로)</button></div>' : ''}</div>`;
+  }
+  if (TL.mp) TL.mp.on((ev, d) => {
+    const s = S();
+    if (ev === 'msg') {
+      const m = (d && d.data) || {};
+      if (m.k === 'start') return mpStart(m);
+      if (!mpOn()) return;
+      if (m.k === 'ready' && s.mp.host) return mpOnReady(m, d.from);
+      if (m.k === 'out' && s.mp.host) { const x = s.mp.seats.find(y => y.seat === m.seat && y.pid === d.from); const b = x && s.bots.find(y => y.seat === m.seat); if (b && b.alive) { b.alive = false; b.hp = 0; b.out = rid(); b.board = []; mpHeld(m.seat, {}); log(`${b.name} 탈락`, 'sys'); TL.save(); render(); mpTryResolve(); } return; }
+      if (m.k === 'wait') { s.mp.wait = m; if (s.phase === 'mpwait') render(); return; }
+      if (m.k === 'result') return mpOnResult(m);
+      return;
+    }
+    if (ev === 'roster' && mpOn()) {
+      const ids = new Set(TL.mp.state.members.map(m => m.id));
+      if (!ids.has(s.mp.hostPid)) return mpGoLocal('호스트 연결 끊김');
+      s.mp.seats.forEach(x => { if (x.kind === 'human' && !ids.has(x.pid) && !s.mp.gone[x.seat]) { s.mp.gone[x.seat] = true; log(`${x.name} 연결 끊김 — 마지막 보드로 계속 전투`, 'sys'); } });
+      if (s.mp.host) mpTryResolve();
+      return;
+    }
+    if (ev === 'closed' && mpOn()) return mpGoLocal('서버 연결 끊김');
+    if (ev === 'status' && !s && TL.$('#mpPanel')) render();
+  });
 
   /* ---------- augments ---------- */
   function genAugOffer(tier) {
@@ -819,7 +995,7 @@
     const s = S(); const R = TL.data.rules();
     if (s.bots && s.bots.some(b => b.gold == null)) assignDecks();
     if (!s.cons) s.cons = consInit(); if (!s.choices) s.choices = [];
-    if (s.phase === 'combat' && !s.pendingBattle) s.phase = 'planning';
+    if (s.phase === 'combat' && !s.pendingBattle) s.phase = s.mp && !s.mp.ended && s.pendingBattle == null && E.roundType(s.stage, s.round) === 'pvp' ? 'mpwait' : 'planning';
     const need = xpNeed(s.level); const tr = E.traits(s.board); const type = E.roundType(s.stage, s.round);
     const nextInterest = E.interest(s.gold); const toNextThreshold = s.gold >= 50 ? 0 : 10 - (s.gold % 10);
     const me = power(s.board, tr), typ = typicalOpp(s.stage, s.round);
@@ -827,6 +1003,7 @@
     <div class="view-head"><div><h2>운영 시뮬레이터 <span class="muted small">Game Simulator</span></h2><p>단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 판매</p></div>
       <div class="row"><span class="pill">${({ battle: '전투: 실전 전투 엔진', auto: '전투: 자동 추정', manual: '전투: 수동 입력' })[s.combatMode] || s.combatMode}</span><button class="sm" id="sMode">모드 전환</button><button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button></div></div>
     <div class="notice purple tiny" style="margin-bottom:10px"><b>실제 규칙 적용 (${TL.esc(TL.data.patchLabel(TL.data.rules().meta?.patch || ''))})</b>: 1-1 조우자·증강 등급 순서·스테이지 피해·XP 표·상점 확률·풀 크기(7코 포함)·회전초밥 크기·조우자 효과표(골드 구독·비트 발사) — Set 19 표·Riot 19.1 노트 / 수입·이자·연속 보너스·판매가 — Set 18 값 유지. ${s.combatMode === 'battle' ? '<b>실전 전투</b>: 헥스 전투 엔진(실제 스탯·스킬 수치·아이템·특성 수치, 이동/마나 규칙은 모델) · 상대 7명 = 라이브 티어덱(Blitz) 레벨별 실제 배치 · 봇끼리도 전투. ' : ''}<b>훈련용 모델</b>: ${s.combatMode === 'battle' ? '' : '전투 결과 추정, '}봇의 성장(별·아이템 속도), PvE 전리품, 회전초밥 챔피언 구성, 시작 챔피언 선정(무작위 1코스트, 추론), 다른 플레이어의 풀 사용량.</div>
+    ${s.mp ? `<div class="notice ${s.mp.ended ? '' : 'purple'} tiny" style="margin-bottom:10px"><b>멀티플레이</b> · 방 ${TL.esc(s.mp.room)} · ${TL.esc(s.mp.name || '')}${s.mp.host ? ' (호스트)' : ''} · ${s.mp.ended ? '종료됨 — 다른 자리는 AI가 이어서 플레이' : TL.mp && TL.mp.connected() ? '연결됨' : '<b class="red-t">연결 끊김</b> <button class="xs" id="mpLocal">로컬 AI로 계속</button>'}${s.mp.spec ? ' · 관전(호스트 유지 중)' : ''}</div>` : ''}
     <div class="hud">
       <div class="kpi"><span>라운드</span><b class="gold-t">${rid()}</b><small>${({ pvp: 'PvP', pve: 'PvE', carousel: '회전초밥', encounter: '조우자' })[type] || type}${E.isAugmentRound(s.stage, s.round) ? ' · 증강' : ''}</small></div>
       <div class="kpi"><span>체력</span><b class="${s.hp <= 30 ? 'red-t' : ''}">${s.hp}</b><small>패배 피해 ${E.stageDamage(s.stage)}+α</small></div>
@@ -895,7 +1072,7 @@
   }
   function lobbyHTML() {
     const s = S(); if (!s.bots) return '';
-    const rows = [{ me: true, name: TL.state.settings.playerName || '나', hp: Math.max(0, s.hp), alive: s.hp > 0 }, ...s.bots.map((b, i) => ({ ...b, i }))].sort((a, b) => (b.alive - a.alive) || b.hp - a.hp);
+    const rows = [{ me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', hp: Math.max(0, s.hp), alive: s.hp > 0 }, ...s.bots.map((b, i) => ({ ...b, i }))].sort((a, b) => (b.alive - a.alive) || b.hp - a.hp);
     const type = E.roundType(s.stage, s.round);
     return `<div class="panel lobby"><h3>로비 <span class="tiny">클릭 = 정찰</span></h3>${rows.map(r => { const d = r.me ? null : deckOf(r); const best = r.me ? null : (r.board || []).slice().sort((x, y) => (y.star * 10 + (TL.data.champ(y.champ)?.cost || 0) + (y.items || []).length * 2) - (x.star * 10 + (TL.data.champ(x.champ)?.cost || 0) + (x.items || []).length * 2))[0]; const car = best && TL.data.champ(best.champ);
       return `<div class="lb-row ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${!r.me && s.nextOpp === r.i && type === 'pvp' && r.alive ? 'next' : ''}" ${r.me ? '' : `data-scout="${r.i}"`} title="${r.me ? '' : TL.esc(`Lv${r.level || '?'} · ${r.board?.length || 0}명 배치`)}">
@@ -923,6 +1100,7 @@
     if (s.phase === 'over') return `<div class="panel"><h3>게임 종료 — <span class="gold-t">${s.placement}위</span></h3><div class="row"><button class="primary" id="sReview2">복기 보기</button><button id="sNew2">새 게임</button></div></div>`;
     if (s.phase === 'encounter') return encounterHTML(true);
     if (s.phase === 'combat') return combatHTML();
+    if (s.phase === 'mpwait') return mpWaitHTML();
     if (s.phase === 'carousel') return `<div class="panel"><h3>${rid()} 회전초밥 <span class="tiny">${s.carouselLayout ? `${s.carouselLayout.size}명 · 챔피언 배열 ${TL.esc(s.carouselLayout.champLay)} · 아이템 배열 ${TL.esc(s.carouselLayout.itemLay)}` : ''}</span></h3>
       ${s.carouselOrder ? `<div class="tiny" style="margin-bottom:6px">선택 순서(체력 낮은 순, 2명씩): ${s.carouselOrder.map((w, k) => `${k % 2 === 0 && k ? ' │ ' : k ? ', ' : ''}${w === 'me' ? '<b class="gold-t">나</b>' : TL.esc(s.bots[w].name) + ` (${s.bots[w].hp})`}`).join('')}</div>` : ''}
       <div class="shop" style="grid-template-columns:repeat(3,minmax(0,1fr))">${s.carousel.map((o, i) => { const c = TL.data.champ(o.champ), it = TL.data.item(o.item); return o.takenBy ? `<div class="cd" style="opacity:.35;pointer-events:none" title="${TL.esc(o.takenBy)}가 먼저 가져감">${shopCard(c, { attr: '', extra: `<span class="own">${TL.esc(o.takenBy)} 선택</span>`, noCoin: true })}</div>` : shopCard(c, { attr: `data-car="${i}"`, extra: `<span class="own" style="display:flex;align-items:center;gap:3px">${TL.ui.item(o.item)}${TL.esc(it ? TL.data.name(it) : '')}</span>`, noCoin: true }); }).join('')}</div><div class="tiny" style="margin-top:6px">실제 규칙: 체력 낮은 플레이어부터 2명씩 입장 → 나보다 먼저 들어간 플레이어가 가져간 칸은 비어 있어. 크기·챔피언/아이템 배열 확률 = Set 19 회전초밥 표(tftflow), "Normal" 배열의 코스트 구성은 미공개라 근사.</div></div>`;
@@ -973,15 +1151,16 @@
   function bind() {
     const s = S();
     const q = (id, fn) => { const e = TL.$(id); if (e) e.onclick = fn; };
-    q('#sNew', () => TL.confirm('새 게임', '진행 중인 게임을 버리고 새로 시작할까?', () => { TL.state.sim = null; TL.save(); render(); }, '새 게임', 'danger'));
+    q('#sNew', () => TL.confirm('새 게임', '진행 중인 게임을 버리고 새로 시작할까?' + (mpOn() ? ' (멀티플레이 방에서도 나가)' : ''), () => { if (mpOn() && TL.mp) TL.mp.disconnect(true); TL.state.sim = null; TL.save(); render(); }, '새 게임', 'danger'));
     q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
-    q('#sMode', () => { if (s.phase === 'combat') return; s.combatMode = ({ battle: 'auto', auto: 'manual', manual: 'battle' })[s.combatMode] || 'battle'; TL.save(); render(); });
+    q('#sMode', () => { if (s.phase === 'combat') return; if (mpOn()) return TL.toast('멀티플레이 중에는 실전 전투 고정이야.'); s.combatMode = ({ battle: 'auto', auto: 'manual', manual: 'battle' })[s.combatMode] || 'battle'; TL.save(); render(); });
     q('#sBattleDone', finishBattle);
+    q('#mpLocal', () => mpGoLocal('수동 전환')); q('#mpForce', () => mpTryResolve(true));
     TL.planner.bind(TL.$('#view-sim') || document);
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
     const arena = TL.$('#sArena');
     if (arena && liveRes) { const sp = TL.state.settings.battleSpeed || 1; livePlayer = TL.battle.play(arena, liveRes, { speed: sp, onEnd: () => { const m = TL.$('#sMeter'); if (m) { m.innerHTML = TL.battle.meterHTML(liveRes); m.hidden = false; } const r = TL.$('#sBattleRes'); if (r) r.hidden = false; } }); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
-    q('#sRestart', () => { if (!s.roundStart) return TL.toast('되돌릴 시작 상태가 없어.'); TL.confirm('라운드 시작으로 되돌리기', `${s.roundStart.stage}-${s.roundStart.round} 계획 단계 시작 상태로 되돌릴까? (같은 상황 반복 연습용 · 실제 게임엔 없는 기능)`, () => { const keepLog = s.log, keepHist = s.history; const rs = s.roundStart; TL.state.sim = TL.clone(rs); TL.state.sim.log = keepLog; TL.state.sim.history = keepHist; TL.state.sim.roundStart = TL.clone(rs); log('라운드 시작 상태로 되돌림(연습)', 'sys'); TL.save(); render(); }); });
+    q('#sRestart', () => { if (mpOn()) return TL.toast('멀티플레이 중에는 되돌리기를 쓸 수 없어.'); if (!s.roundStart) return TL.toast('되돌릴 시작 상태가 없어.'); TL.confirm('라운드 시작으로 되돌리기', `${s.roundStart.stage}-${s.roundStart.round} 계획 단계 시작 상태로 되돌릴까? (같은 상황 반복 연습용 · 실제 게임엔 없는 기능)`, () => { const keepLog = s.log, keepHist = s.history; const rs = s.roundStart; TL.state.sim = TL.clone(rs); TL.state.sim.log = keepLog; TL.state.sim.history = keepHist; TL.state.sim.roundStart = TL.clone(rs); log('라운드 시작 상태로 되돌림(연습)', 'sys'); TL.save(); render(); }); });
     q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp);
     q('#sLock', () => { s.locked = !s.locked; TL.save(); render(); });
     q('#sReview', review); q('#sReview2', review);
@@ -1033,12 +1212,14 @@
         <div class="fgrid" style="margin-top:6px"><div class="field"><label>스테이지</label><input type="number" id="scS" value="4" min="2" max="7"/></div><div class="field"><label>라운드</label><input type="number" id="scR" value="1" min="1" max="7"/></div><div class="field"><label>체력</label><input type="number" id="scH" value="35" min="1" max="100"/></div><div class="field"><label>골드</label><input type="number" id="scG" value="50" min="0" max="200"/></div><div class="field"><label>레벨</label><input type="number" id="scL" value="7" min="2" max="10"/></div><div class="field"><label>XP</label><input type="number" id="scX" value="0" min="0" max="80"/></div><div class="field"><label>연속(+승/−패)</label><input type="number" id="scK" value="0" min="-12" max="12"/></div></div>
         <div class="row" style="margin-top:6px"><button id="scStart">시나리오 시작</button>${[['3-2 표준', 3, 2, 70, 30, 5, 4, 0], ['4-1 롤다운', 4, 1, 55, 50, 7, 20, -1], ['4-1 체력35', 4, 1, 35, 50, 7, 0, -3], ['5-1 9레벨?', 5, 1, 60, 60, 8, 30, 2]].map(p => `<button class="sm" data-preset='${JSON.stringify(p.slice(1))}'>${p[0]}</button>`).join('')}</div>
       </div>
+      ${TL.mp ? TL.mp.panelHTML() : ''}
       <div class="panel"><h3>지난 시뮬레이션 <span class="pill">${hist.length}게임 · 평균 ${avg}위</span></h3>
         <div class="scroll" style="max-height:420px">${hist.length ? `<table class="table"><thead><tr><th>날짜</th><th>순위</th><th>종료</th><th>Lv</th><th>특성</th><th>리롤/XP 지출</th><th>이자 합</th></tr></thead><tbody>${hist.map(h => `<tr><td>${TL.fmtDate(h.date)}</td><td><b class="${h.placement <= 4 ? 'green-t' : 'red-t'}">${h.placement}</b></td><td>${h.end}</td><td>${h.level}</td><td class="tiny">${TL.esc(h.traits.join(', '))}</td><td>${h.stats.rollGold}G / ${h.stats.xpGold}G</td><td>${h.stats.interest}G</td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 완료한 게임이 없어.</div>'}</div>
       </div>
     </div>`;
     TL.$('#ngStart').onclick = () => { newGame({ combatMode: TL.$('#ngMode').value, encounter: TL.$('#ngEnc').value }); render(); };
     TL.$('#scStart').onclick = () => { const sc = { stage: TL.clamp(+TL.$('#scS').value, 2, 7), round: TL.clamp(+TL.$('#scR').value, 1, 7), hp: TL.clamp(+TL.$('#scH').value, 1, 100), gold: TL.clamp(+TL.$('#scG').value, 0, 300), level: TL.clamp(+TL.$('#scL').value, 2, 10), xp: TL.clamp(+TL.$('#scX').value, 0, 80), streak: TL.clamp(+TL.$('#scK').value, -12, 12) }; if (E.roundType(sc.stage, sc.round) === 'carousel') sc.round++; newGame({ combatMode: TL.$('#ngMode').value, scenario: sc, encounter: TL.$('#ngEnc').value }); render(); };
+    if (TL.mp) TL.mp.bindPanel(render);
     TL.$$('[data-preset]').forEach(b => b.onclick = () => { const [st, r, h, g, l, x, k] = JSON.parse(b.dataset.preset); TL.$('#scS').value = st; TL.$('#scR').value = r; TL.$('#scH').value = h; TL.$('#scG').value = g; TL.$('#scL').value = l; TL.$('#scX').value = x; TL.$('#scK').value = k; });
   }
   function review() {
@@ -1063,6 +1244,6 @@
     else if (k === ' ' && s.phase === 'combat') { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, assignDecks };
+  V._api = { newGame, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal };
   TL.views.sim = V;
 })(window.TL);

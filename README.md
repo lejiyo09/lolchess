@@ -27,6 +27,23 @@
 ### 새 버전 배포 시
 `sw.js`의 `VERSION`과 `js/core.js`의 `APP_VERSION`을 올린 뒤 커밋하면 설치된 앱이 새 버전을 감지합니다.
 
+### 멀티플레이 (WebSocket · 빈 자리는 AI)
+운영 시뮬레이터를 친구와 같은 로비에서 할 수 있습니다(최대 8명, 남는 자리는 AI 봇).
+
+1. PC 한 대(호스트 역할 아님, 서버만)에서 Node 18+로 릴레이를 켭니다. 설치할 패키지는 없습니다.
+
+   ```bash
+   node server/relay.mjs
+   ```
+
+2. 화면에 나온 `http://<PC의 IP>:8787/` 주소를 같은 와이파이의 모든 기기(크롬북 포함)에서 엽니다. 서버 주소 칸이 자동으로 채워집니다.
+3. *운영 시뮬레이터 → 멀티플레이*에서 한 명이 **방 만들기**를 누르고, 나머지는 방 코드로 **참가**합니다. 방을 만든 사람(호스트)이 **게임 시작**을 누르면 됩니다.
+
+- GitHub Pages(https)에서는 브라우저 정책상 `ws://`에 연결할 수 없습니다. 인터넷으로 하려면 `server/relay.mjs`를 TLS(https) 호스팅에 올려 `wss://…/ws` 주소를 쓰세요.
+- 동작 방식: PvP 라운드마다 모두가 전투 시작을 누르면, 호스트 브라우저가 8자리 대진을 짜고 같은 시드로 모든 전투를 계산합니다. 각자 자기 전투를 같은 시드로 다시 재생합니다(모두 같은 앱 버전이어야 합니다). 호스트는 강제 진행을 할 수 있습니다.
+- 1-1 조우자와 증강 등급 순서는 로비 전체가 같습니다. 회전초밥·PvE·증강 선택·상점은 각자 화면에서 진행하고, 챔피언 풀은 모든 자리의 보유 수로 동기화됩니다.
+- 연결이 끊긴 플레이어는 마지막 보드로 계속 전투합니다. 호스트가 나가면 나머지는 그 자리에서 AI가 이어받는 로컬 게임으로 계속합니다.
+
 ## 메뉴
 
 | # | 메뉴 | 핵심 기능 |
@@ -49,6 +66,8 @@ css/app.css           다크 테마(남색·보라 + 골드)
 js/core.js            유틸, localStorage/IndexedDB, 데이터 관리자(검증·복구·diff), 특성/경제 엔진, 헥스 보드·로스터·아이템 공용 컴포넌트
 js/<menu>.js          메뉴별 모듈 (dashboard, builder, sim, augments, scout, drill, records, settings)
 js/app.js             부팅·라우터·자동 백업·서비스 워커 등록
+js/mp.js              멀티플레이 연결·대기실 (WebSocket)
+server/relay.mjs      멀티플레이 릴레이 + 정적 파일 서버 (Node, 의존성 없음)
 data/*.json           ★ 패치 데이터 원본 (champions, traits, items, augments, shop-odds, game-rules, patch-info)
 data/bundle.js        위 JSON을 file://에서도 읽히도록 감싼 파일 (자동 생성)
 tools/build_data.py   tools/sources → data/*.json + bundle.js 생성
@@ -104,6 +123,10 @@ node tests/data_check.js
 ```
 
 ```bash
+node tests/multiplayer.js
+```
+
+```bash
 node tests/planner.js
 ```
 
@@ -132,6 +155,10 @@ python3 tools/update_from_cdragon.py
 
 ```bash
 node tests/data_check.js
+```
+
+```bash
+node tests/multiplayer.js
 ```
 
 `--check`는 PBE에 `TFTSet19`이 있으면 종료 코드 0, 없으면 3을 돌려줍니다. 업데이트는 챔피언·특성(단계별 수치 포함)·증강(수치 포함)·아이템을 게임 파일 값으로 바꾸고, CDragon에 없는 해금 조건·한국어 이름·특성 메모는 이름이 같으면 유지합니다. 상점 확률·경제 규칙은 CDragon에 없어 그대로 둡니다. 라이브 반영 후에는 `--channel latest --status live --patch "19.1 live"`로 실행하세요.
@@ -166,6 +193,10 @@ node tests/encounters.js
 
 ```bash
 node tests/data_check.js
+```
+
+```bash
+node tests/multiplayer.js
 ```
 
 최근 결과: **95/95 통과** + HTTP/오프라인 테스트 통과 → [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md)

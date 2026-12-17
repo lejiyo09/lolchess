@@ -587,6 +587,19 @@
     return { winner, time: +t.toFixed(1), survivors: { P: pa.length, E: ea.length }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), alive: u.alive, cost: u.cost, monster: !!u.monster, armor: Math.round(u.armor0), mr: Math.round(u.mr0), role: u.role })), frames };
   }
 
+
+  /* ---------- multiplayer helpers ---------- */
+  function seeded(seed, fn) { // deterministic Math.random for a block (same seed + same boards = same battle on every client)
+    let a = seed >>> 0; const orig = Math.random;
+    Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    try { return fn(); } finally { Math.random = orig; }
+  }
+  function flip(res) { // view the same battle from the other side (rotate the board 180°)
+    const sw = x => (x === 'P' ? 'E' : x === 'E' ? 'P' : x);
+    return { ...res, winner: sw(res.winner), survivors: { P: res.survivors.E, E: res.survivors.P }, units: res.units.map(u => ({ ...u, side: sw(u.side) })),
+      frames: res.frames.map(f => ({ ...f, u: f.u.map(([id, r, c, ...rest]) => [id, 7 - r, 6 - c, ...rest]) })) };
+  }
+
   /* ---------- playback (in-game style arena) ---------- */
   function play(el, res, o = {}) {
     let i = 0, speed = o.speed || 1, timer = null, done = false;
@@ -620,5 +633,5 @@
     const row = u => `<div class="dm-row ${u.alive ? '' : 'dead'}">${u.monster ? `<span class="cp cpf xs">${TL.esc(u.name.slice(0, 2))}</span>` : TL.ui.champ(TL.data.champ(u.champ), 'xs')}<span class="dm-n">${TL.esc(u.name)}${u.monster ? '' : ' ' + '★'.repeat(u.star)}</span><span class="dm-bar"><i style="width:${u.dealt / mx * 100}%"></i></span><b>${u.dealt.toLocaleString()}</b></div>`;
     return `<div class="grid g2 dmeter"><div><div class="tiny green-t">내 유닛 피해량</div>${side('P').map(row).join('')}</div><div><div class="tiny red-t">상대 유닛 피해량</div>${side('E').map(row).join('')}</div></div>`;
   }
-  TL.battle = { run, play, meterHTML, ability, itemFx, traitFx, teamTraitFx, numsOf, dist };
+  TL.battle = { run, play, meterHTML, ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
 })(window.TL);
