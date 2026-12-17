@@ -11,7 +11,9 @@
   const V = {};
   const E = TL.engine;
   const S = () => TL.state.sim;
-  let sel = null, selItem = null, calcTarget = null, liveRes = null, livePlayer = null;
+  let sel = null, selItem = null, calcTarget = null, liveRes = null, livePlayer = null, toolsOpen = false;
+  // 게임 화면 모드: 시뮬레이터에서 앱 헤더를 숨기고 사이드 메뉴를 아이콘 레일로 접어 실제 인게임처럼 넓게 쓴다 (기본 켜짐)
+  const simImm = () => TL.state.settings.simImm !== false;
   const BOT_NAMES = ['Bot A', 'Bot B', 'Bot C', 'Bot D', 'Bot E', 'Bot F', 'Bot G'];
   const COSTW = { 1: 1, 2: 1.25, 3: 1.6, 4: 2.1, 5: 2.7, 7: 3.6 }, STARW = { 1: 1, 2: 1.8, 3: 3.2 };
 
@@ -1377,6 +1379,7 @@
   /* ---------- render ---------- */
   function render() {
     const el = TL.$('#view-sim');
+    document.body.classList.toggle('sim-imm', !!S() && simImm() && TL.current === 'sim');
     if (!S()) return renderStart(el);
     const s = S(); const R = TL.data.rules();
     if (s.bots && s.bots.some(b => b.gold == null)) assignDecks();
@@ -1386,33 +1389,56 @@
     const need = xpNeed(s.level); const tr = TRS(s.board); const type = E.roundType(s.stage, s.round);
     const nextInterest = E.interest(s.gold); const toNextThreshold = s.gold >= 50 ? 0 : 10 - (s.gold % 10);
     const me = power(s.board, tr), typ = typicalOpp(s.stage, s.round);
+    const typeKo = ({ pvp: 'PvP', pve: 'PvE', carousel: '회전초밥', encounter: '조우자' })[type] || type; const enc0 = encOf();
     el.innerHTML = `
-    <div class="view-head"><div><h2>운영 시뮬레이터 <span class="muted small">Game Simulator</span></h2><p>단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 판매</p></div>
-      <div class="row"><span class="pill">${({ battle: '전투: 실전 전투 엔진', auto: '전투: 자동 추정', manual: '전투: 수동 입력' })[s.combatMode] || s.combatMode}</span><button class="sm" id="sMode">모드 전환</button>${s.mp ? '' : `<button class="sm ${s.timerOn ? 'on' : ''}" id="sTimer" title="실전처럼 라운드 제한 시간(계획 30초 · 증강 43/58초 · 회전초밥 6초/쌍). 시간이 끝나면 자동 진행">⏱ 타이머 ${s.timerOn ? '켜짐' : '꺼짐'}</button>`}<button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button></div></div>
-    <div class="notice purple tiny" style="margin-bottom:10px"><b>실제 규칙 적용 (${TL.esc(TL.data.patchLabel(TL.data.rules().meta?.patch || ''))})</b>: 1-1 조우자·증강 등급 순서·스테이지 피해·XP 표·상점 확률·풀 크기(7코 포함)·회전초밥 크기·조우자 효과표(골드 구독·비트 발사) — Set 19 표·Riot 19.1 노트 / 수입·이자·연속 보너스·판매가 — Set 18 값 유지. ${s.combatMode === 'battle' ? '<b>실전 전투</b>: 헥스 전투 엔진(실제 스탯·스킬 수치·아이템·특성 수치, 이동/마나 규칙은 모델) · 상대 7명 = 라이브 티어덱(Blitz) 레벨별 실제 배치 · 봇끼리도 전투. ' : ''}<b>훈련용 모델</b>: ${s.combatMode === 'battle' ? '' : '전투 결과 추정, '}봇의 성장(별·아이템 속도), PvE 전리품, 회전초밥 챔피언 구성, 시작 챔피언 선정(무작위 1코스트, 추론), 다른 플레이어의 풀 사용량.</div>
-    ${s.mp ? `<div class="notice ${s.mp.ended ? '' : 'purple'} tiny" style="margin-bottom:10px"><b>멀티플레이</b> · 방 ${TL.esc(s.mp.room)} · ${TL.esc(s.mp.name || '')}${s.mp.host ? ' (호스트)' : ''} · ${s.mp.ended ? '종료됨 — 다른 자리는 AI가 이어서 플레이' : TL.mp && TL.mp.connected() ? '연결됨' : '<b class="red-t">연결 끊김</b> <button class="xs" id="mpLocal">로컬 AI로 계속</button>'}${s.mp.spec ? ' · 관전(호스트 유지 중)' : ''}</div>` : ''}
-    <div class="hud">
-      <div class="kpi"><span>라운드${timerOn() ? ' · ⏱ <b id="rTimer" class="gold-t"></b>' : ''}</span><b class="gold-t">${rid()}</b><small>${({ pvp: 'PvP', pve: 'PvE', carousel: '회전초밥', encounter: '조우자' })[type] || type}${E.isAugmentRound(s.stage, s.round) ? ' · 증강' : ''}</small></div>
-      <div class="kpi"><span>체력</span><b class="${s.hp <= 30 ? 'red-t' : ''}">${s.hp}</b><small>패배 피해 ${E.stageDamage(s.stage)}+α</small></div>
-      <div class="kpi"><span>골드</span><b class="gold-t">${s.gold}G</b><small>${s.freeRerolls ? `무료 새로고침 ${s.freeRerolls} · ` : ''}이자 ${nextInterest}${toNextThreshold && s.gold < 50 ? ` · +${toNextThreshold}G→다음 구간` : ' (최대)'}</small></div>
-      <div class="kpi"><span>레벨</span><b>Lv${s.level}</b><div class="xpbar"><i style="width:${need ? Math.min(100, s.xp / need * 100) : 100}%"></i></div><small>${need ? `${s.xp}/${need} XP · 필요 ${Math.ceil((need - s.xp) / (R.xpPerBuy || 4)) * (R.xpBuyCost || 4)}G` : '최대'}</small></div>
-      <div class="kpi"><span>연속</span><b class="${s.streak > 0 ? 'green-t' : s.streak < 0 ? 'red-t' : ''}">${s.streak > 0 ? s.streak + '연승' : s.streak < 0 ? -s.streak + '연패' : '-'}</b><small>보너스 ${E.streakGold(s.streak)}G</small></div>
-      <div class="kpi"><span>배치</span><b class="${s.board.length > cap() ? 'red-t' : ''}">${s.board.length}/${cap()}</b><small>대기석 ${s.bench.filter(Boolean).length}/${s.bench.length}</small></div>
-      <div class="kpi"><span>생존 플레이어</span><b>${s.bots.filter(b => b.alive).length + (s.hp > 0 ? 1 : 0)}/8</b><small>${s.placement ? s.placement + '위 확정' : '훈련용 봇'}</small></div>
+    <div class="tft-ui">
+    <div class="tft-topbar">
+      <div class="tt-stage"><b>${rid()}</b><small>${typeKo}${E.isAugmentRound(s.stage, s.round) ? ' · 증강' : ''}</small>${timerOn() ? '<span class="tt-timer">⏱ <b id="rTimer"></b></span>' : ''}</div>
+      <div class="roundtrack tt-track">${trackHTML()}</div>
+      <div class="tt-act">${mpOn() ? `<span class="tt-sync" title="실제 게임처럼 타이머가 끝나면 모두 동시에 전투가 시작돼 (건너뛰기 없음)">⏱ 동시 진행</span>` : `<button class="primary tt-fight" id="sFight" ${s.phase !== 'planning' ? 'disabled' : ''} title="Space">${type === 'pve' ? 'PvE 전투' : '전투 시작'} ▶</button>`}</div>
+      <div class="tt-menu"><button class="sm ghost" id="sImm" title="앱 헤더·사이드 메뉴 접기/펴기 (게임 화면 넓게)">${simImm() ? '☰ 메뉴' : '⛶ 게임 화면'}</button><details class="tt-more"><summary class="btn sm" title="게임 설정">⚙</summary><div class="tt-pop"><span class="pill">${({ battle: '전투: 실전 전투 엔진', auto: '전투: 자동 추정', manual: '전투: 수동 입력' })[s.combatMode] || s.combatMode}</span><button class="sm" id="sMode">모드 전환</button>${s.mp ? '' : `<button class="sm ${s.timerOn ? 'on' : ''}" id="sTimer" title="실전처럼 라운드 제한 시간(계획 30초 · 증강 43/58초 · 회전초밥 6초/쌍). 시간이 끝나면 자동 진행">⏱ 타이머 ${s.timerOn ? '켜짐' : '꺼짐'}</button>`}<button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button></div></details></div>
     </div>
-    <div class="roundtrack" style="margin:8px 0">${trackHTML()}</div>
-    <div class="split3">
-      <div class="col" style="gap:12px">
-        <div class="panel"><h3>행동</h3>
-          <div class="row">${mpOn() ? `<span class="tiny">실제 게임처럼 타이머가 끝나면 모두 동시에 전투가 시작돼 (건너뛰기 없음)</span>` : `<button class="primary" id="sFight" ${s.phase !== 'planning' ? 'disabled' : ''}>${type === 'pve' ? 'PvE 전투' : '전투 시작'} ▶</button>`}</div>
-          <div class="divider"></div>
-          <div class="tiny">이번 라운드 종료 예상 수입(지출 없음 가정): 기본 ${E.passiveIncome(s.stage, s.round + 1 > E.roundsInStage(s.stage) ? 1 : s.round + 1)} + 이자 ${nextInterest} + 연속 ${E.streakGold(s.streak + (s.streak >= 0 ? 1 : -1))}(결과에 따라)</div>
-          <div class="tiny" style="margin-top:4px">훈련용 전투력: 내 보드 <b>${me.p.toFixed(1)}</b> · 이 라운드 표준 상대 <b>${typ.p.toFixed(1)}</b> (Lv${typ.units} 기준)</div>
-          ${s.pendingCheckpoint ? `<div class="notice" style="margin-top:8px"><b>판단 포인트 ${s.pendingCheckpoint.r}</b><br>${TL.esc(s.pendingCheckpoint.q)}<textarea id="sCpNote" rows="2" style="margin-top:6px" placeholder="내 계획과 이유 (복기 화면에 기록돼)"></textarea><div class="row" style="margin-top:4px"><button class="xs" id="sCpSave">기록</button><button class="xs ghost" id="sCpSkip">건너뛰기</button></div></div>` : ''}
+    ${s.mp ? `<div class="notice ${s.mp.ended ? '' : 'purple'} tiny" style="margin:0 0 6px"><b>멀티플레이</b> · 방 ${TL.esc(s.mp.room)} · ${TL.esc(s.mp.name || '')}${s.mp.host ? ' (호스트)' : ''} · ${s.mp.ended ? '종료됨 — 다른 자리는 AI가 이어서 플레이' : TL.mp && TL.mp.connected() ? '연결됨' : '<b class="red-t">연결 끊김</b> <button class="xs" id="mpLocal">로컬 AI로 계속</button>'}${s.mp.spec ? ' · 관전(호스트 유지 중)' : ''}</div>` : ''}
+    <div class="hud tt-hud">
+      <span class="tt-k" title="체력 · 패배 피해 ${E.stageDamage(s.stage)}+α"><i>❤</i><b class="${s.hp <= 30 ? 'red-t' : ''}">${s.hp}</b></span>
+      <span class="tt-k" title="골드 · 이자 ${nextInterest}${toNextThreshold && s.gold < 50 ? ' · +' + toNextThreshold + 'G→다음 구간' : ' (최대)'}${s.freeRerolls ? ' · 무료 새로고침 ' + s.freeRerolls : ''}"><i class="gold-t">●</i><b class="gold-t">${s.gold}</b><small>+${nextInterest}</small></span>
+      <span class="tt-k" title="${need ? `${s.xp}/${need} XP · 필요 ${Math.ceil((need - s.xp) / (R.xpPerBuy || 4)) * (R.xpBuyCost || 4)}G` : '최대 레벨'}"><i>Lv</i><b>${s.level}</b><span class="xpbar"><i style="width:${need ? Math.min(100, s.xp / need * 100) : 100}%"></i></span></span>
+      <span class="tt-k" title="연속 보너스 ${E.streakGold(s.streak)}G"><i>${s.streak > 0 ? '🔥' : s.streak < 0 ? '❄' : '·'}</i><b class="${s.streak > 0 ? 'green-t' : s.streak < 0 ? 'red-t' : ''}">${s.streak > 0 ? s.streak + '연승' : s.streak < 0 ? -s.streak + '연패' : '-'}</b></span>
+      <span class="tt-k" title="배치 / 최대 · 대기석 ${s.bench.filter(Boolean).length}/${s.bench.length}"><i>⬢</i><b class="${s.board.length > cap() ? 'red-t' : ''}">${s.board.length}/${cap()}</b></span>
+      <span class="tt-k" title="생존 플레이어"><i>👥</i><b>${s.bots.filter(b => b.alive).length + (s.hp > 0 ? 1 : 0)}/8</b>${s.placement ? `<small>${s.placement}위</small>` : ''}</span>
+      ${enc0 ? `<span class="tt-k tt-enc" title="${TL.esc(TL.data.name(enc0) + ' — ' + TL.data.desc(enc0))}"><i>🎭</i><small>${TL.esc(TL.data.name(enc0))}</small></span>` : ''}
+      <span class="tt-k tt-pow" title="훈련용 전투력 (model): 내 보드 vs 이 라운드 표준 상대(Lv${typ.units})"><i>⚔</i><small>${me.p.toFixed(0)} vs ${typ.p.toFixed(0)}</small></span>
+    </div>
+    <div class="tft-main">
+      <aside class="tft-left">
+        <div class="tft-traits">${E.traitsHTML(tr, false)}${traitProgHTML(tr)}</div>
+        ${set19HTML(tr)}
+        <div class="tft-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" title="${TL.esc(TL.data.augLabel(a.name) + ' · ' + a.at + (a.reason ? ' — ' + a.reason : ''))}">✦ ${TL.esc(TL.data.augLabel(a.name))}</span>`).join('') || `<span class="tiny dim">증강 ${(s.augPlan || []).map(t => t ? TL.data.tierKo(t) : '?').join('→') || '2-1 / 3-2 / 4-2'}</span>`}</div>
+      </aside>
+      <div class="tft-center">
+        ${phaseHTML()}
+        ${choiceHTML()}
+        ${s.pendingCheckpoint ? `<div class="notice" style="margin-top:8px"><b>판단 포인트 ${s.pendingCheckpoint.r}</b><br>${TL.esc(s.pendingCheckpoint.q)}<textarea id="sCpNote" rows="2" style="margin-top:6px" placeholder="내 계획과 이유 (복기 화면에 기록돼)"></textarea><div class="row" style="margin-top:4px"><button class="xs" id="sCpSave">기록</button><button class="xs ghost" id="sCpSkip">건너뛰기</button></div></div>` : ''}
+        <div class="game-frame tft-arena">
+          <div class="gf-arena"><div class="item-rail" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 선택 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}"><div class="ir-h">아이템 <b>${s.items.length}</b></div>
+            <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc(TL.data.itn(i) + '\n' + TL.data.desc(it) + (it?.recipe ? '\n조합: ' + it.recipe.map(TL.data.itn).join(' + ') : ''))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny dim">없음</span>'}</div>
+            ${selItem != null ? '<div class="tiny gold-t" style="margin-top:4px">선택됨 → 유닛 클릭</div>' : ''}</div>
+            <div class="gf-board"><div class="board" id="sBoard"></div><div class="bench" id="sBench"></div></div></div>
+          <div class="tft-under">${consHTML()}<span class="tft-code">${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></div>
+          <div id="sSel"></div>
         </div>
+      </div>
+      <aside class="tft-right">${lobbyHTML()}</aside>
+    </div>
+    <details class="tft-tools" id="sTools" ${toolsOpen ? 'open' : ''}><summary>📋 도구 · 기록 · 규칙 <span class="tiny">롤다운 계산 · 해금 · 증강 수동 보정 · 로그 · 단축키</span></summary>
+      <div class="tools-grid">
+        <div class="panel"><h3>규칙 · 단축키</h3><div class="tiny">단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 판매 · 드래그로 배치 · 상점으로 드래그 = 판매</div>
+          <div class="notice purple tiny"><b>실제 규칙 적용 (${TL.esc(TL.data.patchLabel(TL.data.rules().meta?.patch || ''))})</b>: 1-1 조우자·증강 등급 순서·스테이지 피해·XP 표·상점 확률·풀 크기(7코 포함)·회전초밥 크기·조우자 효과표(골드 구독·비트 발사) — Set 19 표·Riot 19.1 노트 / 수입·이자·연속 보너스·판매가 — Set 18 값 유지. ${s.combatMode === 'battle' ? '<b>실전 전투</b>: 헥스 전투 엔진(실제 스탯·스킬 수치·아이템·특성 수치, 이동/마나 규칙은 모델) · 상대 7명 = 라이브 티어덱(Blitz) 레벨별 실제 배치 · 봇끼리도 전투. ' : ''}<b>훈련용 모델</b>: ${s.combatMode === 'battle' ? '' : '전투 결과 추정, '}봇의 성장(별·아이템 속도), PvE 전리품, 회전초밥 챔피언 구성, 시작 챔피언 선정(무작위 1코스트, 추론), 다른 플레이어의 풀 사용량.</div>
+          <div class="tiny" style="margin-top:6px">이번 라운드 종료 예상 수입(지출 없음 가정): 기본 ${E.passiveIncome(s.stage, s.round + 1 > E.roundsInStage(s.stage) ? 1 : s.round + 1)} + 이자 ${nextInterest} + 연속 ${E.streakGold(s.streak + (s.streak >= 0 ? 1 : -1))}(결과에 따라)</div>
+          <div class="tiny" style="margin-top:4px">훈련용 전투력: 내 보드 <b>${me.p.toFixed(1)}</b> · 이 라운드 표준 상대 <b>${typ.p.toFixed(1)}</b> (Lv${typ.units} 기준)</div></div>
         <div class="panel"><h3>롤다운 확률 계산 <span class="pill st st-training-model">model</span></h3>${calcHTML()}</div>
         <div class="panel"><h3>해금 · 경쟁 설정</h3>
-          <div class="tiny">해금 조건(게임 내 문구)을 자동으로 판정해. 보드 조건은 배치가 바뀔 때마다, 전투 조건(시전·처치·매혹 시간·응원·열광·블링 등)은 실전 전투 엔진 기록으로 누적돼. 해금되면 다음 상점에 1장 보장(Riot 공지). 조건 수치가 공개되지 않은 4명(나서스·레나타 글라스크·갈리오·신드라)은 아래에서 수동 처리.</div>
+          <div class="tiny">해금 조건(게임 내 문구)을 자동으로 판정해. 보드 조건은 배치가 바뀔 때마다, 전투 조건(시전·처치·매혹 시간·응원·열광·블링 등)은 실전 전투 엔진 기록으로 누적돼. 해금되면 다음 상점에 1장 보장(Riot 공지). 조건 수치가 공개되지 않은 4명(나서스·레나타 글라스크·갈리오·신드라)만 아래에서 수동 처리.</div>
           ${unlockHTML()}
           <select id="sUnlockSel" style="width:100%;margin-top:6px"><option value="">해금형 챔피언 선택…</option>${TL.data.champs().filter(c => c.unlock && !c.formOf).map(c => `<option value="${c.id}" ${s.unlocked[c.id] ? 'disabled' : ''}>${c.cost}코 ${TL.esc(TL.data.name(c))}${s.unlocked[c.id] ? ' (해금됨)' : ''}</option>`).join('')}</select>
           <div class="tiny" id="sUnlockCond" style="margin-top:4px"></div><button class="sm" id="sUnlock" style="margin-top:4px">해금 처리</button>
@@ -1421,30 +1447,14 @@
           <div class="tiny">경쟁 시나리오: 다른 플레이어가 특정 챔피언을 모으는 상황</div>
           <div class="row" style="margin-top:4px"><select id="sContestC" style="flex:1"><option value="">없음</option>${TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && !c.unlock).map(c => `<option value="${c.id}" ${s.contest.champ === c.id ? 'selected' : ''}>${c.cost}코 ${TL.esc(TL.data.name(c))}</option>`).join('')}</select><select id="sContestN">${[0, 1, 2, 3].map(n => `<option ${s.contest.players === n ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="tiny">명</span></div>
         </div>
-      </div>
-      <div class="col" style="gap:12px">
-        ${phaseHTML()}
-        ${choiceHTML()}
-        <div class="panel game-frame"><h3>내 보드 <span class="row nw" style="gap:6px"><span class="tiny">드래그로 배치 · 대기석 ↔ 보드 · 상점으로 드래그 = 판매</span>${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></h3>
-          <div class="gf-arena"><div class="item-rail" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 선택 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}"><div class="ir-h">아이템 <b>${s.items.length}</b></div>
-            <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc(TL.data.itn(i) + '\n' + TL.data.desc(it) + (it?.recipe ? '\n조합: ' + it.recipe.map(TL.data.itn).join(' + ') : ''))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny dim">없음</span>'}</div>
-            ${selItem != null ? '<div class="tiny gold-t" style="margin-top:4px">선택됨 → 유닛 클릭</div>' : ''}</div>
-            <div class="gf-board"><div class="board" id="sBoard"></div><div class="bench" id="sBench"></div></div></div>
-          ${consHTML()}
-          <div id="sSel" style="margin-top:8px"></div>
-        </div>
-      </div>
-      <div class="col" style="gap:12px">
-        ${lobbyHTML()}
-        ${s.phase !== 'encounter' && encOf() ? encounterHTML(false) : ''}
-        <div class="panel"><h3>특성</h3>${E.traitsHTML(tr, false)}${traitProgHTML(tr)}${set19HTML(tr)}</div>
         <div class="panel"><h3>증강 (${s.augments.length})</h3>${s.augments.map(a => `<div class="tiny"><b class="tier-${a.tier}">${TL.esc(TL.data.augLabel(a.name))}</b> · ${a.at}${a.reason ? ' — ' + TL.esc(a.reason) : ''}</div>`).join('') || '<div class="tiny">아직 없음 (2-1 / 3-2 / 4-2)</div>'}
           <details><summary>수동 보정 (증강·특성 효과 반영)</summary><div class="tiny" style="margin:4px 0">증강/특성 효과(설명의 수치 참고)를 직접 반영. 모든 보정은 로그에 "수동"으로 기록돼.</div>
             <div class="row"><input type="number" id="adjG" placeholder="골드 ±" style="width:80px"/><button class="xs" id="adjGB">골드</button><input type="number" id="adjX" placeholder="XP +" style="width:70px"/><button class="xs" id="adjXB">XP</button><input type="number" id="adjH" placeholder="체력 ±" style="width:80px"/><button class="xs" id="adjHB">체력</button></div>
             <div class="row" style="margin-top:4px"><select id="adjI" style="flex:1">${TL.data.items().filter(i => i.type !== 'emblem' || true).map(i => `<option value="${i.id}">${TL.esc(TL.data.name(i) + ' (' + ({ component: '재료', completed: '완성', emblem: '상징', special: '특수', artifact: '유물', radiant: '찬란한', support: '지원' }[i.type] || i.type) + ')')}</option>`).join('')}</select><button class="xs" id="adjIB">아이템 추가</button></div></details>
         </div>
+        ${s.phase !== 'encounter' && enc0 ? encounterHTML(false) : ''}
         <div class="panel"><h3>로그 <button class="xs" id="sReview">복기 보기</button></h3><div class="log" id="sLog">${s.log.slice(0, 120).map(l => `<div><b>${l.r}</b><span class="${l.type === 'loss' ? 'red-t' : l.type === 'win' ? 'green-t' : l.type === 'star' ? 'gold-t' : ''}">${TL.esc(l.t)}</span></div>`).join('')}</div></div>
-      </div>
+      </div></details>
     </div>
     ${s.phase === 'planning' ? `<div class="shop-dock">${shopHTML()}</div>` : ''}`;
     bind();
@@ -1555,6 +1565,8 @@
   function bind() {
     const s = S();
     const q = (id, fn) => { const e = TL.$(id); if (e) e.onclick = fn; };
+    q('#sImm', () => { TL.state.settings.simImm = !simImm(); TL.save(); render(); });
+    { const t = TL.$('#sTools'); if (t) t.addEventListener('toggle', () => { toolsOpen = t.open; }); }
     q('#sNew', () => TL.confirm('새 게임', '진행 중인 게임을 버리고 새로 시작할까?' + (mpOn() ? ' (멀티플레이 방에서도 나가)' : ''), () => { if (mpOn() && TL.mp) TL.mp.disconnect(true); TL.state.sim = null; TL.save(); render(); }, '새 게임', 'danger'));
     q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
     q('#sMode', () => { if (s.phase === 'combat') return; if (mpOn()) return TL.toast('멀티플레이 중에는 실전 전투 고정이야.'); s.combatMode = ({ battle: 'auto', auto: 'manual', manual: 'battle' })[s.combatMode] || 'battle'; TL.save(); render(); });

@@ -298,8 +298,9 @@
     /* ---------- trait mechanics written in the official trait / ability text (Set 19) ----------
        Numbers are read from data/traits.json tier text. Model parts (no published value): Beach Pop instrument and Manager spotlight
        placement (chosen automatically), Melodic Heart mist radius (1 hex), Nunu's disco ball speed and size, Ionic Spark 5 gift (once per combat),
-       Disco Fever duration (rest of combat). Not simulated: Pentakill ghouls, Rock's Infernal Idol, Illbeats mixer, EDM upgrades, Heartsteel Bias,
-       8-Bit prizes, Hyperpop Hype rewards (only Hype itself is counted, in the simulator). */
+       Disco Fever duration (rest of combat). Since v2.12 also simulated: Pentakill ghouls / Iron Maiden, Rock's Infernal Idol, Illbeats mixer,
+       EDM upgrades, Heartsteel Bias, Boy Band clones, One Monster Band, Collab inspiration, Record Contract, Gu Feng scrolls. Stats without a
+       published value come from data/game-rules.json set19Model (status training-model). 8-Bit prizes and Hype rewards are paid in js/sim.js. */
     const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0 });
     const M19 = TL.data.rules().set19Model || {};
     let zc = 0; // summoned units (Infernal Idol, ghouls, Rakan's clones)

@@ -8,6 +8,7 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
   TL.go = (name) => {
     if (!TL.views[name]) name = 'dashboard';
     TL.current = name;
+    if (name !== 'sim') document.body.classList.remove('sim-imm');
     TL.$$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
     TL.$$('.view').forEach(v => { const on = v.id === 'view-' + name; v.classList.toggle('active', on); if (!on) v.innerHTML = ''; }); // only the active view lives in the DOM (unique ids, low memory)
     try { TL.views[name].render(); } catch (e) { console.error(e); TL.$('#view-' + name).innerHTML = '<div class="notice red">화면을 그리는 중 오류: ' + TL.esc(e.message) + '<br>Data &amp; Settings에서 데이터 검증/복구를 실행해 줘.</div>'; }

@@ -4,8 +4,8 @@
    text (0 = first "AP 90/135/200" etc.) and its scaling words (AP / AD / AD AP / Armor MR) are read from the text too.
    Only the SHAPE of the ability (who is hit, order, durations written in the text) is scripted here, so a data update
    that changes numbers is picked up automatically. Plain numbers written in the text (durations, %, counts) are copied.
-   Simplified (model): targeting shapes (line / cone / X → nearby hexes), "briefly" = 0.75 s, EDM upgrades, Heartsteel Bias,
-   quests and economy passives are not simulated, Sett's "Health 49" hits use AD. Captivate (Classical) is scripted per champion.
+   Simplified (model): targeting shapes (line / cone / X → nearby hexes), "briefly" = 0.75 s. EDM upgrades and Heartsteel Bias
+   are added on top in js/battle.js (postCast / teamExtras); quests and economy passives are handled in js/sim.js, Sett's "Health 49" hits use AD. Captivate (Classical) is scripted per champion.
 
    ops: dmg {n, sel, t: 'p'|'m'|'true', hits, split, spread, mult, pen, ramp, falloff} · shield {n, dur} · shieldAllies {n, k, dur, split}
         heal {n, missing} · hot {n, dur} (per second) · hpGain {n | flat} · stun {sel, dur} · as {pct | n, dur} (0 = rest of combat)

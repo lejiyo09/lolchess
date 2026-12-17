@@ -150,6 +150,10 @@ node tests/planner.js
 node tests/sim_rewards.js
 ```
 
+```bash
+node tests/set19.js
+```
+
 `update_from_blitz_pbe.py`는 직전 `data/`와 비교해 **PBE 밸런스 변경 내역**을 `patch-info.json`(`balanceChanges`)에 기록하고 대시보드에 표시합니다. `build_bundle.py`는 `data/bundle.js`와 아트 목록(`assets/index.js`, `assets/files.json`)을 만듭니다.
 
 ## 패치가 바뀌었을 때 (데이터만 교체)

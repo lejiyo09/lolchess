@@ -554,3 +554,58 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .unl .cp.xs{width:22px;height:22px}
 .unl .unl-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .unl.done{border-color:#2f7d4f;background:#0f2a1c}
+
+/* ===== v2.12 시뮬레이터 인게임 레이아웃 (장르 스타일 자체 CSS — Riot 에셋 미사용) ===== */
+body.sim-imm .app-header{display:none}
+body.sim-imm .layout-root{grid-template-columns:48px minmax(0,1fr);min-height:100vh}
+body.sim-imm nav.side{top:0;height:100vh;padding:8px 4px}
+body.sim-imm nav.side button{justify-content:center;padding:8px 0}
+body.sim-imm nav.side button .t,body.sim-imm nav.side .navfoot{display:none}
+body.sim-imm nav.side button .n{width:auto;font-size:13px;font-weight:800;color:var(--muted)}
+body.sim-imm nav.side button.active .n{color:var(--gold2)}
+body.sim-imm main{padding:8px 10px 0}
+.tft-ui{display:flex;flex-direction:column;gap:6px}
+.tft-topbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;background:linear-gradient(180deg,#151a3c,#0a0d22);border:1px solid #3a3f78;border-bottom:2px solid #a68a4c;box-shadow:0 4px 14px #0008}
+.tt-stage{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.tt-stage>b{font:800 20px/1 "Palatino Linotype",Georgia,serif;color:var(--gold2);letter-spacing:.02em}
+.tt-stage small{font-size:11px;color:var(--muted)}
+.tt-timer{margin-left:4px;padding:1px 8px;border-radius:12px;background:#000a;border:1px solid #c9a75e;font-size:12px}.tt-timer b{color:var(--gold2);font-variant-numeric:tabular-nums}
+.tt-track{justify-content:center;flex-wrap:nowrap;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.tt-track span{flex:none}
+.tt-act .tt-fight{padding:6px 16px;font-weight:800;background:linear-gradient(180deg,#c89a3c,#8a6420);border-color:#f0cf7e;color:#fff8e2;text-shadow:0 1px 2px #0008}
+.tt-act .tt-fight:disabled{filter:grayscale(.6)}
+.tt-sync{font-size:11px;color:var(--gold2)}
+.tt-menu{display:flex;gap:6px;align-items:center;position:relative}
+.tt-more>summary{list-style:none;cursor:pointer;padding:4px 9px;font-size:12px;border-radius:7px;border:1px solid var(--line2);background:var(--panel3)}
+.tt-more>summary::-webkit-details-marker{display:none}
+.tt-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:210px;padding:10px;border-radius:10px;background:#0b0f26;border:1px solid #a68a4c;box-shadow:var(--shadow)}
+.tt-hud{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tt-k{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:14px;background:#0a0e24;border:1px solid #2c3468;font-size:12px;white-space:nowrap}
+.tt-k>i{font-style:normal;font-size:11px;color:var(--muted)}
+.tt-k b{font-size:14px}.tt-k small{font-size:10.5px;color:var(--muted)}
+.tt-k .xpbar{display:inline-block;width:46px;height:5px;margin:0}
+.tt-enc small{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.tft-main{display:grid;grid-template-columns:236px minmax(0,1fr) 210px;gap:10px;align-items:start}
+.tft-left,.tft-right{display:flex;flex-direction:column;gap:8px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;scrollbar-width:thin}
+.tft-left .panel,.tft-right .panel{padding:8px}
+.tft-traits .traits{gap:3px}
+.tft-traits .trait{padding:3px 5px;font-size:11px}
+.tft-traits .trait .teff{display:none}
+.tft-traits .trait:hover .teff{display:block}
+.tft-traits .trait.inactive{opacity:.62}
+.tft-augs{display:flex;flex-direction:column;gap:3px}
+.tft-augs .ta{font-size:11px;padding:3px 7px;border-radius:7px;background:#0d1230;border:1px solid #2c3468;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tft-center{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tft-arena{padding:8px;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,#2a2360 0%,transparent 70%),linear-gradient(180deg,#0f1233,#080a1c);border:1px solid #3a3b78}
+.tft-under{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:6px}
+.tft-under>:first-child{flex:1 1 260px;min-width:0}
+.tft-code{flex:none}
+#sSel:not(:empty){margin-top:6px}
+.tft-right .lobby h3{font-size:12px}
+.tft-tools{border:1px solid var(--line);border-radius:10px;background:#0a0e22;margin-top:2px}
+.tft-tools>summary{cursor:pointer;padding:8px 12px;font-weight:700;color:var(--muted)}
+.tft-tools[open]>summary{color:var(--gold2);border-bottom:1px solid var(--line)}
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;padding:10px;align-items:start}
+.tools-grid .log{max-height:320px}
+@media (max-width:1280px){.tft-main{grid-template-columns:210px minmax(0,1fr)}.tft-right{grid-column:1/-1;position:static;max-height:none}.tft-right .lobby{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 8px}.tft-right .lobby h3{grid-column:1/-1}}
+@media (max-width:860px){.tft-topbar{grid-template-columns:auto minmax(0,1fr) auto}.tt-track{grid-column:1/-1;order:5}.tft-main{grid-template-columns:minmax(0,1fr)}.tft-left{position:static;max-height:none}.tft-center{order:-1}body.sim-imm .layout-root{grid-template-columns:minmax(0,1fr)}body.sim-imm nav.side{height:auto;flex-direction:row}body.sim-imm nav.side button{padding:6px 12px}body.sim-imm nav.side button .n{display:inline}}

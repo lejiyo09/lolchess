@@ -245,7 +245,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   // round-start rewind
   const g0 = await S(() => TL.state.sim.gold);
   await S(() => { TL.state.sim.gold += 0; }); await page.click('#sRoll').catch(() => { });
-  await page.click('#sRestart'); await modalBtn('확인');
+  await page.evaluate(() => { document.querySelector('.tt-more').open = true; }); await page.click('#sRestart'); await modalBtn('확인');
   ok('라운드 시작 상태로 되돌리기', (await S(() => TL.state.sim.gold)) === g0);
   // play to game over quickly with auto mode
   await S(() => { TL.state.sim.combatMode = 'auto'; TL.state.sim.hp = 3; TL.views.sim.render(); });
@@ -264,7 +264,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, hp: TL.state.sim.hp, lv: TL.state.sim.level, board: TL.state.sim.board.length }));
   ok('상황 시나리오 시작 (3-2 표준)', sm.r === '3-2' && sm.hp === 70 && sm.lv === 5 && sm.board >= 3, JSON.stringify(sm));
   // rolldown calculator
-  await page.click('#sCalcRun'); await page.waitForTimeout(300);
+  await page.evaluate(() => { const t = document.querySelector('#sTools'); if (t) t.open = true; }); await page.click('#sCalcRun'); await page.waitForTimeout(300);
   ok('롤다운 확률 계산기', /확보 확률/.test(await page.innerText('#sCalcOut')));
 
   /* ---------- 4. Augment Lab ---------- */
