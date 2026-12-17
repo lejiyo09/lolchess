@@ -394,6 +394,7 @@
     if (!skipIncome) roundEffects();
     if (!skipIncome) botsTurn();
     if (!skipIncome) { fireAug('round', { prevRound: s.prevRid }); fireAug('rounds'); if (s.round === 1 && s.stage >= 2) fireAug('stage'); if (E.roundType(s.stage, s.round) === 'pvp') fireAug('pvpRound'); fireAug('atRound'); fireAug('elim'); fireAug('hpBelow'); }
+    if (s.stage === 1) autoFill(); // real game: in stage 1 your champions go straight onto the board
     s.stats.goldStarts.push({ r: rid(), g: s.gold });
     if (!s.locked) refreshShop(); else log('상점 잠금 유지', 'sys');
     if (E.isAugmentRound(s.stage, s.round) && !s.augments.some(a => a.at === rid())) { s.phase = 'augment'; s.augOffer = []; s.augRerolled = false; s.augRerolls = 0; const idx = (TL.data.rules().augmentRounds || []).indexOf(rid()); const planned = (s.augPlan || [])[idx]; if (planned) genAugOffer(planned); }
@@ -819,6 +820,10 @@
   }
   function nextRound() {
     const s = S(); const R = TL.data.rules();
+    if (mpOn() && !mpAdvancing) { // lockstep: the round ends for everyone on the host's clock
+      if (s.mp.awaitNext !== rid()) { s.mp.awaitNext = rid(); TL.mp.send('host', { k: 'done', r: rid(), seat: s.mp.seat }); }
+      s.phase = 'mpnext'; sel = null; selItem = null; TL.save(); render(); return;
+    }
     if (s.bots.every(b => !b.alive)) return gameOver();
     s.prevRid = rid(); s.round++; if (s.round > E.roundsInStage(s.stage)) { s.stage++; s.round = 1; }
     botsTick(false);
@@ -826,6 +831,7 @@
     if (type === 'carousel') { if (R.carouselGivesIncome) income(); s.phase = 'carousel'; genCarousel(); log(`${rid()} 회전초밥`, 'sys'); fireAug('carousel'); s.stats.goldStarts.push({ r: rid(), g: s.gold }); }
     else startPlanning(false);
     if (E.roundType(s.stage, s.round) === 'pvp') s.nextOpp = mpOn() ? null : pickOpp();
+    if (mpOn() && s.mp.host) mpHostPhase();
     sel = null; selItem = null; TL.save(); render();
   }
   function gameOver() {
@@ -836,7 +842,7 @@
     TL.state.simHistory = TL.state.simHistory.slice(0, 100);
     if (mpOn() && !s.mp.host) TL.mp.send('host', { k: 'out', seat: s.mp.seat });
     TL.save(); render(); review();
-    if (mpOn() && s.mp.host && s.bots.some(b => b.alive && b.human && !s.mp.gone[b.seat])) { s.mp.spec = true; log('탈락했지만 호스트라서 관전하며 로비(AI·전투 계산)를 계속 진행해. 창을 닫지 마.', 'sys'); mpSpecAdvance(); }
+    if (mpOn() && s.mp.host && s.bots.some(b => b.alive && b.human && !s.mp.gone[b.seat])) { s.mp.spec = true; log('탈락했지만 호스트라서 관전하며 로비(AI·전투 계산)를 계속 진행해. 창을 닫지 마.', 'sys'); if (!hostSched) mpHostTick(); }
   }
 
   /* ---------- multiplayer (transport: js/mp.js · relay: server/relay.mjs) ----------
@@ -876,6 +882,7 @@
     log(`멀티플레이 시작 — 방 ${m.room} · 사람 ${m.seats.filter(x => x.kind === 'human').length}명 + AI ${m.seats.filter(x => x.kind === 'ai').length}명${host ? ' · 내가 호스트(모든 PvP 전투 계산)' : ''}`, 'sys');
     TL.save();
     if (TL.go && !TL.$('#view-sim')?.offsetParent) TL.go('sim'); else render();
+    if (host) mpHostPhase();
   }
   function mpHeld(seat, h) { // shared pool: other seats' holdings are not in my pool
     const s = S(); const old = s.mp.held[seat] || {};
@@ -906,7 +913,7 @@
   function mpTryResolve(force) {
     const s = S(); if (!mpOn() || !s.mp.host) return;
     const r = rid(); const buf = mpBuf[r] || {};
-    if (!s.mp.spec && (s.phase !== 'mpwait' || !buf[s.mp.seat])) return; // host itself not ready yet
+    if (!force && !s.mp.spec && (s.phase !== 'mpwait' || !buf[s.mp.seat])) return; // host itself not ready yet
     const roster = new Set(TL.mp.state.members.map(m => m.id));
     const aliveSeat = x => (x.seat === s.mp.seat ? s.hp > 0 : !!s.bots.find(b => b.seat === x.seat)?.alive);
     const need = s.mp.seats.filter(x => x.kind === 'human' && roster.has(x.pid) && aliveSeat(x));
@@ -928,7 +935,9 @@
     }
     Object.values(out).forEach(x => { if (x.win == null) return; x.hp -= x.dmg; if (x.hp <= 0) x.alive = false; s.mp.recent[x.seat] = [...(s.mp.recent[x.seat] || []), x.opp].slice(-2); });
     delete mpBuf[r];
-    TL.mp.send('all', { k: 'result', r, stage: s.stage, pairs, seats: Object.values(out) });
+    const cms = Math.round((Math.max(...pairs.map(q => q.time), 5) * 1000 + 4000) * ((TL.data.rules().timers || {}).combatScale ?? 1)); // combat lasts until the longest fight of the lobby ends
+    if (hostSched && hostSched.r === r) { hostSched.resolved = true; hostSched.cap = Date.now() + cms + 6000; }
+    TL.mp.send('all', { k: 'result', r, stage: s.stage, pairs, seats: Object.values(out), cms });
   }
   function mpApplySeats(m) {
     const s = S();
@@ -942,7 +951,7 @@
   }
   function mpOnResult(m) {
     const s = S(); if (m.r !== rid() && !s.mp.spec && s.phase !== 'over') return;
-    if (s.mp.spec || s.phase === 'over' || s.hp <= 0) { mpApplySeats(m); TL.save(); if (s.mp.spec) return mpSpecAdvance(); return render(); }
+    if (s.mp.spec || s.phase === 'over' || s.hp <= 0) { mpApplySeats(m); TL.save(); return render(); }
     const seat = s.mp.seat; const p = m.pairs.find(q => q.a === seat || (q.b === seat && !q.ghost));
     if (!p) { mpApplySeats(m); return; }
     const side = p.a === seat ? 'P' : 'E'; const oppSeat = side === 'P' ? p.b : p.a;
@@ -953,20 +962,47 @@
     if (res.winner !== winner) log('전투 재생이 호스트 계산과 달라 호스트 결과를 적용 (앱 버전이 서로 다를 수 있음)', 'sys');
     liveRes = res; livePlayer = null;
     const oi = s.bots.findIndex(b => b.seat === oppSeat); const ob = s.bots[oi] || { name: '?' }; const O = side === 'P' ? B : A;
-    s.mp.lastRes = { r: m.r, seats: m.seats };
+    s.mp.lastRes = { r: m.r, seats: m.seats }; s.mp.clock = { key: rid() + '|cmb|pvp', at: Date.now() + (m.cms || 30000) };
     s.pendingBattle = { kind: 'pvp', mp: true, r: rid(), winner, surv: side === 'P' ? p.sE : p.sP, mySurv: side === 'P' ? p.sP : p.sE, time: p.time, opp: oi, oppName: ob.name + (p.ghost && side === 'P' ? ' (유령 보드)' : ''), deck: `Lv${O.level} · ${(O.board || []).length}명${O.kind === 'human' ? ' · 사람' : ' · AI'}`, me: 0, op: 0 };
     s.phase = 'combat'; TL.save(); render();
   }
-  function mpSpecAdvance() { // eliminated host keeps the lobby running: AI seats play on until the next PvP round
+  function mpSpecStep() { // eliminated host keeps the lobby clock running: AI seats play the next round
     const s = S(); const R = TL.data.rules();
-    for (let g = 0; g < 20; g++) {
-      s.round++; if (s.round > E.roundsInStage(s.stage)) { s.stage++; s.round = 1; }
-      const type = E.roundType(s.stage, s.round);
-      if (type === 'carousel') botsCarouselQuick(); else if (type !== 'encounter') { botsTurn(); if (type === 'pve') botsLoot(); }
-      s.bots.forEach(b => { if (b.alive && !b.mirror) botXp(b, R.passiveXpPerRound ?? 2); });
-      if (type === 'pvp') break;
-    }
-    TL.save(); render(); mpTryResolve();
+    s.round++; if (s.round > E.roundsInStage(s.stage)) { s.stage++; s.round = 1; }
+    const type = E.roundType(s.stage, s.round);
+    if (type === 'carousel') botsCarouselQuick(); else if (type !== 'encounter') { botsTurn(); if (type === 'pve') botsLoot(); }
+    s.bots.forEach(b => { if (b.alive && !b.mirror) botXp(b, R.passiveXpPerRound ?? 2); });
+    TL.save(); render(); mpHostPhase();
+  }
+  /* host clock: one schedule per round — plan phase (timer) → combat → advance. Nobody can skip; the round ends when every
+     living player is done or the phase cap passes. */
+  let hostSched = null, mpAdvancing = false;
+  function phaseSec(st, rd) {
+    const R = TL.data.rules(); const T = R.timers || {}; const r = `${st}-${rd}`; const type = E.roundType(st, rd);
+    if (type === 'encounter') return T.encounter || 20;
+    if (type === 'carousel') { const n = 1 + S().bots.filter(b => b.alive).length; return Math.ceil(n / 2) * (T.carouselPick || 6) + (T.carouselFinalBonus || 3); }
+    const i = (R.augmentRounds || []).indexOf(r); return i >= 0 ? ((T.augmentRounds || [])[i] || 58) : (T.planning || 30);
+  }
+  function mpHostPhase() {
+    const s = S(); if (!mpOn() || !s.mp.host) return;
+    const r = rid(); const type = E.roundType(s.stage, s.round); const ms = phaseSec(s.stage, s.round) * 1000;
+    hostSched = { r, type, planEnd: Date.now() + ms, cap: Date.now() + ms + (type === 'pvp' ? 20000 : type === 'pve' ? 65000 : 5000), done: new Set(), resolved: false };
+    TL.mp.send('all', { k: 'phase', r, ms });
+  }
+  function mpHostTick() {
+    const s = S(); if (!s || !mpOn() || !s.mp.host || !hostSched) return; const h = hostSched; const now = Date.now();
+    if (h.type === 'pvp' && !h.resolved && now > h.planEnd + 1500) mpTryResolve(true);
+    const roster = new Set(TL.mp.state.members.map(m => m.id));
+    const need = s.mp.seats.filter(x => x.kind === 'human' && roster.has(x.pid) && (x.seat === s.mp.seat ? s.hp > 0 && !s.mp.spec : !!s.bots.find(b => b.seat === x.seat)?.alive));
+    const allDone = need.every(x => h.done.has(x.seat));
+    if ((allDone && (h.type !== 'pvp' || h.resolved)) || now > h.cap) { hostSched = null; TL.mp.send('all', { k: 'adv', r: h.r }); }
+  }
+  function mpOnAdv(m) {
+    const s = S(); if (s.mp.spec) { if (rid() === m.r) mpSpecStep(); return; }
+    if (s.phase === 'over' || s.hp <= 0 || rid() !== m.r) return;
+    let g = 0; while (s.mp.awaitNext !== m.r && g++ < 6 && S().phase !== 'over') { try { timeUp(); } catch (e) { console.error(e); break; } } // straggler: finish the round now
+    if (S().phase === 'over') return;
+    s.mp.awaitNext = null; mpAdvancing = true; try { nextRound(); } finally { mpAdvancing = false; }
   }
   function mpGoLocal(reason) {
     const s = S(); if (!s || !s.mp || s.mp.ended) return;
@@ -978,6 +1014,7 @@
       Object.assign(b, { mirror: false, units: u, items: [], gold: 10, xp: 0, deck: null, style: 'flex', name: b.name + (b.human ? ' (AI 대체)' : '') });
     });
     if (s.phase === 'mpwait') s.phase = 'planning';
+    if (s.phase === 'mpnext') { s.phase = 'planning'; s.mp.awaitNext = null; setTimeout(() => { if (S() === s && s.phase === 'planning') nextRound(); }, 0); }
     log(`멀티플레이 종료 (${reason}) — 다른 자리는 AI가 이어서 플레이`, 'sys'); TL.save(); render();
   }
   function mpWaitHTML() {
@@ -986,7 +1023,7 @@
     return `<div class="panel"><h3>${rid()} 전투 대기 <span class="tiny">방 ${TL.esc(s.mp.room)}</span></h3><div class="small">다른 플레이어가 전투를 시작할 때까지 기다리는 중… ${w ? `<b>${w.ready.filter(x => w.need.includes(x)).length}/${w.need.length}</b> 준비` : ''}</div>
       ${w ? `<div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${w.need.map(x => `<span class="chip ${w.ready.includes(x) ? 'green-t' : ''}">${w.ready.includes(x) ? '✓' : '…'} ${TL.esc(name(x))}</span>`).join('')}</div>` : ''}
       <div class="tiny" style="margin-top:6px">보드는 전투 시작 시점 그대로 제출됐어. 호스트가 8자리 모두의 대진을 짜고 같은 시드로 전투를 계산해.</div>
-      ${s.mp.host ? '<div class="row" style="margin-top:6px"><button class="sm" id="mpForce">강제 진행 (미준비 플레이어는 마지막 보드로)</button></div>' : ''}</div>`;
+</div>`;
   }
   if (TL.mp) TL.mp.on((ev, d) => {
     const s = S();
@@ -998,6 +1035,9 @@
       if (m.k === 'out' && s.mp.host) { const x = s.mp.seats.find(y => y.seat === m.seat && y.pid === d.from); const b = x && s.bots.find(y => y.seat === m.seat); if (b && b.alive) { b.alive = false; b.hp = 0; b.out = rid(); b.board = []; mpHeld(m.seat, {}); log(`${b.name} 탈락`, 'sys'); TL.save(); render(); mpTryResolve(); } return; }
       if (m.k === 'wait') { s.mp.wait = m; if (s.phase === 'mpwait') render(); return; }
       if (m.k === 'result') return mpOnResult(m);
+      if (m.k === 'phase') { if (m.r === rid() || s.mp.spec) { s.mp.clock = { key: m.r + '|plan', at: Date.now() + m.ms }; TL.save(); } return; }
+      if (m.k === 'done' && s.mp.host) { const x = s.mp.seats.find(y => y.seat === m.seat && y.pid === d.from); if (x && hostSched && hostSched.r === m.r) hostSched.done.add(m.seat); return; }
+      if (m.k === 'adv') return mpOnAdv(m);
       return;
     }
     if (ev === 'roster' && mpOn()) {
@@ -1022,12 +1062,14 @@
     const s = S(); const R = TL.data.rules(); const T = R.timers || {}; const ph = s.phase;
     if (ph === 'planning' || ph === 'augment') { const i = (R.augmentRounds || []).indexOf(rid()); return { key: rid() + '|plan', sec: i >= 0 ? ((T.augmentRounds || [])[i] || 58) : (T.planning || 30) }; }
     if (ph === 'carousel') { const o = s.carouselOrder || []; const pair = Math.floor(Math.max(0, o.indexOf('me')) / 2); const last = pair >= Math.floor((o.length - 1) / 2); return { key: rid() + '|car', sec: (pair + 1) * (T.carouselPick || 6) + (last ? (T.carouselFinalBonus || 3) : 0) }; }
-    if (ph === 'combat') { const pb = s.pendingBattle || {}; return { key: rid() + '|cmb|' + (pb.kind || ''), sec: Math.ceil((pb.time || 10) / (TL.state.settings.battleSpeed || 1)) + 4 }; }
+    if (ph === 'encounter' && mpOn()) return { key: rid() + '|plan', sec: (T.encounter || 20) };
+    if (ph === 'combat') { const pb = s.pendingBattle || {}; return { key: rid() + '|cmb|' + (pb.kind || ''), sec: Math.max(1, Math.ceil(((pb.time || 10) / (TL.state.settings.battleSpeed || 1) + 4) * (T.combatScale ?? 1))) }; }
     return null;
   }
   function timeUp() {
     const s = S();
     if (s.phase === 'combat') return finishBattle();
+    if (s.phase === 'encounter') { s.history.push({ r: rid(), type: 'encounter' }); log('1-1 종료 → 1-2', 'sys'); return nextRound(); }
     if (s.phase === 'carousel') { const l = s.carousel.map((o, i) => (o.takenBy ? -1 : i)).filter(i => i >= 0); if (l.length) { log('시간 초과 — 회전초밥 자동 선택', 'sys'); pickCarousel(TL.pick(l)); } return; }
     if (s.phase === 'augment') { if (!s.augOffer.length) genAugOffer(); if (s.augOffer.length) { log('시간 초과 — 증강 무작위 선택', 'sys'); pickAug(TL.pick(s.augOffer), '시간 초과(자동 선택)'); } }
     if (S().phase !== 'planning') return;
@@ -1037,11 +1079,12 @@
   }
   function timerTick() {
     if (!TL.state) return; const s = S(); const el = document.getElementById('rTimer');
-    if (s && mpOn() && s.mp.host) { const r = rid(); if (mpFirstReady[r] && mpBuf[r] && Date.now() - mpFirstReady[r] > 60000) { delete mpFirstReady[r]; log('준비 대기 60초 초과 — 미준비 플레이어는 마지막 보드로 강제 진행', 'sys'); mpTryResolve(true); } }
+    if (s && mpOn() && s.mp.host) mpHostTick();
     if (!timerOn()) { if (el) el.textContent = ''; return; }
     const d = phaseDur();
-    if (!d) { if (el) el.textContent = s.phase === 'mpwait' ? '대기 중' : '-'; return; }
+    if (!d) { if (el) el.textContent = s.phase === 'mpwait' ? '전투 준비' : s.phase === 'mpnext' ? '다음 단계 대기' : '-'; return; }
     if (!s.timer || s.timer.key !== d.key) s.timer = { key: d.key, at: Date.now() + d.sec * 1000, sec: d.sec };
+    if (mpOn() && s.mp.clock && s.mp.clock.key === d.key && s.timer.at !== s.mp.clock.at && !s.timer.fired) { s.timer.at = s.mp.clock.at; s.timer.sec = Math.round((s.mp.clock.at - Date.now()) / 1000); }
     const left = Math.max(0, (s.timer.at - Date.now()) / 1000);
     if (el) { el.textContent = Math.ceil(left) + '초'; el.classList.toggle('red-t', left <= 5); }
     if (left > 0 || s.timer.fired) return;
@@ -1100,7 +1143,7 @@
     <div class="split3">
       <div class="col" style="gap:12px">
         <div class="panel"><h3>행동</h3>
-          <div class="row"><button class="primary" id="sFight" ${s.phase !== 'planning' ? 'disabled' : ''}>${type === 'pve' ? 'PvE 전투' : '전투 시작'} ▶</button></div>
+          <div class="row">${mpOn() ? `<span class="tiny">실제 게임처럼 타이머가 끝나면 모두 동시에 전투가 시작돼 (건너뛰기 없음)</span>` : `<button class="primary" id="sFight" ${s.phase !== 'planning' ? 'disabled' : ''}>${type === 'pve' ? 'PvE 전투' : '전투 시작'} ▶</button>`}</div>
           <div class="divider"></div>
           <div class="tiny">이번 라운드 종료 예상 수입(지출 없음 가정): 기본 ${E.passiveIncome(s.stage, s.round + 1 > E.roundsInStage(s.stage) ? 1 : s.round + 1)} + 이자 ${nextInterest} + 연속 ${E.streakGold(s.streak + (s.streak >= 0 ? 1 : -1))}(결과에 따라)</div>
           <div class="tiny" style="margin-top:4px">훈련용 전투력: 내 보드 <b>${me.p.toFixed(1)}</b> · 이 라운드 표준 상대 <b>${typ.p.toFixed(1)}</b> (Lv${typ.units} 기준)</div>
@@ -1151,7 +1194,7 @@
       ${liveRes ? '<div id="sArena"></div>' : '<div class="tiny">전투 기록(재생 데이터)은 저장되지 않아 결과만 표시해.</div>'}
       <div id="sBattleRes" class="battle-res ${win ? 'w' : 'l'}" ${liveRes ? 'hidden' : ''}><b>${res}</b> · ${pb.time}s · ${win ? `상대 생존 0 · 내 생존 ${pb.mySurv ?? ''}` : `상대 생존 ${pb.surv} → 피해 ${dmg} (스테이지 ${E.stageDamage(s.stage)} + 유닛 ${Math.max(1, pb.surv || 0)})`}</div>
       <div id="sMeter" hidden></div>
-      <div class="row" style="margin-top:8px"><button class="primary" id="sBattleDone">결과 적용 · 다음 라운드 ▶</button><span class="tiny">Space · 재생 중에도 바로 적용 가능</span></div></div>`;
+      ${mpOn() ? '<div class="tiny" style="margin-top:8px">전투가 끝나면 로비 전체가 함께 다음 라운드로 넘어가.</div>' : '<div class="row" style="margin-top:8px"><button class="primary" id="sBattleDone">결과 적용 · 다음 라운드 ▶</button><span class="tiny">Space · 재생 중에도 바로 적용 가능</span></div>'}</div>`;
   }
   function lobbyHTML() {
     const s = S(); if (!s.bots) return '';
@@ -1184,6 +1227,7 @@
     if (s.phase === 'encounter') return encounterHTML(true);
     if (s.phase === 'combat') return combatHTML();
     if (s.phase === 'mpwait') return mpWaitHTML();
+    if (s.phase === 'mpnext') return `<div class="panel"><h3>${rid()} 라운드 종료 — 다음 단계 대기</h3><div class="small">다른 플레이어의 전투·선택이 끝나면 로비 전체가 함께 다음 라운드로 넘어가.</div></div>`;
     if (s.phase === 'carousel') return `<div class="panel"><h3>${rid()} 회전초밥 <span class="tiny">${s.carouselLayout ? `${s.carouselLayout.size}명 · 챔피언 배열 ${TL.esc(s.carouselLayout.champLay)} · 아이템 배열 ${TL.esc(s.carouselLayout.itemLay)}` : ''}</span></h3>
       ${s.carouselOrder ? `<div class="tiny" style="margin-bottom:6px">선택 순서(체력 낮은 순, 2명씩): ${s.carouselOrder.map((w, k) => `${k % 2 === 0 && k ? ' │ ' : k ? ', ' : ''}${w === 'me' ? '<b class="gold-t">나</b>' : TL.esc(s.bots[w].name) + ` (${s.bots[w].hp})`}`).join('')}</div>` : ''}
       <div class="shop" style="grid-template-columns:repeat(3,minmax(0,1fr))">${s.carousel.map((o, i) => { const c = TL.data.champ(o.champ), it = TL.data.item(o.item); return o.takenBy ? `<div class="cd" style="opacity:.35;pointer-events:none" title="${TL.esc(o.takenBy)}가 먼저 가져감">${shopCard(c, { attr: '', extra: `<span class="own">${TL.esc(o.takenBy)} 선택</span>`, noCoin: true })}</div>` : shopCard(c, { attr: `data-car="${i}"`, extra: `<span class="own" style="display:flex;align-items:center;gap:3px">${TL.ui.item(o.item)}${TL.esc(it ? TL.data.name(it) : '')}</span>`, noCoin: true }); }).join('')}</div><div class="tiny" style="margin-top:6px">실제 규칙: 체력 낮은 플레이어부터 2명씩 입장 → 나보다 먼저 들어간 플레이어가 가져간 칸은 비어 있어. 크기·챔피언/아이템 배열 확률 = Set 19 회전초밥 표(tftflow), "Normal" 배열의 코스트 구성은 미공개라 근사.</div></div>`;
@@ -1210,7 +1254,7 @@
         ${e.effect?.note ? `<div class="tiny gold-t" style="margin-top:3px">※ ${TL.esc(e.effect.note)}</div>` : ''}
         ${full && s.enc?.granted?.length ? `<div class="notice green tiny" style="margin-top:6px">받은 것: ${s.enc.granted.map(TL.esc).join(' · ')}</div>` : ''}
         <div class="tiny" style="margin-top:4px">증강 등급 순서(2-1/3-2/4-2): ${(s.augPlan || []).map(t => t ? `<b class="tier-${t}">${TL.data.tierKo(t)}</b>` : '?').join(' → ')}</div></div></div>
-      ${full ? `<div class="tiny" style="margin-top:8px">${TL.esc(meta?.note || '')}</div><div class="row" style="margin-top:8px"><button class="primary" id="sEncGo">1-2로 진행 ▶</button></div>` : ''}</div>`;
+      ${full ? `<div class="tiny" style="margin-top:8px">${TL.esc(meta?.note || '')}</div>${mpOn() ? '<div class="tiny" style="margin-top:8px">타이머가 끝나면 1-2로 넘어가.</div>' : '<div class="row" style="margin-top:8px"><button class="primary" id="sEncGo">1-2로 진행 ▶</button></div>'}` : ''}</div>`;
   }
   function shopCard(c, o = {}) {
     const art = TL.img.champ(c.id);
@@ -1238,7 +1282,7 @@
     q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
     q('#sMode', () => { if (s.phase === 'combat') return; if (mpOn()) return TL.toast('멀티플레이 중에는 실전 전투 고정이야.'); s.combatMode = ({ battle: 'auto', auto: 'manual', manual: 'battle' })[s.combatMode] || 'battle'; TL.save(); render(); });
     q('#sBattleDone', finishBattle);
-    q('#mpLocal', () => mpGoLocal('수동 전환')); q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; TL.save(); render(); }); q('#mpForce', () => mpTryResolve(true));
+    q('#mpLocal', () => mpGoLocal('수동 전환')); q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; TL.save(); render(); });
     TL.planner.bind(TL.$('#view-sim') || document);
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
     const arena = TL.$('#sArena');
@@ -1325,8 +1369,8 @@
     if (k === 'd') { e.preventDefault(); reroll(); }
     else if (k === 'f') { e.preventDefault(); buyXp(); }
     else if (k === 'e' && sel) { e.preventDefault(); sell(sel); }
-    else if (k === ' ' && s.phase === 'planning') { e.preventDefault(); fight(); }
-    else if (k === ' ' && s.phase === 'combat') { e.preventDefault(); finishBattle(); }
+    else if (k === ' ' && s.phase === 'planning' && !mpOn()) { e.preventDefault(); fight(); }
+    else if (k === ' ' && s.phase === 'combat' && !mpOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
   V._api = { newGame, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal };

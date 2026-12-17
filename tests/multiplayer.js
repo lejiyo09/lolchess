@@ -46,6 +46,8 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     await H.waitForFunction(() => TL.mp.state.members.length === 2);
     ok(await G.evaluate(() => TL.mp.state.members.length === 2 && !TL.mp.isHost()), 'guest joined, host is first member');
     ok((await H.$eval('#mpStart', e => e.textContent)).includes('AI 6'), 'start button: 2 humans + 6 AI');
+    const fast = () => { Object.assign(TL.data.rules().timers, { planning: 3, augmentRounds: [3, 3, 3], carouselPick: 1, carouselFinalBonus: 1, encounter: 2, combatScale: 0.15 }); };
+    await H.evaluate(fast); await G.evaluate(fast); // short timers for the test (real values: 30 s / 43-58 s / 6 s)
     await H.click('#mpStart');
     await G.waitForFunction(() => TL.state.sim && TL.state.sim.mp); await H.waitForFunction(() => TL.state.sim && TL.state.sim.mp);
     const st = p => p.evaluate(() => { const s = TL.state.sim; return { enc: s.enc.id, plan: s.augPlan.join(), bots: s.bots.length, mirrors: s.bots.filter(b => b.mirror).length, seat: s.mp.seat, host: s.mp.host }; });
@@ -73,11 +75,25 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
       }
       return s.phase;
     };
+    // multiplayer: no fight / skip — the lobby clock drives every phase
+    const stepMP = () => {
+      const s = TL.state.sim, A = TL.views.sim._api; if (!s) return 'none'; if (s.phase === 'over') return 'over';
+      if (s.choices && s.choices.length) { const c = s.choices[0]; document.querySelector(`[data-pickc="${c.options[0]}"]`)?.click(); return 'choice'; }
+      if (s.phase === 'augment') { if (!s.augOffer.length) A.genAugOffer(); A.pickAug(s.augOffer[0], 'test'); return 'aug'; }
+      if (s.phase === 'planning') { for (let i = 0; i < 5; i++) if (s.shop[i] && s.gold >= 6 && s.bench.some(x => !x)) A.buy(i);
+        const cap = TL.engine.cap(s.level, s.board); const free = [21, 22, 23, 24, 25, 26, 27, 14, 15, 16].filter(p => !s.board.some(u => u.pos === p));
+        s.bench.filter(Boolean).slice(0, Math.max(0, cap - s.board.length)).forEach((u, k) => A.moveUnit(u.id, { zone: 'board', pos: free[k] })); }
+      return s.phase;
+    };
+    ok(await G.evaluate(() => !document.querySelector('#sFight') && !document.querySelector('#sEncGo')), 'no fight / skip buttons in multiplayer');
+    ok(await H.evaluate(() => !document.querySelector('#mpForce')), 'host has no force/skip button');
+    await G.waitForFunction(() => TL.state.sim.stage === 1 && TL.state.sim.round === 2, null, { timeout: 20000 });
+    ok(await G.evaluate(() => TL.state.sim.board.length >= 1), '1-2: starting champion placed on the board automatically');
     const pvps = p => p.evaluate(() => TL.state.sim.history.filter(h => h.type === 'pvp').length);
     let guard = 0;
-    while (guard++ < 600) {
-      const [a, c] = [await H.evaluate(stepFn), await G.evaluate(stepFn)];
-      if (a === 'wait' && c === 'wait') await H.waitForTimeout(60);
+    while (guard++ < 1600) {
+      const [a, c] = [await H.evaluate(stepMP), await G.evaluate(stepMP)];
+      await H.waitForTimeout(150);
       if ((await pvps(H)) >= 4 && (await pvps(G)) >= 4) break;
       if (a === 'over' || c === 'over') break;
     }
