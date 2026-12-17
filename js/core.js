@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.6.1';
+  const APP_VERSION = '2.7.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -728,8 +728,108 @@ window.TL = window.TL || {};
       if (ch) { out.push({ k: 'champ', id: ch, n, star: st ? +st[1] : 1 }); return true; }
       return false;
     }
+
+    /* ---------- conditional / ongoing effects → triggers & combat buffs (applied by the simulator / battle engine) ---------- */
+    const W2N = w => (/^\d+$/.test(w) ? +w : NUM[String(w).toLowerCase()] || 1);
+    function body2grants(body, prev) {
+      let b = body.trim().replace(/[.!]$/, '').replace(/^gain\s+/i, ''); let m;
+      if (/^(another|the same one again)\b/i.test(b) || /^gain another\b/i.test(b)) return /same one/i.test(b) ? [{ k: 'sameChamp', n: 1 }] : prev.map(g => ({ ...g, n: g.k === 'gold' || g.k === 'xp' || g.k === 'reroll' ? g.n : 1 }));
+      if ((m = b.match(/^(\d+)$/)) || (m = b.match(/^(\d+|a|an|one|two|three) more(?: of them)?$/i)) || (m = b.match(/^(\d+) every round$/i))) return prev.slice(0, 1).map(g => ({ ...g, n: W2N(m[1]) }));
+      if (/^(that|it|the package) again$/i.test(b) || /^every round$/i.test(b)) return prev.map(g => ({ ...g }));
+      b = b.replace(/^an additional /i, '');
+      const out = []; const ok = b.split(/,\s*(?:and\s+)?|\s+and\s+/).every(x => part(x, out, {})); return ok ? out : [];
+    }
+    function statFx(txt) {
+      const fx = {}; let m; const t = String(txt);
+      if ((m = t.match(/(\d+(?:\.\d+)?)% Attack Damage and Ability Power/i))) fx.adap = +m[1];
+      else { if ((m = t.match(/(\d+(?:\.\d+)?)% Attack Damage/i))) fx.ad = +m[1]; if ((m = t.match(/(\d+(?:\.\d+)?)% Ability Power/i))) fx.ap = +m[1]; }
+      if ((m = t.match(/(\d+(?:\.\d+)?)% Attack Speed/i))) fx.as = +m[1];
+      if ((m = t.match(/(\d+(?:\.\d+)?) Armor and Magic Resist/i))) { fx.armor = +m[1]; fx.mr = +m[1]; }
+      else { if ((m = t.match(/(\d+(?:\.\d+)?) Armor\b/i))) fx.armor = +m[1]; if ((m = t.match(/(\d+(?:\.\d+)?) Magic Resist/i))) fx.mr = +m[1]; }
+      if ((m = t.match(/(\d+(?:\.\d+)?)% Damage Amp/i))) fx.amp = +m[1];
+      if ((m = t.match(/(\d+(?:\.\d+)?)% Durability/i))) fx.dr = +m[1];
+      if ((m = t.match(/(\d+(?:\.\d+)?)% (?:max )?Health/i))) fx.hpPct = +m[1]; else if ((m = t.match(/(\d+) Health/i))) fx.hp = +m[1];
+      if ((m = t.match(/(\d+(?:\.\d+)?)% Omnivamp/i))) fx.vamp = +m[1];
+      if ((m = t.match(/(\d+(?:\.\d+)?)% Critical Strike Chance/i))) fx.crit = +m[1];
+      return fx;
+    }
+    const traitWord = w => { const x = String(w).trim().replace(/s$/i, ''); const tr = traitByName(x) || traitByName(w.trim()); return tr ? tr.name : null; };
+    function buffOf(s) {
+      if (/permanent|for every \d+|whenever|every time|for \d+ seconds|isolated|in their row|alone|The Pit|Manager|Heartsteel|Jazz trait|Infernal|team slot|items gain|Huge|Tiny|that trait|move faster and gain (?!\d)/i.test(s)) return null;
+      let m, cond = {}, trait = null, gain;
+      if ((m = s.match(/^After (\d+) seconds of combat, your (?:units|champions|allies) gain (.+)$/i))) { cond.after = +m[1]; gain = m[2]; }
+      else if ((m = s.match(/^Allies that start combat in the back row begin combat at (\d+)% Health but gain (.+)$/i))) { cond.backRow = true; cond.startHp = +m[1]; gain = m[2]; }
+      else if ((m = s.match(/^If you field at least one 5-cost champion, your 1 to 4-cost champions gain (.+)$/i))) { cond.if5 = true; cond.maxCost = 4; gain = m[1]; }
+      else if ((m = s.match(/^Allies in your back 2 rows gain (.+?) for each ally that starts combat in your front row$/i))) { cond.back2 = true; cond.perFront = true; gain = m[1]; }
+      else if ((m = s.match(/^Champions gain (.+?) for each ally that shares a trait with them$/i))) { cond.perShared = true; gain = m[1]; }
+      else if ((m = s.match(/^Allies gain (.+?), increased by (\d+) per player level$/i))) { cond.perLevel = +m[2]; gain = m[1]; }
+      else if ((m = s.match(/^Champions without items equipped gain (.+)$/i))) { cond.noItems = true; gain = m[1]; }
+      else if ((m = s.match(/^Your champions holding an item gain (.+)$/i))) { cond.hasItem = true; gain = m[1]; }
+      else if ((m = s.match(/^Your (\d)-cost champions gain (.+)$/i))) { cond.cost = +m[1]; gain = m[2]; }
+      else if ((m = s.match(/^Your 3-cost champions and all allies equipped with an Emblem gain (.+)$/i))) { cond.cost3OrEmblem = true; gain = m[1]; }
+      else if ((m = s.match(/^Allies equipped with (.+?) gain Precision and (.+)$/i))) { cond.item = m[1]; cond.precision = true; gain = m[2]; }
+      else if ((m = s.match(/^Your ([A-Z][\w']+)(?: and ([A-Z][\w']+))? (?:move faster and )?gain (.+)$/))) { const ws = [m[1], m[2]].filter(Boolean); const ROLE = { fighters: 'Fighter', assassins: 'Assassin', tanks: 'Tank', casters: 'Caster', marksmen: 'Marksman', specialists: 'Specialist' };
+        if (ws.every(w => ROLE[w.toLowerCase()])) cond.roles = ws.map(w => ROLE[w.toLowerCase()]); else { const ts = ws.map(traitWord); if (!ts.every(Boolean)) return null; cond.traits = ts; } gain = m[3]; }
+      else if ((m = s.match(/^([A-Z][\w'/ ]+?) champions gain (.+)$/))) { trait = traitWord(m[1]); if (!trait) return null; gain = m[2]; }
+      else return null;
+      const fx = statFx(gain); if (!Object.keys(fx).length) return null;
+      return trait ? { trait, fx } : { cond, fx };
+    }
+    function triggers(res) {
+      res.triggers = []; res.flags = {}; res.buffs = [];
+      const prev = res.grants.filter(g => g.k !== 'coin' && g.k !== 'choice');
+      const left = [];
+      const T = (on, body, o = {}) => { const g = Array.isArray(body) ? body : body2grants(body, prev); if (!g.length) return false; res.triggers.push({ on, grants: g, ...o }); return true; };
+      const sk = res.skipped.filter((x, i, A) => !A.some((y, j) => j !== i && y.length > x.length && y.includes(x.replace(/ 반복 지급$/, '')))); // drop fragments already inside a full sentence
+      const drop = res.skipped.filter(x => !sk.includes(x));
+      sk.forEach(s0 => {
+        const s = s0.trim().replace(/[.!]$/, ''); let m; let ok = false;
+        if ((m = s.match(/^(?:after (\d+) player combats?, gain (.+)|gain (.+?) after (\d+) player combats?|(.+?) after (\d+) player combats?)$/i)) && !/every/i.test(s)) ok = T('pcombat', m[2] || m[3] || m[5], { n: +(m[1] || m[4] || m[6]), once: true });
+        else if ((m = s.match(/^after (\d+) combats?, gain (.+)$/i))) ok = T('pcombat', m[2], { n: +m[1], once: true });
+        else if ((m = s.match(/^after every (\d+) player combats?, gain (.+)$/i))) ok = T('pcombat', m[2], { n: +m[1], every: true });
+        else if ((m = s.match(/^after every (\d+) player combats?$/i))) ok = T('pcombat', prev, { n: +m[1], every: true });
+        else if ((m = s.match(/^gain (\d+) XP after every player combat$/i))) ok = T('pcombat', [{ k: 'xp', n: +m[1] }], { n: 1, every: true });
+        else if ((m = s.match(/^after (\d+) rounds?, gain (.+)$/i)) || (m = s.match(/^in (\d+) rounds? gain (.+)$/i))) ok = T('rounds', m[2], { n: +m[1], once: true });
+        else if ((m = s.match(/^(.+?) after (\d+) rounds?$/i))) ok = T('rounds', m[1], { n: +m[2], once: true });
+        else if ((m = s.match(/^(.+?) in (\d+) rounds?$/i))) ok = T('rounds', m[1].replace(/^(?:and )?another$/i, 'another'), { n: +m[2], once: true });
+        else if ((m = s.match(/^after every (\d+) rounds? 반복 지급$/i))) ok = T('rounds', prev, { n: +m[1], every: true });
+        else if ((m = s.match(/^after winning (?:a |your )?player combat, gain (.+)$/i))) ok = T('win', m[1]);
+        else if ((m = s.match(/^after losing (?:a |your )?(?:player )?combat, gain (.+)$/i))) ok = T('loss', m[1]);
+        else if ((m = s.match(/^after player combat, gain (\d+) XP if you won or (\d+) XP if you lost$/i))) { T('win', [{ k: 'xp', n: +m[1] }]); ok = T('loss', [{ k: 'xp', n: +m[2] }]); }
+        else if ((m = s.match(/^(?:when you reach|at) level (\d+), gain (.+)$/i))) ok = T('level', m[2], { n: +m[1] });
+        else if ((m = s.match(/^gain (.+?) when you reach level ([\d, and]+)$/i))) { const ls = m[2].match(/\d+/g).map(Number); ok = ls.map(L => T('level', m[1], { n: L })).every(Boolean); }
+        else if ((m = s.match(/^gain the same one again every time you level up$/i))) ok = T('levelup', [{ k: 'sameChamp', n: 1 }]);
+        else if ((m = s.match(/^when you level up, gain a number of shop refreshes equal to your level \+1$/i))) ok = T('levelup', [{ k: 'reroll', n: 1, perLevel: 1 }]);
+        else if ((m = s.match(/^(?:gain )?(.+?) (?:each time|whenever) you level up$/i))) ok = T('levelup', m[1].replace(/^a 2-star champion and /i, ''));
+        else if ((m = s.match(/^when (\d+) players are eliminated, gain (.+)$/i))) ok = T('elim', m[2], { n: +m[1] });
+        else if ((m = s.match(/^when you drop below (\d+) Health, gain (.+)$/i))) ok = T('hpBelow', m[2].replace(/(\d+) more /i, '$1 '), { n: +m[1] });
+        else if ((m = s.match(/^on (?:stage )?(\d-\d), gain (.+)$/i))) ok = T('atRound', m[2], { r: m[1] });
+        else if ((m = s.match(/^at the start of every stage 반복 지급$/i))) ok = T('stage', prev);
+        else if ((m = s.match(/^at the start of the next (\d+) (rounds?|stages?)(?: 반복 지급)?$/i))) ok = T(/stage/i.test(m[2]) ? 'stage' : 'round', prev, { times: +m[1] });
+        else if ((m = s.match(/^at the start of the next (\d+) stages, gain (.+)$/i))) ok = T('stage', m[2], { times: +m[1] });
+        else if ((m = s.match(/^(?:at the start of every stage, gain (.+)|(.+?) at the start of every stage)$/i))) ok = T('stage', m[1] || m[2]);
+        else if ((m = s.match(/^(?:gain (.+?) every round|every round for the rest of the game, gain (.+)|(.+?) every round for the rest of the game)$/i))) ok = T('round', m[1] || m[2] || m[3] || 'every round');
+        else if ((m = s.match(/^every round for the rest of the game$/i))) ok = T('round', prev);
+        else if ((m = s.match(/^gain (.+?) at the start of player combat rounds$/i))) ok = T('pvpRound', m[1]);
+        else if ((m = s.match(/^(?:gain an additional )?(.+?) each carousel round$/i))) ok = T('carousel', m[1]);
+        else if ((m = s.match(/^each round, gain (.+?) if you did not buy a champion last round$/i))) ok = T('round', m[1], { cond: 'noBuy' });
+        else if ((m = s.match(/^if there are no champions on your bench at the end of player combat, gain (.+)$/i))) ok = T('pcombat', m[1], { n: 1, every: true, cond: 'benchEmpty' });
+        else if ((m = s.match(/^if your bench is full at the end of player combat, gain (.+)$/i))) ok = T('pcombat', m[1], { n: 1, every: true, cond: 'benchFull' });
+        else if ((m = s.match(/^after each player combat, if there are no items on your bench.*?, gain (.+)$/i))) ok = T('pcombat', m[1], { n: 1, every: true, cond: 'noBenchItems' });
+        else if ((m = s.match(/^You no longer gain interest but gain (\d+) gold at the start of every player combat round$/i))) { res.flags.noInterest = true; ok = T('pvpRound', [{ k: 'gold', n: +m[1] }]); }
+        else if (/^you no longer gain interest$/i.test(s)) { res.flags.noInterest = true; ok = true; }
+        else if (/^interest is extra gold/i.test(s)) ok = true;
+        else if ((m = s.match(/^when you buy XP, gain an additional (\d+)$/i))) { res.flags.xpBonus = +m[1]; ok = true; }
+        else if ((m = s.match(/^on the B-Side, gain (\d+) Gold after losing combat$/i))) ok = false;
+        if (!ok) { const b = buffOf(s); if (b) { res.buffs.push(b); ok = true; } }
+        if (!ok) left.push(s0);
+      });
+      res.triggers = res.triggers.filter(x => x.grants && x.grants.length);
+      res.skipped = left;
+      return res;
+    }
     function parse(aug) {
-      const res = { grants: [], skipped: [], text: aug && aug.description || '' };
+      const res = { grants: [], skipped: [], triggers: [], buffs: [], flags: {}, text: aug && aug.description || '' };
       if (!aug || !aug.description) return res;
       const d = aug.description.replace(/B\.F\./g, 'BF').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
       const sents = d.split(/(?<=[.!?])\s+/);
@@ -759,9 +859,9 @@ window.TL = window.TL || {};
         res.grants.push(...tmp); if (bad.length) res.skipped.push(tmp.length ? bad.join(', ') : s0);
       });
       if (res.coin) { res.grants.push({ k: 'coin', heads: res.coin.heads, tails: res.coin.tails }); res.skipped = res.skipped.filter(x => !/flip a coin/i.test(x)); delete res.coin; }
-      return res;
+      return triggers(res);
     }
-    return { parse, norm };
+    return { parse, norm, statFx };
   })();
 
   /* ---------------- item palette ---------------- */

@@ -61,10 +61,10 @@ const { chromium } = require('playwright'); const path = require('path');
     const got = await p.evaluate(() => TL.state.builder.board.map(u => u.champ + '@' + u.pos).sort());
     ok('티어덱 레벨 배치 → 팀 빌더 (실제 칸 위치 그대로)', JSON.stringify(got) === JSON.stringify(want.pos), want.k + ' ' + got.length);
     // battle engine + bots on tier decks
-    const bt = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random' }); const s = TL.state.sim; const decksOk = s.bots.every(b => TL.data.tierDecks().decks.some(d => d.id === b.deck));
-      s.stage = 4; s.round = 2; const bb = A.botBoard(s.bots[0]); const r = TL.battle.run(bb, A.botBoard(s.bots[1]));
+    const bt = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 4, round: 2, hp: 70, gold: 30, level: 7, xp: 0, streak: 0 } }); const s = TL.state.sim; const decksOk = s.bots.filter(b => b.deck).length >= 5 && s.bots.filter(b => b.deck).every(b => TL.data.tierDecks().decks.some(d => d.id === b.deck));
+      const bb = A.botBoard(s.bots[0]); const r = TL.battle.run(bb, A.botBoard(s.bots[1]));
       return { decksOk, units: bb.length, items: bb.reduce((a, u) => a + u.items.length, 0), winner: r.winner, frames: r.frames.length, dealt: r.units.reduce((a, u) => a + u.dealt, 0) }; });
-    await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random' }); const s = TL.state.sim; s.stage = 2; s.round = 2; s.phase = 'planning'; s.nextOpp = A.pickOpp(); TL.go('sim'); }); await p.waitForTimeout(150);
+    await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 20, level: 5, xp: 0, streak: 0 } }); const s = TL.state.sim; s.phase = 'planning'; s.nextOpp = A.pickOpp(); TL.go('sim'); }); await p.waitForTimeout(150);
     ok('로비 (8명 체력 목록 + 다음 상대 ⚔)', (await p.$$('.lobby .lb-row')).length === 8 && (await p.$$('.lobby .lb-row.next')).length === 1);
     await p.click('.lobby .lb-row.next'); await p.waitForTimeout(150); ok('정찰: 상대 보드 보기', (await p.$$('#scoutBoard .hex.occ')).length >= 3); await p.click('#modalClose').catch(() => {});
     await p.click('#sFight'); await p.waitForTimeout(400);

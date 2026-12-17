@@ -190,7 +190,7 @@
     const R = TL.data.rules(); const cost = R.xpBuyCost ?? 4;
     if (s.level >= (R.maxLevelByXp || 10)) return TL.toast('XP로 올릴 수 있는 최대 레벨이야.', 'err');
     if (s.gold < cost) return TL.toast(`골드 부족 (XP 구매 ${cost}G)`, 'err');
-    s.gold -= cost; s.stats.xpGold += cost; s.stats.xpBuys++; addXp(R.xpPerBuy ?? 4); log(`XP 구매 +${R.xpPerBuy ?? 4} −${cost}G → Lv${s.level} (${s.xp}/${xpNeed(s.level) ?? '-'})`, 'xp'); TL.save(); render();
+    s.gold -= cost; s.stats.xpGold += cost; s.stats.xpBuys++; addXp((R.xpPerBuy ?? 4) + ((s.augFlags || {}).xpBonus || 0)); log(`XP 구매 +${R.xpPerBuy ?? 4} −${cost}G → Lv${s.level} (${s.xp}/${xpNeed(s.level) ?? '-'})`, 'xp'); TL.save(); render();
   }
   /* ---------- consumables (자석 제거기 · 재조합기 · 복제기) ---------- */
   const CONS_KO = { remover: '자석 제거기', golden: '황금 아이템 제거기', reforger: '재조합기', dup: '챔피언 복제기', lesser: '하급 챔피언 복제기', tiny: '소형 챔피언 복제기' };
@@ -249,7 +249,8 @@
       const n = g.n || 1;
       if (g.k === 'gold') { s.gold = Math.max(0, s.gold + n); got.push(`${n > 0 ? '+' : ''}${n}G`); }
       else if (g.k === 'xp') { addXp(n); got.push(`XP +${n}`); }
-      else if (g.k === 'reroll') { s.freeRerolls = (s.freeRerolls || 0) + n; got.push(`무료 새로고침 ${n}회`); }
+      else if (g.k === 'reroll') { const k = g.perLevel ? s.level + 1 : n; s.freeRerolls = (s.freeRerolls || 0) + k; got.push(`무료 새로고침 ${k}회`); }
+      else if (g.k === 'sameChamp') { const cid = why.champ; if (cid && grantChamp(cid, 1)) got.push(TL.data.name(TL.data.champ(cid))); }
       else if (g.k === 'hp') { s.hp += n; got.push(`체력 +${n}`); }
       else if (g.k === 'item') { for (let i = 0; i < n; i++) s.items.push(g.id); got.push(TL.data.itn(g.id) + (n > 1 ? ' ×' + n : '')); }
       else if (g.k === 'randComp') { const first = TL.pick(itemPool('component')).id; for (let i = 0; i < n; i++) { const id = g.same ? first : TL.pick(itemPool('component')).id; s.items.push(id); got.push(TL.data.itn(id)); } }
@@ -269,11 +270,11 @@
           else if (t === 'grayOrb') { const id = TL.pick(itemPool('component')).id; s.items.push(id); got.push(`회색 전리품 구 → ${TL.data.itn(id)} (근사)`); }
         }
       }
-      else if (g.k === 'champ') { for (let i = 0; i < n; i++) if (grantChamp(g.id, g.star || 1)) { lastChamp = g.id; got.push(`${TL.data.name(TL.data.champ(g.id))}${g.star > 1 ? ' ' + g.star + '★' : ''}`); } }
+      else if (g.k === 'champ') { for (let i = 0; i < n; i++) if (grantChamp(g.id, g.star || 1)) { lastChamp = g.id; s._lastChamp = s._lastChamp || g.id; got.push(`${TL.data.name(TL.data.champ(g.id))}${g.star > 1 ? ' ' + g.star + '★' : ''}`); } }
       else if (g.k === 'randChamp') {
         const f = c => !g.tank || (g.tank === 'tank') === /Tank/.test(c.role || '');
         const fixed = g.same ? randChamp(g.cost, f) : null;
-        for (let i = 0; i < n; i++) { const c = fixed || randChamp(g.cost, f); if (c && grantChamp(c.id, g.star || 1)) { lastChamp = c.id; got.push(`${TL.data.name(c)}${g.star > 1 ? ' ' + g.star + '★' : ''}`); } }
+        for (let i = 0; i < n; i++) { const c = fixed || randChamp(g.cost, f); if (c && grantChamp(c.id, g.star || 1)) { lastChamp = c.id; s._lastChamp = s._lastChamp || c.id; got.push(`${TL.data.name(c)}${g.star > 1 ? ' ' + g.star + '★' : ''}`); } }
       }
       else if (g.k === 'traitChamps') { const l = TL.shuffle(TL.data.champs().filter(c => !c.formOf && !c.unlock && c.cost <= 4 && c.traits.includes(g.trait) && (s.pool[c.id] || 0) > 0)); l.slice(0, n).forEach(c => { if (grantChamp(c.id)) { lastChamp = c.id; got.push(TL.data.name(c)); } }); }
       else if (g.k === 'eachCost') { TL.data.champs().filter(c => c.cost === g.cost && !c.formOf && !c.unlock).forEach(c => { if (grantChamp(c.id)) got.push(TL.data.name(c)); }); }
@@ -285,13 +286,33 @@
       else if (g.k === 'coin') { const heads = Math.random() < 0.5; got.push(`동전 ${heads ? '앞면' : '뒷면'}`); const sub = heads ? g.heads : g.tails; if (sub.length) applyGrants(sub, why, depth + 1); }
     });
     const a = TL.data.aug(why.id);
-    if (got.filter(Boolean).length) log(`증강 ${a ? TL.data.name(a) : ''} 즉시 보상: ${got.filter(Boolean).join(', ')}`, 'item');
+    if (got.filter(Boolean).length) log(`증강 ${a ? TL.data.name(a) : ''} ${why.label || '즉시 보상'}: ${got.filter(Boolean).join(', ')}`, 'item');
     merge(); return got;
   }
+  /* ---------- augment triggers (conditional / ongoing effects parsed from the official text) ---------- */
+  const ON_KO = { pcombat: '플레이어 전투 후', rounds: '라운드 경과', round: '라운드 시작', stage: '스테이지 시작', pvpRound: '플레이어 전투 라운드', level: '레벨 도달', levelup: '레벨 업', win: '승리', loss: '패배', atRound: '라운드 도달', carousel: '공동 선택', elim: '플레이어 탈락', hpBelow: '체력 조건' };
+  function fireAug(on, ctx = {}) {
+    const s = S(); (s.augTrig || []).forEach(t => {
+      if (t.on !== on || t.done) return;
+      if (t.from === rid() && (on === 'round' || on === 'stage' || on === 'rounds' || on === 'pvpRound')) return; // not in the round it was picked
+      let go = false;
+      if (on === 'pcombat' || on === 'rounds') { t.cnt++; go = t.every ? t.cnt % t.n === 0 : t.cnt === t.n; if (t.once && go) t.done = true; }
+      else if (on === 'level') { go = ctx.level === t.n; if (go) t.done = true; }
+      else if (on === 'atRound') { go = rid() === t.r; if (go) t.done = true; }
+      else if (on === 'elim') { go = s.bots.filter(b => !b.alive).length >= t.n; if (go) t.done = true; }
+      else if (on === 'hpBelow') { go = s.hp < t.n; if (go) t.done = true; }
+      else go = true;
+      if (go && t.cond) { const bench = s.bench.filter(Boolean); go = t.cond === 'benchEmpty' ? !bench.length : t.cond === 'benchFull' ? bench.length >= s.bench.length : t.cond === 'noBenchItems' ? !s.items.length : t.cond === 'noBuy' ? s.boughtRound !== ctx.prevRound : true; }
+      if (!go) return; t.fired++; if (t.times && t.fired >= t.times) t.done = true;
+      applyGrants(t.grants, { id: t.aid, champ: t.champ, label: `효과(${ON_KO[on] || on})` });
+    });
+  }
+  function augBuffs(list) { return (list || []).flatMap(a => (TL.augGrant.parse(TL.data.aug(a.id)).buffs || [])); }
   function addXp(n) {
-    const s = S(); const R = TL.data.rules(); s.xp += n;
+    const s = S(); const R = TL.data.rules(); const lv0 = s.level; s.xp += n;
     while (s.level < (R.maxLevelByXp || 10)) { const need = xpNeed(s.level); if (need == null || s.xp < need) break; s.xp -= need; s.level++; s.levelLog.push({ level: s.level, r: rid() }); log(`레벨 업 → Lv${s.level}`, 'lvl'); }
     if (s.level >= (R.maxLevelByXp || 10)) s.xp = 0;
+    for (let L = lv0 + 1; L <= s.level; L++) { fireAug('levelup', { level: L }); fireAug('level', { level: L }); }
   }
   function benchFree() { return S().bench.findIndex(x => !x); }
   function buy(slot) {
@@ -301,7 +322,7 @@
     const oneStars = units().filter(u => u.champ === cid && u.star === 1).length;
     const free = benchFree();
     if (free < 0 && oneStars < 2) return TL.toast('대기석이 가득 찼어 (3장째로 합성되는 경우만 구매 가능).', 'err');
-    s.gold -= c.cost; s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - 1); s.shop[slot] = null; s.stats.buys++;
+    s.gold -= c.cost; s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - 1); s.shop[slot] = null; s.stats.buys++; s.boughtRound = rid();
     const u = { id: TL.uid('u'), champ: cid, star: 1, items: [] };
     if (free >= 0) s.bench[free] = u; else { s.bench.push(u); }
     log(`${TL.data.name(c)} 구매 −${c.cost}G`, 'buy'); merge(); s.bench = s.bench.slice(0, TL.data.rules().benchSize || 9); while (s.bench.length < (TL.data.rules().benchSize || 9)) s.bench.push(null);
@@ -360,7 +381,7 @@
   /* ---------- round flow ---------- */
   function income() {
     const s = S(); const R = TL.data.rules();
-    const interest = E.interest(s.gold), passive = E.passiveIncome(s.stage, s.round), streakG = E.streakGold(s.streak), win = s.lastResult === 'win' ? (R.pvpWinGold ?? 1) : 0;
+    const interest = (s.augFlags || {}).noInterest ? 0 : E.interest(s.gold), passive = E.passiveIncome(s.stage, s.round), streakG = E.streakGold(s.streak), win = s.lastResult === 'win' ? (R.pvpWinGold ?? 1) : 0;
     const total = interest + passive + streakG + win; s.gold += total;
     s.stats.interest += interest; s.stats.passive += passive; s.stats.streakGold += streakG; s.stats.winGold += win;
     log(`수입 +${total}G (기본 ${passive} · 이자 ${interest} · ${s.streak > 0 ? '연승' : s.streak < 0 ? '연패' : '연속'} ${streakG} · 승리 ${win})`, 'gold');
@@ -372,6 +393,7 @@
     if (!skipIncome && s.round === 1 && s.stage >= 2) stageStartEffects();
     if (!skipIncome) roundEffects();
     if (!skipIncome) botsTurn();
+    if (!skipIncome) { fireAug('round', { prevRound: s.prevRid }); fireAug('rounds'); if (s.round === 1 && s.stage >= 2) fireAug('stage'); if (E.roundType(s.stage, s.round) === 'pvp') fireAug('pvpRound'); fireAug('atRound'); fireAug('elim'); fireAug('hpBelow'); }
     s.stats.goldStarts.push({ r: rid(), g: s.gold });
     if (!s.locked) refreshShop(); else log('상점 잠금 유지', 'sys');
     if (E.isAugmentRound(s.stage, s.round) && !s.augments.some(a => a.at === rid())) { s.phase = 'augment'; s.augOffer = []; s.augRerolled = false; s.augRerolls = 0; const idx = (TL.data.rules().augmentRounds || []).indexOf(rid()); const planned = (s.augPlan || [])[idx]; if (planned) genAugOffer(planned); }
@@ -636,13 +658,13 @@
   function startBattle() {
     const s = S(); const type = E.roundType(s.stage, s.round);
     if (type === 'pve') {
-      const res = TL.battle.run(s.board, pveBoard());
+      const res = TL.battle.run(s.board, pveBoard(), { pBuffs: augBuffs(s.augments), pLevel: s.level });
       liveRes = res; livePlayer = null;
       s.pendingBattle = { kind: 'pve', r: rid(), winner: res.winner, surv: res.survivors.E, time: res.time, oppName: res.units.find(u => u.side === 'E')?.name || 'PvE' };
     } else {
       if (s.nextOpp == null || !s.bots[s.nextOpp]?.alive) s.nextOpp = pickOpp();
       const oi = s.nextOpp; const ob = s.bots[oi]; const eb = botBoard(ob);
-      const res = TL.battle.run(s.board, eb);
+      const res = TL.battle.run(s.board, eb, { pBuffs: augBuffs(s.augments), pLevel: s.level, eBuffs: augBuffs(ob.augs), eLevel: ob.level });
       liveRes = res; livePlayer = null;
       const me = power(s.board, E.traits(s.board)), op = power(eb, E.traits(eb));
       s.pendingBattle = { kind: 'pvp', r: rid(), winner: res.winner, surv: res.survivors.E, mySurv: res.survivors.P, time: res.time, opp: oi, oppName: ob.name, deck: `Lv${ob.level} · ${(ob.board || []).length}명`, me: me.p, op: op.p };
@@ -715,6 +737,7 @@
     const vs = info.oppName ? ` vs ${info.oppName}` : '';
     log(win ? `PvP 승리${vs}${info.battle ? '' : ` (추정 승률 ${(info.pWin * 100).toFixed(0)}%)`} · ${s.streak}연승` : `PvP ${info.draw ? '무승부(양측 패배)' : '패배'}${vs} −${dmg} (기본 ${E.stageDamage(s.stage)} + 생존 ${surv}) · ${-s.streak}연패 · 체력 ${s.hp}`, win ? 'win' : 'loss');
     if (info.oppIdx != null) { const ob = s.bots[info.oppIdx]; if (ob) botResult(ob, !win && !info.draw); if (ob && ob.alive && (win || info.draw)) { const d2 = E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); ob.hp -= d2; log(`${ob.name} −${d2}`, 'sys'); if (ob.hp <= 0) botOut(ob); } }
+    fireAug('pcombat'); fireAug(win ? 'win' : 'loss');
     botsCombat(info.oppIdx);
     beatDropCheck(); combatTick();
     endRound();
@@ -727,7 +750,7 @@
     for (let k = 0; k < idx.length; k += 2) {
       const a = s.bots[idx[k]], bi = idx[k + 1];
       const b = bi != null ? s.bots[bi] : s.bots[TL.pick(s.bots.map((x, i) => i).filter(i => i !== idx[k] && s.bots[i].alive)) ?? idx[k]]; // odd → ghost board
-      const r = TL.battle.run(botBoard(a), botBoard(b), { record: false });
+      const r = TL.battle.run(botBoard(a), botBoard(b), { record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level });
       if (r.winner !== 'P') hurt(a, r.survivors.E); else botResult(a, true);
       if (bi != null) { if (r.winner !== 'E') hurt(b, r.survivors.P); else botResult(b, true); }
     }
@@ -750,10 +773,10 @@
   function nextRound() {
     const s = S(); const R = TL.data.rules();
     if (s.bots.every(b => !b.alive)) return gameOver();
-    s.round++; if (s.round > E.roundsInStage(s.stage)) { s.stage++; s.round = 1; }
+    s.prevRid = rid(); s.round++; if (s.round > E.roundsInStage(s.stage)) { s.stage++; s.round = 1; }
     botsTick(false);
     const type = E.roundType(s.stage, s.round);
-    if (type === 'carousel') { if (R.carouselGivesIncome) income(); s.phase = 'carousel'; genCarousel(); log(`${rid()} 회전초밥`, 'sys'); s.stats.goldStarts.push({ r: rid(), g: s.gold }); }
+    if (type === 'carousel') { if (R.carouselGivesIncome) income(); s.phase = 'carousel'; genCarousel(); log(`${rid()} 회전초밥`, 'sys'); fireAug('carousel'); s.stats.goldStarts.push({ r: rid(), g: s.gold }); }
     else startPlanning(false);
     if (E.roundType(s.stage, s.round) === 'pvp') s.nextOpp = pickOpp();
     sel = null; selItem = null; TL.save(); render();
@@ -780,8 +803,11 @@
     s.augments.push({ id, name: a.name, tier: a.tier, at: rid(), reason });
     TL.state.augLab.history.unshift({ id: TL.uid('a'), date: new Date().toISOString(), offers: s.augOffer.map(x => TL.data.aug(x)?.name), picked: a.name, pickedTier: a.tier, reason, ctx: { stage: rid(), hp: s.hp, gold: s.gold, level: s.level, streak: s.streak, source: 'sim' } });
     log(`증강 선택: ${TL.data.name(a)} (${TL.data.tierKo(a.tier)})`, 'aug'); s.augOffer = []; s.phase = 'planning';
-    const pr = TL.augGrant.parse(a); const got = applyGrants(pr.grants, { id });
-    if (pr.skipped.length) log(`조건부·지속 효과 ${pr.skipped.length}개는 자동 적용 안 됨 — 조건 달성 시 "수동 보정"으로 반영 (${TL.data.desc(a)})`, 'sys');
+    const pr = TL.augGrant.parse(a); s._lastChamp = null; const got = applyGrants(pr.grants, { id });
+    s.augTrig = s.augTrig || []; pr.triggers.forEach(t => s.augTrig.push({ ...TL.clone(t), aid: id, cnt: 0, fired: 0, champ: s._lastChamp || null, from: rid() }));
+    s.augFlags = { ...(s.augFlags || {}), ...pr.flags };
+    if (pr.triggers.length || pr.buffs.length || Object.keys(pr.flags).length) log(`증강 ${TL.data.name(a)}: 조건부 효과 ${pr.triggers.length}개 · 전투 버프 ${pr.buffs.length}개 자동 적용`, 'aug');
+    if (pr.skipped.length) log(`특수 효과 ${pr.skipped.length}개는 자동 적용 안 됨 — 조건 달성 시 "수동 보정"으로 반영 (${TL.data.desc(a)})`, 'sys');
     TL.save(); render();
     TL.toast(got.length ? `증강 즉시 보상 지급: ${got.filter(Boolean).slice(0, 4).join(', ')}${got.length > 4 ? ' …' : ''}` : '즉시 지급 보상이 없는 증강이야.', got.length ? 'ok' : '');
   }
