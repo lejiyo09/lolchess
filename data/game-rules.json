@@ -945,6 +945,340 @@
   "hypeManEvery": 2500,
   "source": "LoL Wiki TFT:Hyperpop (Set 19, Hype level table); star/takedown Hype and trait multipliers from data/traits.json tier text",
   "rewardsStatus": "unverified",
-  "rewardsNote": "Hype 레벨별 보상 내용은 위키 표가 비어 있고 CommunityDragon에도 Set 19 문자열이 아직 없어 미구현(레벨 도달만 기록)"
+  "rewardsNote": "Hype 레벨별 보상 내용은 위키 표가 비어 있고 CommunityDragon에도 Set 19 문자열이 아직 없어 미구현(레벨 도달만 기록)",
+  "levelRewardsModel": [
+   [
+    [
+     "gold",
+     2
+    ]
+   ],
+   [
+    [
+     "component",
+     1
+    ]
+   ],
+   [
+    [
+     "gold",
+     3
+    ]
+   ],
+   [
+    [
+     "component",
+     1
+    ]
+   ],
+   [
+    [
+     "completed",
+     1
+    ]
+   ],
+   [
+    [
+     "component",
+     1
+    ]
+   ],
+   [
+    [
+     "gold",
+     4
+    ]
+   ],
+   [
+    [
+     "component",
+     1
+    ]
+   ],
+   [
+    [
+     "gold",
+     5
+    ]
+   ],
+   [
+    [
+     "completed",
+     1
+    ]
+   ],
+   [
+    [
+     "gold",
+     5
+    ]
+   ],
+   [
+    [
+     "component",
+     1
+    ]
+   ],
+   [
+    [
+     "gold",
+     6
+    ]
+   ],
+   [
+    [
+     "component",
+     1
+    ]
+   ],
+   [
+    [
+     "completed",
+     1
+    ]
+   ],
+   [
+    [
+     "component",
+     1
+    ]
+   ],
+   [
+    [
+     "gold",
+     7
+    ]
+   ],
+   [
+    [
+     "component",
+     1
+    ]
+   ],
+   [
+    [
+     "gold",
+     8
+    ]
+   ]
+  ],
+  "levelRewardsStatus": "training-model",
+  "levelRewardsNote": "열광 레벨 보상표는 공개 자료(위키 표 비어 있음)가 없어 모델: 홀수 레벨 골드(2+레벨/3), 짝수 레벨 재료 1개, 5의 배수 레벨 완성 아이템 1개."
+ },
+ "set19Model": {
+  "note": "Set 19 고유 메커니즘 중 공개 수치가 없는 부분의 훈련용 모델 값. status가 'official'인 항목은 위키/게임 텍스트 수치, 'training-model'은 추정치(실제 게임과 다를 수 있음).",
+  "eightBit": {
+   "status": "official",
+   "source": "LoL Wiki TFT:8-Bit (Set 19) 상품 표",
+   "scoreNote": "점수 = 팀이 입힌 피해량(미스 포츈 피해는 3배). 게임 전체 누적(모델: 위키에 '누적' 명시 없음 — 'Current Score' 표기 기준).",
+   "prizes": [
+    [
+     50000,
+     [
+      [
+       "gold",
+       4
+      ]
+     ]
+    ],
+    [
+     80000,
+     [
+      [
+       "lesser",
+       1
+      ],
+      [
+       "gold",
+       4
+      ]
+     ]
+    ],
+    [
+     125000,
+     [
+      [
+       "random-4cost",
+       1
+      ],
+      [
+       "random-5cost",
+       1
+      ]
+     ]
+    ],
+    [
+     175000,
+     [
+      [
+       "thiefs-gloves",
+       1
+      ]
+     ]
+    ],
+    [
+     275000,
+     [
+      [
+       "completed",
+       1
+      ],
+      [
+       "reforger",
+       1
+      ]
+     ]
+    ],
+    [
+     500000,
+     [
+      [
+       "artifact",
+       1
+      ]
+     ]
+    ],
+    [
+     700000,
+     [
+      [
+       "radiant:spear-of-shojin",
+       1
+      ],
+      [
+       "radiant:infinity-edge",
+       1
+      ],
+      [
+       "radiant:deathblade",
+       1
+      ],
+      [
+       "golden",
+       1
+      ]
+     ]
+    ],
+    [
+     1000000,
+     [
+      [
+       "dup",
+       9
+      ]
+     ]
+    ]
+   ]
+  },
+  "recordMogul": {
+   "status": "official",
+   "source": "게임 텍스트: 지금 + 4라운드마다 계약서, 계약 챔피언 피해 증폭 5%, 처치 시 문도 영구 체력 25"
+  },
+  "composer": {
+   "status": "training-model",
+   "source": "게임 텍스트: 악기는 등급(1~5)별 1개, 보유 1개당 아군 주문력 3%(말자하 2배), 60000 피해 + 5개 → 내셔 남작 해금",
+   "shopChance": 0.1,
+   "note": "상점 등장 확률과 악기 가격은 미공개 → 같은 등급 칸이 나올 때 10% 확률로 악기로 대체, 가격 = 등급 코스트(모델)."
+  },
+  "rockIdol": {
+   "status": "training-model",
+   "source": "게임 텍스트: 락 챔피언 별 합계에 따라 강해짐 / 3: 소환, 4: 락 피해 10% 회복, 5: 스킬 시 관통 폭발, 7: 3초마다 볼트 2개(락 피해 18% 반복)",
+   "hpBase": 700,
+   "hpPerStar": 110,
+   "adBase": 40,
+   "adPerStar": 7,
+   "as": 0.7,
+   "armor": 40,
+   "mr": 40,
+   "mana": 80,
+   "blast": {
+    "base": 150,
+    "perStar": 25
+   },
+   "note": "우상 기본 능력치·폭발 피해·볼트 분배는 미공개 → 모델."
+  },
+  "pentakill": {
+   "status": "training-model",
+   "source": "게임 텍스트: 처형된 적 자리에 아군 구울 소환, 7: 첫 처형은 강철의 여인",
+   "ghoulHpPct": 40,
+   "ghoulAdPct": 40,
+   "ironMaidenMult": 2.5,
+   "note": "구울/강철의 여인 능력치 미공개 → 처형된 적 최대 체력·공격력의 40%(강철의 여인 2.5배) 모델. 'MOSH PIT!!!!!!!' 변형의 발동 조건은 미공개라 미적용."
+  },
+  "boyBand": {
+   "status": "official",
+   "source": "LoL Wiki TFT:Boy Band — 분신 2/2/9개(성급별), 최대 체력 50%, 피해 30%, 완성·찬란한·상징 아이템 복사",
+   "placement": "자동 배치(라칸 주변 빈 칸) — 실제 게임은 직접 배치"
+  },
+  "oneMonsterBand": {
+   "status": "official",
+   "source": "게임 텍스트: 2칸 차지 · 저지 불가 · 첫 시전 후 모든 적의 공격력·주문력·공격 속도·치명타 확률 5% 강탈",
+   "note": "주문력·공격 속도 강탈은 5포인트로 처리(모델)."
+  },
+  "collab": {
+   "status": "training-model",
+   "source": "게임 텍스트: 피해를 8회 주거나 받으면 영감(공격력·주문력 12/22%), 플레이어 전투 중 영감 7회마다 콜라보 챔피언 복사본",
+   "countPerGame": 6,
+   "note": "게임마다 바뀌는 콜라보 챔피언 수는 미공개 → 1~5코스트 6명 무작위(모델). '복사본'은 보드의 콜라보 챔피언 중 1명 1성(모델)."
+  },
+  "indie": {
+   "status": "training-model",
+   "source": "게임 텍스트: 전투 후 무작위 챔피언 1명 / 3성 완성 시 떠오르는 별 + 구독자 보상 / 3성 4회 → 슈퍼스타",
+   "note": "추종자 챔피언 코스트는 현재 레벨 상점 확률로, 구독자 보상은 완성 아이템 1개로 모델링(보상 내용 미공개)."
+  },
+  "producer": {
+   "status": "official",
+   "source": "LoL Wiki TFT:Producer — 하트스틸·Ionic Spark·K/DA·펜타킬·True Damage 중 선택",
+   "note": "추가 공격력·공격 속도 → 주문력 전환 비율은 1:1(모델)."
+  },
+  "guFeng": {
+   "status": "official",
+   "source": "LoL Wiki TFT:Scroll of The Beast / Scroll of Heavenly Prayer",
+   "beast": {
+    "ad": 20,
+    "ap": 20,
+    "omnivamp": 15,
+    "manaRegen": 3,
+    "xpPctOfHp": 20,
+    "winXp": 4,
+    "winXpLv10": 200,
+    "lv11Xp": 999,
+    "loseRowDeath": 2
+   },
+   "note": "두루마리는 아이템 칸을 쓰지 않는 표시로 처리(실제는 고풍 전용 아이템). 11레벨 '천상의 힘' 세부 효과 미공개 → 11레벨(배치 11명)만 적용. Heavenly Prayer '추천 아이템'은 메타 데이터의 해당 챔피언 아이템 중 무작위(없으면 완성 아이템 무작위)."
+  },
+  "ionicSpark": {
+   "status": "training-model",
+   "source": "게임 텍스트: 7 — 플레이어 전투 2회마다 골드 + 소모품 / 10 — 'Fans rush the stage!' · 소모품 효과는 Blitz 아이템 피드(부적 15%/12%/10%, 대형 50%)",
+   "gold": 3,
+   "note": "7단계 골드 양과 10단계 효과 미공개 → 골드 3, 10단계는 매 플레이어 전투마다 대형 소모품(모델)."
+  },
+  "illbeats": {
+   "status": "training-model",
+   "source": "게임 텍스트: 데시벨 10/16/18, 팀은 믹스의 50%, 4단계 믹스 50% 강화",
+   "perDecibel": {
+    "adap": 1.5,
+    "as": 1.5,
+    "hp": 15,
+    "res": 1.5
+   },
+   "defaultMix": {
+    "adap": 0.5,
+    "as": 0.25,
+    "hp": 0.25
+   },
+   "note": "데시벨당 능력치 미공개 → 공격력·주문력 1.5% / 공격 속도 1.5% / 체력 15 / 방어력·마법 저항력 1.5(모델)."
+  },
+  "heartsteel": {
+   "status": "official",
+   "source": "게임 텍스트: 바이어스 선택기 #1(3명) #2(5명), 각 챔피언 'Heartsteel Upgrade' 문구, 하트스틸 상징 바이어스 효과 125%",
+   "note": "바이어스를 고르지 않으면 가장 강한 멤버를 자동 지정."
+  },
+  "trueDamageConvert": {
+   "status": "training-model",
+   "source": "게임 텍스트: 4라운드마다 블링을 보상으로 전환하거나 Keep Rising",
+   "blingPerGold": 5,
+   "note": "전환 보상표 미공개 → 블링 5당 1골드(모델). Keep Rising은 블링 유지."
+  }
  }
 }

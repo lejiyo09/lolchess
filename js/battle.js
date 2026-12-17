@@ -119,7 +119,7 @@
     if ((m = e.match(/Mana Regen\s+(\d+(?:\.\d+)?)/))) fx.manaRegen = +m[1];
     return fx;
   }
-  function unitTraits(u, ch) { const own = new Set(ch.traits); (u.items || []).forEach(i => { const it = TL.data.item(i); if (it && it.grantsTrait) own.add(it.grantsTrait); }); return [...own]; }
+  function unitTraits(u, ch, collab) { const own = new Set(ch.traits); if ((collab && collab.includes(ch.id)) || (u.fx && u.fx.collab)) own.add('Collab'); (u.items || []).forEach(i => { const it = TL.data.item(i); if (it && it.grantsTrait) own.add(it.grantsTrait); }); return [...own]; }
   /* team-wide parts written in the trait description (numbers from the official text) */
   const TEAM = {
     bodyguard: { armor: 15, mr: 15 },  // "your team gains 15 Armor and Magic Resist. Bodyguards gain more."
@@ -127,8 +127,9 @@
     swiftstriker: { as: 10 },          // "Your team gains 10% Attack Speed. Swiftstrikers gain more every 2 seconds, up to 5 times."
     prodigy: { manaRegen: 1 },         // "Your team gains 1 Mana Regen. Prodigies gain more."
   };
-  function teamTraitFx(board, level) {
-    let list = []; try { list = TL.engine.traits(board.filter(x => !x.monster)); } catch (e) { return []; }
+  const NOSTAT = new Set(['country', 'record-mogul', 'synthwave', 'melodic-heart', 'mariachi', 'beat-master', 'k-da', 'rock', 'composer', 'illbeats', 'edm', 'indie', 'producer', '8-bit', 'boy-band', 'one-monster-band', 'hype-man']);
+  function teamTraitFx(board, level, collab) {
+    let list = []; try { list = TL.engine.traits(board.filter(x => !x.monster), { collab: collab || [] }); } catch (e) { return []; }
     const act = list.filter(t => t.active >= 0 && t.trait && t.trait.tiers && t.trait.tiers[t.active]);
     const nonUnique = act.filter(t => t.trait.type !== 'unique').length;
     return act.map(t => {
@@ -150,6 +151,9 @@
         const team = {}; String(tr.description || '').split(/\s(?=[A-Z][\w']+:)/).forEach(seg => { const m = seg.match(/^([\w' ]+):\s*(.+)$/); if (!m || !names.has(m[1].trim())) return; const f = traitFx(m[2].replace(/(\d+)% increased.*/, '')); Object.keys(f).forEach(k => { team[k] = (team[k] || 0) + f[k]; }); });
         o.team = team; if (t.active >= 3) { o.member = {}; Object.keys(team).forEach(k => { o.member[k] = team[k] * 2.2; }); }
       }
+      else if (NOSTAT.has(id)) { o.member = {}; } // condition / threshold text, simulated as mechanics below — the numbers in it are not flat stats
+      else if (id === 'collab') { const m = eff.match(/(\d+)%/); o.member = {}; o.special = { inspire: m ? +m[1] : 0 }; } // gained on inspiration
+      else if (id === 'ionic-spark') { const m = eff.match(/Health (\d+)/); o.member = { hp: m ? +m[1] : 0 }; } // letters / gifts arrive during combat (traitSecond)
       else if (id === 'renegade') { o.member = { ...traitFx(eff), precision: true }; }
       else if (id === 'slayer') { o.member = { ...traitFx(eff), missingScale: true }; }
       else if (/your team|allies/i.test(eff)) o.team = traitFx(eff);
@@ -164,12 +168,13 @@
     acc.adp += (f.adap || 0) + (f.adp || 0); x.ap += (f.adap || 0) + (f.ap || 0); x.dr += f.dr || 0; x.vamp += f.vamp || 0; x.crit += f.crit || 0; x.critDmg += f.critDmg || 0;
     x.shield0 += f.shield || 0; x.manaRegen += f.manaRegen || 0; if (f.drMax) x.drMax = f.drMax; if (f.precision) x.precision = true; if (f.missingScale) x.missingScale = true;
   }
-  function makeUnit(u, side, k, tfx) {
+  function makeUnit(u, side, k, tfx, collab) {
     if (u.monster) { const m = u.monster, r0 = Math.floor(u.pos / 7), c0 = u.pos % 7;
       return { id: side[0] + k, champ: null, name: m.name, side, star: 1, cost: 1, role: 'Fighter', r: side === 'P' ? 4 + r0 : 3 - r0, c: side === 'P' ? c0 : 6 - c0, hp: m.hp, maxHp: m.hp, ad: m.ad, baseAd: m.ad, adp: 0, ap: 100, as: m.as, baseAs: m.as, asB: 0, armor: m.armor, mr: m.mr, range: m.range || 1,
         mana: 0, maxMana: 0, crit: 0, critDmg: 140, amp: 0, dr: 0, drBase0: 0, vamp: 0, shields: [], stun: 0, atkCd: 0.3, moveCd: 0, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: 10, manaRegen: 0, precision: false, items: [], ab: { parts: [], parsed: true }, nums: [], defType: 'physical', dealt: 0, taken: 0, alive: true, target: null, traits: [], monster: true, deb: {}, st: { atk: 0, casts: 0 }, flags: {} }; }
     const ch = TL.data.champ(u.champ); if (!ch || !ch.stats) return null;
-    const st = ch.stats; const star = Math.max(1, Math.min(4, u.star || 1));
+    const st = ch.stats; const kdaT = (tfx || []).find(t => t.id === 'k-da'); const girls = kdaT && /4-star/.test(kdaT.eff) && ch.traits.includes(kdaT.name); // K/DA GIRLS: members ascend to 4-star
+    const star = girls ? 4 : Math.max(1, Math.min(4, u.star || 1));
     const pos = u.pos; const r0 = Math.floor(pos / 7), c0 = pos % 7; const role = roleOf(ch);
     let items = (u.items || []).filter(i => TL.data.item(i));
     if (items.includes('thiefs-gloves')) { // "Each round: Equip 2 random items"
@@ -183,10 +188,15 @@
       range: Math.max(1, st.range || 1), mana: (ch.ability && ch.ability.manaStart) || 0, maxMana: (ch.ability && ch.ability.manaCost) || 0,
       crit: 25, critDmg: 140, amp: 0, dr: 0, vamp: 0, shields: [], shield0: 0, stun: 0, atkCd: 0.2 + Math.random() * 0.3, moveCd: role === 'Tank' || st.range <= 1 ? 0 : 0.15, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: MANA_ATK[role] || 10, manaRegen: 0, precision: false,
       items, ab: script ? { parts: [], parsed: true } : TL.clone(ability(ch)), script, nums: TL.clone(numsOf(ch)), defType: /^Attack/.test(ch.role || '') ? 'physical' : 'magic',
-      dealt: 0, taken: 0, alive: true, target: null, traits: unitTraits(u, ch), deb: {}, st: { atk: 0, casts: 0, titan: 0, kraken: 0, flail: [] }, flags: {},
+      dealt: 0, taken: 0, alive: true, target: null, traits: unitTraits(u, ch, collab), deb: {}, st: { atk: 0, casts: 0, titan: 0, kraken: 0, flail: [] }, flags: {},
     };
-    x.hpBase = x.hp; x.isT = n => x.traits.includes(n);
+    x.hpBase = x.hp; x.isT = n => x.traits.includes(n); x.fx = u.fx || {};
     const acc = { adp: 0, hpPct: 0, as: 0 };
+    const F = x.fx; // per-unit extras carried on the board unit (simulator): Record Contract, Mundo's permanent Health, Ionic Spark gifts, Gu Feng scroll
+    if (F.permHp) x.hp += F.permHp;
+    if (F.contract) x.amp += 5; // Record Contract text: "They gain 5% Damage Amp"
+    if (F.gifts) { const g = F.gifts; acc.adp += g.ad || 0; x.ap += g.ap || 0; acc.as += g.as || 0; x.crit += g.crit || 0; acc.hpPct += g.hp || 0; }
+    if (F.scroll === 'beast') { acc.adp += 20; x.ap += 20; x.vamp += 15; x.manaRegen += 3; } // Scroll of The Beast stats (LoL Wiki)
     items.forEach(i => { const f = itemFx(i); acc.adp += f.adp; x.ap += f.ap; acc.as += f.as; x.crit += f.crit; x.armor += f.armor; x.mr += f.mr; x.hp += f.hp; x.mana += f.mana; x.amp += f.amp; x.dr += f.dr; x.vamp += f.vamp; acc.hpPct += f.hpPct; x.manaOnAtk += f.manaOnAtk; x.asRamp += f.asRamp; x.precision = x.precision || f.precision; });
     (tfx || []).forEach(t => {
       const mem = x.traits.includes(t.name);
@@ -202,6 +212,8 @@
       if (t.id === 'choreographer') { const dbl = mem ? 2 : 1; if (r0 <= 1) x.shield0 += t.special.chShield * dbl; else x.amp += t.special.chAmp * dbl; }
       if (t.id === 'juggernaut' && mem) { x.drBase = t.member.dr || 0; x.drMax = t.member.drMax || x.drBase; }
     });
+    const hsT = (tfx || []).find(t => t.id === 'heartsteel'); // Heartsteel Emblem: "Bias Effect: Gain 125% of every Heartsteel bonus"
+    if (hsT && F.bias && items.includes('heartsteel-emblem')) { const e = {}; Object.keys(hsT.team || {}).forEach(k => { e[k] = hsT.team[k] * 1.25; }); addStats(x, e, acc); }
     // items with "from all sources" multipliers and role-based effects (item text)
     if (hasIt(x, 'adaptive-helm')) { if (role === 'Tank' || role === 'Fighter') { x.armor += 30; x.mr += 30; } else { acc.adp += 10; x.ap += 10; } x.manaMult = 1.15; }
     if (hasIt(x, 'hand-of-justice')) x.flags.hoj = true;
@@ -248,15 +260,37 @@
     });
   }
 
+  /* player-level choices that change combat stats (simulator state sent with the board): Composer instruments, Illbeats mix,
+     Heartsteel Bias, Producer (Sona) conversion. Numbers: trait / item text; Illbeats per-Decibel values are a labelled model (data/game-rules.json). */
+  function teamExtras(U, tf, tr) {
+    const R = (TL.data.rules().set19Model || {}); const T = id => tf.find(x => x.id === id);
+    const comp = T('composer'); const n = Math.min(5, tr.instruments || 0);
+    if (comp && n) U.forEach(u => { if (!u.monster) u.ap += 3 * n * (u.champ === 'malzahar' ? 2 : 1); }); // "For each one you have, your team gains 3% Ability Power. Malzahar gains double."
+    const ib = T('illbeats'); if (ib) { const M = R.illbeats || {}; const per = M.perDecibel || { adap: 1.5, as: 1.5, hp: 15, res: 1.5 };
+      const dec = +((ib.eff.match(/(\d+) Decibels/) || [0, 0])[1]); const mult = /50% stronger/.test(ib.eff) ? 1.5 : 1;
+      const mix = tr.mix && Object.keys(tr.mix).length ? tr.mix : (M.defaultMix || { adap: 0.5, as: 0.25, hp: 0.25 });
+      const tot = Object.values(mix).reduce((a, b) => a + b, 0) || 1;
+      U.forEach(u => { if (u.monster) return; const k = (u.isT(ib.name) ? 1 : 0.5) * mult * dec / tot; // "Your team gains 50% of the mix."
+        const a = (mix.adap || 0) * k * per.adap; u.adp += a; u.ap += a; u.asB += (mix.as || 0) * k * per.as; const h = (mix.hp || 0) * k * per.hp; u.maxHp += h; u.hp += h; const r = (mix.res || 0) * k * per.res; u.armor += r; u.mr += r; }); }
+    const hs = T('heartsteel'); if (hs && hs.tier >= 1) { // Bias Selector #1 (3 Heartsteel) / #2 (5): "make them your Bias and improve their Ability"
+      const mem = U.filter(u => !u.monster && u.isT(hs.name)); const want = hs.tier >= 2 ? 2 : 1;
+      let bias = mem.filter(u => u.fx.bias).slice(0, want);
+      if (!bias.length && !tr.noAutoBias) bias = mem.slice().sort((a, b) => b.star - a.star || b.items.length - a.items.length || b.cost - a.cost).slice(0, want); // no choice sent (bots): best members
+      bias.forEach(u => { u.bias = true; });
+    }
+    U.forEach(u => { if (u.champ && /^sona/.test(u.champ)) { u.ap += Math.max(0, u.adp) + Math.max(0, u.asB); u.adp = 0; u.asB = 0; } }); // Producer: "Sona converts all bonus Attack Damage and Attack Speed into Ability Power" (1:1 — model)
+  }
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
   /* ---------- simulation ---------- */
   function run(playerBoard, enemyBoard, opts = {}) {
-    const pT = teamTraitFx(playerBoard, opts.pLevel), eT = opts.enemyNoTraits ? [] : teamTraitFx(enemyBoard, opts.eLevel);
-    const P = playerBoard.map((u, k) => makeUnit(u, 'P', k, pT)).filter(Boolean);
-    const Eb = enemyBoard.map((u, k) => makeUnit(u, 'E', k, eT)).filter(Boolean);
+    const CL = opts.collab || [];
+    const pT = teamTraitFx(playerBoard, opts.pLevel, CL), eT = opts.enemyNoTraits ? [] : teamTraitFx(enemyBoard, opts.eLevel, CL);
+    const P = playerBoard.map((u, k) => makeUnit(u, 'P', k, pT, CL)).filter(Boolean);
+    const Eb = enemyBoard.map((u, k) => makeUnit(u, 'E', k, eT, CL)).filter(Boolean);
     [[P, pT], [Eb, eT]].forEach(([side, tf]) => { const hm = tf.find(t => t.id === 'hitmaker'); if (!hm) return; // Big Shots = Hitmakers with the most items
       side.filter(u => u.traits.includes(hm.name)).sort((a, b) => b.items.length - a.items.length).slice(0, hm.special.bigShots).forEach(u => { u.adp += hm.special.ad; u.bigShot = true; }); });
     applyBuffs(P, playerBoard, opts.pBuffs, opts.pLevel); applyBuffs(Eb, enemyBoard, opts.eBuffs, opts.eLevel);
+    teamExtras(P, pT, opts.pTr || {}); teamExtras(Eb, eT, opts.eTr || {});
     const all = [...P, ...Eb]; const frames = [], ev = []; const rec = opts.record !== false;
     all.forEach(u => { if (u.ab.everyN) u.maxMana = 0; u.ad = u.baseAd * (1 + u.adp / 100); u.as = u.baseAs * (1 + u.asB / 100); u.armor0 = u.armor; u.mr0 = u.mr; });
     let t = 0;
@@ -266,7 +300,17 @@
        placement (chosen automatically), Melodic Heart mist radius (1 hex), Nunu's disco ball speed and size, Ionic Spark 5 gift (once per combat),
        Disco Fever duration (rest of combat). Not simulated: Pentakill ghouls, Rock's Infernal Idol, Illbeats mixer, EDM upgrades, Heartsteel Bias,
        8-Bit prizes, Hyperpop Hype rewards (only Hype itself is counted, in the simulator). */
-    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, beachCosts: [], captJoin: [] });
+    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0 });
+    const M19 = TL.data.rules().set19Model || {};
+    let zc = 0; // summoned units (Infernal Idol, ghouls, Rakan's clones)
+    function freeNear(r0, c0, S) { const oc = occ(); const rows = S === 'P' ? [4, 5, 6, 7] : [0, 1, 2, 3]; let best = null, bd = 99;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) { if (oc.has(r * 7 + c)) continue; const d = dist({ r, c }, { r: r0, c: c0 }) + (rows.includes(r) ? 0 : 0.5); if (d < bd) { bd = d; best = { r, c }; } } return best; }
+    function summon(S, m, at, extra = {}) {
+      const h = at ? freeNear(at.r, at.c, S) : null; if (!h) return null;
+      const u = makeUnit({ monster: m, pos: 0 }, S, 0); u.id = S + 'z' + (++zc); u.r = h.r; u.c = h.c; u.summon = true; u.cost = m.cost || 1; Object.assign(u, extra);
+      u.armor0 = u.armor; u.mr0 = u.mr; u.isT = () => false; u.fx = {};
+      all.push(u); SIDE[S].units.push(u); return u;
+    }
     const stats = { P: mkStats(), E: mkStats() };
     const SIDE = { P: { tf: pT, units: P }, E: { tf: eT, units: Eb } };
     const trOf = (S, id) => SIDE[S].tf.find(x => x.id === id);
@@ -276,6 +320,7 @@
     function isCapt(v) { return v && v.capt && v.capt.until > t; }
     function captivate(src, v, dur) { if (!v || !v.alive || v.side === src.side) return; if (!isCapt(v) || v.capt.until < t + dur) v.capt = { until: t + dur, side: src.side }; }
     function onDeath(u, src) {
+      if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) stats[src.side].mogulHp += 25; // contracted kills grant Dr. Mundo 25 permanent Health
       if (src && src !== u && src.side !== u.side) { const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++; }
       if (isCapt(u)) { const C = SIDE[u.capt.side].classical; if (C && C.tier >= 1) { const a = SIDE[u.capt.side].units.filter(x => x.alive && x.classicalMem).sort((x, y) => hpPct(x) - hpPct(y))[0]; if (a) heal(a, a.maxHp * 0.1); }
         if (C && C.tier >= 2 && u.champ && Math.random() < 0.15) stats[u.capt.side].captJoin.push(u.champ); }
@@ -284,6 +329,7 @@
       const st = stats[u.side]; st.casts++;
       if (u.isT && trOf(u.side, 'hyperpop') && u.isT(trOf(u.side, 'hyperpop').name)) st.hyperCasts++;
       if (u.frontInc && u.st.casts === 1) { const g = u.maxHp * u.frontInc / (100 + (u.frontBase || 0)); u.maxHp += g; u.hp += g; }
+      if (u.omb && u.st.casts === 1) { foes(u).forEach(v => { const a = v.ad * 0.05, as = v.asB * 0.05 + 5, cr = v.crit * 0.05; v.baseAd *= 0.95; setAd(v); v.ap -= 5; v.asB -= as; setAs(v); v.crit -= cr; u.baseAd += a / (1 + u.adp / 100); u.ap += 5; u.asB += as; u.crit += cr; }); setAd(u); setAs(u); if (rec) ev.push(['c', u.id, null]); } // One Monster Band: steal 5% AD / AP / AS / crit from all enemies (AP and AS as 5 points — model)
       const dsc = trOf(u.side, 'disco'); if (dsc && u.isT && u.isT(dsc.name) && u.st.casts === 6) { const m = dsc.eff.match(/(\d+)% Attack Speed/); allies(u).forEach(a => temp(a, 'asB', m ? +m[1] : 125, 99)); if (rec) ev.push(['c', u.id, null]); } // Disco Fever
     }
     function traitStart(S) {
@@ -313,6 +359,26 @@
         U.forEach(u => { if (X.inst.some(h => dist(u, h) <= 1)) { stats[S].beachCosts.push(u.cost); if (u.isT(bp.name)) { u.asB += X.bp.as; setAs(u); } } }); }
       const kda = T('k-da'); if (kda) X.kda = { name: kda.name, tier: kda.tier, tiers: kda.trait ? null : null, eff: (TL.data.traits().find(x => x.id === 'k-da')?.tiers || []).slice(0, kda.tier + 1).map(x => x.effect) };
       const io = T('ionic-spark'); if (io) X.ionic = { name: io.name, tier: io.tier };
+      const cb = T('collab'); if (cb) { X.collab = { pct: cb.special.inspire }; mem(cb.name).forEach(u => { u.collabN = 0; }); } // inspired after taking or dealing damage 8 times
+      const edm = T('edm'); if (edm) mem(edm.name).forEach(u => { u.edm = true; });
+      const nid = U.find(u => u.champ === 'nidalee'); if (nid && T('mariachi')) nid.mariachi = true;
+      U.forEach(u => { if (u.champ === 'baron-nashor' && T('one-monster-band')) { u.omb = true; u.unstop = 99; } });
+      const bb = T('boy-band'); if (bb) U.filter(u => u.champ === 'rakan').forEach(rk => { // "accompanied by 2/2/9 placeable clones that have 50% of his max Health, deal 30% damage, and copy his items" (LoL Wiki per star)
+        const n = [0, 2, 2, 9, 9][rk.star] || 2;
+        for (let k = 0; k < n; k++) { const h = freeNear(rk.r, rk.c, S); if (!h) break; const cl = makeUnit({ champ: 'rakan', star: rk.star, items: rk.items.filter(i => /completed|radiant|emblem/.test(TL.data.item(i)?.type || '')), pos: 0, fx: {} }, S, 0, SIDE[S].tf, opts.collab);
+          if (!cl) break; cl.id = S + 'z' + (++zc); cl.r = h.r; cl.c = h.c; cl.maxHp = rk.maxHp * 0.5; cl.hp = cl.maxHp; cl.dmgMult = 0.3; cl.clone = true; cl.name = rk.name + ' 분신'; cl.armor0 = cl.armor; cl.mr0 = cl.mr; cl.ad = cl.baseAd * (1 + cl.adp / 100); cl.as = cl.baseAs * (1 + cl.asB / 100);
+          all.push(cl); SIDE[S].units.push(cl); } });
+      const rk = T('rock'); if (rk) { // Infernal Idol: grows with the star levels of Rock champions (stats: labelled model in data/game-rules.json)
+        const I = M19.rockIdol || {}; const stars = mem(rk.name).reduce((a, u) => a + u.star, 0); const at = best(rk.name) || U[0];
+        X.rock = { name: rk.name, tier: rk.tier, dmg: 0, win: 0, boltPct: +((rk.trait?.tiers?.[3]?.effect || '').match(/(\d+)%/) || [0, 18])[1] };
+        const idol = at && summon(S, { name: '지옥의 우상', hp: (I.hpBase ?? 700) + (I.hpPerStar ?? 110) * stars, ad: (I.adBase ?? 40) + (I.adPerStar ?? 7) * stars, as: I.as ?? 0.7, armor: I.armor ?? 40, mr: I.mr ?? 40, range: 1, cost: 3 }, at, { idol: true, stars });
+        if (idol) { X.rock.idol = idol; if (rk.tier >= 2) { idol.maxMana = I.mana ?? 80; idol.manaAtk = 10; } } }
+      const pk = T('pentakill'); if (pk && X.penta) X.penta.maiden = pk.tier >= 2 && /Iron Maiden/.test(pk.eff);
+      U.forEach(u => { if (!u.bias) return; // Heartsteel Bias upgrades (ability text "Heartsteel Upgrade: …")
+        if (u.champ === 'aphelios' && u.chakram) u.chakram.have = Math.max(u.chakram.have, 5);
+        if (u.champ === 'k-sante') { u.armor += 25; u.mr += 25; }
+        if (u.champ === 'yone') u.castPen = 30;
+        if (/^sona/.test(u.champ)) u.manaRegen += 2; });
     }
     function spotlight(S) { const X = SIDE[S], mg = trOf(S, 'manager'), u = X.spot; if (!u || !u.alive) return; u.adp += 6; u.ap += 6; setAd(u); if (mg.tier >= 1) gainMana(u, 8); if (mg.tier >= 2) stats[S].mgrGold++; }
     function kdaSongs(S, first) { // K/DA: at combat start and after 8 seconds members gain power for each song (tier text)
@@ -338,6 +404,9 @@
         if (X.ionic.tier >= 1 && !u.st.gift) { u.st.gift = true; if (/^Attack/.test(TL.data.champ(u.champ)?.role || '')) { u.adp += 25; setAd(u); } else u.ap += 25; } });
       if (X.spot && sec % 5 === 0) spotlight(S);
       if (sec === 8) kdaSongs(S, false);
+      X.units.forEach(u => { if (u.alive && u.bias && u.champ === 'sett' && sec % 4 === 0) heal(u, u.maxHp * 0.04 * (2 - hpPct(u))); }); // Sett Bias: every 4 s heal 4% max Health, up to +100% by missing Health
+      const R = X.rock; if (R && R.idol && R.idol.alive && R.tier >= 3 && sec % 3 === 0) { const v = (R.dmg - R.win) * R.boltPct / 100 / 2; R.win = R.dmg; // 2 bolts repeating the % of Rock damage (split between them — model)
+        if (v > 0) for (let k = 0; k < 2; k++) { const e = foes(R.idol).sort((a, b) => dist(a, R.idol) - dist(b, R.idol))[k % Math.max(1, foes(R.idol).length)]; if (e) hit(R.idol, e, v, 'magic', true, true); } }
     }
     const occ = () => { const o = new Set(); all.forEach(u => { if (u.alive) o.add(u.r * 7 + u.c); }); return o; };
     const foes = u => all.filter(v => v.alive && v.side !== u.side);
@@ -375,6 +444,8 @@
       if (u.synth && !f.synth && p <= u.synth.at) { f.synth = true; addShield(u, (u.recv || 0) * u.synth.pct, u.synth.dur); }
       if (u.beat && !f.mounted && p <= 0.5) { f.mounted = true; u.mounted = true; u.maxMana = Math.max(0, u.maxMana - 45); (u.hots = u.hots || []).push({ v: u.maxHp / 1.5, until: t + 1.5 }); }
       if (u.atList) u.atList.forEach(a => { if (!a.done && p * 100 <= a.pct) { a.done = true; exec(u, a.ops, u.target); } });
+      if (u.bias && u.champ === 'kayn' && !f.shadow && p <= 0.7) { f.shadow = true; u.kaynShadow = true; u.untarg = t + 0.75; all.forEach(v => { if (v.target === u) v.target = null; }); } // Kayn Bias: Shadow Assassin at 70% Health
+      if (u.mariachi) { if (p > 0.5) f.leapt = false; else if (!f.leapt) { f.leapt = true; const e = foes(u).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (e) { const oc = occ(); const far = nbrs(u.r, u.c).flatMap(([y, x]) => [[y, x], ...nbrs(y, x)]).filter(([y, x]) => !oc.has(y * 7 + x)).sort((a, b) => dist({ r: b[0], c: b[1] }, e) - dist({ r: a[0], c: a[1] }, e))[0]; if (far) { u.r = far[0]; u.c = far[1]; } } } } // Mariachi: below 50% Health Nidalee leaps away (2 hexes — model) and is back in Human form
     }
     function direct(src, dst, v) { // true damage from burn / self drain: no amp / crit / resist
       if (!dst.alive) return; let post = v; for (const s of dst.shields) { const a = Math.min(s.v, post); s.v -= a; post -= a; if (post <= 0) break; }
@@ -392,8 +463,8 @@
       if ((!isAbility || src.precision) && !sub && Math.random() * 100 < src.crit) { raw *= src.critDmg / 100; crit = true; src.lastCrit = true; }
       if (isCapt(src) && SIDE[src.capt.side].classical) raw *= 0.9; // Classical: the Captivated deal 10% reduced damage
       const amp = src.amp + (src.classical ? Math.floor(stats[src.side].captSec / 6) : 0) + (src.st.flail || []).filter(x => x > t).length * 5 + (hasIt(src, 'giant-slayer') && dst.role === 'Tank' ? 15 * nIt(src, 'giant-slayer') : 0);
-      raw *= Math.max(0, 1 + amp / 100); raw *= 1 + 0.1 * otN();
-      const res = (type === 'true' ? 0 : type === 'physical' ? armorOf(dst) : mrOf(dst)) * (1 - (src.penNow || 0) / 100);
+      raw *= Math.max(0, 1 + amp / 100); raw *= 1 + 0.1 * otN(); if (src.dmgMult) raw *= src.dmgMult;
+      const res = (type === 'true' ? 0 : type === 'physical' ? armorOf(dst) : mrOf(dst)) * (1 - ((src.penNow || 0) + (isAbility && src.castPen ? src.castPen : 0)) / 100);
       let post = raw * 100 / (100 + Math.max(-50, res)) * (1 - drOf(dst) / 100);
       if (isAbility && dst.abilityDr) post *= 1 - dst.abilityDr / 100;
       if (!isAbility && hasIt(dst, 'bramble-vest')) post *= 0.95;
@@ -402,6 +473,8 @@
       const pre = post;
       for (const s of dst.shields) { const a = Math.min(s.v, post); s.v -= a; post -= a; if (post <= 0) break; }
       dst.hp -= post; src.dealt += raw; dst.taken += raw;
+      if (!sub) [src, dst].forEach(c => { if (c.collabN == null || c.inspired) return; if (++c.collabN >= 8) { c.inspired = true; const p = SIDE[c.side].collab.pct; c.adp += p; c.ap += p; setAd(c); stats[c.side].inspire++; if (rec) ev.push(['c', c.id, null]); } }); // Collab inspiration
+      { const R = SIDE[src.side].rock; if (R && src.isT && src.isT(R.name)) { R.dmg += post; if (R.tier >= 1 && R.idol && R.idol.alive) heal(R.idol, post * 0.1); } } // Rock: the Idol heals for 10% of damage dealt by Rock champions
       if (dst.rewindPct) dst.st.rewind = (dst.st.rewind || 0) + post * dst.rewindPct / 100;
       const vamp = src.vamp + (src.flags.hoj ? (hpPct(src) < 0.5 ? 24 : 12) : 0) + (src.slayerVamp || 0);
       if (vamp) heal(src, pre * vamp / 100);
@@ -410,8 +483,12 @@
       if (!sub) { onHitFx(src, dst); titanStack(dst); if (crit && hasIt(src, 'strikers-flail')) src.st.flail = (src.st.flail || []).filter(x => x > t).concat(t + 5).slice(-4); }
       if (!isAbility && hasIt(dst, 'bramble-vest') && !(dst.st.bramble > t)) { dst.st.bramble = t + 2; foes(dst).filter(v => dist(v, dst) <= 1).forEach(v => hit(dst, v, 100, 'magic', true, true)); }
       if (rec && (isAbility || crit)) ev.push(['d', dst.id, Math.round(raw), crit ? 1 : 0, isAbility ? 1 : 0]);
-      if (dst.hp > 0 && dst.hp < dst.maxHp * 0.1 && SIDE[src.side].penta && SIDE[src.side].penta.left > 0 && src.side !== dst.side) { SIDE[src.side].penta.left--; dst.revive = null; dst.hp = 0; } // Pentakill: the first N enemies below 10% Health are executed
+      let ghoulAt = null;
+      if (dst.hp > 0 && dst.hp < dst.maxHp * 0.1 && SIDE[src.side].penta && SIDE[src.side].penta.left > 0 && src.side !== dst.side && !dst.summon) { SIDE[src.side].penta.left--; dst.revive = null; dst.hp = 0; ghoulAt = { r: dst.r, c: dst.c, maxHp: dst.maxHp, ad: dst.ad }; } // Pentakill: the first N enemies below 10% Health are executed and summon an allied ghoul in their place
+      if (src.kaynShadow && !sub && dst.alive) hit(src, dst, raw * 0.35, 'magic', isAbility, true); // Kayn Bias: Shadow Assassin deals 35% bonus magic damage
       if (dst.hp <= 0) kill(dst, src); else thresholds(dst);
+      if (ghoulAt) { const G = M19.pentakill || {}; const X = SIDE[src.side]; const maiden = X.penta.maiden && !X.penta.maidenDone; if (maiden) X.penta.maidenDone = true; const k = maiden ? (G.ironMaidenMult ?? 2.5) : 1;
+        summon(src.side, { name: maiden ? '강철의 여인' : '구울', hp: ghoulAt.maxHp * (G.ghoulHpPct ?? 40) / 100 * k, ad: ghoulAt.ad * (G.ghoulAdPct ?? 40) / 100 * k, as: 0.8, armor: 30 * k, mr: 30 * k, range: 1 }, ghoulAt, { ghoul: true }); stats[src.side].ghouls++; }
       if (!sub && src.tango && dst.alive) { dst.deb.burn = { until: Math.max(t + 3, dst.deb.burn?.until || 0), src, pct: 1 }; dst.deb.wound = Math.max(dst.deb.wound || 0, t + 3); }
       if (!sub && src.goth && dst.alive && !dst.st.gothed) { dst.st.gothed = true; const st8 = dst.ad * 0.08; dst.baseAd *= 0.92; setAd(dst); src.baseAd += st8 / (1 + src.adp / 100); setAd(src); }
       if (crit && src.captOnCrit && dst.alive) captivate(src, dst, src.captOnCrit);
@@ -562,7 +639,7 @@
     function cast(u) {
       const a = u.ab; const s = u.star - 1; const tgt = u.target && u.target.alive ? u.target : null; const spent = u.maxMana;
       if (rec) ev.push(['c', u.id, tgt ? tgt.id : null]);
-      u.st.casts++; onCast(u);
+      u.st.casts++; onCast(u); const d0 = u.dealt; const ezB = u.bias && u.champ === 'ezreal'; if (ezB) u.amp += 25;
       if (u.script && u.script.cast) exec(u, u.script.cast, tgt);
       else {
         if (a.hpGain && !u.flags.hpGained) { u.flags.hpGained = true; const g = (a.hpGain[s] || a.hpGain[0]) * u.ap / 100; u.maxHp += g; u.hp += g; }
@@ -578,8 +655,20 @@
           if (a.stun && tgt.alive && !unstoppable(tgt)) { tgt.stun = Math.max(tgt.stun, a.stun * otCut()); if (rec) ev.push(['s', tgt.id]); }
         }
       }
+      if (ezB) u.amp -= 25;
+      postCast(u, tgt, d0);
       if (spent) foes(u).filter(v => hasIt(v, 'ionic-spark') && dist(v, u) <= 2).slice(0, 1).forEach(v => hit(v, u, spent * 1.5, 'magic', true, true));
       u.mana = Math.max(0, u.mana - u.maxMana); u.castLock = CAST_T; u.manaLock = CAST_T + MANA_LOCK;
+    }
+    function postCast(u, tgt, d0) { // EDM / Heartsteel Bias upgrades and summons' abilities (numbers = the "Upgrade" line of the ability text)
+      const T = tgt && tgt.alive ? tgt : u.target && u.target.alive ? u.target : null;
+      if (u.edm && u.champ === 'jax') exec(u, [{ op: 'dmg', n: 1, sel: 'near2' }], T); // "Fire beams at the 2 nearest enemies"
+      if (u.edm && u.champ === 'vi') { exec(u, [{ op: 'dmg', n: 2, sel: 'tgt', t: 'p' }, { op: 'dmg', n: 3, sel: 'others2', t: 'p' }], T); heal(u, (u.dealt - d0) * 0.15); } // "Slam one more time and heal 15% of damage dealt by this ability"
+      if (u.bias && u.champ === 'alune') exec(u, [{ op: 'dmg', n: 2, sel: 'tgt', hits: 5 }], T); // "Fire 5 blasts at target"
+      if (u.bias && u.champ === 'ezreal' && u.st.casts % 3 === 0) exec(u, [{ op: 'dmg', n: 1, sel: 'others2' }], T); // "Every 3rd cast hits enemies in a 2 hex radius"
+      if (u.bias && u.champ === 'yone') exec(u, [{ op: 'dmg', n: 1, sel: 'tgt', t: 'p', hits: 2 }], T); // "Casts strike 2 more times"
+      if (u.idol) { const F = foes(u); if (F.length) { let bestL = null, bn = 0; for (let r = 0; r < 8; r++) { const L = F.filter(v => v.r === r); if (L.length > bn) { bn = L.length; bestL = L; } } for (let c = 0; c < 7; c++) { const L = F.filter(v => v.c === c); if (L.length > bn) { bn = L.length; bestL = L; } }
+        const B = (M19.rockIdol || {}).blast || {}; (bestL || []).forEach(v => hit(u, v, (B.base ?? 150) + (B.perStar ?? 25) * (u.stars || 0), 'magic', true)); } } // "fires a massive blast through the most enemies" (damage: model)
     }
     function attack(u) {
       const tg = u.target; u.st.atk++; u.chase = 0;
@@ -596,6 +685,7 @@
       if (u.onhitDot && tg.alive) (tg.dots = tg.dots || []).push({ src: u, per: NV(u, u.onhitDot.n) / u.onhitDot.dur, until: t + u.onhitDot.dur, type: 'magic' });
       if (u.onAtkHealN != null) heal(u, NV(u, u.onAtkHealN));
       if (u.captOnHit && tg.alive) captivate(u, tg, u.captOnHit);
+      if (u.bias && u.champ === 'k-sante' && tg.alive) hit(u, tg, NV(u, 2), 'physical', false, true); // K'Sante Bias: Armor/MR-scaled bonus physical damage on attack
       if (u.mounted && u.beat && u.st.atk % 3 === 0 && tg.alive) { const v = (u.armor + u.mr) * (u.beat.pct[u.star - 1] ?? u.beat.pct[0]) / 100; foes(u).filter(e => dist(e, tg) <= 1).forEach(e => hit(u, e, v, 'magic', true, true)); }
       if (u.ab.onAtkHeal) heal(u, (u.ab.onAtkHeal[u.star - 1] || u.ab.onAtkHeal[0]) * u.ap / 100);
       gainMana(u, u.manaAtk + u.manaOnAtk);
@@ -703,7 +793,7 @@
     const hpf = side => { const l = all.filter(u => u.side === side); return TL.sum(l.filter(u => u.alive).map(u => u.hp)) / Math.max(1, TL.sum(l.map(u => u.maxHp))); };
     const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : !pa.length && !ea.length ? (Math.random() < 0.5 ? 'P' : 'E') : hpf('P') >= hpf('E') ? 'P' : 'E';
     if (rec) snap(t);
-    return { winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, alive: u.alive, cost: u.cost, monster: !!u.monster, armor: Math.round(u.armor0), mr: Math.round(u.mr0), role: u.role })), frames, stats };
+    return { winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), role: u.role })), frames, stats };
   }
 
 
@@ -729,6 +819,7 @@
     const fx = el.querySelector('.ar-fx'); const nodes = Object.fromEntries([...el.querySelectorAll('[data-u]')].map(n => [n.dataset.u, n]));
     function pos(r, c) { return `left:${(c + (r & 1 ? 0.5 : 0)) / 7.5 * 100}%;top:${r / 8 * 100}%`; }
     function draw(f) {
+      const seen = new Set(f.u.map(x => x[0])); Object.keys(nodes).forEach(id => { nodes[id].style.visibility = seen.has(id) ? '' : 'hidden'; }); // summons appear mid-combat
       f.u.forEach(([id, r, c, hp, sh, mp, al]) => { const n = nodes[id]; if (!n) return; const u = U[id]; n.style.cssText = pos(r, c); n.classList.toggle('dead', !al);
         n.querySelector('.ar-hp i').style.width = (hp / u.maxHp * 100) + '%'; n.querySelector('.ar-hp b').style.width = Math.min(100, sh / u.maxHp * 100) + '%';
         const m = n.querySelector('.ar-mp i'); if (m) m.style.width = (u.maxMana ? Math.min(100, mp / u.maxMana * 100) : 0) + '%'; });
