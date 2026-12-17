@@ -1,4 +1,7 @@
-// Multiplayer end-to-end: relay server + 2 human browsers + 6 AI seats.
+// Multiplayer end-to-end: 2 human browsers + 6 AI seats.
+// MODE=p2p (default): WebRTC P2P, host browser = room server; signaling via a local PeerJS server
+//   (PEER_BIN = path to the `peerjs` CLI from the npm package `peer`; the app uses the public broker by default).
+// MODE=ws: own relay (server/relay.mjs).
 // Checks: lobby/roster, start (same encounter + augment tier order), ready barrier, host-computed battles replayed
 // with the same seed on the guest, HP sync both ways, shared-pool holdings, disconnect → local AI fallback.
 const { chromium } = require('playwright');
@@ -7,24 +10,36 @@ const path = require('path');
 const PORT = 8799 + Math.floor(Math.random() * 100);
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m); } else { fail++; console.log('  ✗', m); } };
 
-process.on('exit', () => { try { srv && srv.kill(); } catch {} });
-let srv;
+process.on('exit', () => { try { srv && srv.kill(); sig && sig.kill(); } catch {} });
+let srv, sig; const MODE = process.env.MODE || 'p2p';
 (async () => {
   srv = spawn(process.execPath, [path.resolve(__dirname, '../server/relay.mjs'), String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise(r => srv.stdout.once('data', r));
+  await new Promise(r => srv.stdout.once('data', r)); // relay also serves the app over http
+  if (MODE === 'p2p') {
+    if (!process.env.PEER_BIN) { console.log('set PEER_BIN to the peerjs server CLI (npm i peer)'); process.exit(2); }
+    sig = spawn(process.env.PEER_BIN, ['--host', '127.0.0.1', '--port', String(PORT + 1), '--path', '/'], { stdio: ['ignore', 'pipe', 'inherit'] });
+    await new Promise(r => sig.stdout.once('data', r)); await new Promise(r => setTimeout(r, 300));
+  }
   const b = await chromium.launch();
   const errs = [];
   const open = async () => {
     const ctx = await b.newContext({ serviceWorkers: 'block' }); const p = await ctx.newPage();
     p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errs.push('console: ' + m.text()); });
     await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(600);
-    await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(150);
+    await p.evaluate(([mode, port]) => { TL.state.sim = null; TL.state.settings.mpMode = mode; TL.state.settings.mpPeer = { host: '127.0.0.1', port, path: '/', secure: false, config: { iceServers: [] } }; TL.go('sim'); }, [MODE, PORT + 1]); await p.waitForTimeout(150);
     return p;
   };
   let H, G;
   try {
     H = await open(); G = await open();
-    ok(await H.$eval('#mpUrl', e => e.value) === `ws://localhost:${PORT}/ws`, 'server URL auto-filled from the relay origin');
+    console.log('mode:', MODE);
+    const det = await H.evaluate(() => { const ch = TL.data.champs().filter(c => c.cost <= 5); const its = TL.data.items().filter(i => i.type === 'completed').map(i => i.id);
+      const mk = row => Array.from({ length: 7 }, (_, i) => ({ champ: TL.pick(ch).id, star: 1 + TL.rand(3), items: Array.from({ length: TL.rand(4) }, () => TL.pick(its)), pos: row * 7 + i }));
+      const bs = Array.from({ length: 25 }, () => [mk(3), mk(0)]); const go = i => { const r = TL.battle.seeded(99 + i, () => TL.battle.run(TL.clone(bs[i][0]), TL.clone(bs[i][1]), { pLevel: 8, eLevel: 8 })); return r.winner + r.time + '#' + r.frames.length + JSON.stringify(r.frames[r.frames.length - 1]); };
+      const a = bs.map((_, i) => go(i)), b = bs.map((_, i) => go(bs.length - 1 - i)).reverse(); return a.filter((x, i) => x !== b[i]).length; });
+    ok(det === 0, 'battle engine is deterministic for a seed (25 battles, any order): ' + det + ' diffs');
+    if (MODE === 'ws') ok(await H.$eval('#mpUrl', e => e.value) === `ws://localhost:${PORT}/ws` && await H.$eval('#mpUseWs', e => e.checked), 'relay URL auto-filled from the relay origin');
+    else ok(!(await H.$eval('#mpUseWs', e => e.checked)), 'default = no server (P2P)');
     await H.fill('#mpName', 'Host'); await H.click('#mpCreate'); await H.waitForSelector('#mpStart');
     const room = await H.evaluate(() => TL.mp.state.room); ok(/^[A-Z0-9]{5}$/.test(room), 'room created: ' + room);
     await G.fill('#mpName', 'Guest'); await G.fill('#mpRoom', room); await G.click('#mpJoin');
@@ -83,12 +98,12 @@ let srv;
 
     // host leaves → guest continues locally with AI
     await H.close();
-    await G.waitForFunction(() => TL.state.sim.mp.ended, null, { timeout: 5000 });
+    await G.waitForFunction(() => TL.state.sim.mp.ended, null, { timeout: 30000 });
     ok(await G.evaluate(() => TL.state.sim.bots.every(b => !b.mirror) && TL.state.sim.phase !== 'mpwait'), 'host left → guest converts mirrors to AI and keeps playing');
     let g2 = 0; while (g2++ < 80) { const c = await G.evaluate(stepFn); if (c === 'over' || (await pvps(G)) >= gp + 2) break; }
     ok((await pvps(G)) >= gp + 2 || (await G.evaluate(() => TL.state.sim.phase)) === 'over', 'local play continues after fallback');
   } catch (e) { fail++; console.log('  ✗ exception', e.message); }
   ok(!errs.length, 'no JS errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
-  await b.close(); srv.kill();
+  await b.close(); srv.kill(); if (sig) sig.kill();
   console.log(`multiplayer: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);
 })();

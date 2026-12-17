@@ -27,22 +27,26 @@
 ### 새 버전 배포 시
 `sw.js`의 `VERSION`과 `js/core.js`의 `APP_VERSION`을 올린 뒤 커밋하면 설치된 앱이 새 버전을 감지합니다.
 
-### 멀티플레이 (WebSocket · 빈 자리는 AI)
-운영 시뮬레이터를 친구와 같은 로비에서 할 수 있습니다(최대 8명, 남는 자리는 AI 봇).
+### 멀티플레이 (서버 없이 · 빈 자리는 AI)
+운영 시뮬레이터를 친구와 같은 로비에서 할 수 있습니다(최대 8명, 남는 자리는 AI 봇). **따로 서버를 열 필요가 없습니다.**
 
-1. PC 한 대(호스트 역할 아님, 서버만)에서 Node 18+로 릴레이를 켭니다. 설치할 패키지는 없습니다.
+1. 모두 평소처럼 앱(https://lejiyo09.github.io/lolchess/)을 엽니다.
+2. *운영 시뮬레이터 → 멀티플레이*에서 한 명이 **방 만들기**를 누릅니다.
+3. 나머지는 방 코드를 입력하고 **참가**를 누릅니다.
+4. 방을 만든 사람(호스트)이 **게임 시작**을 누릅니다.
 
-   ```bash
-   node server/relay.mjs
-   ```
+- **방식**: 방을 만든 사람의 브라우저가 방 서버 역할을 합니다(WebRTC P2P). 처음 서로를 찾는 접속 연결에만 PeerJS 무료 공개 중계(0.peerjs.com)를 씁니다. 계정이나 키는 없고, 게임 데이터는 브라우저끼리 직접 주고받습니다.
+- **호스트**: 게임이 끝날 때까지 탭을 열어 두세요.
+- **인터넷**: 인터넷 연결이 필요합니다. 일부 학교·회사망처럼 P2P를 막는 네트워크에서는 연결이 안 될 수 있습니다.
+- **PvP 진행**: 라운드마다 모두가 전투 시작을 누르면, 호스트가 8자리 대진을 짜고 같은 시드로 모든 전투를 계산합니다. 각자 자기 전투를 같은 시드로 재생합니다(모두 같은 앱 버전이어야 합니다). 호스트는 강제 진행을 할 수 있습니다.
+- **로비 공통**: 1-1 조우자와 증강 등급 순서는 로비 전체가 같습니다.
+- **각자 진행**: 회전초밥·PvE·증강 선택·상점은 각자 화면에서 진행합니다. 챔피언 풀은 모든 자리의 보유 수로 동기화됩니다.
+- **연결 끊김**: 연결이 끊긴 플레이어는 마지막 보드로 계속 전투합니다. 호스트가 나가면 나머지는 그 자리에서 AI가 이어받는 로컬 게임으로 계속합니다.
+- **(선택) 인터넷 없이 같은 와이파이에서만**: PC에서 아래 명령을 실행하고 그 PC 주소(`http://IP:8787`)로 앱을 연 뒤, 멀티플레이 패널의 *고급*에서 릴레이 서버를 켭니다.
 
-2. 화면에 나온 `http://<PC의 IP>:8787/` 주소를 같은 와이파이의 모든 기기(크롬북 포함)에서 엽니다. 서버 주소 칸이 자동으로 채워집니다.
-3. *운영 시뮬레이터 → 멀티플레이*에서 한 명이 **방 만들기**를 누르고, 나머지는 방 코드로 **참가**합니다. 방을 만든 사람(호스트)이 **게임 시작**을 누르면 됩니다.
-
-- GitHub Pages(https)에서는 브라우저 정책상 `ws://`에 연결할 수 없습니다. 인터넷으로 하려면 `server/relay.mjs`를 TLS(https) 호스팅에 올려 `wss://…/ws` 주소를 쓰세요.
-- 동작 방식: PvP 라운드마다 모두가 전투 시작을 누르면, 호스트 브라우저가 8자리 대진을 짜고 같은 시드로 모든 전투를 계산합니다. 각자 자기 전투를 같은 시드로 다시 재생합니다(모두 같은 앱 버전이어야 합니다). 호스트는 강제 진행을 할 수 있습니다.
-- 1-1 조우자와 증강 등급 순서는 로비 전체가 같습니다. 회전초밥·PvE·증강 선택·상점은 각자 화면에서 진행하고, 챔피언 풀은 모든 자리의 보유 수로 동기화됩니다.
-- 연결이 끊긴 플레이어는 마지막 보드로 계속 전투합니다. 호스트가 나가면 나머지는 그 자리에서 AI가 이어받는 로컬 게임으로 계속합니다.
+  ```bash
+  node server/relay.mjs
+  ```
 
 ## 메뉴
 
@@ -66,8 +70,9 @@ css/app.css           다크 테마(남색·보라 + 골드)
 js/core.js            유틸, localStorage/IndexedDB, 데이터 관리자(검증·복구·diff), 특성/경제 엔진, 헥스 보드·로스터·아이템 공용 컴포넌트
 js/<menu>.js          메뉴별 모듈 (dashboard, builder, sim, augments, scout, drill, records, settings)
 js/app.js             부팅·라우터·자동 백업·서비스 워커 등록
-js/mp.js              멀티플레이 연결·대기실 (WebSocket)
-server/relay.mjs      멀티플레이 릴레이 + 정적 파일 서버 (Node, 의존성 없음)
+js/mp.js              멀티플레이 연결·대기실 (기본: WebRTC P2P / 선택: WebSocket 릴레이)
+js/vendor/peerjs.min.js  PeerJS 1.5.4 (MIT, 라이선스 동봉)
+server/relay.mjs      (선택) 멀티플레이 릴레이 + 정적 파일 서버 (Node, 의존성 없음)
 data/*.json           ★ 패치 데이터 원본 (champions, traits, items, augments, shop-odds, game-rules, patch-info)
 data/bundle.js        위 JSON을 file://에서도 읽히도록 감싼 파일 (자동 생성)
 tools/build_data.py   tools/sources → data/*.json + bundle.js 생성
@@ -126,6 +131,8 @@ node tests/data_check.js
 node tests/multiplayer.js
 ```
 
+(P2P 모드 테스트는 로컬 PeerJS 서버가 필요합니다: `npm i peer` 후 `PEER_BIN=node_modules/.bin/peerjs`. 릴레이 모드는 `MODE=ws`.)
+
 ```bash
 node tests/planner.js
 ```
@@ -160,6 +167,8 @@ node tests/data_check.js
 ```bash
 node tests/multiplayer.js
 ```
+
+(P2P 모드 테스트는 로컬 PeerJS 서버가 필요합니다: `npm i peer` 후 `PEER_BIN=node_modules/.bin/peerjs`. 릴레이 모드는 `MODE=ws`.)
 
 `--check`는 PBE에 `TFTSet19`이 있으면 종료 코드 0, 없으면 3을 돌려줍니다. 업데이트는 챔피언·특성(단계별 수치 포함)·증강(수치 포함)·아이템을 게임 파일 값으로 바꾸고, CDragon에 없는 해금 조건·한국어 이름·특성 메모는 이름이 같으면 유지합니다. 상점 확률·경제 규칙은 CDragon에 없어 그대로 둡니다. 라이브 반영 후에는 `--channel latest --status live --patch "19.1 live"`로 실행하세요.
 
@@ -198,6 +207,8 @@ node tests/data_check.js
 ```bash
 node tests/multiplayer.js
 ```
+
+(P2P 모드 테스트는 로컬 PeerJS 서버가 필요합니다: `npm i peer` 후 `PEER_BIN=node_modules/.bin/peerjs`. 릴레이 모드는 `MODE=ws`.)
 
 최근 결과: **95/95 통과** + HTTP/오프라인 테스트 통과 → [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md)
 

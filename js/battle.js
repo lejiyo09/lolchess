@@ -170,14 +170,14 @@
     if (items.includes('thiefs-gloves')) { // "Each round: Equip 2 random items"
       const pool = TL.data.items().filter(i => i.type === 'completed' && i.id !== 'thiefs-gloves').map(i => i.id); items = ['thiefs-gloves', TL.pick(pool), TL.pick(pool)];
     }
-    const script = (TL.abilities && TL.abilities[ch.id]) || null;
+    const script = (TL.abilities && TL.abilities[ch.id]) ? TL.clone(TL.abilities[ch.id]) : null; // per-unit copy: battle state must never leak into the shared script
     const x = {
       id: side[0] + k, champ: ch.id, name: TL.data.name(ch), side, star, cost: ch.cost, role,
       r: side === 'P' ? 4 + r0 : 3 - r0, c: side === 'P' ? c0 : 6 - c0,
       hp: (st.hp || 500) * STAR_HP[star], baseAd: (st.ad || 40) * STAR_AD[star], ap: 100, baseAs: st.as || 0.7, armor: st.armor || 20, mr: st.mr || 20,
       range: Math.max(1, st.range || 1), mana: (ch.ability && ch.ability.manaStart) || 0, maxMana: (ch.ability && ch.ability.manaCost) || 0,
       crit: 25, critDmg: 140, amp: 0, dr: 0, vamp: 0, shields: [], shield0: 0, stun: 0, atkCd: 0.2 + Math.random() * 0.3, moveCd: role === 'Tank' || st.range <= 1 ? 0 : 0.15, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: MANA_ATK[role] || 10, manaRegen: 0, precision: false,
-      items, ab: script ? { parts: [], parsed: true } : ability(ch), script, nums: numsOf(ch), defType: /^Attack/.test(ch.role || '') ? 'physical' : 'magic',
+      items, ab: script ? { parts: [], parsed: true } : TL.clone(ability(ch)), script, nums: TL.clone(numsOf(ch)), defType: /^Attack/.test(ch.role || '') ? 'physical' : 'magic',
       dealt: 0, taken: 0, alive: true, target: null, traits: unitTraits(u, ch), deb: {}, st: { atk: 0, casts: 0, titan: 0, kraken: 0, flail: [] }, flags: {},
     };
     const acc = { adp: 0, hpPct: 0, as: 0 };
@@ -241,6 +241,7 @@
     });
   }
 
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
   /* ---------- simulation ---------- */
   function run(playerBoard, enemyBoard, opts = {}) {
     const pT = teamTraitFx(playerBoard, opts.pLevel), eT = opts.enemyNoTraits ? [] : teamTraitFx(enemyBoard, opts.eLevel);
@@ -552,7 +553,7 @@
           if (x.decay) { const nv = x.v * (x.until - t) / x.dur; u[x.key] += nv - x.cur; x.cur = nv; if (x.key === 'asB') setAs(u); } return true; });
         if (u.pend) u.pend = u.pend.filter(p => { if (t >= p.at) { exec(u, p.ops, u.target); return false; } return true; });
       });
-      const order = all.filter(u => u.alive).sort(() => Math.random() - 0.5);
+      const order = shuffle(all.filter(u => u.alive)); // Fisher-Yates: sort() with a random comparator is not reproducible across JIT tiers (breaks seeded multiplayer replays)
       for (const u of order) {
         if (!u.alive) continue;
         if (u.manaLock > 0) u.manaLock -= DT;
