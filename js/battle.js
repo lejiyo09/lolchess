@@ -26,7 +26,7 @@
    Player pos p (row r = p/7, col c) → (4 + r, c). Enemy pos → (3 - r, 6 - c) (the opponent's board is rotated). */
 'use strict';
 (function (TL) {
-  const DT = 0.1, MOVE_T = 0.5, MAX_T = 45, OT = 30, CAST_T = 0.5, MANA_LOCK = 1;
+  const DT = 0.1, MOVE_T = 0.5, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1;
   const STAR_HP = [1, 1, 1.8, 3.24, 5.83], STAR_AD = [1, 1, 1.5, 2.25, 3.375];
   const MANA_ATK = { Assassin: 10, Marksman: 10, Fighter: 10, Caster: 7, Tank: 5, Specialist: 10 };
   const cube = (r, c) => { const x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; };
@@ -268,8 +268,10 @@
       if (u.flags.steadfast) d += hpPct(u) > 0.5 ? 15 : 5;
       return Math.min(75, d);
     }
-    function addShield(u, v, dur, decay) { v *= hasIt(u, 'crownguard') ? 1.2 : 1; u.shields.push({ v, v0: v, until: t + dur, decay: decay ? dur : 0 }); }
-    function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t ? 0.67 : 1) * (hasIt(u, 'crownguard') ? 1.2 : 1); u.hp = Math.min(u.maxHp, u.hp + v); }
+    // URF Overtime (LoL Wiki, patch 13.22+): from 30 s, every second stacks +10% damage, +10% attack speed, −10% healing & shielding received and −10% CC duration (last two capped at 70%)
+    const otN = () => (t > OT ? Math.floor(t - OT + 1e-6) : 0), otCut = () => 1 - Math.min(0.7, 0.1 * otN());
+    function addShield(u, v, dur, decay) { v *= (hasIt(u, 'crownguard') ? 1.2 : 1) * otCut(); u.shields.push({ v, v0: v, until: t + dur, decay: decay ? dur : 0 }); }
+    function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t ? 0.67 : 1) * (hasIt(u, 'crownguard') ? 1.2 : 1) * otCut(); u.hp = Math.min(u.maxHp, u.hp + v); }
     function gainMana(u, v) { if (!u.maxMana || u.manaLock > 0 || u.castLock > 0) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
     function kill(u) {
       if (u.revive && !u.flags.revived) { u.flags.revived = true; u.hp = u.maxHp; u.asB += u.revive.asPct; setAs(u); u.drain = u.revive.drainPct; return; } // Olaf: heal to full, +100% AS, lose 22% max Health each second
@@ -299,7 +301,7 @@
       let crit = false;
       if ((!isAbility || src.precision) && !sub && Math.random() * 100 < src.crit) { raw *= src.critDmg / 100; crit = true; src.lastCrit = true; }
       const amp = src.amp + (src.st.flail || []).filter(x => x > t).length * 5 + (hasIt(src, 'giant-slayer') && dst.role === 'Tank' ? 15 * nIt(src, 'giant-slayer') : 0);
-      raw *= Math.max(0, 1 + amp / 100); if (t > OT) raw *= 1 + (t - OT) * 0.25;
+      raw *= Math.max(0, 1 + amp / 100); raw *= 1 + 0.1 * otN();
       const res = (type === 'true' ? 0 : type === 'physical' ? armorOf(dst) : mrOf(dst)) * (1 - (src.penNow || 0) / 100);
       let post = raw * 100 / (100 + Math.max(-50, res)) * (1 - drOf(dst) / 100);
       if (isAbility && dst.abilityDr) post *= 1 - dst.abilityDr / 100;
@@ -394,7 +396,7 @@
           case 'heal': { let v = NV(u, o.n); if (o.missing) v *= 2 - hpPct(u); if (o.rewind) { v += u.st.rewind || 0; u.st.rewind = 0; } heal(u, v); break; }
           case 'hot': { const v = NV(u, o.n); (u.hots = u.hots || []).push({ v: o.total ? v / o.dur : v, until: t + o.dur }); break; }
           case 'hpGain': { const v = o.flat ?? NV(u, o.n); u.maxHp += v; u.hp += v; break; }
-          case 'stun': pick(u, T, o.sel).forEach(v => { if (!unstoppable(v)) { v.stun = Math.max(v.stun, o.dur); if (rec) ev.push(['s', v.id]); } }); break;
+          case 'stun': pick(u, T, o.sel).forEach(v => { if (!unstoppable(v)) { v.stun = Math.max(v.stun, o.dur * otCut()); if (rec) ev.push(['s', v.id]); } }); break;
           case 'as': { const p = o.n != null ? NV(u, o.n) : o.pct; if (!o.dur) { u.asB += p; setAs(u); } else temp(u, 'asB', p, o.dur, o.decay); break; }
           case 'dr': { if (o.ifAllies && allies(u).length - 1 < o.ifAllies) break; temp(u, 'drBase0', o.ap ? o.pct * u.ap / 100 : o.pct, o.dur); break; }
           case 'amp': u.amp += o.pct; break;
@@ -469,7 +471,7 @@
             for (let h = 0; h < p.hits; h++) targets.forEach(v => hit(u, v, val, p.type, true));
           });
           else if (!a.parsed) hit(u, tgt, [0, 180, 270, 450, 900][u.star] * u.ap / 100, 'magic', true);
-          if (a.stun && tgt.alive && !unstoppable(tgt)) { tgt.stun = Math.max(tgt.stun, a.stun); if (rec) ev.push(['s', tgt.id]); }
+          if (a.stun && tgt.alive && !unstoppable(tgt)) { tgt.stun = Math.max(tgt.stun, a.stun * otCut()); if (rec) ev.push(['s', tgt.id]); }
         }
       }
       if (spent) foes(u).filter(v => hasIt(v, 'ionic-spark') && dist(v, u) <= 2).slice(0, 1).forEach(v => hit(v, u, spent * 1.5, 'magic', true, true));
@@ -567,7 +569,7 @@
           if (u.maxMana && u.mana >= u.maxMana) { cast(u); continue; }
           if (u.noAttack) continue;
           u.atkCd -= DT;
-          if (u.atkCd <= 0) { u.atkCd += 1 / Math.max(0.2, Math.min(5, u.as)); attack(u); }
+          if (u.atkCd <= 0) { u.atkCd += 1 / Math.max(0.2, Math.min(5, u.as * (1 + 0.1 * otN()))); attack(u); }
         } else {
           u.moveCd -= DT;
           if (u.moveCd <= 0) {
@@ -583,9 +585,11 @@
       if (!pa || !ea) break;
     }
     const pa = P.filter(u => u.alive), ea = Eb.filter(u => u.alive);
-    const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : 'draw';
+    // no draws: overtime keeps stacking until one side is wiped. Safety cap (model): if both still stand at MAX_T, the side with more remaining Health % wins
+    const hpf = side => { const l = all.filter(u => u.side === side); return TL.sum(l.filter(u => u.alive).map(u => u.hp)) / Math.max(1, TL.sum(l.map(u => u.maxHp))); };
+    const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : !pa.length && !ea.length ? (Math.random() < 0.5 ? 'P' : 'E') : hpf('P') >= hpf('E') ? 'P' : 'E';
     if (rec) snap(t);
-    return { winner, time: +t.toFixed(1), survivors: { P: pa.length, E: ea.length }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), alive: u.alive, cost: u.cost, monster: !!u.monster, armor: Math.round(u.armor0), mr: Math.round(u.mr0), role: u.role })), frames };
+    return { winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), alive: u.alive, cost: u.cost, monster: !!u.monster, armor: Math.round(u.armor0), mr: Math.round(u.mr0), role: u.role })), frames };
   }
 
 

@@ -845,7 +845,7 @@
   }
   function mpOnReady(m, from) {
     const s = S(); const seat = s.mp.seats.find(x => x.seat === m.seat); if (!seat || seat.pid !== from) return;
-    (mpBuf[m.r] = mpBuf[m.r] || {})[m.seat] = m; s.mp.last[m.seat] = { board: m.board, level: m.level, augs: m.augs, held: m.held };
+    (mpBuf[m.r] = mpBuf[m.r] || {})[m.seat] = m; if (!mpFirstReady[m.r]) mpFirstReady[m.r] = Date.now(); s.mp.last[m.seat] = { board: m.board, level: m.level, augs: m.augs, held: m.held };
     mpTryResolve();
   }
   function mpSeatList(buf) {
@@ -966,6 +966,44 @@
     if (ev === 'status' && !s && TL.$('#mpPanel')) render();
   });
 
+  /* ---------- round timer (always on in multiplayer, optional in single player) ----------
+     Durations from data/game-rules.json → timers (LoL Wiki): planning 30 s, augment rounds 43 s / 58 s / 58 s for the
+     whole round, carousel 6 s per pick pair + 3 s for the final pair. Time up = what the game does: a random augment,
+     a random carousel pick, item choices auto-taken, excess units back to the bench, and combat starts. Combat moves on
+     by itself when the fight ends. 1-1 encounter has no published length → no timer. */
+  let mpFirstReady = {};
+  const timerOn = () => { const s = S(); return !!(s && (mpOn() || s.timerOn) && s.phase !== 'over'); };
+  function phaseDur() {
+    const s = S(); const R = TL.data.rules(); const T = R.timers || {}; const ph = s.phase;
+    if (ph === 'planning' || ph === 'augment') { const i = (R.augmentRounds || []).indexOf(rid()); return { key: rid() + '|plan', sec: i >= 0 ? ((T.augmentRounds || [])[i] || 58) : (T.planning || 30) }; }
+    if (ph === 'carousel') { const o = s.carouselOrder || []; const pair = Math.floor(Math.max(0, o.indexOf('me')) / 2); const last = pair >= Math.floor((o.length - 1) / 2); return { key: rid() + '|car', sec: (pair + 1) * (T.carouselPick || 6) + (last ? (T.carouselFinalBonus || 3) : 0) }; }
+    if (ph === 'combat') { const pb = s.pendingBattle || {}; return { key: rid() + '|cmb|' + (pb.kind || ''), sec: Math.ceil((pb.time || 10) / (TL.state.settings.battleSpeed || 1)) + 4 }; }
+    return null;
+  }
+  function timeUp() {
+    const s = S();
+    if (s.phase === 'combat') return finishBattle();
+    if (s.phase === 'carousel') { const l = s.carousel.map((o, i) => (o.takenBy ? -1 : i)).filter(i => i >= 0); if (l.length) { log('시간 초과 — 회전초밥 자동 선택', 'sys'); pickCarousel(TL.pick(l)); } return; }
+    if (s.phase === 'augment') { if (!s.augOffer.length) genAugOffer(); if (s.augOffer.length) { log('시간 초과 — 증강 무작위 선택', 'sys'); pickAug(TL.pick(s.augOffer), '시간 초과(자동 선택)'); } }
+    if (S().phase !== 'planning') return;
+    while (s.choices && s.choices.length) { const ch = s.choices.shift(); const id = TL.pick(ch.options); s.items.push(id); log(`${ch.title}: ${TL.data.itn(id)} (시간 초과 — 자동 선택)`, 'item'); }
+    while (s.board.length > cap()) { const u = s.board[s.board.length - 1]; const f = benchFree(); if (f >= 0) { s.board.pop(); delete u.pos; s.bench[f] = u; log(`시간 초과 — 배치 초과 유닛 ${TL.data.name(TL.data.champ(u.champ))} 대기석으로`, 'sys'); } else { sell(u.id); } }
+    s.pendingCheckpoint = null; log('시간 초과 — 전투 시작', 'sys'); fight();
+  }
+  function timerTick() {
+    if (!TL.state) return; const s = S(); const el = document.getElementById('rTimer');
+    if (s && mpOn() && s.mp.host) { const r = rid(); if (mpFirstReady[r] && mpBuf[r] && Date.now() - mpFirstReady[r] > 60000) { delete mpFirstReady[r]; log('준비 대기 60초 초과 — 미준비 플레이어는 마지막 보드로 강제 진행', 'sys'); mpTryResolve(true); } }
+    if (!timerOn()) { if (el) el.textContent = ''; return; }
+    const d = phaseDur();
+    if (!d) { if (el) el.textContent = s.phase === 'mpwait' ? '대기 중' : '-'; return; }
+    if (!s.timer || s.timer.key !== d.key) s.timer = { key: d.key, at: Date.now() + d.sec * 1000, sec: d.sec };
+    const left = Math.max(0, (s.timer.at - Date.now()) / 1000);
+    if (el) { el.textContent = Math.ceil(left) + '초'; el.classList.toggle('red-t', left <= 5); }
+    if (left > 0 || s.timer.fired) return;
+    s.timer.fired = true; try { timeUp(); } catch (e) { console.error(e); }
+  }
+  setInterval(timerTick, 250);
+
   /* ---------- augments ---------- */
   function genAugOffer(tier) {
     const s = S(); const owned = new Set(s.augments.map(a => a.id));
@@ -1001,11 +1039,11 @@
     const me = power(s.board, tr), typ = typicalOpp(s.stage, s.round);
     el.innerHTML = `
     <div class="view-head"><div><h2>운영 시뮬레이터 <span class="muted small">Game Simulator</span></h2><p>단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 판매</p></div>
-      <div class="row"><span class="pill">${({ battle: '전투: 실전 전투 엔진', auto: '전투: 자동 추정', manual: '전투: 수동 입력' })[s.combatMode] || s.combatMode}</span><button class="sm" id="sMode">모드 전환</button><button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button></div></div>
+      <div class="row"><span class="pill">${({ battle: '전투: 실전 전투 엔진', auto: '전투: 자동 추정', manual: '전투: 수동 입력' })[s.combatMode] || s.combatMode}</span><button class="sm" id="sMode">모드 전환</button>${s.mp ? '' : `<button class="sm ${s.timerOn ? 'on' : ''}" id="sTimer" title="실전처럼 라운드 제한 시간(계획 30초 · 증강 43/58초 · 회전초밥 6초/쌍). 시간이 끝나면 자동 진행">⏱ 타이머 ${s.timerOn ? '켜짐' : '꺼짐'}</button>`}<button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button></div></div>
     <div class="notice purple tiny" style="margin-bottom:10px"><b>실제 규칙 적용 (${TL.esc(TL.data.patchLabel(TL.data.rules().meta?.patch || ''))})</b>: 1-1 조우자·증강 등급 순서·스테이지 피해·XP 표·상점 확률·풀 크기(7코 포함)·회전초밥 크기·조우자 효과표(골드 구독·비트 발사) — Set 19 표·Riot 19.1 노트 / 수입·이자·연속 보너스·판매가 — Set 18 값 유지. ${s.combatMode === 'battle' ? '<b>실전 전투</b>: 헥스 전투 엔진(실제 스탯·스킬 수치·아이템·특성 수치, 이동/마나 규칙은 모델) · 상대 7명 = 라이브 티어덱(Blitz) 레벨별 실제 배치 · 봇끼리도 전투. ' : ''}<b>훈련용 모델</b>: ${s.combatMode === 'battle' ? '' : '전투 결과 추정, '}봇의 성장(별·아이템 속도), PvE 전리품, 회전초밥 챔피언 구성, 시작 챔피언 선정(무작위 1코스트, 추론), 다른 플레이어의 풀 사용량.</div>
     ${s.mp ? `<div class="notice ${s.mp.ended ? '' : 'purple'} tiny" style="margin-bottom:10px"><b>멀티플레이</b> · 방 ${TL.esc(s.mp.room)} · ${TL.esc(s.mp.name || '')}${s.mp.host ? ' (호스트)' : ''} · ${s.mp.ended ? '종료됨 — 다른 자리는 AI가 이어서 플레이' : TL.mp && TL.mp.connected() ? '연결됨' : '<b class="red-t">연결 끊김</b> <button class="xs" id="mpLocal">로컬 AI로 계속</button>'}${s.mp.spec ? ' · 관전(호스트 유지 중)' : ''}</div>` : ''}
     <div class="hud">
-      <div class="kpi"><span>라운드</span><b class="gold-t">${rid()}</b><small>${({ pvp: 'PvP', pve: 'PvE', carousel: '회전초밥', encounter: '조우자' })[type] || type}${E.isAugmentRound(s.stage, s.round) ? ' · 증강' : ''}</small></div>
+      <div class="kpi"><span>라운드${timerOn() ? ' · ⏱ <b id="rTimer" class="gold-t"></b>' : ''}</span><b class="gold-t">${rid()}</b><small>${({ pvp: 'PvP', pve: 'PvE', carousel: '회전초밥', encounter: '조우자' })[type] || type}${E.isAugmentRound(s.stage, s.round) ? ' · 증강' : ''}</small></div>
       <div class="kpi"><span>체력</span><b class="${s.hp <= 30 ? 'red-t' : ''}">${s.hp}</b><small>패배 피해 ${E.stageDamage(s.stage)}+α</small></div>
       <div class="kpi"><span>골드</span><b class="gold-t">${s.gold}G</b><small>${s.freeRerolls ? `무료 새로고침 ${s.freeRerolls} · ` : ''}이자 ${nextInterest}${toNextThreshold && s.gold < 50 ? ` · +${toNextThreshold}G→다음 구간` : ' (최대)'}</small></div>
       <div class="kpi"><span>레벨</span><b>Lv${s.level}</b><div class="xpbar"><i style="width:${need ? Math.min(100, s.xp / need * 100) : 100}%"></i></div><small>${need ? `${s.xp}/${need} XP · 필요 ${Math.ceil((need - s.xp) / (R.xpPerBuy || 4)) * (R.xpBuyCost || 4)}G` : '최대'}</small></div>
@@ -1155,7 +1193,7 @@
     q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
     q('#sMode', () => { if (s.phase === 'combat') return; if (mpOn()) return TL.toast('멀티플레이 중에는 실전 전투 고정이야.'); s.combatMode = ({ battle: 'auto', auto: 'manual', manual: 'battle' })[s.combatMode] || 'battle'; TL.save(); render(); });
     q('#sBattleDone', finishBattle);
-    q('#mpLocal', () => mpGoLocal('수동 전환')); q('#mpForce', () => mpTryResolve(true));
+    q('#mpLocal', () => mpGoLocal('수동 전환')); q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; TL.save(); render(); }); q('#mpForce', () => mpTryResolve(true));
     TL.planner.bind(TL.$('#view-sim') || document);
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
     const arena = TL.$('#sArena');
@@ -1206,6 +1244,7 @@
       <div class="panel"><h3>새 게임</h3>
         <div class="field"><label>1-1 조우자 (Set 19 라이브 ${TL.data.encounters().length}종)</label><select id="ngEnc"><option value="random">무작위 (실제 등장 확률)</option>${TL.data.encounters().map(e => `<option value="${e.id}">${TL.esc(TL.data.name(e))}${e.host ? ' — ' + TL.esc(e.hostKo || e.host) : ''} (${e.odds}%)</option>`).join('')}</select></div>
         <div class="field" style="margin-top:6px"><label>전투 결과 처리</label><select id="ngMode"><option value="battle">실전 전투 (헥스 전투 엔진 · 관전 · 티어덱 봇)</option><option value="auto">자동 추정 (훈련용 전투력 모델)</option><option value="manual">수동 입력 (매 PvP마다 승/패 직접 입력)</option></select></div>
+        <label class="tiny row" style="gap:4px;margin-top:6px"><input type="checkbox" id="ngTimer" ${TL.state.settings.simTimer ? 'checked' : ''}/> 실전 라운드 타이머 (계획 30초 · 증강 라운드 43/58초 · 회전초밥 6초/쌍, 시간이 끝나면 자동 진행 · 멀티는 항상 켜짐)</label>
         <div class="row" style="margin-top:8px"><button class="primary" id="ngStart">1-1 조우자부터 시작</button></div>
         <div class="divider"></div>
         <h4>상황 시나리오로 시작</h4><div class="tiny">특정 상황(예: 4-1, 체력 35, 50G, Lv7)을 반복 연습. 보드/아이템은 해당 레벨의 실제 상점 확률로 무작위 생성.</div>
@@ -1217,8 +1256,9 @@
         <div class="scroll" style="max-height:420px">${hist.length ? `<table class="table"><thead><tr><th>날짜</th><th>순위</th><th>종료</th><th>Lv</th><th>특성</th><th>리롤/XP 지출</th><th>이자 합</th></tr></thead><tbody>${hist.map(h => `<tr><td>${TL.fmtDate(h.date)}</td><td><b class="${h.placement <= 4 ? 'green-t' : 'red-t'}">${h.placement}</b></td><td>${h.end}</td><td>${h.level}</td><td class="tiny">${TL.esc(h.traits.join(', '))}</td><td>${h.stats.rollGold}G / ${h.stats.xpGold}G</td><td>${h.stats.interest}G</td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 완료한 게임이 없어.</div>'}</div>
       </div>
     </div>`;
-    TL.$('#ngStart').onclick = () => { newGame({ combatMode: TL.$('#ngMode').value, encounter: TL.$('#ngEnc').value }); render(); };
-    TL.$('#scStart').onclick = () => { const sc = { stage: TL.clamp(+TL.$('#scS').value, 2, 7), round: TL.clamp(+TL.$('#scR').value, 1, 7), hp: TL.clamp(+TL.$('#scH').value, 1, 100), gold: TL.clamp(+TL.$('#scG').value, 0, 300), level: TL.clamp(+TL.$('#scL').value, 2, 10), xp: TL.clamp(+TL.$('#scX').value, 0, 80), streak: TL.clamp(+TL.$('#scK').value, -12, 12) }; if (E.roundType(sc.stage, sc.round) === 'carousel') sc.round++; newGame({ combatMode: TL.$('#ngMode').value, scenario: sc, encounter: TL.$('#ngEnc').value }); render(); };
+    const tOpt = () => { const on = !!TL.$('#ngTimer')?.checked; TL.state.settings.simTimer = on; return on; };
+    TL.$('#ngStart').onclick = () => { const tm = tOpt(); newGame({ combatMode: TL.$('#ngMode').value, encounter: TL.$('#ngEnc').value }); S().timerOn = tm; TL.save(); render(); };
+    TL.$('#scStart').onclick = () => { const sc = { stage: TL.clamp(+TL.$('#scS').value, 2, 7), round: TL.clamp(+TL.$('#scR').value, 1, 7), hp: TL.clamp(+TL.$('#scH').value, 1, 100), gold: TL.clamp(+TL.$('#scG').value, 0, 300), level: TL.clamp(+TL.$('#scL').value, 2, 10), xp: TL.clamp(+TL.$('#scX').value, 0, 80), streak: TL.clamp(+TL.$('#scK').value, -12, 12) }; if (E.roundType(sc.stage, sc.round) === 'carousel') sc.round++; const tm = tOpt(); newGame({ combatMode: TL.$('#ngMode').value, scenario: sc, encounter: TL.$('#ngEnc').value }); S().timerOn = tm; TL.save(); render(); };
     if (TL.mp) TL.mp.bindPanel(render);
     TL.$$('[data-preset]').forEach(b => b.onclick = () => { const [st, r, h, g, l, x, k] = JSON.parse(b.dataset.preset); TL.$('#scS').value = st; TL.$('#scR').value = r; TL.$('#scH').value = h; TL.$('#scG').value = g; TL.$('#scL').value = l; TL.$('#scX').value = x; TL.$('#scK').value = k; });
   }
