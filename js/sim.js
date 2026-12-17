@@ -37,7 +37,7 @@
       stage: 1, round: 1, phase: 'carousel', enc: null, augPlan: [null, null, null], augRerollsMax: 1, augRerolls: 0, freeRerolls: 0, hp: R.startingHp || 100, gold: 0, level: 1, xp: 0, streak: 0, lastResult: null,
       shop: [null, null, null, null, null], locked: false, board: [], bench: Array(R.benchSize || 9).fill(null), items: [],
       augments: [], augOffer: [], augRerolled: false, pool, botsHeld: {}, bots: BOT_NAMES.map(n => ({ name: n, hp: 100, alive: true })),
-      unlocked: {}, guaranteed: [], carousel: [], history: [], log: [], decisions: [], levelLog: [{ level: 1, r: '1-1' }],
+      unlocked: {}, guaranteed: [], carousel: [], history: [], log: [], cons: consInit(), choices: [], decisions: [], levelLog: [{ level: 1, r: '1-1' }],
       stats: { rollGold: 0, rolls: 0, xpGold: 0, xpBuys: 0, buys: 0, sells: 0, interest: 0, streakGold: 0, winGold: 0, passive: 0, damage: 0, wins: 0, losses: 0, goldStarts: [] },
       combatMode: opts.combatMode || 'battle', contest: { champ: null, players: 0 }, placement: null, roundStart: null, pendingCheckpoint: null,
     };
@@ -190,6 +190,102 @@
     if (s.level >= (R.maxLevelByXp || 10)) return TL.toast('XP로 올릴 수 있는 최대 레벨이야.', 'err');
     if (s.gold < cost) return TL.toast(`골드 부족 (XP 구매 ${cost}G)`, 'err');
     s.gold -= cost; s.stats.xpGold += cost; s.stats.xpBuys++; addXp(R.xpPerBuy ?? 4); log(`XP 구매 +${R.xpPerBuy ?? 4} −${cost}G → Lv${s.level} (${s.xp}/${xpNeed(s.level) ?? '-'})`, 'xp'); TL.save(); render();
+  }
+  /* ---------- consumables (자석 제거기 · 재조합기 · 복제기) ---------- */
+  const CONS_KO = { remover: '자석 제거기', golden: '황금 아이템 제거기', reforger: '재조합기', dup: '챔피언 복제기', lesser: '하급 챔피언 복제기', tiny: '소형 챔피언 복제기' };
+  const CONS_IC = { remover: '🧲', golden: '✨', reforger: '🔁', dup: '👥', lesser: '👤', tiny: '🐣' };
+  function consInit() { const C = TL.data.rules().consumables || {}; return { remover: C.startRemovers ?? 0, golden: 0, reforger: 0, dup: 0, lesser: 0, tiny: 0 }; }
+  function addCons(type, n, why) {
+    const s = S(); s.cons = s.cons || consInit();
+    if (type === 'remover' && s.cons.golden) { type = 'reforger'; } // golden remover converts future removers
+    s.cons[type] = (s.cons[type] || 0) + n; return `${CONS_KO[type]} ${n}개`;
+  }
+  let selCons = null;
+  function useCons(type, uid) {
+    const s = S(); const u = findU(uid); if (!u) return; const c = TL.data.champ(u.champ);
+    if (!(s.cons[type] > 0)) return;
+    if (type === 'remover' || type === 'golden' || type === 'reforger') {
+      if (!(u.items || []).length) return TL.toast('장착한 아이템이 없는 챔피언이야.', 'err');
+      let back = u.items.slice();
+      if (type === 'reforger') back = back.map(id => { const it = TL.data.item(id); const same = TL.data.items().filter(x => x.type === it?.type && x.id !== id && x.id !== TL.THIEF && !(x.type === 'component' && ['spatula', 'frying-pan'].includes(x.id))); return same.length ? TL.pick(same).id : id; });
+      u.items = []; s.items.push(...back); if (type !== 'golden') s.cons[type]--;
+      log(`${CONS_KO[type]} → ${TL.data.name(c)}: ${back.map(TL.data.itn).join(', ')} ${type === 'reforger' ? '(재조합)' : '해제'}`, 'item');
+    } else {
+      const max = type === 'tiny' ? 1 : type === 'lesser' ? 3 : 5;
+      if (c.cost > max) return TL.toast(`${CONS_KO[type]}는 ${max}코스트 이하 챔피언에만 쓸 수 있어.`, 'err');
+      if (!grantChamp(u.champ, 1)) return; s.cons[type]--; log(`${CONS_KO[type]} → ${TL.data.name(c)} 1성 복제`, 'item'); merge();
+    }
+    selCons = null; TL.save(); render();
+  }
+  function consHTML() {
+    const s = S(); const C = TL.data.rules().consumables || {};
+    const list = Object.keys(CONS_KO).filter(k => s.cons[k] > 0);
+    return `<div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap"><b class="small">소모품</b>${list.map(k => `<button class="xs ${selCons === k ? 'gold' : ''}" data-cons="${k}" title="${TL.esc(CONS_KO[k] + (k === 'golden' ? ' — 무제한 사용' : '') + '\n클릭 후 챔피언 클릭')}">${CONS_IC[k]} ${CONS_KO[k]} ${k === 'golden' ? '∞' : '×' + s.cons[k]}</button>`).join('') || '<span class="tiny">없음</span>'}${selCons ? '<b class="tiny gold-t">→ 사용할 챔피언 클릭</b>' : ''}</div>
+      <div class="tiny dim" style="margin-top:2px">시작 자석 제거기 ${C.startRemovers ?? 0}개 <span class="pill st st-training-model" title="${TL.esc(C.startRemoversNote || '')}">사용자 확인</span> · PvE 라운드마다 +${C.pveRemover ?? 0} <span class="pill st st-live" title="${TL.esc(C.pveRemoverNote || '')}">공식</span></div>`;
+  }
+  function choiceHTML() {
+    const s = S(); const ch = (s.choices || [])[0]; if (!ch) return '';
+    return `<div class="panel" id="sChoicePanel" style="border-color:var(--gold)"><h3>${TL.esc(ch.title)} <span class="tiny">${s.choices.length > 1 ? `대기 ${s.choices.length - 1}개 더` : ''}</span></h3><div class="row" style="gap:6px;flex-wrap:wrap">${ch.options.map(id => { const it = TL.data.item(id); return `<button class="sm" data-pickc="${id}" title="${TL.esc(TL.data.desc(it))}" style="display:flex;align-items:center;gap:4px">${TL.ui.item(id)}${TL.esc(TL.data.itn(id))}</button>`; }).join('')}</div>${ch.note ? `<div class="tiny dim" style="margin-top:4px">${TL.esc(ch.note)}</div>` : ''}</div>`;
+  }
+  /* ---------- augment immediate rewards (parsed from the official description) ---------- */
+  function itemPool(kind, opt = {}) {
+    let l = TL.data.items().filter(i => i.type === kind && i.id !== TL.THIEF && !(kind === 'component' && ['spatula', 'frying-pan'].includes(i.id)));
+    if (kind === 'completed' && opt.from) l = l.filter(i => (i.recipe || []).includes(opt.from));
+    if (kind === 'completed' && opt.tank) l = l.filter(i => (i.recipe || []).every(x => ['chain-vest', 'negatron-cloak', 'giants-belt'].includes(x)) || (i.recipe || []).filter(x => ['chain-vest', 'negatron-cloak', 'giants-belt'].includes(x)).length >= 1 && !(i.recipe || []).some(x => ['b-f-sword', 'needlessly-large-rod', 'recurve-bow'].includes(x)));
+    if (kind === 'artifact' && opt.gold) { const g = l.filter(i => /\bgold\b/i.test(i.description || '')); if (g.length) l = g; }
+    return l;
+  }
+  function queueChoice(pool, of, title, note, opt = {}) {
+    const s = S(); const opts = TL.shuffle(itemPool(pool, opt)).slice(0, of).map(i => i.id);
+    if (!opts.length) return null;
+    if (of <= 1) { s.items.push(opts[0]); return TL.data.itn(opts[0]); }
+    s.choices = s.choices || []; s.choices.push({ title, options: opts, note }); return `${title} (선택 대기)`;
+  }
+  function applyGrants(list, why, depth = 0) {
+    const s = S(); const got = []; let lastChamp = null;
+    const POOLKO = { artifact: '유물', radiant: '찬란한 아이템', component: '재료 아이템', emblem: '상징', completed: '완성 아이템' };
+    list.forEach(g => {
+      const n = g.n || 1;
+      if (g.k === 'gold') { s.gold = Math.max(0, s.gold + n); got.push(`${n > 0 ? '+' : ''}${n}G`); }
+      else if (g.k === 'xp') { addXp(n); got.push(`XP +${n}`); }
+      else if (g.k === 'reroll') { s.freeRerolls = (s.freeRerolls || 0) + n; got.push(`무료 새로고침 ${n}회`); }
+      else if (g.k === 'hp') { s.hp += n; got.push(`체력 +${n}`); }
+      else if (g.k === 'item') { for (let i = 0; i < n; i++) s.items.push(g.id); got.push(TL.data.itn(g.id) + (n > 1 ? ' ×' + n : '')); }
+      else if (g.k === 'randComp') { const first = TL.pick(itemPool('component')).id; for (let i = 0; i < n; i++) { const id = g.same ? first : TL.pick(itemPool('component')).id; s.items.push(id); got.push(TL.data.itn(id)); } }
+      else if (g.k === 'randDone') { for (let i = 0; i < n; i++) { const l = itemPool('completed', g); if (l.length) { const id = TL.pick(l).id; s.items.push(id); got.push(TL.data.itn(id)); } } }
+      else if (g.k === 'randEmblem') { for (let i = 0; i < n; i++) { const id = TL.pick(itemPool('emblem')).id; s.items.push(id); got.push(TL.data.itn(id)); } }
+      else if (g.k === 'emblemOfLast') { const c = lastChamp && TL.data.champ(lastChamp); const tr = c ? c.traits.filter(t => { const T = TL.data.trait(t); return T && T.type !== 'unique' && (!g.cls || T.traitClass === 'class'); }) : []; const em = tr.map(t => TL.data.items().find(i => i.type === 'emblem' && i.grantsTrait === t)).filter(Boolean); const id = em.length ? TL.pick(em).id : TL.pick(itemPool('emblem')).id; s.items.push(id); got.push(TL.data.itn(id)); }
+      else if (g.k === 'choice') { const r = queueChoice(g.pool, g.of || 3, `${TL.data.name(TL.data.aug(why.id)) || ''} — ${POOLKO[g.pool] || g.pool} ${g.of > 1 ? g.of + '개 중 1개 선택' : ''}`.trim(), g.gold ? '골드를 생성하는 유물(설명에 골드가 있는 유물) 중에서 제시' : '', g); if (r) got.push(r); }
+      else if (g.k === 'cons') {
+        const t = g.type;
+        if (CONS_KO[t]) got.push(addCons(t, n));
+        else for (let i = 0; i < n; i++) {
+          if (t === 'compAnvil') got.push(queueChoice('component', 4, '조합 아이템 모루 — 재료 선택', '모루 선택지 수(4)는 훈련 모델') || '');
+          else if (t === 'doneAnvil') got.push(queueChoice('completed', 4, '완성 아이템 모루 — 완성 아이템 선택', '모루 선택지 수(4)는 훈련 모델') || '');
+          else if (t === 'artAnvil') got.push(queueChoice('artifact', 4, '유물 모루 — 유물 선택', '모루 선택지 수(4)는 훈련 모델') || '');
+          else if (t === 'luckyChest') { const id = TL.pick(itemPool('completed')).id; s.items.push(id); got.push(`행운의 아이템 상자 → ${TL.data.itn(id)} (내용물 비공개 · 완성 1개로 근사)`); }
+          else if (t === 'radiantChest') { const id = TL.pick(itemPool('radiant')).id; s.items.push(id); got.push(`찬란한 행운의 아이템 상자 → ${TL.data.itn(id)} (근사)`); }
+          else if (t === 'grayOrb') { const id = TL.pick(itemPool('component')).id; s.items.push(id); got.push(`회색 전리품 구 → ${TL.data.itn(id)} (근사)`); }
+        }
+      }
+      else if (g.k === 'champ') { for (let i = 0; i < n; i++) if (grantChamp(g.id, g.star || 1)) { lastChamp = g.id; got.push(`${TL.data.name(TL.data.champ(g.id))}${g.star > 1 ? ' ' + g.star + '★' : ''}`); } }
+      else if (g.k === 'randChamp') {
+        const f = c => !g.tank || (g.tank === 'tank') === /Tank/.test(c.role || '');
+        const fixed = g.same ? randChamp(g.cost, f) : null;
+        for (let i = 0; i < n; i++) { const c = fixed || randChamp(g.cost, f); if (c && grantChamp(c.id, g.star || 1)) { lastChamp = c.id; got.push(`${TL.data.name(c)}${g.star > 1 ? ' ' + g.star + '★' : ''}`); } }
+      }
+      else if (g.k === 'traitChamps') { const l = TL.shuffle(TL.data.champs().filter(c => !c.formOf && !c.unlock && c.cost <= 4 && c.traits.includes(g.trait) && (s.pool[c.id] || 0) > 0)); l.slice(0, n).forEach(c => { if (grantChamp(c.id)) { lastChamp = c.id; got.push(TL.data.name(c)); } }); }
+      else if (g.k === 'eachCost') { TL.data.champs().filter(c => c.cost === g.cost && !c.formOf && !c.unlock).forEach(c => { if (grantChamp(c.id)) got.push(TL.data.name(c)); }); }
+      else if (g.k === 'goldChamps') {
+        let left = n; const tr = g.shareTrait ? TL.pick(TL.data.traits().filter(t => t.type !== 'unique' && t.champions?.length >= 3)) : null; let guard = 40;
+        while (left > 0 && guard-- > 0) { const l = TL.data.champs().filter(c => !c.formOf && !c.unlock && c.cost <= left && (s.pool[c.id] || 0) > 0 && (!tr || c.traits.includes(tr.name))); if (!l.length) break; const c = TL.pick(l); if (!grantChamp(c.id)) break; left -= c.cost; got.push(TL.data.name(c)); }
+      }
+      else if (g.k === 'randAug' && depth === 0) { const owned = new Set(s.augments.map(a => a.id)); const l = TL.data.augs().filter(a => a.tier === g.tier && !owned.has(a.id) && a.id !== why.id); if (l.length) { const a2 = TL.pick(l); s.augments.push({ id: a2.id, name: a2.name, tier: a2.tier, at: rid(), reason: `${TL.data.name(TL.data.aug(why.id))}로 획득` }); got.push(`증강 ${TL.data.name(a2)}`); const r2 = TL.augGrant.parse(a2); applyGrants(r2.grants, { id: a2.id }, 1); } }
+      else if (g.k === 'coin') { const heads = Math.random() < 0.5; got.push(`동전 ${heads ? '앞면' : '뒷면'}`); const sub = heads ? g.heads : g.tails; if (sub.length) applyGrants(sub, why, depth + 1); }
+    });
+    const a = TL.data.aug(why.id);
+    if (got.filter(Boolean).length) log(`증강 ${a ? TL.data.name(a) : ''} 즉시 보상: ${got.filter(Boolean).join(', ')}`, 'item');
+    merge(); return got;
   }
   function addXp(n) {
     const s = S(); const R = TL.data.rules(); s.xp += n;
@@ -411,7 +507,8 @@
     else { const n = s.stage <= 4 ? 2 : 1; for (let k = 0; k < n; k++) got.push(TL.pick(comps).id); if (s.stage >= 5) got.push(TL.pick(done).id); gold = TL.rand(s.stage * 2 + 1); }
     if (effOf().type === 'pve-bonus') got.push(TL.pick(comps).id);
     s.items.push(...got); s.gold += gold;
-    log(`PvE 전리품(훈련 모델): ${got.map(i => TL.data.itn(i)).join(', ')}${gold ? ' + ' + gold + 'G' : ''}`, 'item');
+    const C = TL.data.rules().consumables || {}; const rm = C.pveRemover ? addCons('remover', C.pveRemover) : '';
+    log(`PvE 전리품(훈련 모델): ${got.map(i => TL.data.itn(i)).join(', ')}${gold ? ' + ' + gold + 'G' : ''}${rm ? ' + ' + rm + ' (공식: 모든 PvE 라운드)' : ''}`, 'item');
   }
   function power(board, traitsList) {
     let p = 0; board.forEach(u => { const c = TL.data.champ(u.champ); if (!c) return; const done = (u.items || []).filter(i => TL.data.item(i)?.type !== 'component').length, cmp = (u.items || []).length - done; p += (COSTW[c.cost] || 1) * (STARW[u.star] || 1) * (1 + 0.12 * done + 0.04 * cmp); });
@@ -524,8 +621,11 @@
     const s = S(); const a = TL.data.aug(id); if (!a) return;
     s.augments.push({ id, name: a.name, tier: a.tier, at: rid(), reason });
     TL.state.augLab.history.unshift({ id: TL.uid('a'), date: new Date().toISOString(), offers: s.augOffer.map(x => TL.data.aug(x)?.name), picked: a.name, pickedTier: a.tier, reason, ctx: { stage: rid(), hp: s.hp, gold: s.gold, level: s.level, streak: s.streak, source: 'sim' } });
-    log(`증강 선택: ${TL.data.name(a)} (${TL.data.tierKo(a.tier)})`, 'aug'); s.augOffer = []; s.phase = 'planning'; TL.save(); render();
-    TL.toast('증강 효과는 자동 적용되지 않아. 설명의 수치를 보고 필요하면 "수동 보정"으로 골드/아이템/XP를 반영해.', '');
+    log(`증강 선택: ${TL.data.name(a)} (${TL.data.tierKo(a.tier)})`, 'aug'); s.augOffer = []; s.phase = 'planning';
+    const pr = TL.augGrant.parse(a); const got = applyGrants(pr.grants, { id });
+    if (pr.skipped.length) log(`조건부·지속 효과 ${pr.skipped.length}개는 자동 적용 안 됨 — 조건 달성 시 "수동 보정"으로 반영 (${TL.data.desc(a)})`, 'sys');
+    TL.save(); render();
+    TL.toast(got.length ? `증강 즉시 보상 지급: ${got.filter(Boolean).slice(0, 4).join(', ')}${got.length > 4 ? ' …' : ''}` : '즉시 지급 보상이 없는 증강이야.', got.length ? 'ok' : '');
   }
 
   /* ---------- render ---------- */
@@ -534,6 +634,7 @@
     if (!S()) return renderStart(el);
     const s = S(); const R = TL.data.rules();
     if (s.bots && s.bots.some(b => !b.deck) && decks().length) assignDecks();
+    if (!s.cons) s.cons = consInit(); if (!s.choices) s.choices = [];
     if (s.phase === 'combat' && !s.pendingBattle) s.phase = 'planning';
     const need = xpNeed(s.level); const tr = E.traits(s.board); const type = E.roundType(s.stage, s.round);
     const nextInterest = E.interest(s.gold); const toNextThreshold = s.gold >= 50 ? 0 : 10 - (s.gold % 10);
@@ -574,11 +675,13 @@
       </div>
       <div class="col" style="gap:12px">
         ${phaseHTML()}
+        ${choiceHTML()}
         <div class="panel"><h3>내 보드 <span class="row nw" style="gap:6px"><span class="tiny">드래그로 배치 · 대기석 ↔ 보드 · 상점 영역으로 드래그 = 판매</span>${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></h3>
           <div class="board" id="sBoard"></div><div class="bench" id="sBench"></div>
           <div class="divider"></div>
           <div class="row between"><b class="small">아이템 (${s.items.length})</b><span class="tiny">${selItem != null ? '<b class="gold-t">아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합</b>' : '클릭 선택 후 유닛 클릭, 또는 드래그'}</span></div>
           <div class="itembench" id="sItems" style="margin-top:4px">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc(TL.data.itn(i) + '\n' + TL.data.desc(it) + (it?.recipe ? '\n조합: ' + it.recipe.map(TL.data.itn).join(' + ') : ''))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny">없음</span>'}</div>
+          ${consHTML()}
           <div id="sSel" style="margin-top:8px"></div>
         </div>
       </div>
@@ -704,6 +807,7 @@
     TL.$$('[data-aug]').forEach(b => b.onclick = () => pickAug(b.dataset.aug, TL.$('#sAugReason')?.value || ''));
     const shopPanel = TL.$('#sShopPanel'); if (shopPanel) { shopPanel.ondragover = e => e.preventDefault(); shopPanel.ondrop = e => { let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } if (d.kind === 'unit') sell(d.uid); }; }
     const click = zone => (p, uid) => {
+      if (selCons && uid) return useCons(selCons, uid);
       if (selItem != null && uid) return equipFromBench(selItem, uid);
       if (uid) { sel = sel === uid ? null : uid; return render(); }
       if (sel) return moveUnit(sel, zone === 'board' ? { zone, pos: p } : { zone, slot: p });
@@ -713,6 +817,8 @@
     TL.board.render(TL.$('#sBoard'), s.board, { selected: sel, onClick: busy ? null : click('board'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     TL.board.renderBench(TL.$('#sBench'), s.bench, { selected: sel, onClick: busy ? null : click('bench'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
+    TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
+    TL.$$('[data-pickc]').forEach(b => b.onclick = () => { const ch = s.choices.shift(); if (!ch) return; s.items.push(b.dataset.pickc); log(`${ch.title}: ${TL.data.itn(b.dataset.pickc)} 선택`, 'item'); TL.save(); render(); });
     TL.$$('#sItems [data-idx]').forEach(x => { x.onclick = () => { const k = +x.dataset.idx; if (selItem != null && selItem !== k) { const a = TL.data.item(s.items[selItem]), b = TL.data.item(s.items[k]); if (a?.type === 'component' && b?.type === 'component') { const i = selItem; selItem = null; return combineOnBench(i, k); } } selItem = selItem === k ? null : k; render(); }; x.ondragstart = e => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); });
     const us = TL.$('#sUnlockSel'); if (us) us.onchange = () => { const c = TL.data.champ(us.value); TL.$('#sUnlockCond').textContent = c ? '조건: ' + (c.unlockCondition || '미공개') : ''; };
     q('#sUnlock', () => { const id = TL.$('#sUnlockSel').value; if (!id) return; s.unlocked[id] = true; s.guaranteed.push(id); log(`해금 처리: ${TL.data.name(TL.data.champ(id))} (다음 상점 1장 보장)`, 'sys'); TL.save(); render(); });

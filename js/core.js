@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.6.0';
+  const APP_VERSION = '2.6.1';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -661,6 +661,108 @@ window.TL = window.TL || {};
     },
     bind(host) { TL.$$('[data-tpcopy]', host).forEach(b => b.onclick = e => { e.stopPropagation(); TL.planner.copy(b.dataset.tpcopy); }); },
   };
+
+  /* ---------------- augment immediate rewards ----------------
+     Parses the official (English) augment description into the rewards granted at pick time
+     ("Gain a Guinsoo's Rageblade.", "Gain 2 Magnetic Removers and 3 free rerolls.", "Choose 1 of 4 Artifacts." …).
+     Conditional / delayed sentences (when, if, every, next, in N rounds, at level, on stage …) are NOT applied and are
+     returned in `skipped` so the simulator can show them as "manual". Text source = game client strings (Blitz feed). */
+  TL.augGrant = (() => {
+    const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+    const norm = s => String(s || '').toLowerCase().replace(/[’'`.]/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).map(w => w.length > 3 ? w.replace(/(es|s)$/, m => (w.endsWith('ss') ? m : '')) : w).join(' ');
+    let _items = null, _champs = null;
+    const itemMap = () => {
+      if (_items && _items.src === TL.data.items()) return _items.m;
+      const m = {}; TL.data.items().forEach(i => { m[norm(i.name)] = i.id; });
+      _items = { src: TL.data.items(), m }; return m;
+    };
+    const champMap = () => {
+      if (_champs && _champs.src === TL.data.champs()) return _champs.m;
+      const m = {}; TL.data.champs().filter(c => !c.formOf).forEach(c => { m[norm(c.name)] = c.id; const f = norm(c.name).split(' ')[0]; if (!(f in m)) m[f] = c.id; });
+      _champs = { src: TL.data.champs(), m }; return m;
+    };
+    const traitByName = n => TL.data.traits().find(t => norm(t.name) === norm(n));
+    const COND = /\b(when|whenever|if|after|afterwards|every|each|next|until|while|then|first time|round start|at level|on stage|at the start|for the next|in \d+ rounds?|per |instead|the first)\b/i;
+    const CONS = [
+      [/^golden (item )?remover$/, 'golden'], [/^magnetic remover$/, 'remover'], [/^(item )?remover$/, 'remover'], [/^reforger$/, 'reforger'],
+      [/^lesser champion duplicator$/, 'lesser'], [/^tiny (champion )?duplicator$/, 'tiny'], [/^champion duplicator$/, 'dup'],
+      [/^radiant lucky item chest$/, 'radiantChest'], [/^lucky item chest$/, 'luckyChest'],
+      [/^component anvil$/, 'compAnvil'], [/^completed item anvil$/, 'doneAnvil'], [/^artifact anvil$/, 'artAnvil'], [/^gray loot orb$/, 'grayOrb'],
+    ];
+    function part(p, out, ctx) {
+      let t = p.trim().replace(/^(and|now)\s+/i, '').replace(/\s+(now|immediately)$/i, '').trim(); if (!t) return true;
+      if (/^(an item which|which|then flip|flip)/i.test(t)) return true; // trailing explanation
+      let n = 1; const q = t.match(/^(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten)\s+(.*)$/i);
+      if (q) { n = /^\d+$/.test(q[1]) ? +q[1] : NUM[q[1].toLowerCase()]; t = q[2]; }
+      const low = t.toLowerCase();
+      let m;
+      if ((m = low.match(/^but lose (\d+) gold$/))) return out.push({ k: 'gold', n: -m[1] }), true;
+      if ((m = low.match(/^random (gold|silver|prismatic) augment$/))) return out.push({ k: 'randAug', tier: m[1][0].toUpperCase() + m[1].slice(1) }), true;
+      if (/^gold$/.test(low)) return out.push({ k: 'gold', n }), true;
+      if ((m = low.match(/^gold of random champions$/))) return out.push({ k: 'goldChamps', n }), true;
+      if ((m = low.match(/^gold of champions that all share a trait$/))) return out.push({ k: 'goldChamps', n, shareTrait: true }), true;
+      if (/^xp$/.test(low)) return out.push({ k: 'xp', n }), true;
+      if (/^(free )?(shop )?rerolls?$/.test(low)) return out.push({ k: 'reroll', n }), true;
+      if (/^player health$/.test(low)) return out.push({ k: 'hp', n }), true;
+      t = t.replace(/\s+item$/i, ''); const nn = norm(t);
+      if ((m = low.match(/^copy of each (\d)-cost champion$/))) return out.push({ k: 'eachCost', cost: +m[1] }), true;
+      for (const [re, type] of CONS) if (re.test(nn)) return out.push({ k: 'cons', type, n }), true;
+      if ((m = low.match(/^copies of a random (item )?component$/))) return out.push({ k: 'randComp', n, same: true }), true;
+      if (/^random (item )?components?$/.test(low) || /^(item )?components?$/.test(low)) return out.push({ k: 'randComp', n }), true;
+      if ((m = low.match(/^random completed items?(?: that builds? from (.+))?$/))) { const from = m[1] ? itemMap()[norm(m[1].replace(/^an? /, ''))] : null; return out.push({ k: 'randDone', n, from }), true; }
+      if (/^random tank items?$/.test(low)) return out.push({ k: 'randDone', n, tank: true }), true;
+      if (/^(random )?emblems?( of a random trait)?$/.test(low) && (/random/.test(low) || /^emblems?$/.test(low) && ctx.randomEmblem)) return out.push({ k: 'randEmblem', n }), true;
+      if (/^random emblems?$/.test(low) || /^emblem of a random trait$/.test(low)) return out.push({ k: 'randEmblem', n }), true;
+      if (/^emblem (that matches their class|for one of their traits)$/.test(low)) return out.push({ k: 'emblemOfLast', n, cls: /class/.test(low) }), true;
+      if (/^random artifacts?$/.test(low)) return out.push({ k: 'choice', pool: 'artifact', n: 1, of: 1 }), true;
+      if (/^(random )?radiant items?$/.test(low)) return out.push({ k: 'choice', pool: 'radiant', n: 1, of: 1 }), true;
+      // champions
+      if ((m = low.match(/^(?:random )?(?:(\d)-star )?(\d)-cost (?:(non-tank|tank) )?champions?$/))) return out.push({ k: 'randChamp', n, star: +(m[1] || 1), cost: +m[2], tank: m[3] || null }), true;
+      if ((m = low.match(/^random (\d)-star (\d)-cost (?:(non-tank|tank) )?champions?$/))) return out.push({ k: 'randChamp', n, star: +m[1], cost: +m[2], tank: m[3] || null }), true;
+      if ((m = low.match(/^copies of a random (\d)-cost champion$/))) return out.push({ k: 'randChamp', n, star: 1, cost: +m[1], same: true }), true;
+      if ((m = t.match(/^(.+?) champions$/)) && traitByName(m[1])) return out.push({ k: 'traitChamps', n, trait: traitByName(m[1]).name }), true;
+      if (traitByName(t.replace(/s$/, ''))) return out.push({ k: 'traitChamps', n, trait: traitByName(t.replace(/s$/, '')).name }), true;
+      // named item / emblem / champion
+      const it = itemMap()[nn]; if (it) return out.push({ k: 'item', id: it, n }), true;
+      const st = t.match(/^(\d)-star (.+)$/); const cn = norm(st ? st[2] : t); const ch = champMap()[cn];
+      if (ch) { out.push({ k: 'champ', id: ch, n, star: st ? +st[1] : 1 }); return true; }
+      return false;
+    }
+    function parse(aug) {
+      const res = { grants: [], skipped: [], text: aug && aug.description || '' };
+      if (!aug || !aug.description) return res;
+      const d = aug.description.replace(/B\.F\./g, 'BF').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      const sents = d.split(/(?<=[.!?])\s+/);
+      sents.forEach(s0 => {
+        let s = s0.trim().replace(/[.!]$/, '');
+        const nowAnd = s.match(/^now,? and (at the start of [^,]+|after every [^,]+), gain (.+)$/i); if (nowAnd) { s = 'Gain ' + nowAnd[2]; res.skipped.push(nowAnd[1] + ' 반복 지급'); }
+        let choose = s.match(/^choose (\d|a|an|one) of (\d|three|four|five) (.+)$/i) || s.match(/^choose (a|an|one) (.+)$/i);
+        if (choose) {
+          const pool = (choose[3] || choose[2]).toLowerCase();
+          const kind = /artifact/.test(pool) ? 'artifact' : /radiant/.test(pool) ? 'radiant' : /component/.test(pool) ? 'component' : /emblem/.test(pool) ? 'emblem' : /completed/.test(pool) ? 'completed' : null;
+          if (kind) { res.grants.push({ k: 'choice', pool: kind, n: 1, of: choose[3] ? (+choose[2] || NUM[choose[2].toLowerCase()] || 3) : 3, gold: /gold-generating/.test(pool) }); return; }
+          res.skipped.push(s0); return;
+        }
+        const coin = s.match(/^if (heads|tails),? gain (.+)$/i);
+        if (coin) { const tmp = []; if (coin[2].split(/,\s*(?:and\s+)?|\s+and\s+/).every(p => part(p.replace(/^(\d+) more gold$/i, '$1 gold'), tmp, {}))) { res.coin = res.coin || { heads: [], tails: [] }; res.coin[coin[1].toLowerCase()].push(...tmp); return; } }
+        if (!/^gain\b/i.test(s)) { if (/\bgain\b/i.test(s)) res.skipped.push(s0); return; }
+        let body = s.replace(/^gain\s+/i, '');
+        for (const m of body.matchAll(/(?:\s+now)?,?\s+(?:and|then)\s+/gi)) { const rest = body.slice(m.index + m[0].length); if (/\b(after|every|each|at the start|another|more|flip|rest of the game)\b/i.test(rest)) { res.skipped.push(rest); body = body.slice(0, m.index); break; } }
+        const later = body.match(/,?\s*(?:and\s+)?([^,]*\bin \d+ rounds?)$/i) || body.match(/\s+now (and another in \d+ rounds?)$/i);
+        if (later) { res.skipped.push(later[1].trim()); body = body.slice(0, later.index); }
+        body = body.replace(/,\s*an item which .*$/i, '');
+        if (/\bbut lose\b/i.test(body)) body = body.replace(/,?\s*but lose/i, ', but lose');
+        if (/\b(training dummy|championship hex|golden egg|pack of champions|package|powerful and random reward|rewards? based|various rewards)\b/i.test(body) || COND.test(body.replace(/\bnow\b/ig, ''))) { res.skipped.push(s0); return; }
+        const parts = body.split(/,\s*(?:and\s+)?|\s+and\s+/);
+        const tmp = [], bad = [];
+        parts.forEach(p => { if (/prismatic quest/i.test(p)) { bad.push(p.trim()); return; } if (!part(p, tmp, {})) bad.push(p.trim()); });
+        res.grants.push(...tmp); if (bad.length) res.skipped.push(tmp.length ? bad.join(', ') : s0);
+      });
+      if (res.coin) { res.grants.push({ k: 'coin', heads: res.coin.heads, tails: res.coin.tails }); res.skipped = res.skipped.filter(x => !/flip a coin/i.test(x)); delete res.coin; }
+      return res;
+    }
+    return { parse, norm };
+  })();
 
   /* ---------------- item palette ---------------- */
   TL.itemsUI = {
