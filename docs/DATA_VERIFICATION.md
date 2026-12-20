@@ -55,14 +55,14 @@ CommunityDragon 확인 결과(2026-11-17): `pbe` = 16.23(Set 18까지), `latest`
 - 풀 크기(Set 18): 1코 30 · 2코 25 · 3코 18 · 4코 10 · 5코 9. **7코스트 풀/확률은 비공개 → null**, 시뮬레이터 상점에서 제외.
 - 레벨 1 행은 원 표에 없어 레벨 2와 동일하다고 가정(표시).
 
-### 게임 규칙 (game-rules.json) — `carryover`
+### 게임 규칙 (game-rules.json) — `live` + `carryover` 혼합
 | 규칙 | 값 | 교차 검증 |
 |---|---|---|
-| XP 필요량 | 2→3: 2, 3→4: 6, 4→5: 10, 5→6: 20, 6→7: 36, **7→8: 56**, 8→9: 68, 9→10: 68 | tft.ninja(18.2 기준 56) vs LoL 위키(60) **불일치** → 최신 출처 56 채택, 노트 표시 |
+| XP 필요량 | 2→3: 2, 3→4: 6, 4→5: 10, 5→6: 20, 6→7: 36, **7→8: 60**, 8→9: 68, 9→10: 68 | Riot 19.1 패치 노트에서 56→60 변경, Set 19 표와 일치 |
 | XP 구매 / 패시브 | 4G = 4XP / 라운드당 2XP | 위키·tft.ninja 일치 |
 | 기본 수입 | 1-2: 2, 1-3: 2, 1-4: 3, 2-1: 4, 이후 5 | 위키·tft.ninja 일치 |
 | 이자 | 10G당 1, 최대 5 (패시브 수입 전 계산) | 일치 |
-| 연승/연패 | 3-4: +1, 5: +2, 6+: +3 · PvP 승리 +1 | 일치 (v0.1.0의 2-3/4-5/6+ 구간은 수정) |
+| 연승/연패 | **2-4: +1, 5: +2, 6+: +3** · PvP 승리 +1 | Riot 14.8 공식 노트의 2연속 +1 복원 및 Set 19.2 경제 표 교차 확인 |
 | 스테이지 피해 | 1:0, 2:2, 3:5, 4:8, 5:10, 6:12, 7+:17 + 생존 유닛 1당 1 | tft.ninja (patch 18.1) |
 | 판매가 | 1성·1코스트 전액, 그 외 투자액 − 1 | 위키 패치 기록·tft.ninja 일치 |
 | 증강 라운드 | 2-1, 3-2, 4-2 | tft.ninja augments overview |
@@ -96,7 +96,7 @@ CommunityDragon 확인 결과(2026-11-17): `pbe` = 16.23(Set 18까지), `latest`
 - **새로 들어온 값**: 특성 단계별 수치, 챔피언 스탯(체력·공격력·공속·방어·마저·사거리)과 마나·스킬 수치, 증강 설명 내 수치와 등장 라운드(Riot RoundVariant), 해금 조건 수치(32명), 상징 조합법, Set 19 아이템 목록(완성 36 · 상징 22 · 유물 33 · 찬란한 37 · 지원 4).
 - **Dev Drop 대비 변경**: 챔피언 94명 구성·코스트 동일. Rakan 특성 Boy Band → Boy Band/Choreographer, Gnar 역할 Attack Specialist → Hybrid Specialist. 증강 329 → 366(신규 38, 사라짐 4, 일반 모드 제외 16), 등급 변경 2개(Bundle o' Shrooms Gold→Silver, Tons of Stats! Prismatic→Gold).
 - **제외/처리**: Hero 증강 전용 형태 7개(`*_HeroAugment_Override`)는 별도 챔피언이 아니라 기본 챔피언의 `heroVariant`로 저장. 구성원 없는 내부 특성 3개(Mystical Instrument, Rising Star, Superstar)는 제외.
-- **그대로인 것**: 상점 확률·풀 크기·XP·경제 규칙(Set 18 carryover — 출처 없음). 한국어 이름은 기존 CDragon ko_kr 매칭 유지(챔피언 93, 아이템 47). Set 19 특성·증강의 공식 한국어 명칭은 여전히 미확인.
+- **그대로인 것**: 기본 수입·이자·판매가(Set 18 carryover). 연승·연패 보너스는 2~4회 +1G, 5회 +2G, 6회 이상 +3G로 Set 19 기준 교차 확인. 한국어 이름은 기존 CDragon ko_kr 매칭 유지(챔피언 93, 아이템 47). Set 19 특성·증강의 공식 한국어 명칭은 여전히 미확인.
 - **이전 데이터 백업**: `legacy/data_devdrop_2026-11-15/`.
 - **다음 단계**: CommunityDragon이 TFTSet19를 내보내면 `python3 tools/update_from_cdragon.py`로 교차 검증. 19.1(12-02) 패치 노트로 상점 확률·경제 규칙 확인.
 
@@ -133,7 +133,7 @@ CommunityDragon 확인 결과(2026-11-17): `pbe` = 16.23(Set 18까지), `latest`
 
 **시뮬레이터 적용 범위**
 - 자동 적용: 시작 챔피언(1/2/3코스트·2성), Prismatic Tour 밴드 1코스트 3명, 증강 등급 조우자 전부, Scouting Party, Cheaper Levels, 시작 지급(상징 3·재료 2·완성 1), Gold Subscription(표), Item Forge(3-3), Lucky Treasure(3-5), Gwen's Gifts(처음 2회 회전초밥 후), Beat Drop(체력 40, 표), Superstar(전투 2회마다), Star Attraction(4-6 전 배치 불가), Scuttle Party.
-- 미공개라 훈련값/단순화: 시작 챔피언 선정 규칙(무작위 1코스트), Reroll Subscription 무료 횟수(2회), Lucky Treasure 상자 내용(무작위 찬란한 1), 모루(anvil)의 선택지(무작위 지급), Gwen의 가위·Item Forge의 재조합기(미구현), 회전초밥 "Normal" 배열의 코스트 구성, 기본 수입·이자·연속 보너스(Set 18 값).
+- 미공개라 훈련값/단순화: 시작 챔피언 선정 규칙(무작위 1코스트), Reroll Subscription 무료 횟수(2회), Lucky Treasure 상자 내용(무작위 찬란한 1), 모루(anvil)의 선택지(무작위 지급), Gwen의 가위·Item Forge의 재조합기(미구현), 회전초밥 "Normal" 배열의 코스트 구성, 기본 수입·이자(Set 18 값).
 - 스냅샷: `tools/sources/tftflow_set19_20261123.json` · 변환기: `tools/apply_tftflow_set19.py` · 데이터: `data/encounters.json`, `data/game-rules.json`, `data/shop-odds.json`.
 - 롤체지지·Liquipedia: 자동 요청 차단(403) → 사용하지 않음.
 
@@ -144,7 +144,7 @@ Set 19는 **2026-12-02 정식 출시**. PBE 데이터를 모두 라이브로 교
 | 파일 | 상태 | 출처 · 확인 |
 |---|---|---|
 | champions / traits / items / augments | `live` | Blitz.gg 공개 페이지(https://blitz.gg/tft/comps) 내장 피드, 클라이언트 16.24, 피드 2026-12-13 08:31 UTC. PBE(11-20) 대비 161건 변경 → Riot 19.1 노트 12-08 항목(Illbeats·Ionic Spark·K/DA·Pentakill)과 수치 일치 확인 |
-| game-rules | `live` (수입·이자·연속·판매가는 `carryover`) | Riot 19.1 패치 노트: 7→8 XP 56→60, 1단계 미니언 1재료 시작 제거, 2단계 2코스트·3단계 3코스트 회전초밥 제거, 4단계+ "More 5-costs" 감소, 허수아비 650, 해금 규칙 + tftflow Set 19 표 |
+| game-rules | `live` (기본 수입·이자·판매가는 `carryover`, 연속 보너스는 Set 19 기준 교차 확인) | Riot 19.1 패치 노트: 7→8 XP 56→60, 1단계 미니언 1재료 시작 제거, 2단계 2코스트·3단계 3코스트 회전초밥 제거, 4단계+ "More 5-costs" 감소, 허수아비 650, 해금 규칙 + tftflow Set 19 표 |
 | shop-odds | `live` | tftflow 표 + Riot 노트("5코스트 초과 유닛도 전설 풀 9장") |
 | encounters | `live` | tftflow 확률 + Riot 노트(신규 5종·복귀 3종·"조우자 없음" 삭제·Item Forge 조정) — 기존 25종 표와 일치 |
 | tier-decks (신규) | `live-stats` | Blitz 티어덱(analyzed comps, 플래티넘+, WORLD): 43덱, 레벨별 보드 위치(행 0 = 최전방, 앱 보드와 같은 규칙), 유닛별 아이템 3개 조합, 증강, 회전초밥, 레벨업 타이밍 |
