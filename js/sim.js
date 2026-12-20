@@ -243,7 +243,7 @@
     const hs = heartsteelUnits(), selected = hs.filter(u => u.bias).length;
     const disabled = u => boardLocked() && s.board.includes(u);
     return `<section class="hs-bias-panel">
-      <div class="hs-bias-head"><div><b>💗 HEARTSTEEL 최애 선택</b><small>최애 챔피언을 누르면 지정하거나 해제할 수 있어.</small></div><strong>${selected}/${max}명</strong></div>
+      <div class="hs-bias-head"><div><b>💗 HEARTSTEEL 최애 선택기</b><small>최애 챔피언을 누르면 지정하거나 해제할 수 있어.</small></div><strong>${selected}/${max}명</strong></div>
       <div class="hs-bias-list">${hs.length ? hs.map(u => { const c = TL.data.champ(u.champ); const zone = s.board.includes(u) ? '전장' : '대기석'; return `<button type="button" class="hs-bias-unit ${u.bias ? 'active' : ''}" data-bias-uid="${TL.esc(u.id)}" ${disabled(u) ? 'disabled' : ''} title="${TL.esc(TL.data.name(c) + ' · ' + zone)}">${TL.ui.champ(c, 'xs')}<span><b>${TL.esc(TL.data.name(c))}</b><small>${u.bias ? '최애 지정됨 · 눌러 해제' : '최애로 지정'}</small></span></button>`; }).join('') : '<span class="tiny dim">전장 또는 대기석에 하트스틸 챔피언을 배치하면 여기에 표시돼.</span>'}</div>
       <div class="hs-bias-foot">${s.phase === 'combat' ? '전투 중에는 대기석 챔피언만 변경할 수 있어.' : '최애로 지정된 하트스틸 챔피언은 고유 스킬 강화 효과를 받아.'}</div>
     </section>`;
