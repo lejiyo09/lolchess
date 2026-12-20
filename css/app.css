@@ -259,6 +259,7 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .ii{display:inline-block;width:18px;height:18px;border-radius:3px;border:1px solid #000;box-shadow:0 0 0 1px #c9a05566;background:#111;object-fit:cover;flex:none}
 .iif{display:inline-grid;place-items:center;font-size:8px;font-weight:700;color:#ffe2a0;background:#2a2112}
 .ii.emblem{box-shadow:0 0 0 1px #9b7cff}
+.ii.thief-roll{outline:1px solid var(--gold2);box-shadow:0 0 0 2px #e8b85a88,0 0 6px #e8b85a66}
 .ti{display:inline-grid;place-items:center;width:22px;height:24px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#1b2142;flex:none}
 .ti img{width:68%;height:68%;filter:brightness(0) invert(.75)}
 .ti b{font-size:8px;color:#aab}
