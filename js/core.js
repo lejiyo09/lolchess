@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.15.1';
+  const APP_VERSION = '2.15.2';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -525,7 +525,8 @@ window.TL = window.TL || {};
           const pos = r * cols + c; const u = units.find(x => x.pos === pos); const ch = u && TL.data.champ(u.champ);
           const hl = opts.highlight?.[pos] || ''; const sel = u && opts.selected === u.id ? 'sel' : '';
           const mark = u && opts.marks?.[u.id];
-          const items = u ? (u.items || []).map(i => TL.ui.item(i)).join('') : '';
+          const tempItems = new Set(u?.thiefItems || []);
+          const items = u ? (u.items || []).map(i => TL.ui.item(i, tempItems.has(i) ? 'thief-roll' : '')).join('') : '';
           const art = u && TL.img.champ(u.champ);
           html += `<button type="button" class="hex ${u ? 'occ cost-' + ch?.cost : 'empty'} ${hl} ${sel}" data-pos="${pos}" ${u ? `data-uid="${u.id}" draggable="${opts.mini ? 'false' : 'true'}"` : ''} title="${u ? TL.esc((ch ? TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') : '?') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')) : `${r + 1}행 ${c + 1}열`}">`
             + (u ? `<span class="hx-in">${art ? `<img class="hx-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hx-shade"></span>${mark ? `<span class="role">${mark === 'carry' ? '⚔' : '🛡'}</span>` : ''}<span class="hs">${'★'.repeat(u.star || 1)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${items ? `<span class="hi">${items}</span>` : ''}</span>` : `<span class="pos">${r + 1}-${c + 1}</span>`)
@@ -548,7 +549,7 @@ window.TL = window.TL || {};
       });
     },
     renderBench(el, bench, opts = {}) {
-      el.innerHTML = bench.map((u, i) => { const ch = u && TL.data.champ(u.champ); const art = u && TL.img.champ(u.champ); return `<div class="slot ${u ? 'occ cost-' + ch?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" data-slot="${i}" ${u ? `data-uid="${u.id}" draggable="true" title="${TL.esc(TL.data.name(ch) + ' · ' + (ch?.traits || []).map(TL.data.tn).join(', '))}"` : ''} tabindex="0">${u ? `${art ? `<img class="sl-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hs">${'★'.repeat(u.star)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${u.items?.length ? `<span class="hi">${u.items.map(x => TL.ui.item(x)).join('')}</span>` : ''}` : `<span class="dim">${i + 1}</span>`}</div>`; }).join('');
+      el.innerHTML = bench.map((u, i) => { const ch = u && TL.data.champ(u.champ); const art = u && TL.img.champ(u.champ); return `<div class="slot ${u ? 'occ cost-' + ch?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" data-slot="${i}" ${u ? `data-uid="${u.id}" draggable="true" title="${TL.esc(TL.data.name(ch) + ' · ' + (ch?.traits || []).map(TL.data.tn).join(', '))}"` : ''} tabindex="0">${u ? `${art ? `<img class="sl-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hs">${'★'.repeat(u.star)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${u.items?.length ? `<span class="hi">${u.items.map(x => TL.ui.item(x, (u.thiefItems || []).includes(x) ? 'thief-roll' : '')).join('')}</span>` : ''}` : `<span class="dim">${i + 1}</span>`}</div>`; }).join('');
       TL.$$('.slot', el).forEach(s => {
         const i = +s.dataset.slot;
         s.onclick = () => opts.onClick && opts.onClick(i, s.dataset.uid || null);
