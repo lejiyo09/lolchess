@@ -1182,7 +1182,7 @@
       "type": "artifact",
       "recipe": null,
       "stats": "",
-      "description": "Shields have 40% of their value converted to max Health instead.",
+      "description": "Shields have 50% of their value converted to max Health instead.",
       "status": "live",
       "descriptionKo": "보호막 흡수량의 50%가 최대 체력으로 전환됩니다."
     },
