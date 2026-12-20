@@ -11,7 +11,7 @@
     "updated": "2026-12-20",
     "status": "live",
     "count": 101,
-    "note": "한국어 이름·효과 태그는 이전 데이터(CDragon ko_kr / Dev Drop)에서 유지. heroVariant = Hero 증강 형태 19.2 official patch-note overrides applied.",
+    "note": "한국어 이름·효과 태그는 이전 데이터(CDragon ko_kr / Dev Drop)에서 유지. heroVariant = Hero 증강 형태 19.2 official patch-note overrides applied. 19.2 official patch-note three-star cleanup values also applied.",
     "koText": "official ko_kr client text (nameKo / *Ko fields)",
     "plannerSet": "TFTSet19"
   },
@@ -55,8 +55,8 @@
         "role": "Magic Assassin",
         "ability": {
           "name": "Bite Marks",
-          "desc": "Deal AP 250/375/600 magic damage to target, increased by 30% against Tanks. If this kills, ascend and become untargetable before dropping near the lowest health enemy within 4 hexes and casting again, dealing 70% damage.",
-          "descKo": "대상에게 주문력 250/375/600의 마법 피해를 입힙니다. 탱커 상대로 피해량이 30% 증가합니다. 이 스킬로 적을 처치하면 승천하여 대상으로 지정할 수 없는 상태가 된 후 4칸 내 체력이 가장 낮은 적 주변에 떨어지며 스킬을 다시 사용해 70%의 피해를 입힙니다.",
+          "desc": "Deal AP 250/375/600 magic damage to target, increased by 40% against Tanks. If this kills, ascend and become untargetable before dropping near the lowest health enemy within 4 hexes and casting again, dealing 70% damage.",
+          "descKo": "대상에게 주문력 250/375/600의 마법 피해를 입힙니다. 탱커 상대로 피해량이 40% 증가합니다. 이 스킬로 적을 처치하면 승천하여 대상으로 지정할 수 없는 상태가 된 후 4칸 내 체력이 가장 낮은 적 주변에 떨어지며 스킬을 다시 사용해 70%의 피해를 입힙니다.",
           "nameKo": "물린 자국"
         },
         "note": "Hero 증강 선택 시 바뀌는 형태"
@@ -390,8 +390,8 @@
         "role": "Attack Marksman",
         "ability": {
           "name": "Axe Crescendo",
-          "desc": "For the next 3 attacks, throw flaming axes that deal AD AP 170/255/405 physical damage. Each time this is cast, increase the number of flaming axe throws by 1 for the rest of combat.",
-          "descKo": "다음 기본 공격 3회 동안 불타는 도끼를 던져 공격력 주문력 170/255/405의 물리 피해를 입힙니다. 이 스킬을 사용할 때마다 전투가 끝날 때까지 불타는 도끼 투척 횟수가 1 증가합니다.",
+          "desc": "For the next 3 attacks, throw flaming axes that deal AD AP 165/250/400/680 physical damage. Each time this is cast, increase the number of flaming axe throws by 1 for the rest of combat.",
+          "descKo": "다음 기본 공격 3회 동안 불타는 도끼를 던져 공격력 주문력 165/250/400/680의 물리 피해를 입힙니다. 이 스킬을 사용할 때마다 전투가 끝날 때까지 불타는 도끼 투척 횟수가 1 증가합니다.",
           "nameKo": "도끼 크레센도"
         },
         "note": "Hero 증강 선택 시 바뀌는 형태"
@@ -2218,11 +2218,11 @@
       },
       "ability": {
         "name": "Sword of Truth",
-        "desc": "Heal Health AP 531/591/2556, then fire a wave towards the current target, dealing AD 70/105/2800 physical damage to enemies hit and 10% Weakening them for 4 seconds. Weaken: Reduce Damage Dealt",
+        "desc": "Heal Health AP 531/591/1500, then fire a wave towards the current target, dealing AD 70/105/1500 physical damage to enemies hit and 10% Weakening them for 4 seconds. Weaken: Reduce Damage Dealt",
         "manaStart": 30,
         "manaCost": 100,
         "nameKo": "진실의 검",
-        "descKo": "체력 주문력 531/591/2556의 체력을 회복한 후, 현재 대상을 향해 파동을 날려 적중한 적에게 공격력 70/105/2800의 물리 피해를 입히고 4초 동안 10% 약화를 적용합니다. 약화: 입히는 피해 감소"
+        "descKo": "체력 주문력 531/591/1500의 체력을 회복한 후, 현재 대상을 향해 파동을 날려 적중한 적에게 공격력 70/105/1500의 물리 피해를 입히고 4초 동안 10% 약화를 적용합니다. 약화: 입히는 피해 감소"
       },
       "roleKo": "공격력 탱커",
       "plannerCode": 1025
@@ -2411,11 +2411,11 @@
       },
       "ability": {
         "name": "Coordinated Light Show",
-        "desc": "Gain AP 625/775/2000 Shield for 4 seconds. Call down 7 beams of light on nearby enemies, each dealing AP 50/75/1500 magic damage and reducing their target's Magic Resist by 4.",
+        "desc": "Gain AP 625/775/1500 Shield for 4 seconds. Call down 7 beams of light on nearby enemies, each dealing AP 50/75/1500 magic damage and reducing their target's Magic Resist by 4.",
         "manaStart": 60,
         "manaCost": 115,
         "nameKo": "정교한 레이저 쇼",
-        "descKo": "4초 동안 주문력 625/775/2000의 보호막을 얻습니다. 주변 적에게 빛줄기 7개를 내리꽂습니다. 빛줄기는 각각 주문력 50/75/1500의 마법 피해를 입히고 대상의 마법 저항력을 4 감소시킵니다."
+        "descKo": "4초 동안 주문력 625/775/1500의 보호막을 얻습니다. 주변 적에게 빛줄기 7개를 내리꽂습니다. 빛줄기는 각각 주문력 50/75/1500의 마법 피해를 입히고 대상의 마법 저항력을 4 감소시킵니다."
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1042
@@ -2520,7 +2520,8 @@
         "manaStart": 40,
         "manaCost": 100,
         "nameKo": "드래곤의 힘",
-        "descKo": "기본 지속 효과: 체력이 70%일 때, 용 형상으로 변신합니다. 변신한 동안, 최대 체력을 250, 공격 속도를 150% 얻고 기본 공격 3회마다 1칸 범위에 주문력 100/150/3000의 추가 마법 피해를 입힙니다. 사용 시: 4초 동안 체력 주문력 360/410/1010의 보호막을 얻습니다."
+        "descKo": "기본 지속 효과: 체력이 70%일 때, 용 형상으로 변신합니다. 변신한 동안, 최대 체력을 250, 공격 속도를 150% 얻고 기본 공격 3회마다 1칸 범위에 주문력 100/150/3000의 추가 마법 피해를 입힙니다. 사용 시: 4초 동안 체력 주문력 360/410/1010의 보호막을 얻습니다.",
+        "dragonHealth": 2000
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1065
@@ -2784,11 +2785,11 @@
       },
       "ability": {
         "name": "Danse Macabre",
-        "desc": "Play an epic solo, restoring Health AP 579/669/2104 Health and creating a 2 Hex zone that deals AP 25/40/1250 magic damage each second to enemies. The final note deals AP 100/150/2400 damage to enemies within and 20% Slows them for 4 seconds. Slow: Reduce Attack Speed",
+        "desc": "Play an epic solo, restoring Health AP 579/669/1500 Health and creating a 2 Hex zone that deals AP 25/40/1250 magic damage each second to enemies. The final note deals AP 100/150/2400 damage to enemies within and 20% Slows them for 4 seconds. Slow: Reduce Attack Speed",
         "manaStart": 50,
         "manaCost": 100,
         "nameKo": "죽음의 춤",
-        "descKo": "장엄한 독주를 연주해 체력 주문력 579/669/2104의 체력을 회복하고, 적에게 매초 주문력 25/40/1250의 마법 피해를 입히는 2칸 구역을 생성합니다. 마지막 음은 범위 내 적에게 주문력 100/150/2400의 피해를 입히고 4초 동안 20% 둔화를 적용합니다. 둔화: 공격 속도 감소"
+        "descKo": "장엄한 독주를 연주해 체력 주문력 579/669/1500의 체력을 회복하고, 적에게 매초 주문력 25/40/1250의 마법 피해를 입히는 2칸 구역을 생성합니다. 마지막 음은 범위 내 적에게 주문력 100/150/2400의 피해를 입히고 4초 동안 20% 둔화를 적용합니다. 둔화: 공격 속도 감소"
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1087
@@ -2867,11 +2868,11 @@
       },
       "ability": {
         "name": "Cannonball!",
-        "desc": "Charge up for 2 seconds, gaining 15% Durability and healing for AP Health 631/681/2656. Then leap and crash on the target, dealing AP 250/375/3500 magic damage to adjacent enemies and briefly knocking them up.",
+        "desc": "Charge up for 2 seconds, gaining 15% Durability and healing for AP Health 631/681/1500. Then leap and crash on the target, dealing AP 250/375/3500 magic damage to adjacent enemies and briefly knocking them up.",
         "manaStart": 60,
         "manaCost": 110,
         "nameKo": "대포알!",
-        "descKo": "2초 동안 힘을 모아 내구력을 15% 얻고 주문력 체력 631/681/2656의 체력을 회복합니다. 이후 대상에게 도약해 충돌하며 인접한 적에게 주문력 250/375/3500의 마법 피해를 입히고 잠시 공중에 띄웁니다."
+        "descKo": "2초 동안 힘을 모아 내구력을 15% 얻고 주문력 체력 631/681/1500의 체력을 회복합니다. 이후 대상에게 도약해 충돌하며 인접한 적에게 주문력 250/375/3500의 마법 피해를 입히고 잠시 공중에 띄웁니다."
       },
       "roleKo": "주문력 탱커",
       "unlockConditionKo": "요구 레벨: 7 - 서로 다른 비치 팝 또는 전쟁기계 챔피언 5명",
@@ -2976,11 +2977,11 @@
       },
       "ability": {
         "name": "BANG BANG BANGERS",
-        "desc": "Passive: Gain a Chakram every 4 attacks, up to 15. Attacks deal AD 9/14/200 bonus physical damage for every Chakram equipped. After collecting 15, gain 30% Attack Damage and infinite range. Active: Fire bolts at the 3 nearest enemies that deal AD AP 375/565/3300 physical damage, then split into 16 bolts that deal AD AP 56.25/84.75/3300 physical damage to enemies they pass through. Gain 75% Attack Speed for 4 seconds. Heartsteel Upgrade: Start combat with 5 Chakrams equipped.",
+        "desc": "Passive: Gain a Chakram every 4 attacks, up to 15. Attacks deal AD 9/14/200 bonus physical damage for every Chakram equipped. After collecting 15, gain 30% Attack Damage and infinite range. Active: Fire bolts at the 3 nearest enemies that deal AD AP 375/565/8000 physical damage, then split into 16 bolts that deal AD AP 56.25/84.75/8000 physical damage to enemies they pass through. Gain 75% Attack Speed for 4 seconds. Heartsteel Upgrade: Start combat with 5 Chakrams equipped.",
         "manaStart": 50,
         "manaCost": 180,
         "nameKo": "뱅뱅뱅 빵야",
-        "descKo": "기본 지속 효과: 기본 공격 4회마다 투척 무기 1개를 얻습니다. (최대 15개) 기본 공격 시 장착한 투척 무기 하나당 공격력 9/14/200의 추가 물리 피해를 입힙니다. 투척 무기 15개를 모으면 공격력을 30% 얻고 사거리 제한이 없어집니다. 사용 시: 가장 가까운 적 3명에게 탄환을 발사해 공격력 주문력 375/565/3300의 물리 피해를 입힙니다. 이후 탄환은 16개로 갈라져 경로상의 적을 관통하며 공격력 주문력 56.25/84.75/3300의 물리 피해를 입힙니다. 4초 동안 공격 속도를 75% 얻습니다. HEARTSTEEL 업그레이드: 투척 무기 5개를 장착한 상태로 전투를 시작합니다."
+        "descKo": "기본 지속 효과: 기본 공격 4회마다 투척 무기 1개를 얻습니다. (최대 15개) 기본 공격 시 장착한 투척 무기 하나당 공격력 9/14/200의 추가 물리 피해를 입힙니다. 투척 무기 15개를 모으면 공격력을 30% 얻고 사거리 제한이 없어집니다. 사용 시: 가장 가까운 적 3명에게 탄환을 발사해 공격력 주문력 375/565/8000의 물리 피해를 입힙니다. 이후 탄환은 16개로 갈라져 경로상의 적을 관통하며 공격력 주문력 56.25/84.75/8000의 물리 피해를 입힙니다. 4초 동안 공격 속도를 75% 얻습니다. HEARTSTEEL 업그레이드: 투척 무기 5개를 장착한 상태로 전투를 시작합니다."
       },
       "roleKo": "공격력 원거리 딜러",
       "unlockConditionKo": "2성 알룬 또는 요네",
@@ -3254,11 +3255,11 @@
       },
       "ability": {
         "name": "Pounce Party/Dance of Life",
-        "desc": "Pounce Party: Pounce 4 times on enemies, dealing AP 150/225/2000 magic damage, increased by 40% each pounce. Dance of Life: Heal AP 350/525/2000. Hurl a javelin at the target, dealing AP 360/540/3000 magic damage and scattering 3 flowers around them. Flowers deal AP 80/120/500 magic damage to enemies in a 1 Hex radius after a brief delay. Casts Pounce Party in Cougar Form and Dance of Life in Human form.",
+        "desc": "Pounce Party: Pounce 4 times on enemies, dealing AP 150/225/4000 magic damage, increased by 40% each pounce. Dance of Life: Heal AP 350/525/2000. Hurl a javelin at the target, dealing AP 360/540/8000 magic damage and scattering 3 flowers around them. Flowers deal AP 80/120/500 magic damage to enemies in a 1 Hex radius after a brief delay. Casts Pounce Party in Cougar Form and Dance of Life in Human form.",
         "manaStart": 20,
         "manaCost": 45,
         "nameKo": "급습 파티/생명의 춤",
-        "descKo": "급습 파티: 적을 4회 급습해 주문력 150/225/2000의 마법 피해를 입힙니다. 피해량은 급습마다 40% 증가합니다. 생명의 춤: 주문력 350/525/2000의 체력을 회복합니다. 대상에게 창을 던져 주문력 360/540/3000의 마법 피해를 입히고 주변에 꽃 3개를 흩뿌립니다. 꽃은 잠시 후 반경 1칸 내 적에게 주문력 80/120/500의 마법 피해를 입힙니다. 쿠거 형태일 때는 급습 파티를, 인간 형태일 때는 생명의 춤을 사용합니다."
+        "descKo": "급습 파티: 적을 4회 급습해 주문력 150/225/4000의 마법 피해를 입힙니다. 피해량은 급습마다 40% 증가합니다. 생명의 춤: 주문력 350/525/2000의 체력을 회복합니다. 대상에게 창을 던져 주문력 360/540/8000의 마법 피해를 입히고 주변에 꽃 3개를 흩뿌립니다. 꽃은 잠시 후 반경 1칸 내 적에게 주문력 80/120/500의 마법 피해를 입힙니다. 쿠거 형태일 때는 급습 파티를, 인간 형태일 때는 생명의 춤을 사용합니다."
       },
       "roleKo": "주문력 전사",
       "plannerCode": 1053
@@ -3330,11 +3331,14 @@
       },
       "ability": {
         "name": "Execute Gon' Give it to Ya",
-        "desc": "Passive: Whenever an enemy drops below AP 10%/10%/93% max Health, instantly cast on them, then dash back to the current target. Active: Deal AD 300/470/4000 physical damage to the target and AD 90/135/800 to all other enemies in an X shape. Execute any enemies below AP 10%/10%/93% Health.",
+        "desc": "Passive: Whenever an enemy drops below AP 10%/10%/93% max Health, instantly cast on them, then dash back to the current target. Active: Deal AD 300/470/8000 physical damage to the target and AD 90/135/1000 to all other enemies in an X shape. Execute any enemies below AP 10%/10%/93% Health.",
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "처형이 뭔지 보여주지",
-        "descKo": "기본 지속 효과: 적의 체력이 최대 체력 주문력 10%/10%/93% 아래로 떨어질 때마다 즉시 해당 적에게 스킬을 사용하고 현재 대상에게 돌진해 돌아옵니다. 사용 시: 대상에게 공격력 300/470/4000의 물리 피해를 입히고 X 형태 범위 내 모든 다른 적에게 공격력 90/135/800의 피해를 입힙니다. 체력이 주문력 10%/10%/93% 아래인 적을 모두 처형합니다."
+        "descKo": "기본 지속 효과: 적의 체력이 최대 체력 주문력 10%/10%/93% 아래로 떨어질 때마다 즉시 해당 적에게 스킬을 사용하고 현재 대상에게 돌진해 돌아옵니다. 사용 시: 대상에게 공격력 300/470/8000의 물리 피해를 입히고 X 형태 범위 내 모든 다른 적에게 공격력 90/135/1000의 피해를 입힙니다. 체력이 주문력 10%/10%/93% 아래인 적을 모두 처형합니다.",
+        "xDamage3Star": 8000,
+        "dashDamage3Star": 1000,
+        "splashDamage3Star": 2000
       },
       "roleKo": "공격력 전사",
       "unlockConditionKo": "요구 레벨: 7 - 전투 종료 시 85골드 이상 소지",
@@ -3527,11 +3531,11 @@
       },
       "ability": {
         "name": "Drop the Beatdown",
-        "desc": "Summon 2 giant hologram fists. Gain AP 300/400/2500 Shield for 2 seconds and grant AP 125/165/215 Shield to 2 nearby allies. Slam the target 5 times, each dealing AD 130/200/1500 physical damage to them and AD 35/55/500 damage to all other enemies within 2 hexes. EDM Upgrade: Slam one more time and heal 15% of damage dealt by this ability.",
+        "desc": "Summon 2 giant hologram fists. Gain AP 300/400/2500 Shield for 2 seconds and grant AP 125/165/215 Shield to 2 nearby allies. Slam the target 5 times, each dealing AD 130/200/8000 physical damage to them and AD 35/55/500 damage to all other enemies within 2 hexes. EDM Upgrade: Slam one more time and heal 15% of damage dealt by this ability.",
         "manaStart": 0,
         "manaCost": 50,
         "nameKo": "리듬타는 주먹질",
-        "descKo": "거대 홀로그램 주먹 2개를 소환합니다. 2초 동안 주문력 300/400/2500의 보호막을 얻고 주변 아군 2명에게 주문력 125/165/215의 보호막을 부여합니다. 대상을 5번 후려쳐 각각 공격력 130/200/1500의 물리 피해를 입히고, 2칸 내 다른 모든 적에게 공격력 35/55/500의 피해를 입힙니다. EDM 업그레이드: 한 번 더 후려치고 이 스킬로 입힌 피해량의 15%만큼 체력을 회복합니다."
+        "descKo": "거대 홀로그램 주먹 2개를 소환합니다. 2초 동안 주문력 300/400/2500의 보호막을 얻고 주변 아군 2명에게 주문력 125/165/215의 보호막을 부여합니다. 대상을 5번 후려쳐 각각 공격력 130/200/8000의 물리 피해를 입히고, 2칸 내 다른 모든 적에게 공격력 35/55/500의 피해를 입힙니다. EDM 업그레이드: 한 번 더 후려치고 이 스킬로 입힌 피해량의 15%만큼 체력을 회복합니다."
       },
       "roleKo": "공격력 전사",
       "plannerCode": 1080
@@ -3564,11 +3568,11 @@
       },
       "ability": {
         "name": "The Opera Phantom",
-        "desc": "Passive: Gain 30% Omnivamp. Debuffed enemies are Captivated. Active: Deal AP 110/165/999 magic damage to the 3 nearest enemies and Captivate them for 3 seconds. Every 5th cast, drop a chandelier on the board. It deals AP 400/640/9999 magic damage to all enemies, reduced by 10% per hex they are away from the epicenter. Debuffs: Burn, Wound, Shred, Sunder, Mana Reave, Weaken, Slow, Vunerable",
+        "desc": "Passive: Gain 30% Omnivamp. Debuffed enemies are Captivated. Active: Deal AP 110/165/1500 magic damage to the 3 nearest enemies and Captivate them for 3 seconds. Every 5th cast, drop a chandelier on the board. It deals AP 400/640/9999 magic damage to all enemies, reduced by 10% per hex they are away from the epicenter. Debuffs: Burn, Wound, Shred, Sunder, Mana Reave, Weaken, Slow, Vunerable",
         "manaStart": 0,
         "manaCost": 40,
         "nameKo": "오페라의 유령",
-        "descKo": "기본 지속 효과: 모든 피해 흡혈을 30% 얻습니다. 해로운 효과가 적용된 적이 매료됨 상태가 됩니다. 사용 시: 가장 가까운 적 3명에게 주문력 110/165/999의 마법 피해를 입히고 3초 동안 매료시킵니다. 스킬을 5회 사용할 때마다 전장에 샹들리에를 떨어뜨립니다. 샹들리에는 모든 적에게 주문력 400/640/9999의 마법 피해를 입힙니다. 피해량은 중심으로부터 1칸 멀어질 때마다 10% 감소합니다. 해로운 효과: 화상, 상처, 파쇄, 파열, 마나 강탈, 약화, 둔화, 취약"
+        "descKo": "기본 지속 효과: 모든 피해 흡혈을 30% 얻습니다. 해로운 효과가 적용된 적이 매료됨 상태가 됩니다. 사용 시: 가장 가까운 적 3명에게 주문력 110/165/1500의 마법 피해를 입히고 3초 동안 매료시킵니다. 스킬을 5회 사용할 때마다 전장에 샹들리에를 떨어뜨립니다. 샹들리에는 모든 적에게 주문력 400/640/9999의 마법 피해를 입힙니다. 피해량은 중심으로부터 1칸 멀어질 때마다 10% 감소합니다. 해로운 효과: 화상, 상처, 파쇄, 파열, 마나 강탈, 약화, 둔화, 취약"
       },
       "roleKo": "주문력 전사",
       "unlockConditionKo": "요구 레벨: 8 - 전장 전방 가로 2열에 챔피언 1명만 배치",
