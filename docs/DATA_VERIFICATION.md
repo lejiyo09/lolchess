@@ -1,11 +1,14 @@
 # Set 19 데이터 검증 보고서
 
-> **최신 상태 (2026-11-23)**: PBE 16.24 (11-20 16:44 UTC 빌드) + PBE 메타 덱 + Set 19 규칙 표(1-1 조우자) — 아래 5·6·7절 참고.
+> **최신 상태 (2026-12-20): TFT 19.2 라이브 패치 노트와 2026-12-18 중간 조정 반영.** 챔피언·특성·아이템·증강의 변경된 수치를 Riot 공식 19.2 노트와 대조해 업데이트했습니다. 기준 데이터의 나머지 상세 항목은 2026-12-13 Blitz 19.1d 피드에서 유지했습니다.
 
-- 검증일: **2026-11-17** · 데이터 버전 `19.0-preview.1`
-- 원칙: 고증 우선. 확인되지 않은 값은 채우지 않고 `unverified`/`carryover`로 표시. 존재하지 않는 챔피언·특성·아이템·효과를 만들지 않음.
+- 현재 앱 버전: `2.15.0` · 데이터 버전: `19.2-live.20261220`
+- 통계 덱: Blitz 19.1d / tft.ninja 19.1c 자료 유지(19.2 통계 아님).
+- 원칙: 확인되지 않은 값은 추정으로 표시하거나 미구현으로 남깁니다. 19.2 패치 노트에 없는 수치를 임의로 보충하지 않습니다.
 
-## 1. 현재 시점의 사실관계
+**아래 1~7절은 데이터 수집 초기의 검증 이력입니다. 현재 패치 상태는 8절을 기준으로 확인하세요.**
+
+## 1. 초기 데이터 수집 당시의 사실관계 (이력)
 
 | 항목 | 날짜 | 상태 | 출처 |
 |---|---|---|---|
@@ -164,3 +167,25 @@ Set 19는 **2026-12-02 정식 출시**. PBE 데이터를 모두 라이브로 교
 
 - 특성 일부는 ko_kr 피드 자체가 영문(예: 컨트리 효과 문구, K/DA·True Damage·Ionic Spark·HEARTSTEEL·EDM·R&B 이름) — 게임 클라이언트 표기 그대로 둠.
 - 나무위키는 자동 접근 차단(403)이라 사용하지 않음. CommunityDragon `cdragon/tft/ko_kr.json`에는 아직 Set 19가 없음.
+
+
+## 8. 19.2 라이브 패치 검증 (2026-12-20)
+
+### 출처와 범위
+- Riot 공식 패치 노트: 2026-12-15 게시, 2026-12-18 중간 패치 포함.
+- 챔피언·특성·아이템·증강의 베이스 데이터: Blitz 공개 페이지에 내장된 19.1d 게임 데이터(2026-12-13), 이후 공식 19.2 변경 항목을 개별 덮어쓰기.
+- 메타 티어덱 및 랭크 통계는 원본 스냅샷이 19.1d/19.1c라 19.2로 간주하지 않습니다.
+- 파일 목록: 챔피언 101, 특성 49, 아이템 145, 증강 368.
+
+### 반영한 대표 변경
+- 특성: Arcanist 6, Classical 4/6, Heartsteel 7, Hitmaker 4, Illbeats 골드, Jazz 4, True Damage B면.
+- 챔피언: Lillia, Neeko, Varus, Ziggs, Ashe, Camille, Gragas, Jax, Renata, Seraphine, Tristana, Briar, Ekko, Evelynn, K'Sante, Aurora, Graves, Jinx, Kayle, Thresh, Yuumi, Akali(K/DA), Aphelios, Dr. Mundo, Nunu, Smeech, Twisted Fate 및 3성 고코스트 일부 수치.
+- 아이템: Adaptive Helm 계열, Dragon's Claw, Nashor's Tooth, Steadfast Heart, Blighting Jewel, Forbidden Idol, Lich Bane, Rapid Firecannon, Seeker's Armguard, Randuin's Omen, Indomitable 툴팁.
+- 증강: 신규 Hundred Percent Chance Of Slay, Star Power 비활성화, 상호 배타 및 등장 제한, 주요 수치 조정, Crest/Crown 지급 내용 변경, Supercombobulator 이름 변경.
+- 조우자: Superstar 3전투마다 지급(모든 전투 포함), Gold Subscription 매 스테이지 지급.
+
+### 구현 상태와 제한
+- 전투/운영 코드에 반영: Superstar 주기, 증강 비활성/상호 배타/체력 제한, Pain into Passion 보상 시점, Crest/Crown 보드 오버플로, Makeshift Armor 비챔피언 아군 적용, 주요 아이템·특성 수치 및 Hundred Percent Chance Of Slay.
+- 프리즘 퀘스트 일부 수치는 JSON에 기록했지만, True Damage 퀘스트 완료 조건/보상 패턴, Ionic Spark 웨이브 진행·사인 수집, Pentakill 퀘스트 처치 누적은 전체 전투 흐름으로 구현하지 않았습니다. True Damage 퀘스트 완료 후 B면 블링 소모 면제도 진행 상태가 자동 추적되지 않습니다.
+- Twisted Fate의 5장 cashout 및 일부 3성 챔피언 보조 효과도 게임 전체와 동일한 세부 시뮬레이션을 보장하지 않습니다.
+- 브라우저에서 실제 매치를 끝까지 플레이하는 수동 검증은 아직 하지 않았습니다. 정적 문법·데이터 일관성 검사는 별도 수행합니다.
