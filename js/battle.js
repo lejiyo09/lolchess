@@ -314,6 +314,8 @@
     function summon(S, m, at, extra = {}) {
       const h = at ? freeNear(at.r, at.c, S) : null; if (!h) return null;
       const u = makeUnit({ monster: m, pos: 0 }, S, 0); u.id = S + 'z' + (++zc); u.r = h.r; u.c = h.c; u.summon = true; u.cost = m.cost || 1; Object.assign(u, extra);
+      const augIds = S === 'P' ? (opts.pAugments || []) : (opts.eAugments || []); const makeshift = augIds.includes('makeshift-armor-ii') ? 55 : augIds.includes('makeshift-armor') ? 30 : 0;
+      if (makeshift && !(u.items || []).length) { u.armor += makeshift; u.mr += makeshift; }
       u.armor0 = u.armor; u.mr0 = u.mr; u.isT = () => false; u.fx = {};
       all.push(u); SIDE[S].units.push(u); return u;
     }
