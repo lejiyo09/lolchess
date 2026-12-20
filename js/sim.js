@@ -202,7 +202,7 @@
   }
   /* ---------- consumables (자석 제거기 · 재조합기 · 복제기) ---------- */
   const CONS_KO = { remover: '자석 제거기', golden: '황금 아이템 제거기', reforger: '재조합기', dup: '챔피언 복제기', lesser: '하급 챔피언 복제기', tiny: '소형 챔피언 복제기',
-    contract: '음반 계약서', bias: '바이어스 선택기', scrollBeast: '짐승의 두루마리', scrollPrayer: '천상의 기도 두루마리',
+    contract: '음반 계약서', bias: '최애 선택기', scrollBeast: '짐승의 두루마리', scrollPrayer: '천상의 기도 두루마리',
     is_ad: '용기의 부적', is_ap: '열정의 부적', is_as: '활력의 부적', is_crit: '행운의 부적', is_hp: '기쁨의 부적', isL_ap: '대형 마법 믹스', isL_as: '대형 상어 칩', isL_crit: '대형 부리토', isL_hp: '대형 셀러리', is_cookie: '소나의 쿠키' };
   const CONS_IC = { remover: '🧲', golden: '✨', reforger: '🔁', dup: '👥', lesser: '👤', tiny: '🐣', contract: '📜', bias: '💗', scrollBeast: '🐉', scrollPrayer: '🙏',
     is_ad: '🗡', is_ap: '🔮', is_as: '⚡', is_crit: '🍀', is_hp: '💚', isL_ap: '🔮', isL_as: '⚡', isL_crit: '🍀', isL_hp: '💚', is_cookie: '🍪' };
@@ -233,9 +233,20 @@
   }
   function consHTML() {
     const s = S(); const C = TL.data.rules().consumables || {};
-    const list = Object.keys(CONS_KO).filter(k => s.cons[k] > 0);
-    return `<div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap"><b class="small">소모품</b>${list.map(k => `<button class="xs ${selCons === k ? 'gold' : ''}" data-cons="${k}" title="${TL.esc(CONS_KO[k] + (k === 'golden' ? ' — 무제한 사용' : '') + '\n클릭 후 챔피언 클릭')}">${CONS_IC[k]} ${CONS_KO[k]} ${k === 'golden' || k === 'bias' ? (k === 'bias' ? s.cons[k] + '명' : '∞') : '×' + s.cons[k]}</button>`).join('') || '<span class="tiny">없음</span>'}${selCons ? '<b class="tiny gold-t">→ 사용할 챔피언 클릭</b>' : ''}</div>
+    const list = Object.keys(CONS_KO).filter(k => k !== 'bias' && s.cons[k] > 0);
+    return `<div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap"><b class="small">소모품</b>${list.map(k => `<button class="xs ${selCons === k ? 'gold' : ''}" data-cons="${k}" title="${TL.esc(CONS_KO[k] + (k === 'golden' ? ' — 무제한 사용' : '') + '\\n클릭 후 챔피언 클릭')}">${CONS_IC[k]} ${CONS_KO[k]} ${k === 'golden' ? '∞' : '×' + s.cons[k]}</button>`).join('') || '<span class="tiny">없음</span>'}${selCons && selCons !== 'bias' ? '<b class="tiny gold-t">→ 사용할 챔피언 클릭</b>' : ''}</div>
       <div class="tiny dim" style="margin-top:2px">시작 자석 제거기 ${C.startRemovers ?? 0}개 <span class="pill st st-training-model" title="${TL.esc(C.startRemoversNote || '')}">사용자 확인</span> · PvE 라운드마다 +${C.pveRemover ?? 0} <span class="pill st st-live" title="${TL.esc(C.pveRemoverNote || '')}">공식</span></div>`;
+  }
+  function biasHTML() {
+    const s = S(), max = Number(s.cons?.bias) || 0;
+    if (!max) return '';
+    const hs = heartsteelUnits(), selected = hs.filter(u => u.bias).length;
+    const disabled = u => boardLocked() && s.board.includes(u);
+    return `<section class="hs-bias-panel">
+      <div class="hs-bias-head"><div><b>💗 HEARTSTEEL 최애 선택</b><small>최애 챔피언을 누르면 지정하거나 해제할 수 있어.</small></div><strong>${selected}/${max}명</strong></div>
+      <div class="hs-bias-list">${hs.length ? hs.map(u => { const c = TL.data.champ(u.champ); const zone = s.board.includes(u) ? '전장' : '대기석'; return `<button type="button" class="hs-bias-unit ${u.bias ? 'active' : ''}" data-bias-uid="${TL.esc(u.id)}" ${disabled(u) ? 'disabled' : ''} title="${TL.esc(TL.data.name(c) + ' · ' + zone)}">${TL.ui.champ(c, 'xs')}<span><b>${TL.esc(TL.data.name(c))}</b><small>${u.bias ? '최애 지정됨 · 눌러 해제' : '최애로 지정'}</small></span></button>`; }).join('') : '<span class="tiny dim">전장 또는 대기석에 하트스틸 챔피언을 배치하면 여기에 표시돼.</span>'}</div>
+      <div class="hs-bias-foot">${s.phase === 'combat' ? '전투 중에는 대기석 챔피언만 변경할 수 있어.' : '최애로 지정된 하트스틸 챔피언은 고유 스킬 강화 효과를 받아.'}</div>
+    </section>`;
   }
   function choiceHTML() {
     const s = S(); const ch = (s.choices || [])[0]; if (!ch) return '';
@@ -589,11 +600,32 @@
   function hypeRewards(from, to) { // Hype level rewards: unpublished → labelled model (game-rules hyperpop.levelRewardsModel)
     const L = (TL.data.rules().hyperpop || {}).levelRewardsModel || []; for (let lv = from + 1; lv <= to; lv++) { const g = L[lv - 1]; if (g) log(`열광 레벨 ${lv} 보상(모델): ${grantItems(g, '열광 보상').join(', ') || '-'}`, 'item'); }
   }
+  function isHeartsteelUnit(u) {
+    const c = TL.data.champ(u && u.champ);
+    return !!c && ((c.traits || []).some(t => String(t).toLowerCase() === 'heartsteel')
+      || (u.items || []).some(id => String(TL.data.item(id)?.grantsTrait || '').toLowerCase() === 'heartsteel'));
+  }
+  function heartsteelUnits() { return units().filter(isHeartsteelUnit); }
+  function syncHeartsteelBias() {
+    const s = S(); if (!s) return 0;
+    s.cons = s.cons || consInit();
+    const T = trk();
+    const hs = TRS(s.board).find(x => String(x.name).toLowerCase() === 'heartsteel');
+    const want = hs ? (hs.count >= 5 ? 2 : hs.count >= 3 ? 1 : 0) : 0;
+    const known = Math.max(Number(T.biasGiven) || 0, Number(s.cons.bias) || 0);
+    if (want > known) {
+      T.biasGiven = want; s.cons.bias = want;
+      log(`하트스틸 ${hs.count}명: 최애 선택기 ${want}개 해금`, 'item');
+      TL.save();
+    } else if (known > 0) {
+      T.biasGiven = known; s.cons.bias = known;
+    }
+    return Number(s.cons.bias) || 0;
+  }
   function set19Round() { // every planning phase
     const s = S(); const T = trk();
     if (actT('Record Mogul')) { if (T.mogulOn % 4 === 0) { addCons('contract', 1); log(`음반계 거물: 음반 계약서 획득 (다음 ${4}라운드 후)`, 'item'); } T.mogulOn++; }
-    const hs = actT('HEARTSTEEL') || actT('Heartsteel'); const want = hs ? (hs.active >= 2 ? 2 : hs.active >= 1 ? 1 : 0) : 0;
-    if (want > T.biasGiven) { T.biasGiven = want; s.cons.bias = want; log(`하트스틸: 바이어스 선택기 #${want} — 하트스틸 챔피언에게 사용 (안 고르면 전투에서 자동 지정)`, 'item'); }
+    syncHeartsteelBias();
     const gf = actT('Gu Feng'); if (gf && gf.active >= 2 && !T.scrollOffered) { T.scrollOffered = true; s.scrollOffer = true; log('고풍 4: 두루마리 2개 중 하나를 선택해 (특성 패널)', 'sys'); }
     if (actT('True Damage')) { T.tdRounds++; if (T.tdRounds % 4 === 0 && T.bling > 0) { T.tdOffer = true; log(`True Damage: 블링 ${T.bling} — 보상으로 전환하거나 Keep Rising (특성 패널)`, 'sys'); } }
     benchReturns();
@@ -605,8 +637,13 @@
     const s = S(); const c = TL.data.champ(u.champ); const nm = TL.data.name(c);
     const memb = n => c.traits.includes(n) || (u.items || []).some(i => TL.data.item(i)?.grantsTrait === n);
     if (type === 'contract') { if (!s.board.includes(u)) return TL.toast('보드의 챔피언에게만 계약할 수 있어 (대기석으로 가면 반환).', 'err'), true; if (u.contract) return TL.toast('이미 계약된 챔피언이야.', 'err'), true; u.contract = true; s.cons.contract--; log(`음반 계약: ${nm} → 피해 증폭 5% · 처치 시 문도 영구 체력 25`, 'item'); return true; }
-    if (type === 'bias') { if (!memb('Heartsteel') && !memb('HEARTSTEEL')) return TL.toast('하트스틸 챔피언에게만 쓸 수 있어.', 'err'), true;
-      if (u.bias) { u.bias = false; log(`바이어스 해제: ${nm}`, 'item'); return true; } const cur = units().filter(x => x.bias).length; if (cur >= (s.cons.bias || 0)) return TL.toast(`바이어스는 ${s.cons.bias}명까지 — 기존 바이어스를 먼저 해제해.`, 'err'), true; u.bias = true; log(`바이어스 지정: ${nm} (스킬 강화)`, 'item'); return true; }
+    if (type === 'bias') {
+      if (u.bias) { u.bias = false; log(`최애 해제: ${nm}`, 'item'); return true; }
+      if (!isHeartsteelUnit(u)) return TL.toast('하트스틸 챔피언에게만 최애를 지정할 수 있어.', 'err'), true;
+      const cur = heartsteelUnits().filter(x => x.bias).length, max = Number(s.cons.bias) || 0;
+      if (cur >= max) return TL.toast(`최애는 ${max}명까지 지정할 수 있어. 먼저 기존 최애를 해제해.`, 'err'), true;
+      u.bias = true; log(`최애 지정: ${nm} (하트스틸 스킬 강화)`, 'item'); return true;
+    }
     if (type === 'scrollBeast' || type === 'scrollPrayer') { if (!memb('Gu Feng')) return TL.toast('고풍 챔피언만 두루마리를 장착할 수 있어.', 'err'), true; u.scroll = type === 'scrollBeast' ? 'beast' : 'prayer'; s.cons[type]--;
       if (u.scroll === 'beast') { const G = (M19().guFeng || {}).beast || {}; const x = Math.floor(s.hp * (G.xpPctOfHp ?? 20) / 100); addXp(x); trk().beast = { lossRow: 0 }; log(`짐승의 두루마리 → ${nm}: XP +${x} · 이제 플레이어 전투 2연패 시 탈락, 승리마다 XP · 11레벨 경로`, 'item'); }
       else log(`천상의 기도 두루마리 → ${nm}: 매 라운드 추천 아이템 1개 장착`, 'item'); return true; }
@@ -1467,6 +1504,7 @@
     const s = S(); const R = TL.data.rules();
     if (s.bots && s.bots.some(b => b.gold == null)) assignDecks();
     if (!s.cons) s.cons = consInit(); if (!s.choices) s.choices = [];
+    syncHeartsteelBias();
     checkUnlocks(); benchReturns();
     if (s.phase === 'combat' && !s.pendingBattle) s.phase = s.mp && !s.mp.ended && s.pendingBattle == null && E.roundType(s.stage, s.round) === 'pvp' ? 'mpwait' : 'planning';
     const need = xpNeed(s.level); const tr = TRS(s.board); const type = E.roundType(s.stage, s.round);
@@ -1510,7 +1548,7 @@
             <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc(TL.data.itn(i))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny dim">없음</span>'}</div>
             ${selItem != null ? '<div class="tiny gold-t item-hint">선택됨 · 재료에 놓아 조합 / 유닛에 놓아 장착</div>' : '<div class="tiny dim item-hint">재료끼리 드래그해 조합</div>'}</div>
             <div class="gf-board"><div class="board" id="sBoard"></div><div class="bench" id="sBench"></div></div></div>
-          <div class="tft-under">${consHTML()}<span class="tft-code">${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></div>
+          <div class="tft-under">${consHTML()}${biasHTML()}<span class="tft-code">${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></div>
           <div id="sSel"></div>
         </div>
       </div>
@@ -1688,8 +1726,9 @@
     TL.board.render(TL.$('#sBoard'), s.board, { selected: sel, onClick: busy ? null : click('board'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     TL.board.renderBench(TL.$('#sBench'), s.bench, { selected: sel, onClick: busy ? null : click('bench'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
-    TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
-    TL.$$('[data-pickc]').forEach(b => b.onclick = () => { const ch = s.choices.shift(); if (!ch) return; s.items.push(b.dataset.pickc); log(`${ch.title}: ${TL.data.itn(b.dataset.pickc)} 선택`, 'item'); TL.save(); render(); });
+    TL.$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
+    TL.$('[data-bias-uid]').forEach(b => b.onclick = () => { selCons = null; useCons('bias', b.dataset.biasUid); });
+    TL.$('[data-pickc]').forEach(b => b.onclick = () => { const ch = s.choices.shift(); if (!ch) return; s.items.push(b.dataset.pickc); log(`${ch.title}: ${TL.data.itn(b.dataset.pickc)} 선택`, 'item'); TL.save(); render(); });
     TL.$('#sItems [data-idx]').forEach(x => {
       x.onclick = () => {
         const k = +x.dataset.idx;
