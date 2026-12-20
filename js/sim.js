@@ -1726,10 +1726,10 @@
     TL.board.render(TL.$('#sBoard'), s.board, { selected: sel, onClick: busy ? null : click('board'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     TL.board.renderBench(TL.$('#sBench'), s.bench, { selected: sel, onClick: busy ? null : click('bench'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
-    TL.$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
-    TL.$('[data-bias-uid]').forEach(b => b.onclick = () => { selCons = null; useCons('bias', b.dataset.biasUid); });
-    TL.$('[data-pickc]').forEach(b => b.onclick = () => { const ch = s.choices.shift(); if (!ch) return; s.items.push(b.dataset.pickc); log(`${ch.title}: ${TL.data.itn(b.dataset.pickc)} 선택`, 'item'); TL.save(); render(); });
-    TL.$('#sItems [data-idx]').forEach(x => {
+    TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
+    TL.$$('[data-bias-uid]').forEach(b => b.onclick = () => { selCons = null; useCons('bias', b.dataset.biasUid); });
+    TL.$$('[data-pickc]').forEach(b => b.onclick = () => { const ch = s.choices.shift(); if (!ch) return; s.items.push(b.dataset.pickc); log(`${ch.title}: ${TL.data.itn(b.dataset.pickc)} 선택`, 'item'); TL.save(); render(); });
+    TL.$$('#sItems [data-idx]').forEach(x => {
       x.onclick = () => {
         const k = +x.dataset.idx;
         if (selItem != null && selItem !== k) {
@@ -1744,7 +1744,7 @@
         x.classList.add('dragging');
       };
       x.ondragend = () => {
-        TL.$('#sItems .combine-target, #sItems .dragging').forEach(el => el.classList.remove('combine-target', 'dragging'));
+        TL.$$('#sItems .combine-target, #sItems .dragging').forEach(el => el.classList.remove('combine-target', 'dragging'));
       };
       x.ondragover = e => {
         e.preventDefault(); e.dataTransfer.dropEffect = 'move'; x.classList.add('combine-target');
