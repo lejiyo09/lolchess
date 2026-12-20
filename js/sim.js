@@ -1601,7 +1601,7 @@
     const itemHTML = (b.items || []).map(id =>
       '<span class="scout-stash-item" title="' + TL.esc(TL.data.itn(id)) + '">' + TL.ui.item(id) + '</span>'
     ).join('') || '<span class="tiny">보관 중인 아이템 없음</span>';
-    const boardRound = b.boardRound || (b.mirror ? rid() : '기록 없음');
+    const boardRound = b.boardRound || (b.mirror ? rid() : (E.roundType(s.stage, s.round) === 'carousel' ? (s.prevRid || rid()) : rid()));
     const fresh = boardRound === rid();
     const lead = brd.slice().sort((a, z) =>
       ((z.items || []).length * 10 + (z.star || 1) * 3 + (TL.data.champ(z.champ)?.cost || 0)) -
