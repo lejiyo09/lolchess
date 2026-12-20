@@ -311,7 +311,7 @@
         let left = n; const tr = g.shareTrait ? TL.pick(TL.data.traits().filter(t => t.type !== 'unique' && t.champions?.length >= 3)) : null; let guard = 40;
         while (left > 0 && guard-- > 0) { const l = TL.data.champs().filter(c => !c.formOf && !c.unlock && c.cost <= left && (s.pool[c.id] || 0) > 0 && (!tr || c.traits.includes(tr.name))); if (!l.length) break; const c = TL.pick(l); if (!grantChamp(c.id)) break; left -= c.cost; got.push(TL.data.name(c)); }
       }
-      else if (g.k === 'randAug' && depth === 0) { const owned = new Set(s.augments.map(a => a.id)); const l = TL.data.augs().filter(a => a.tier === g.tier && a.status !== 'disabled' && (a.rounds || []).includes(rid()) && !owned.has(a.id) && a.id !== why.id && !augConflicts(a, s.augments) && !(a.id === 'true-damage-prismatic-tour' && s.hp > 40)); if (l.length) { const a2 = TL.pick(l); s.augments.push({ id: a2.id, name: a2.name, tier: a2.tier, at: rid(), reason: `${TL.data.name(TL.data.aug(why.id))}로 획득` }); got.push(`증강 ${TL.data.name(a2)}`); const r2 = TL.augGrant.parse(a2); applyGrants(r2.grants, { id: a2.id }, 1); } }
+      else if (g.k === 'randAug' && depth === 0) { const owned = new Set(s.augments.map(a => a.id)); const l = TL.data.augs().filter(a => a.tier === g.tier && a.status !== 'disabled' && (a.rounds || []).includes(rid()) && !owned.has(a.id) && a.id !== why.id && !augConflicts(a, s.augments) && !(a.id === 'true-damage-prismatic-tour' && s.hp < 40)); if (l.length) { const a2 = TL.pick(l); s.augments.push({ id: a2.id, name: a2.name, tier: a2.tier, at: rid(), reason: `${TL.data.name(TL.data.aug(why.id))}로 획득` }); got.push(`증강 ${TL.data.name(a2)}`); const r2 = TL.augGrant.parse(a2); applyGrants(r2.grants, { id: a2.id }, 1); } }
       else if (g.k === 'coin') { const heads = Math.random() < 0.5; got.push(`동전 ${heads ? '앞면' : '뒷면'}`); const sub = heads ? g.heads : g.tails; if (sub.length) applyGrants(sub, why, depth + 1); }
     });
     const a = TL.data.aug(why.id);
@@ -336,7 +336,7 @@
       applyGrants(t.grants, { id: t.aid, champ: t.champ, label: `효과(${ON_KO[on] || on})` });
     });
   }
-  function augBuffs(list) { return (list || []).flatMap(a => (TL.augGrant.parse(TL.data.aug(a.id)).buffs || [])); }
+  function augBuffs(list) { return (list || []).flatMap(a => (TL.augGrant.parse(TL.data.aug(a.id)).buffs || []).map(b => ({ ...b, augmentId: a.id }))); }
   function addXp(n) {
     const s = S(); const R = TL.data.rules(); const lv0 = s.level; s.xp += n;
     const maxL = (R.maxLevelByXp || 10) + (s.trk && s.trk.beast ? 1 : 0); // Scroll of The Beast: path to Level 11
@@ -1487,12 +1487,12 @@
     const s = S(); const owned = new Set(s.augments.map(a => a.id));
     const idx = (TL.data.rules().augmentRounds || []).indexOf(rid());
     const t = tier || (s.augPlan || [])[idx] || TL.pick(['Silver', 'Gold', 'Prismatic']);
-    const r = rid(); const pool = TL.data.augs().filter(a => a.tier === t && a.status !== 'disabled' && !owned.has(a.id) && !augConflicts(a, s.augments) && !(a.id === 'true-damage-prismatic-tour' && s.hp > 40)); const byRound = pool.filter(a => (a.rounds || []).includes(r)); // 19.2: disabled / exclusive / HP-gated augments excluded
+    const r = rid(); const pool = TL.data.augs().filter(a => a.tier === t && a.status !== 'disabled' && !owned.has(a.id) && !augConflicts(a, s.augments) && !(a.id === 'true-damage-prismatic-tour' && s.hp < 40)); const byRound = pool.filter(a => (a.rounds || []).includes(r)); // 19.2: disabled / exclusive / HP-gated augments excluded
     s.augTier = t; s.augOffer = TL.shuffle(byRound).slice(0, 3).map(a => a.id);
   }
   function pickAug(id, reason) {
     const s = S(); const a = TL.data.aug(id); if (!a) return;
-    if (a.status === 'disabled' || augConflicts(a, s.augments) || (a.id === 'true-damage-prismatic-tour' && s.hp > 40)) return TL.toast('19.2 규칙상 현재 선택할 수 없는 증강이야.', 'err');
+    if (a.status === 'disabled' || augConflicts(a, s.augments) || (a.id === 'true-damage-prismatic-tour' && s.hp < 40)) return TL.toast('19.2 규칙상 현재 선택할 수 없는 증강이야.', 'err');
     s.augments.push({ id, name: a.name, tier: a.tier, at: rid(), reason });
     TL.state.augLab.history.unshift({ id: TL.uid('a'), date: new Date().toISOString(), offers: s.augOffer.map(x => TL.data.aug(x)?.name), picked: a.name, pickedTier: a.tier, reason, ctx: { stage: rid(), hp: s.hp, gold: s.gold, level: s.level, streak: s.streak, source: 'sim' } });
     log(`증강 선택: ${TL.data.name(a)} (${TL.data.tierKo(a.tier)})`, 'aug'); s.augOffer = []; s.phase = 'planning';
