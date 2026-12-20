@@ -60,7 +60,7 @@
     braum: { cast: [{ op: 'shield', n: 0, dur: 4 }, D(1, 'self1'), { op: 'stun', sel: 'self1', dur: 1.5 }] },
     briar: { cast: [{ op: 'heal', n: 0 }, { op: 'dash', to: 'far3' }, D(1, 'adj', { t: 'p' }), { op: 'next', k: 3, as: 200, ops: [D(2, 'tgt', { t: 'p' })] }] },
     draven: { cast: [D(0, 'tgt', { t: 'p' }), { op: 'zone', n: 1, sel: 'adj', dur: 3, split: true, t: 'p' }] },
-    ekko: { passive: { rewind: 30 }, cast: [{ op: 'heal', n: 0, rewind: true }, D(1)] },
+    ekko: { passive: { rewind: 35 }, cast: [{ op: 'heal', n: 0, rewind: true }, D(1)] },
     evelynn: { passive: { start: [{ op: 'dash' }, { op: 'untarg', dur: 15 }, { op: 'dr', pct: 50, dur: 15, ifAllies: 3 }] }, cast: [D(0, 'tgt', { pen: 35 }), D(1, 'others1', { pen: 35 })] },
     galio: { cast: [{ op: 'shield', n: 0, dur: 4 }, { op: 'stun', sel: 'top', dur: 1 }, D(1, 'top')] },
     'k-sante': { cast: [{ op: 'shield', n: 0, dur: 4 }, { op: 'stun', sel: 'adj', dur: 1.25 }, D(1, 'tgt', { t: 'p' }), { op: 'taunt', sel: 'self2' }] },
