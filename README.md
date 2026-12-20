@@ -246,6 +246,7 @@ node tests/multiplayer.js
 
 ## 출처
 
+- 소모품 아이콘: Riot TFT Data Dragon 16.24.1 리소스(https://developer.riotgames.com/docs/tft) · 아이콘 파일 미러(https://github.com/noxelisdev/TFT_DDragon). 음반 계약서·바이어스·소나의 쿠키는 프로젝트 전용 SVG 아이콘.
 - Set 19 규칙 표(조우자·증강 등급·회전초밥·상점 확률·풀·XP·피해·Gold Subscription·Beat Drop): tftflow.com — https://tftflow.com/tables/set19
 - PBE 메타 덱 통계: tft.ninja PBE comps — https://tft.ninja/comps?e=pbe
 - PBE 게임 데이터: Blitz.gg Set 19 공개 페이지 내장 데이터 — https://blitz.gg/tft/set19
