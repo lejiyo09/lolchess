@@ -1,1945 +1,1947 @@
 {
- "meta": {
-  "set": 19,
-  "patch": "Live 19.1d (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
-  "source": [
-   "Live 19.1d game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
-   "https://blitz.gg/tft/comps",
-   "Korean names/text: ko_kr game text embedded in https://blitz.gg/ko/tft/comps"
-  ],
-  "updated": "2026-12-13",
-  "status": "live",
-  "count": 145,
-  "note": "Set 19 Live 19.1d 아이템 목록. 한국어 이름은 이름이 같은 Set 18 아이템에서 유지",
-  "koText": "official ko_kr client text (nameKo / *Ko fields)"
- },
- "items": [
-  {
-   "id": "b-f-sword",
-   "apiName": "DA_Component_BFSword",
-   "name": "B.F. Sword",
-   "nameKo": "B.F. 대검",
-   "type": "component",
-   "recipe": null,
-   "stats": "공격력 +10%",
-   "description": "AD +10% Attack Damage",
-   "status": "live",
-   "descriptionKo": "공격력 공격력 +10%"
-  },
-  {
-   "id": "chain-vest",
-   "apiName": "DA_Component_ChainVest",
-   "name": "Chain Vest",
-   "nameKo": "쇠사슬 조끼",
-   "type": "component",
-   "recipe": null,
-   "stats": "방어력 +20",
-   "description": "Armor +20 Armor",
-   "status": "live",
-   "descriptionKo": "방어력 방어력 +20"
-  },
-  {
-   "id": "frying-pan",
-   "apiName": "DA_Component_FryingPan",
-   "name": "Frying Pan",
-   "nameKo": "프라이팬",
-   "type": "component",
-   "recipe": null,
-   "stats": "",
-   "description": "...why else would it be here?",
-   "status": "live",
-   "descriptionKo": "... 이게 여기에 있는 이유가 달리 있을까요?"
-  },
-  {
-   "id": "giants-belt",
-   "apiName": "DA_Component_GiantsBelt",
-   "name": "Giant's Belt",
-   "nameKo": "거인의 허리띠",
-   "type": "component",
-   "recipe": null,
-   "stats": "체력 +150",
-   "description": "Health +150 Health",
-   "status": "live",
-   "descriptionKo": "체력 체력 +150"
-  },
-  {
-   "id": "needlessly-large-rod",
-   "apiName": "DA_Component_NeedlesslyLargeRod",
-   "name": "Needlessly Large Rod",
-   "nameKo": "쓸데없이 큰 지팡이",
-   "type": "component",
-   "recipe": null,
-   "stats": "주문력 +10",
-   "description": "AP +10% Ability Power",
-   "status": "live",
-   "descriptionKo": "주문력 주문력 +10%"
-  },
-  {
-   "id": "negatron-cloak",
-   "apiName": "DA_Component_NegatronCloak",
-   "name": "Negatron Cloak",
-   "nameKo": "음전자 망토",
-   "type": "component",
-   "recipe": null,
-   "stats": "마법 저항력 +20",
-   "description": "MR +20 Magic Resist",
-   "status": "live",
-   "descriptionKo": "마법 저항력 마법 저항력 +20"
-  },
-  {
-   "id": "recurve-bow",
-   "apiName": "DA_Component_RecurveBow",
-   "name": "Recurve Bow",
-   "nameKo": "곡궁",
-   "type": "component",
-   "recipe": null,
-   "stats": "공격 속도 +10%",
-   "description": "Attack Speed +10% Attack Speed",
-   "status": "live",
-   "descriptionKo": "공격 속도 공격 속도 +10%"
-  },
-  {
-   "id": "sparring-gloves",
-   "apiName": "DA_Component_SparringGloves",
-   "name": "Sparring Gloves",
-   "nameKo": "연습용 장갑",
-   "type": "component",
-   "recipe": null,
-   "stats": "치명타 확률 +20%",
-   "description": "Crit Chance +20% Critical Strike Chance",
-   "status": "live",
-   "descriptionKo": "치명타 확률 치명타 확률 +20%"
-  },
-  {
-   "id": "spatula",
-   "apiName": "DA_Component_Spatula",
-   "name": "Spatula",
-   "nameKo": "뒤집개",
-   "type": "component",
-   "recipe": null,
-   "stats": "",
-   "description": "It must do something...",
-   "status": "live",
-   "descriptionKo": "무슨 쓸모가 있을 텐데..."
-  },
-  {
-   "id": "tear-of-the-goddess",
-   "apiName": "DA_Component_TearOfTheGoddess",
-   "name": "Tear Of The Goddess",
-   "nameKo": "여신의 눈물",
-   "type": "component",
-   "recipe": null,
-   "stats": "",
-   "description": "Mana Regen +1 Mana Regeneration",
-   "status": "live",
-   "descriptionKo": "마나 재생 마나 재생 +1"
-  },
-  {
-   "id": "adaptive-helm",
-   "apiName": "DA_AdaptiveHelm",
-   "name": "Adaptive Helm",
-   "nameKo": "적응형 투구",
-   "type": "completed",
-   "recipe": [
-    "negatron-cloak",
-    "tear-of-the-goddess"
-   ],
-   "stats": "마법 저항력 +20",
-   "description": "Gain an additional 15% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 30 Armor and Magic Resistance. Other Roles: Gain 10% Attack Damage and Ability Power.",
-   "status": "live",
-   "descriptionKo": "모든 요소로부터 얻는 마나 15% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 30 획득 기타 역할군: 공격력 및 주문력 10% 획득"
-  },
-  {
-   "id": "arcanist-emblem",
-   "apiName": "DA_Arcanist19_Emblem",
-   "name": "Arcanist Emblem",
-   "nameKo": "비전 마법사 상징",
-   "type": "emblem",
-   "recipe": [
-    "frying-pan",
-    "needlessly-large-rod"
-   ],
-   "stats": "",
-   "description": "The holder gains the Arcanist trait. Gain 10 Mana on kill.",
-   "status": "live",
-   "grantsTrait": "Arcanist",
-   "descriptionKo": "장착 시 비전 마법사 특성 획득 처치 시 마나 10 획득"
-  },
-  {
-   "id": "archangels-staff",
-   "apiName": "DA_ArchangelsStaff",
-   "name": "Archangel's Staff",
-   "nameKo": "대천사의 지팡이",
-   "type": "completed",
-   "recipe": [
-    "needlessly-large-rod",
-    "tear-of-the-goddess"
-   ],
-   "stats": "주문력 +30",
-   "description": "Gain 20% Ability Power every 5 seconds in combat.",
-   "status": "live",
-   "descriptionKo": "전투 중 5초마다 주문력 20% 증가"
-  },
-  {
-   "id": "bloodthirster",
-   "apiName": "DA_Bloodthirster",
-   "name": "Bloodthirster",
-   "nameKo": "피바라기",
-   "type": "completed",
-   "recipe": [
-    "b-f-sword",
-    "negatron-cloak"
-   ],
-   "stats": "공격력 +15%, 주문력 +15, 마법 저항력 +20",
-   "description": "Once per combat at 50% Health, gain a 25% max Health Shield. After this effect triggers gain 15% Omnivamp for the rest of combat.",
-   "status": "live",
-   "descriptionKo": "전투당 한 번, 체력이 50%일 때 최대 체력의 25%에 해당하는 보호막 획득. 이 효과가 발동된 후 전투가 끝날 때까지 모든 피해 흡혈 15% 획득"
-  },
-  {
-   "id": "blue-buff",
-   "apiName": "DA_BlueBuff",
-   "name": "Blue Buff",
-   "nameKo": "푸른 파수꾼",
-   "type": "completed",
-   "recipe": [
-    "tear-of-the-goddess",
-    "tear-of-the-goddess"
-   ],
-   "stats": "공격력 +15%, 주문력 +15",
-   "description": "Combat Start: Gain 10 Mana.",
-   "status": "live",
-   "descriptionKo": "전투 시작: 마나 10 획득"
-  },
-  {
-   "id": "bodyguard-emblem",
-   "apiName": "DA_Bodyguard19_Emblem",
-   "name": "Bodyguard Emblem",
-   "nameKo": "경호대 상징",
-   "type": "emblem",
-   "recipe": [
-    "chain-vest",
-    "frying-pan"
-   ],
-   "stats": "",
-   "description": "The holder gains the Bodyguard trait. Gain Attack Damage equal to 20% of total Armor and Ability Power equal to 20% of total Magic Resist.",
-   "status": "live",
-   "grantsTrait": "Bodyguard",
-   "descriptionKo": "장착 시 경호대 특성 획득 총방어력의 20%에 해당하는 공격력, 총마법 저항력의 20%에 해당하는 주문력 획득"
-  },
-  {
-   "id": "bramble-vest",
-   "apiName": "DA_BrambleVest",
-   "name": "Bramble Vest",
-   "nameKo": "덤불 조끼",
-   "type": "completed",
-   "recipe": [
-    "chain-vest",
-    "chain-vest"
-   ],
-   "stats": "방어력 +50",
-   "description": "Gain 6% max Health. Take 5% reduced damage from attacks. When struck by any attack, deal 100 magic damage to all adjacent enemies. Cooldown: 2 seconds",
-   "status": "live",
-   "descriptionKo": "최대 체력 6% 획득 기본 공격으로 받는 피해 5% 감소. 기본 공격에 맞을 경우 인접한 모든 적에게 100의 마법 피해를 입힘 재사용 대기시간: 2초"
-  },
-  {
-   "id": "choreographer-emblem",
-   "apiName": "DA_Choreographer19_Emblem",
-   "name": "Choreographer Emblem",
-   "nameKo": "안무가 상징",
-   "type": "emblem",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder gains the Choreographer trait and an additional bonus based on if they're placed in the front 2 rows or back 2 rows. Front: 25% increased healing and shielding. Back: 20% Attack Speed and additional movement speed. Elusive - Cannot be crafted.",
-   "status": "live",
-   "grantsTrait": "Choreographer",
-   "descriptionKo": "장착 시 안무가 특성 및 위치(전방 또는 후방 가로 2열)에 따라 달라지는 추가 효과 획득 전방: 체력 회복 및 보호막 효과 25% 증가 후방: 공격 속도 20% 및 추가 이동 속도 진귀 - 제작 불가"
-  },
-  {
-   "id": "crownguard",
-   "apiName": "DA_Crownguard",
-   "name": "Crownguard",
-   "nameKo": "크라운가드",
-   "type": "completed",
-   "recipe": [
-    "chain-vest",
-    "needlessly-large-rod"
-   ],
-   "stats": "주문력 +20, 방어력 +20, 체력 +100",
-   "description": "Combat start: Gain a 20% max Health Shield for 8 seconds. All healing and shielding applied to the holder is increased by 20%.",
-   "status": "live",
-   "descriptionKo": "전투 시작: 8초 동안 최대 체력의 20%에 해당하는 보호막 획득 장착 유닛에게 적용되는 체력 회복 및 보호막 효과 20% 증가"
-  },
-  {
-   "id": "deathblade",
-   "apiName": "DA_Deathblade",
-   "name": "Deathblade",
-   "nameKo": "죽음의 검",
-   "type": "completed",
-   "recipe": [
-    "b-f-sword",
-    "b-f-sword"
-   ],
-   "stats": "공격력 +55%, 피해 증폭 +10%",
-   "description": "Gain 15% additional Attack Damage from all sources.",
-   "status": "live",
-   "descriptionKo": "모든 요소로부터 얻는 공격력 15% 증가"
-  },
-  {
-   "id": "rock-emblem",
-   "apiName": "DA_DemonVision19_Emblem",
-   "name": "Rock Emblem",
-   "nameKo": "락 상징",
-   "type": "emblem",
-   "recipe": [
-    "sparring-gloves",
-    "spatula"
-   ],
-   "stats": "",
-   "description": "The holder gains the Rock trait.",
-   "status": "live",
-   "grantsTrait": "Rock",
-   "descriptionKo": "장착 시 락 특성 획득"
-  },
-  {
-   "id": "dragons-claw",
-   "apiName": "DA_DragonsClaw",
-   "name": "Dragon's Claw",
-   "nameKo": "용의 발톱",
-   "type": "completed",
-   "recipe": [
-    "negatron-cloak",
-    "negatron-cloak"
-   ],
-   "stats": "마법 저항력 +60",
-   "description": "Gain 6% max Health. Every 2 seconds, heal 2.5% max Health.",
-   "status": "live",
-   "descriptionKo": "최대 체력 6% 획득. 2초마다 최대 체력의 2.5%만큼 체력 회복"
-  },
-  {
-   "id": "edge-of-night",
-   "apiName": "DA_EdgeOfNight",
-   "name": "Edge of Night",
-   "nameKo": "밤의 끝자락",
-   "type": "completed",
-   "recipe": [
-    "b-f-sword",
-    "chain-vest"
-   ],
-   "stats": "공격력 +10%, 주문력 +10, 공격 속도 +15%, 방어력 +20",
-   "description": "At 40% Health, briefly become untargetable, shed negative effects, and heal 15% missing health.",
-   "status": "live",
-   "descriptionKo": "체력이 40%일 때 잠시 대상으로 지정할 수 없게 되며 해로운 효과 제거 및 잃은 체력의 15% 회복"
-  },
-  {
-   "id": "evenshroud",
-   "apiName": "DA_Evenshroud",
-   "name": "Evenshroud",
-   "nameKo": "저녁갑주",
-   "type": "completed",
-   "recipe": [
-    "giants-belt",
-    "negatron-cloak"
-   ],
-   "stats": "마법 저항력 +20, 체력 +250",
-   "description": "30% Sunder enemies within 2 hexes. Gain 15 Armor and Magic Resist for the first 15 seconds of combat. Sunder: Reduce Armor",
-   "status": "live",
-   "descriptionKo": "2칸 내에 있는 적 30% 파열. 전투 시작 후 15초 동안 방어력과 마법 저항력 15 증가 파열: 방어력 감소"
-  },
-  {
-   "id": "frontman-emblem",
-   "apiName": "DA_Frontman19_Emblem",
-   "name": "Frontman Emblem",
-   "nameKo": "프론트맨 상징",
-   "type": "emblem",
-   "recipe": [
-    "frying-pan",
-    "giants-belt"
-   ],
-   "stats": "",
-   "description": "The holder gains the Frontman trait. Every 5 seconds, the next attack deals 12% of the holder's max Health as magic damage.",
-   "status": "live",
-   "grantsTrait": "Frontman",
-   "descriptionKo": "장착 시 프론트맨 특성 획득. 5초마다 다음 기본 공격 시 장착 유닛 최대 체력의 12%만큼 마법 피해를 입힘"
-  },
-  {
-   "id": "gargoyle-stoneplate",
-   "apiName": "DA_GargoyleStoneplate",
-   "name": "Gargoyle Stoneplate",
-   "nameKo": "가고일 돌갑옷",
-   "type": "completed",
-   "recipe": [
-    "chain-vest",
-    "negatron-cloak"
-   ],
-   "stats": "방어력 +25, 마법 저항력 +25, 체력 +100",
-   "description": "Gain 10 Armor and 10 Magic Resist for each enemy targeting the holder.",
-   "status": "live",
-   "descriptionKo": "적의 공격 대상이 되면 방어력이 10, 마법 저항력이 10 증가. 공격하는 적이 늘어나면 중첩되어 적용"
-  },
-  {
-   "id": "giant-slayer",
-   "apiName": "DA_GiantSlayer",
-   "name": "Giant Slayer",
-   "nameKo": "거인 학살자",
-   "type": "completed",
-   "recipe": [
-    "b-f-sword",
-    "recurve-bow"
-   ],
-   "stats": "공격력 +15%, 주문력 +15, 공격 속도 +15%",
-   "description": "Gain 15% additional Damage Amp against Tanks.",
-   "status": "live",
-   "descriptionKo": "탱커를 상대로 추가 피해 증폭 15% 획득"
-  },
-  {
-   "id": "hyperpop-emblem",
-   "apiName": "DA_GlitterBomb19_Emblem",
-   "name": "Hyperpop Emblem",
-   "nameKo": "하이퍼팝 상징",
-   "type": "emblem",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder gains the Hyperpop trait. Elusive - Cannot be crafted.",
-   "status": "live",
-   "grantsTrait": "Hyperpop",
-   "descriptionKo": "장착 시 하이퍼팝 특성 획득 진귀 - 제작 불가"
-  },
-  {
-   "id": "guinsoos-rageblade",
-   "apiName": "DA_GuinsoosRageblade",
-   "name": "Guinsoo's Rageblade",
-   "nameKo": "구인수의 격노검",
-   "type": "completed",
-   "recipe": [
-    "needlessly-large-rod",
-    "recurve-bow"
-   ],
-   "stats": "주문력 +10, 공격 속도 +10%",
-   "description": "Gain 7% stacking Attack Speed every second.",
-   "status": "live",
-   "descriptionKo": "매초 공격 속도 7% 획득 (중첩 가능)"
-  },
-  {
-   "id": "hand-of-justice",
-   "apiName": "DA_HandOfJustice",
-   "name": "Hand Of Justice",
-   "nameKo": "정의의 손길",
-   "type": "completed",
-   "recipe": [
-    "sparring-gloves",
-    "tear-of-the-goddess"
-   ],
-   "stats": "치명타 확률 +20%",
-   "description": "Gain 2 effects: • 18% Attack Damage and 18% Ability Power. • 12% Omnivamp. While above 50% health, double the Attack Damage and Ability Power. While below 50% Health, double the Omnivamp.",
-   "status": "live",
-   "descriptionKo": "2가지 효과 획득: • 공격력 18%, 주문력 18% • 모든 피해 흡혈 12% 체력이 50%를 넘을 때 공격력 및 주문력 두 배로 증가. 체력이 50% 아래일 때 모든 피해 흡혈 두 배로 증가"
-  },
-  {
-   "id": "heartsteel-emblem",
-   "apiName": "DA_Heartsteel19_Emblem",
-   "name": "Heartsteel Emblem",
-   "nameKo": "HEARTSTEEL 상징",
-   "type": "emblem",
-   "recipe": [
-    "chain-vest",
-    "spatula"
-   ],
-   "stats": "",
-   "description": "The holder gains the Heartsteel trait. Bias Effect: Gain 125% of every Heartsteel bonus.",
-   "status": "live",
-   "grantsTrait": "Heartsteel",
-   "descriptionKo": "장착 시 HEARTSTEEL 특성 획득 최애 효과: 모든 HEARTSTEEL 추가 효과 125% 획득"
-  },
-  {
-   "id": "hextech-gunblade",
-   "apiName": "DA_HextechGunblade",
-   "name": "Hextech Gunblade",
-   "nameKo": "마법공학 총검",
-   "type": "completed",
-   "recipe": [
-    "b-f-sword",
-    "needlessly-large-rod"
-   ],
-   "stats": "공격력 +20%, 주문력 +20",
-   "description": "Heal the lowest percent Health ally for 20% of damage dealt. Ally Healing: ?",
-   "status": "live",
-   "descriptionKo": "입힌 피해량의 20%만큼 체력 비율이 가장 낮은 아군의 체력 회복 아군 체력 회복량: ?"
-  },
-  {
-   "id": "hitmaker-emblem",
-   "apiName": "DA_Hitmaker19_Emblem",
-   "name": "Hitmaker Emblem",
-   "nameKo": "스타 제조기 상징",
-   "type": "emblem",
-   "recipe": [
-    "b-f-sword",
-    "frying-pan"
-   ],
-   "stats": "",
-   "description": "The holder gains the Hitmaker trait. Become an additional Big Shot.",
-   "status": "live",
-   "grantsTrait": "Hitmaker",
-   "descriptionKo": "장착 시 스타 제조기 특성 획득 추가 거물이 됨"
-  },
-  {
-   "id": "illbeats-emblem",
-   "apiName": "DA_IllBeats19_Emblem",
-   "name": "IllBeats Emblem",
-   "nameKo": "일류 비트 상징",
-   "type": "emblem",
-   "recipe": [
-    "giants-belt",
-    "spatula"
-   ],
-   "stats": "",
-   "description": "The holder gains the IllBeats trait.",
-   "status": "live",
-   "grantsTrait": "Illbeats",
-   "descriptionKo": "장착 시 일류 비트 특성 획득"
-  },
-  {
-   "id": "infinity-edge",
-   "apiName": "DA_InfinityEdge",
-   "name": "Infinity Edge",
-   "nameKo": "무한의 대검",
-   "type": "completed",
-   "recipe": [
-    "b-f-sword",
-    "sparring-gloves"
-   ],
-   "stats": "공격력 +35%, 치명타 확률 +35%",
-   "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
-   "status": "live",
-   "descriptionKo": "정밀을 얻습니다. 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
-  },
-  {
-   "id": "ionic-spark",
-   "apiName": "DA_IonicSpark",
-   "name": "Ionic Spark",
-   "nameKo": "이온 충격기",
-   "type": "completed",
-   "recipe": [
-    "needlessly-large-rod",
-    "negatron-cloak"
-   ],
-   "stats": "주문력 +15, 마법 저항력 +35, 체력 +250",
-   "description": "30% Shred enemies within 2 hexes. When enemies cast an Ability, deal magic damage equal to 150% of the Mana spent. Shred: Reduce Magic Resist",
-   "status": "live",
-   "descriptionKo": "2칸 내 적에게 파쇄 30% 적용. 해당 적은 스킬 사용 시 사용한 마나의 150%에 해당하는 마법 피해를 입음 파쇄: 마법 저항력 감소"
-  },
-  {
-   "id": "ionic-spark-emblem",
-   "apiName": "DA_IonicSpark19_Emblem",
-   "name": "Ionic Spark Emblem",
-   "nameKo": "Ionic Spark 상징",
-   "type": "emblem",
-   "recipe": [
-    "negatron-cloak",
-    "spatula"
-   ],
-   "stats": "",
-   "description": "The holder gains the Ionic Spark trait.",
-   "status": "live",
-   "grantsTrait": "Ionic Spark",
-   "descriptionKo": "장착 시 Ionic Spark 특성 획득"
-  },
-  {
-   "id": "jazz-emblem",
-   "apiName": "DA_Jazz19_Emblem",
-   "name": "Jazz Emblem",
-   "nameKo": "재즈 상징",
-   "type": "emblem",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder gains the Jazz trait. Elusive - Cannot be crafted.",
-   "status": "live",
-   "grantsTrait": "Jazz",
-   "descriptionKo": "장착 시 재즈 특성 획득 진귀 - 제작 불가"
-  },
-  {
-   "id": "jeweled-gauntlet",
-   "apiName": "DA_JeweledGauntlet",
-   "name": "Jeweled Gauntlet",
-   "nameKo": "보석 건틀릿",
-   "type": "completed",
-   "recipe": [
-    "needlessly-large-rod",
-    "sparring-gloves"
-   ],
-   "stats": "주문력 +35, 치명타 확률 +35%",
-   "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
-   "status": "live",
-   "descriptionKo": "정밀 획득 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
-  },
-  {
-   "id": "juggernaut-emblem",
-   "apiName": "DA_Juggernaut19_Emblem",
-   "name": "Juggernaut Emblem",
-   "nameKo": "전쟁기계 상징",
-   "type": "emblem",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder gains the Juggernaut trait and becomes unstoppable. They also gain 5% Damage Amp per 1,000 max Health. Elusive - Cannot be crafted.",
-   "status": "live",
-   "grantsTrait": "Juggernaut",
-   "descriptionKo": "장착 시 전쟁기계 특성 획득 및 저지 불가 상태가 됨. 또한 최대 체력 1,000당 피해 증폭 5% 획득 진귀 - 제작 불가"
-  },
-  {
-   "id": "k-da-emblem",
-   "apiName": "DA_KDA19_Emblem",
-   "name": "K/DA Emblem",
-   "nameKo": "K/DA 상징",
-   "type": "emblem",
-   "recipe": [
-    "needlessly-large-rod",
-    "spatula"
-   ],
-   "stats": "",
-   "description": "The holder gains the K/DA trait.",
-   "status": "live",
-   "grantsTrait": "K/DA",
-   "descriptionKo": "장착 시 K/DA 특성 획득"
-  },
-  {
-   "id": "krakens-fury",
-   "apiName": "DA_KrakensFury",
-   "name": "Kraken's Fury",
-   "nameKo": "크라켄의 분노",
-   "type": "completed",
-   "recipe": [
-    "negatron-cloak",
-    "recurve-bow"
-   ],
-   "stats": "공격력 +10%, 공격 속도 +10%, 마법 저항력 +20",
-   "description": "Attacks grant 3.5% stacking Attack Damage, up to 15 attacks. After 15 attacks, gain 15% Attack Speed.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 공격력 3.5% 획득. (최대 15회 중첩) 기본 공격 15회 후, 공격 속도 15% 획득"
-  },
-  {
-   "id": "last-whisper",
-   "apiName": "DA_LastWhisper",
-   "name": "Last Whisper",
-   "nameKo": "최후의 속삭임",
-   "type": "completed",
-   "recipe": [
-    "recurve-bow",
-    "sparring-gloves"
-   ],
-   "stats": "공격력 +15%, 공격 속도 +20%, 치명타 확률 +20%",
-   "description": "Attacks and Ability damage 30% Sunders the target for 3 seconds. This effect does not stack. Sunder: Reduce Armor",
-   "status": "live",
-   "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 3초 동안 파열 30% 적용. 이 효과는 중첩되지 않음 파열: 방어력 감소"
-  },
-  {
-   "id": "manager-emblem",
-   "apiName": "DA_Manager19_Emblem",
-   "name": "Manager Emblem",
-   "nameKo": "매니저 상징",
-   "type": "emblem",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder gains the Manager trait. On cast, grant the ally in the Spotlight Hex 20% of Mana spent. Elusive - Cannot be crafted.",
-   "status": "live",
-   "grantsTrait": "Manager",
-   "descriptionKo": "장착 시 매니저 특성 획득 스킬 사용 시 사용한 마나의 20%를 스포트라이트 칸에 있는 아군에게 부여 진귀 - 제작 불가"
-  },
-  {
-   "id": "morellonomicon",
-   "apiName": "DA_Morellonomicon",
-   "name": "Morellonomicon",
-   "nameKo": "모렐로노미콘",
-   "type": "completed",
-   "recipe": [
-    "giants-belt",
-    "needlessly-large-rod"
-   ],
-   "stats": "주문력 +20, 체력 +150",
-   "description": "Attacks and Abilities deal 1% Burn and 33% Wound to enemies for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "live",
-   "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 10초 동안 적에게 화상을 1%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
-  },
-  {
-   "id": "slayer-emblem",
-   "apiName": "DA_Mosher19_Emblem",
-   "name": "Slayer Emblem",
-   "nameKo": "학살자 상징",
-   "type": "emblem",
-   "recipe": [
-    "frying-pan",
-    "negatron-cloak"
-   ],
-   "stats": "",
-   "description": "The holder gains the Slayer trait. Deal up to 40% more damage to enemies based on their missing Health.",
-   "status": "live",
-   "grantsTrait": "Slayer",
-   "descriptionKo": "장착 시 학살자 특성 획득 적의 잃은 체력에 비례해 최대 40%의 추가 피해를 입힘"
-  },
-  {
-   "id": "nashors-tooth",
-   "apiName": "DA_NashorsTooth",
-   "name": "Nashor's Tooth",
-   "nameKo": "내셔의 이빨",
-   "type": "completed",
-   "recipe": [
-    "giants-belt",
-    "recurve-bow"
-   ],
-   "stats": "주문력 +15, 공격 속도 +10%, 체력 +150, 치명타 확률 +20%",
-   "description": "Attacks grant 2 bonus Mana, increased to 4 if they critically strike.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 추가 마나 2 획득. 치명타 적중 시 4 획득"
-  },
-  {
-   "id": "beach-pop-emblem",
-   "apiName": "DA_Oceansong19_Emblem",
-   "name": "Beach Pop Emblem",
-   "nameKo": "비치 팝 상징",
-   "type": "emblem",
-   "recipe": [
-    "spatula",
-    "tear-of-the-goddess"
-   ],
-   "stats": "",
-   "description": "The holder gains the Beach Pop trait.",
-   "status": "live",
-   "grantsTrait": "Beach Pop",
-   "descriptionKo": "장착 시 비치 팝 특성 획득"
-  },
-  {
-   "id": "pentakill-emblem",
-   "apiName": "DA_Pentakill19_Emblem",
-   "name": "Pentakill Emblem",
-   "nameKo": "펜타킬 상징",
-   "type": "emblem",
-   "recipe": [
-    "b-f-sword",
-    "spatula"
-   ],
-   "stats": "",
-   "description": "The holder gains the Pentakill trait.",
-   "status": "live",
-   "grantsTrait": "Pentakill",
-   "descriptionKo": "장착 시 펜타킬 특성 획득"
-  },
-  {
-   "id": "prodigy-emblem",
-   "apiName": "DA_Prodigy19_Emblem",
-   "name": "Prodigy Emblem",
-   "nameKo": "신동 상징",
-   "type": "emblem",
-   "recipe": [
-    "frying-pan",
-    "tear-of-the-goddess"
-   ],
-   "stats": "",
-   "description": "The holder gains the Prodigy trait. On cast, gain 1% max Health for every 15 Mana spent.",
-   "status": "live",
-   "grantsTrait": "Prodigy",
-   "descriptionKo": "장착 시 신동 특성 획득 스킬 사용 시 사용한 마나 15당 최대 체력 1% 획득"
-  },
-  {
-   "id": "protectors-vow",
-   "apiName": "DA_ProtectorsVow",
-   "name": "Protector's Vow",
-   "nameKo": "수호자의 맹세",
-   "type": "completed",
-   "recipe": [
-    "chain-vest",
-    "tear-of-the-goddess"
-   ],
-   "stats": "방어력 +25, 마법 저항력 +25",
-   "description": "Combat Start: Gain 20 Mana. At 40% Health, gain 15 Mana and a Shield equal to 20% max Health.",
-   "status": "live",
-   "descriptionKo": "전투 시작: 마나 20 획득 체력이 40%일 때 마나 15 및 최대 체력의 20%에 해당하는 보호막 획득"
-  },
-  {
-   "id": "quicksilver",
-   "apiName": "DA_Quicksilver",
-   "name": "Quicksilver",
-   "nameKo": "수은",
-   "type": "completed",
-   "recipe": [
-    "negatron-cloak",
-    "sparring-gloves"
-   ],
-   "stats": "공격 속도 +15%, 마법 저항력 +20, 치명타 확률 +20%",
-   "description": "Become Unstoppable for the first 18 seconds of combat. Gain 3% stacking Attack Speed every second.",
-   "status": "live",
-   "descriptionKo": "전투 시작 후 18초 동안 저지 불가 상태가 됨. 매초 공격 속도 3% 획득 (중첩 가능)"
-  },
-  {
-   "id": "rabadons-deathcap",
-   "apiName": "DA_RabadonsDeathcap",
-   "name": "Rabadon's Deathcap",
-   "nameKo": "라바돈의 죽음모자",
-   "type": "completed",
-   "recipe": [
-    "needlessly-large-rod",
-    "needlessly-large-rod"
-   ],
-   "stats": "주문력 +55, 피해 증폭 +15%",
-   "description": "Gain 15% additional Ability Power from all sources.",
-   "status": "live",
-   "descriptionKo": "모든 요소로부터 얻는 주문력 15% 증가"
-  },
-  {
-   "id": "red-buff",
-   "apiName": "DA_RedBuff",
-   "name": "Red Buff",
-   "nameKo": "붉은 덩굴정령",
-   "type": "completed",
-   "recipe": [
-    "recurve-bow",
-    "recurve-bow"
-   ],
-   "stats": "공격 속도 +45%, 피해 증폭 +6%",
-   "description": "Attacks and Abilities 1% Burn and 33% Wound enemies for 5 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "live",
-   "descriptionKo": "기본 공격 및 스킬이 5초 동안 적에게 화상을 1%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
-  },
-  {
-   "id": "renegade-emblem",
-   "apiName": "DA_Renegade19_Emblem",
-   "name": "Renegade Emblem",
-   "nameKo": "무법자 상징",
-   "type": "emblem",
-   "recipe": [
-    "frying-pan",
-    "sparring-gloves"
-   ],
-   "stats": "",
-   "description": "The holder gains the Renegade trait. Critical Strikes have a 50% chance to deal 40% bonus Critical Strike Damage.",
-   "status": "live",
-   "grantsTrait": "Renegade",
-   "descriptionKo": "장착 시 무법자 특성 획득 치명타 적중 시 50% 확률로 40%의 추가 치명타 피해를 입힘"
-  },
-  {
-   "id": "spear-of-shojin",
-   "apiName": "DA_SpearOfShojin",
-   "name": "Spear of Shojin",
-   "nameKo": "쇼진의 창",
-   "type": "completed",
-   "recipe": [
-    "b-f-sword",
-    "tear-of-the-goddess"
-   ],
-   "stats": "공격력 +15%, 주문력 +15",
-   "description": "Attacks grant 5 bonus Mana.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 추가 마나 5 획득"
-  },
-  {
-   "id": "spirit-visage",
-   "apiName": "DA_SpiritVisage",
-   "name": "Spirit Visage",
-   "nameKo": "정령의 형상",
-   "type": "completed",
-   "recipe": [
-    "giants-belt",
-    "tear-of-the-goddess"
-   ],
-   "stats": "체력 +300",
-   "description": "Regenerate 2% of missing Health each second.",
-   "status": "live",
-   "descriptionKo": "매초 잃은 체력의 2%만큼 체력 회복"
-  },
-  {
-   "id": "steadfast-heart",
-   "apiName": "DA_SteadfastHeart",
-   "name": "Steadfast Heart",
-   "nameKo": "굳건한 심장",
-   "type": "completed",
-   "recipe": [
-    "chain-vest",
-    "sparring-gloves"
-   ],
-   "stats": "방어력 +20, 체력 +250, 치명타 확률 +20%",
-   "description": "Gain 5% Durability. While above 50% Health, instead gain 15% Durability.",
-   "status": "live",
-   "descriptionKo": "내구력 5% 획득. 체력이 50%를 넘으면 대신 내구력 15% 획득"
-  },
-  {
-   "id": "steraks-gage",
-   "apiName": "DA_SteraksGage",
-   "name": "Sterak's Gage",
-   "nameKo": "스테락의 도전",
-   "type": "completed",
-   "recipe": [
-    "b-f-sword",
-    "giants-belt"
-   ],
-   "stats": "공격력 +45%, 체력 +300",
-   "description": "At 60% Health, gain a Shield equal to 40% of the wearer's maximum Health that rapidly decays over 4 seconds.",
-   "status": "live",
-   "descriptionKo": "체력이 60%일 때, 장착 유닛 최대 체력의 40%에 해당하는 보호막 획득. 보호막은 4초에 걸쳐 빠르게 사라짐"
-  },
-  {
-   "id": "strikers-flail",
-   "apiName": "DA_StrikersFlail",
-   "name": "Striker's Flail",
-   "nameKo": "타격대의 철퇴",
-   "type": "completed",
-   "recipe": [
-    "giants-belt",
-    "sparring-gloves"
-   ],
-   "stats": "공격 속도 +10%, 체력 +150, 치명타 확률 +20%",
-   "description": "Critical Strikes grant 5% Damage Amp for 5 seconds, stacking up to 4 times.",
-   "status": "live",
-   "descriptionKo": "치명타 적중 시 5초 동안 피해 증폭 5% 획득 (최대 4회 중첩)"
-  },
-  {
-   "id": "sunfire-cape",
-   "apiName": "DA_SunfireCape",
-   "name": "Sunfire Cape",
-   "nameKo": "태양불꽃 망토",
-   "type": "completed",
-   "recipe": [
-    "chain-vest",
-    "giants-belt"
-   ],
-   "stats": "방어력 +20, 체력 +150",
-   "description": "Gain 8% max Health. Every 2 seconds, deal 1% Burn and 33% Wound to an enemy within 2 hexes for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "live",
-   "descriptionKo": "최대 체력 8% 획득 2초마다 2칸 내에 있는 적 하나에게 10초 동안 화상을 1%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
-  },
-  {
-   "id": "swiftstriker-emblem",
-   "apiName": "DA_Swiftstriker19_Emblem",
-   "name": "Swiftstriker Emblem",
-   "nameKo": "신속타격대 상징",
-   "type": "emblem",
-   "recipe": [
-    "frying-pan",
-    "recurve-bow"
-   ],
-   "stats": "",
-   "description": "The holder gains the Swiftstriker trait. Attacks deal ? bonus true damage. Damage increases based on Stage.",
-   "status": "live",
-   "grantsTrait": "Swiftstriker",
-   "descriptionKo": "장착 시 신속타격대 특성 획득 기본 공격 시 ?의 추가 고정 피해를 입힘 스테이지에 비례해 피해량 증가"
-  },
-  {
-   "id": "tacticians-cape",
-   "apiName": "DA_TacticiansCape",
-   "name": "Tactician's Cape",
-   "nameKo": "전략가의 망토",
-   "type": "special",
-   "recipe": [
-    "frying-pan",
-    "spatula"
-   ],
-   "stats": "",
-   "description": "Your team gains +1 maximum team size. 10% chance to drop 1 gold after 10 seconds of combat....and a bit of Luck.",
-   "status": "live",
-   "descriptionKo": "아군의 최대 팀 규모 +1 증가. 전투 시작 시 10초 후 1골드를 획득할 확률 10%...그리고 약간의 행운."
-  },
-  {
-   "id": "tacticians-crown",
-   "apiName": "DA_TacticiansCrown",
-   "name": "Tacticians Crown",
-   "nameKo": "전략가의 왕관",
-   "type": "special",
-   "recipe": [
-    "spatula",
-    "spatula"
-   ],
-   "stats": "",
-   "description": "Your team gains +1 maximum team size. 10% chance to drop 1 gold when you win combat....the Heart of a hero...",
-   "status": "live",
-   "descriptionKo": "아군의 최대 팀 규모 +1 증가. 전투 승리 시 1골드를 획득할 확률 10%...영웅의 심장..."
-  },
-  {
-   "id": "tacticians-shield",
-   "apiName": "DA_TacticiansShield",
-   "name": "Tacticians Shield",
-   "nameKo": "전략가의 방패",
-   "type": "special",
-   "recipe": [
-    "frying-pan",
-    "frying-pan"
-   ],
-   "stats": "",
-   "description": "Your team gains +1 maximum team size. 10% chance to drop 1 gold when the holder dies. Imbued with a Philosopher's wisdom...",
-   "status": "live",
-   "descriptionKo": "아군의 최대 팀 규모 +1 증가 장착 유닛 사망 시 1골드를 획득할 확률 10% 철학자의 지혜가 깃들어 있습니다."
-  },
-  {
-   "id": "thiefs-gloves",
-   "apiName": "DA_ThiefsGloves",
-   "name": "Thief's Gloves",
-   "nameKo": "도적의 장갑",
-   "type": "completed",
-   "recipe": [
-    "sparring-gloves",
-    "sparring-gloves"
-   ],
-   "stats": "체력 +150, 치명타 확률 +20%",
-   "description": "Each round: Equip 2 random items [Consumes 3 item slots.]",
-   "status": "live",
-   "descriptionKo": "매 라운드: 무작위 아이템 2개 장착 [아이템 슬롯 3개 차지]"
-  },
-  {
-   "id": "titans-resolve",
-   "apiName": "DA_TitansResolve",
-   "name": "Titan's Resolve",
-   "nameKo": "거인의 결의",
-   "type": "completed",
-   "recipe": [
-    "chain-vest",
-    "recurve-bow"
-   ],
-   "stats": "공격 속도 +10%, 방어력 +20",
-   "description": "Gain 2% Attack Damage and Ability Power when attacking or taking damage, stacking up to 25 times. At full stacks, gain 15% max Health and become Unstoppable.",
-   "status": "live",
-   "descriptionKo": "공격하거나 피해를 받으면 공격력 및 주문력 2% 증가 (최대 25회 중첩) 최대 중첩 시 최대 체력 15% 획득 및 저지 불가 상태가 됨"
-  },
-  {
-   "id": "true-damage-emblem",
-   "apiName": "DA_TrueDamage19_Emblem",
-   "name": "True Damage Emblem",
-   "nameKo": "True Damage 상징",
-   "type": "emblem",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder gains the True Damage trait. Elusive - Cannot be crafted.",
-   "status": "live",
-   "grantsTrait": "True Damage",
-   "descriptionKo": "장착 시 True Damage 특성 획득 진귀 - 제작 불가"
-  },
-  {
-   "id": "classical-emblem",
-   "apiName": "DA_Virtuosos19_Emblem",
-   "name": "Classical Emblem",
-   "nameKo": "클래식 상징",
-   "type": "emblem",
-   "recipe": [
-    "recurve-bow",
-    "spatula"
-   ],
-   "stats": "",
-   "description": "The holder gains the Classical trait. Enemies hit by their Ability are Captivated for 3 seconds. Captivated enemies grant bonuses to Classical champions.",
-   "status": "live",
-   "grantsTrait": "Classical",
-   "descriptionKo": "장착 시 클래식 특성 획득. 클래식 유닛의 스킬에 적중한 적은 3초 동안 매료됨 매료된 적은 클래식 챔피언에게 추가 효과를 부여합니다."
-  },
-  {
-   "id": "void-staff",
-   "apiName": "DA_VoidStaff",
-   "name": "Void Staff",
-   "nameKo": "공허의 지팡이",
-   "type": "completed",
-   "recipe": [
-    "recurve-bow",
-    "tear-of-the-goddess"
-   ],
-   "stats": "주문력 +35, 공격 속도 +15%",
-   "description": "Attacks and Ability damage 30% Shred the target for 5 seconds. This effect does not stack. Shred: Reduce Magic Resist",
-   "status": "live",
-   "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 5초 동안 파쇄 30% 적용 (중첩 불가) 파쇄: 마법 저항력 감소"
-  },
-  {
-   "id": "warmogs-armor",
-   "apiName": "DA_WarmogsArmor",
-   "name": "Warmog's Armor",
-   "nameKo": "워모그의 갑옷",
-   "type": "completed",
-   "recipe": [
-    "giants-belt",
-    "giants-belt"
-   ],
-   "stats": "체력 +500",
-   "description": "Gain 18% max Health.",
-   "status": "live",
-   "descriptionKo": "최대 체력을 18% 얻습니다."
-  },
-  {
-   "id": "radiant-adaptive-helm",
-   "apiName": "DA_AdaptiveHelm_Radiant",
-   "name": "Radiant Adaptive Helm",
-   "nameKo": "찬란한 적응형 투구",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain an additional 30% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 80 Armor and Magic Resistance. Other Roles: Gain 35% Attack Damage and Ability Power.",
-   "status": "live",
-   "descriptionKo": "모든 요소로부터 얻는 마나 30% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 80 획득 기타 역할군: 공격력 및 주문력 35% 획득"
-  },
-  {
-   "id": "radiant-archangels-staff",
-   "apiName": "DA_ArchangelsStaffRadiant",
-   "name": "Radiant Archangel's Staff",
-   "nameKo": "찬란한 대천사의 지팡이",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 40% Ability Power every 5 seconds in combat.",
-   "status": "live",
-   "descriptionKo": "전투 중 5초마다 주문력 40% 증가"
-  },
-  {
-   "id": "aegis-of-dawn",
-   "apiName": "DA_Artifact_AegisOfDawn",
-   "name": "Aegis of Dawn",
-   "nameKo": "새벽의 방패",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Every 2.5 seconds, steal 3 Armor from enemies within 1-hex and heal ? of the holder's Armor. If Aegis of Dusk is also equipped, trigger this item's effect every 1.25 seconds instead. Healing increases based on Stage.",
-   "status": "live",
-   "descriptionKo": "2.5초마다 1칸 내 적의 방어력을 3 훔치고 장착 유닛 방어력의 ?만큼 체력 회복 황혼의 방패도 장착하고 있을 경우 이 아이템의 효과가 대신 1.25초마다 발동됨 스테이지에 비례해 체력 회복량 증가"
-  },
-  {
-   "id": "aegis-of-dusk",
-   "apiName": "DA_Artifact_AegisOfDusk",
-   "name": "Aegis of Dusk",
-   "nameKo": "황혼의 방패",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Every 2.5 seconds, steal 3 Magic Resist from enemies within 1-hex and deal 18% of the holder's Magic Resist as magic damage. If Aegis of Dawn is also equipped, trigger this item's effect every 1.25 seconds instead. Damage increases based on Stage.",
-   "status": "live",
-   "descriptionKo": "2.5초마다 1칸 내 적의 마법 저항력을 3 훔치고 장착 유닛 마법 저항력의 18%만큼 마법 피해를 입힘 새벽의 방패도 장착하고 있을 경우 이 아이템의 효과가 대신 1.25초마다 발동됨 스테이지에 비례해 피해량 증가"
-  },
-  {
-   "id": "blighting-jewel",
-   "apiName": "DA_Artifact_BlightingJewel",
-   "name": "Blighting Jewel",
-   "nameKo": "역병의 보석",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Dealing magic damage reduces the target’s Magic Resist by 3. If their Magic Resist is 0, grant the holder 2 Mana instead. Damage over time effects can only trigger on each enemy once every 0.5 seconds.",
-   "status": "live",
-   "descriptionKo": "마법 피해를 입히면 대상의 마법 저항력 3 감소. 대상의 마법 저항력이 0이면 대신 장착 유닛이 마나 2 획득 지속 피해 효과는 적 하나당 0.5초마다 한 번만 발동됩니다."
-  },
-  {
-   "id": "cappa-juice",
-   "apiName": "DA_Artifact_CappaJuice",
-   "name": "Cappa Juice",
-   "nameKo": "카파 주스",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder dons a Hat on each takedown. The holder gains 1% Attack Damage and Ability Power per Hat. On death lose 20% of all Hats. Current Hats: ?",
-   "status": "live",
-   "descriptionKo": "장착 유닛이 처치에 관여할 때마다 모자 착용. 장착 유닛이 모자 하나당 공격력 및 주문력 1% 획득. 사망 시 모든 모자의 20% 상실 현재 모자 개수: ?"
-  },
-  {
-   "id": "dawncore",
-   "apiName": "DA_Artifact_Dawncore",
-   "name": "Dawncore",
-   "nameKo": "새벽심장",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder's Abilities cost 10 less Mana to cast. Subsequent casts make the Ability cost 5% less, to a minimum of 15.",
-   "status": "live",
-   "descriptionKo": "장착 유닛 스킬 사용 시 마나 소모량 10 감소. 이후 다음 스킬 사용 시 마나 소모량 5% 감소 (최소 15)"
-  },
-  {
-   "id": "deaths-defiance",
-   "apiName": "DA_Artifact_DeathsDefiance",
-   "name": "Death's Defiance",
-   "nameKo": "죽음의 저항",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "50% of the damage the holder receives is instead dealt over 4 seconds as non-lethal damage. Unique - only 1 per champion",
-   "status": "live",
-   "descriptionKo": "받는 피해량의 50%를 4초 동안 치명적이지 않은 피해로 받음 고유 - 중복 적용 불가"
-  },
-  {
-   "id": "eternal-pact",
-   "apiName": "DA_Artifact_EternalPact",
-   "name": "Eternal Pact",
-   "nameKo": "영원한 서약",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Once per combat, bind to the highest Max Health allied champion. If they die, gain 10 Mana regen and 40% Ability Power. When the ally uses their ability, gain 10 Mana. Every 6 seconds, shield the ally for 200% of the holder's Ability Power.",
-   "status": "live",
-   "descriptionKo": "전투당 한 번, 최대 체력이 가장 많은 아군 챔피언과 결속. 해당 아군 사망 시 마나 재생 10, 주문력 40% 획득. 해당 아군이 스킬 사용 시 마나 10 획득. 6초마다 해당 아군에게 장착 유닛 주문력의 200%에 해당하는 보호막 부여"
-  },
-  {
-   "id": "fishbones",
-   "apiName": "DA_Artifact_Fishbones",
-   "name": "Fishbones",
-   "nameKo": "생선대가리",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder's attacks target random enemies. Gain +2 Attack Range.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 무작위 적을 대상으로 지정. 공격 사거리 +2 증가"
-  },
-  {
-   "id": "forbidden-idol",
-   "apiName": "DA_Artifact_ForbiddenIdol",
-   "name": "Forbidden Idol",
-   "nameKo": "금지된 우상",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Shields have 40% of their value converted to max Health instead.",
-   "status": "live",
-   "descriptionKo": "보호막 흡수량의 40%가 최대 체력으로 전환됩니다."
-  },
-  {
-   "id": "gamblers-blade",
-   "apiName": "DA_Artifact_GamblersBlade",
-   "name": "Gambler's Blade",
-   "nameKo": "도박꾼의 칼날",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Grant 1% bonus Attack Speed per gold in your bank (up to 30 gold). Each attack has a 6% chance to drop 1 gold. Gold generated this game: ? Unique - only 1 per champion",
-   "status": "live",
-   "descriptionKo": "보유한 골드마다 추가 공격 속도 1% 획득. (최대 30골드) 기본 공격할 때마다 6% 확률로 1골드 획득 이번 게임에서 획득한 골드: ? 고유 - 중복 적용 불가"
-  },
-  {
-   "id": "gold-collector",
-   "apiName": "DA_Artifact_GoldCollector",
-   "name": "Gold Collector",
-   "nameKo": "황금 징수의 총",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks and Abilities execute enemies below 12% of their maximum Health. Executions on champions have a 25% chance to drop 1 gold. Gold collected: ? Unique - only 1 per champion",
-   "status": "live",
-   "descriptionKo": "기본 공격 및 스킬로 최대 체력의 12%보다 체력이 낮은 적을 처형. 챔피언 처형 시 25% 확률로 1골드를 떨어뜨림 골드 획득량: ? 고유 - 중복 적용 불가"
-  },
-  {
-   "id": "hellfire-hatchet",
-   "apiName": "DA_Artifact_HellfireHatchet",
-   "name": "Hellfire Hatchet",
-   "nameKo": "지옥불 손도끼",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks deal 3% of the holder's max Health as bonus physical damage. For every 1% missing Health, gain 1.5% Attack Speed.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 장착 유닛 최대 체력의 3%만큼 추가 물리 피해를 입힘. 잃은 체력 1%당 공격 속도 1.5% 획득"
-  },
-  {
-   "id": "horizon-focus",
-   "apiName": "DA_Artifact_HorizonFocus",
-   "name": "Horizon Focus",
-   "nameKo": "지평선의 초점",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Stunning an enemy causes lightning to strike them, dealing 30% of their max Health as magic damage.",
-   "status": "live",
-   "descriptionKo": "적을 기절시키면 벼락을 떨어뜨려 대상 최대 체력의 30%에 해당하는 마법 피해를 입힙니다."
-  },
-  {
-   "id": "hullcrusher",
-   "apiName": "DA_Artifact_Hullcrusher",
-   "name": "Hullcrusher",
-   "nameKo": "선체분쇄자",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Combat Start: If there are no adjacent allies, gain 500 Health, 15% Attack Damage, and 15% Ability Power.",
-   "status": "live",
-   "descriptionKo": "전투 시작: 인접한 아군이 없다면 체력 500, 공격력 15%, 주문력 15% 획득"
-  },
-  {
-   "id": "infinity-force",
-   "apiName": "DA_Artifact_InfinityForce",
-   "name": "Infinity Force",
-   "nameKo": "무한한 삼위일체",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Tons of EVERYTHING!",
-   "status": "live",
-   "descriptionKo": "없는 게 없습니다!"
-  },
-  {
-   "id": "lich-bane",
-   "apiName": "DA_Artifact_LichBane",
-   "name": "Lich Bane",
-   "nameKo": "리치베인",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder’s first attack after each Ability cast deals ? bonus magic damage. Damage increases based on Stage.",
-   "status": "live",
-   "descriptionKo": "스킬을 사용한 후 첫 번째 기본 공격 시 ?의 추가 마법 피해를 입힘 스테이지에 비례해 피해량 증가"
-  },
-  {
-   "id": "lightshield-crest",
-   "apiName": "DA_Artifact_LightshieldCrest",
-   "name": "Lightshield Crest",
-   "nameKo": "라이트실드 문장",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Every 3 seconds, Shield the lowest percent Health ally for 70% of the holder’s combined Armor and Magic Resist for 5 seconds. On death, grant this Shield to all allies.",
-   "status": "live",
-   "descriptionKo": "3초마다 체력 비율이 가장 낮은 아군에게 5초 동안 방어력과 마법 저항력을 합한 수치의 70%만큼 피해를 흡수하는 보호막을 씌움 사망 시 모든 아군에게 이 보호막 부여"
-  },
-  {
-   "id": "ludens-tempest",
-   "apiName": "DA_Artifact_LudensTempest",
-   "name": "Luden's Tempest",
-   "nameKo": "루덴의 폭풍",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "100% of overkill damage plus 130 is dealt as magic damage to the two enemies nearest the target.",
-   "status": "live",
-   "descriptionKo": "대상 처치 후 남는 피해량의 100%+130에 해당하는 마법 피해를 대상과 가장 가까운 적 두 명에게 입힙니다."
-  },
-  {
-   "id": "manazane",
-   "apiName": "DA_Artifact_Manazane",
-   "name": "Manazane",
-   "nameKo": "마나자네",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "After casting the first time in combat, gain 110 Mana over 5 seconds.",
-   "status": "live",
-   "descriptionKo": "전투 중 처음으로 스킬을 사용하면 5초 동안 마나 110 획득"
-  },
-  {
-   "id": "mittens",
-   "apiName": "DA_Artifact_Mittens",
-   "name": "Mittens",
-   "nameKo": "방한 장갑",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Shrinks the holder, granting them increased movement speed and immunity to Slow, Burn, and Wound. Slow: Reduces Attack Speed. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "live",
-   "descriptionKo": "착용자의 몸집이 줄고 이동 속도가 증가하며 둔화, 화상, 상처 효과에 면역이 됨 둔화: 공격 속도 감소 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
-  },
-  {
-   "id": "moguls-mail",
-   "apiName": "DA_Artifact_MogulsMail",
-   "name": "Mogul's Mail",
-   "nameKo": "거물의 갑옷",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Grants 1 Armor, 1 Magic Resist, and 3 Health when taking damage, stacking up to 35 times. At full stacks, grant 1 gold and continue gaining 1 gold every 11 seconds. Gold generated this game: ? Unique - only 1 per champion",
-   "status": "live",
-   "descriptionKo": "피해를 입으면 방어력 1, 마법 저항력 1, 체력 3 획득. (최대 35회 중첩) 최대 중첩 시 1골드 획득. 이후 11초마다 1골드 획득 이번 게임에서 획득한 골드: ? 고유 - 중복 적용 불가"
-  },
-  {
-   "id": "flickerblades",
-   "apiName": "DA_Artifact_NavoriFlickerblade",
-   "name": "Flickerblades",
-   "nameKo": "명멸검",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks grant 4% stacking Attack Speed. Every 3 attacks also grant 2% Attack Damage and 2% Ability Power.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 중첩되는 공격 속도 4% 획득. 또한 기본 공격 3회마다 공격력 2%, 주문력 2% 획득"
-  },
-  {
-   "id": "rapid-firecannon",
-   "apiName": "DA_Artifact_RapidFireCannon",
-   "name": "Rapid Firecannon",
-   "nameKo": "고속 연사포",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain +1 Attack Range, increased by 1 whenever the holder kills an enemy.",
-   "status": "live",
-   "descriptionKo": "공격 사거리가 +1 증가하며 적을 처치할 때마다 1씩 증가합니다."
-  },
-  {
-   "id": "seekers-armguard",
-   "apiName": "DA_Artifact_SeekersArmguard",
-   "name": "Seeker's Armguard",
-   "nameKo": "추적자의 팔목 보호대",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Takedowns increase the holder’s Armor, Magic Resist, and Ability Power by 20.",
-   "status": "live",
-   "descriptionKo": "처치 관여 시 장착 유닛의 방어력, 마법 저항력, 주문력 20 증가"
-  },
-  {
-   "id": "silvermere-dawn",
-   "apiName": "DA_Artifact_SilvermereDawn",
-   "name": "Silvermere Dawn",
-   "nameKo": "은빛 여명",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Grants immunity to Stuns and the holder's attacks Stun the target for 0.8 seconds. The holder’s Attack Speed is locked at 0.5.",
-   "status": "live",
-   "descriptionKo": "기절에 면역이 되며 기본 공격 시 대상을 0.8초 동안 기절시킴 장착 유닛의 공격 속도는 0.5에서 고정"
-  },
-  {
-   "id": "snipers-focus",
-   "apiName": "DA_Artifact_SnipersFocus",
-   "name": "Sniper's Focus",
-   "nameKo": "저격수의 집중",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 40% Damage Amp against targets 4 or more hexes away.",
-   "status": "live",
-   "descriptionKo": "4칸 이상 떨어진 대상을 상대로 피해 증폭 40% 획득"
-  },
-  {
-   "id": "statikk-shiv",
-   "apiName": "DA_Artifact_StatikkShiv",
-   "name": "Statikk Shiv",
-   "nameKo": "스태틱의 단검",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Every 3rd attack deals 15 + 35% of the holder's Ability Power as additional magic damage to 6 enemies.",
-   "status": "live",
-   "descriptionKo": "기본 공격 3회마다 6명의 적에게 15+장착 유닛 주문력의 35%만큼 추가 마법 피해를 입힘"
-  },
-  {
-   "id": "the-indomitable",
-   "apiName": "DA_Artifact_TheIndomitable",
-   "name": "The Indomitable",
-   "nameKo": "불굴",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "The holder's Move Speed is drastically reduced. Gain 15% max Health, become unstoppable, and pull the current target into melee range.",
-   "status": "live",
-   "descriptionKo": "장착 시 이동 속도 대폭 감소 최대 체력 15% 획득 및 저지 불가 상태가 되고 현재 대상을 근접 공격 사거리로 끌어당김"
-  },
-  {
-   "id": "titanic-hydra",
-   "apiName": "DA_Artifact_TitanicHydra",
-   "name": "Titanic Hydra",
-   "nameKo": "거대한 히드라",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks deal 2% of the holder's max Health plus 4% of their Attack Damage as bonus physical damage to the target and adjacent enemies.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 대상 및 인접한 적에게 장착 유닛 최대 체력의 2%+공격력의 4%만큼 추가 물리 피해를 입힘"
-  },
-  {
-   "id": "void-gauntlet",
-   "apiName": "DA_Artifact_VoidGauntlet",
-   "name": "Void Gauntlet",
-   "nameKo": "공허 건틀릿",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Store 30% max Health plus 2.5% more every second. On death, unleash the stored Health as magic damage split between enemies within 4 hexes. Unique - only 1 per champion",
-   "status": "live",
-   "descriptionKo": "최대 체력의 30% 및 매초 2.5% 추가 저장. 사망 시 4칸 내 적에게 저장한 체력만큼의 마법 피해를 나누어 입힘 고유 - 중복 적용 불가"
-  },
-  {
-   "id": "wits-end",
-   "apiName": "DA_Artifact_WitsEnd",
-   "name": "Wit's End",
-   "nameKo": "마법사의 최후",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks deal ? bonus magic damage. Heals the holder for 25% of all magic damage dealt. Damage increases based on Stage.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 ?의 추가 마법 피해를 입힘 입히는 모든 마법 피해량의 25%만큼 장착 유닛이 체력 회복 스테이지에 비례해 피해량 증가"
-  },
-  {
-   "id": "zhonyas-paradox",
-   "apiName": "DA_Artifact_ZhonyasParadox",
-   "name": "Zhonya's Paradox",
-   "nameKo": "존야의 역설",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "Once per combat at 40% Health, become invulnerable, unstoppable, and untargetable for 3 seconds. Unique - only 1 per champion",
-   "status": "live",
-   "descriptionKo": "전투당 한 번, 체력이 40%일 때 3초 동안 대상으로 지정할 수 없는 저지 불가 및 무적 상태 진입 고유 - 중복 적용 불가"
-  },
-  {
-   "id": "radiant-bloodthirster",
-   "apiName": "DA_BloodthirsterRadiant",
-   "name": "Radiant Bloodthirster",
-   "nameKo": "찬란한 피바라기",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Once per combat at 50% Health, gain a 50% max Health Shield. After this effect triggers gain 30% Omnivamp for the rest of combat.",
-   "status": "live",
-   "descriptionKo": "전투당 한 번, 체력이 50%일 때 최대 체력의 50%에 해당하는 보호막 획득. 이 효과가 발동된 후 전투가 끝날 때까지 모든 피해 흡혈 30% 획득"
-  },
-  {
-   "id": "radiant-blue-buff",
-   "apiName": "DA_BlueBuffRadiant",
-   "name": "Radiant Blue Buff",
-   "nameKo": "찬란한 푸른 파수꾼",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Combat Start: Gain 20 Mana.",
-   "status": "live",
-   "descriptionKo": "전투 시작: 마나 20 획득"
-  },
-  {
-   "id": "radiant-bramble-vest",
-   "apiName": "DA_BrambleVestRadiant",
-   "name": "Radiant Bramble Vest",
-   "nameKo": "찬란한 덤불 조끼",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 12% max Health. Take 10% reduced damage from attacks. When struck by any attack, deal 200 magic damage to all adjacent enemies. Cooldown: 2 seconds",
-   "status": "live",
-   "descriptionKo": "최대 체력 12% 획득 기본 공격으로 받는 피해 10% 감소. 기본 공격에 맞을 경우 인접한 모든 적에게 200의 마법 피해를 입힘 재사용 대기시간: 2초"
-  },
-  {
-   "id": "chalice-of-power",
-   "apiName": "DA_ChaliceOfPower",
-   "name": "Chalice of Power",
-   "nameKo": "힘의 성배",
-   "type": "support",
-   "recipe": null,
-   "stats": "",
-   "description": "Grant 25% Ability Power and 1 Mana Regen to the holder and allies within 2 hexes in the same row.",
-   "status": "live",
-   "descriptionKo": "장착 유닛과 2칸 내에 있는 같은 열의 아군이 25%의 주문력과 1의 마나 재생 획득"
-  },
-  {
-   "id": "prismatic-crownguard",
-   "apiName": "DA_CrownguardRadiant",
-   "name": "Prismatic Crownguard",
-   "nameKo": "프리즘 크라운가드",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Combat start: Gain a 30% max Health Shield for 8 seconds. All healing and shielding applied to the holder is increased by 50%.",
-   "status": "live",
-   "descriptionKo": "전투 시작: 8초 동안 최대 체력의 30%에 해당하는 보호막 획득 장착 유닛에게 적용되는 체력 회복 및 보호막 효과 50% 증가"
-  },
-  {
-   "id": "radiant-deathblade",
-   "apiName": "DA_DeathbladeRadiant",
-   "name": "Radiant Deathblade",
-   "nameKo": "찬란한 죽음의 검",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 30% additional Attack Damage from all sources.",
-   "status": "live",
-   "descriptionKo": "모든 요소로부터 얻는 공격력 30% 증가"
-  },
-  {
-   "id": "radiant-dragons-claw",
-   "apiName": "DA_DragonsClawRadiant",
-   "name": "Radiant Dragon's Claw",
-   "nameKo": "찬란한 용의 발톱",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 28% max Health. Every 2 seconds, heal 5% max Health.",
-   "status": "live",
-   "descriptionKo": "최대 체력 28% 획득. 2초마다 최대 체력의 5%만큼 체력 회복"
-  },
-  {
-   "id": "radiant-edge-of-night",
-   "apiName": "DA_EdgeOfNightRadiant",
-   "name": "Radiant Edge of Night",
-   "nameKo": "찬란한 밤의 끝자락",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "At 40% Health, briefly become untargetable, shed negative effects, and heal all missing health.",
-   "status": "live",
-   "descriptionKo": "체력이 40%일 때 잠시 대상으로 지정할 수 없게 되며 해로운 효과 제거 및 전체 잃은 체력 회복"
-  },
-  {
-   "id": "radiant-evenshroud",
-   "apiName": "DA_EvenshroudRadiant",
-   "name": "Radiant Evenshroud",
-   "nameKo": "찬란한 저녁갑주",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "30% Sunder enemies within 3 hexes. Gain 50 Armor and Magic Resist for the first 20 seconds of combat. Sunder: Reduce Armor",
-   "status": "live",
-   "descriptionKo": "3칸 내에 있는 적 30% 파열. 전투 시작 후 20초 동안 방어력과 마법 저항력 50 증가 파열: 방어력 감소"
-  },
-  {
-   "id": "radiant-gargoyle-stoneplate",
-   "apiName": "DA_GargoyleStoneplate_Radiant",
-   "name": "Radiant Gargoyle Stoneplate",
-   "nameKo": "찬란한 가고일 돌갑옷",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 20 Armor and 20 Magic Resist for each enemy targeting the holder.",
-   "status": "live",
-   "descriptionKo": "적의 공격 대상이 되면 방어력이 20, 마법 저항력이 20 증가. 공격하는 적이 늘어나면 중첩되어 적용"
-  },
-  {
-   "id": "radiant-giant-slayer",
-   "apiName": "DA_GiantSlayer_Radiant",
-   "name": "Radiant Giant Slayer",
-   "nameKo": "찬란한 거인 학살자",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 30% additional Damage Amp against Tanks.",
-   "status": "live",
-   "descriptionKo": "탱커를 상대로 추가 피해 증폭 30% 획득"
-  },
-  {
-   "id": "radiant-guinsoos-rageblade",
-   "apiName": "DA_GuinsoosRagebladeRadiant",
-   "name": "Radiant Guinsoo's Rageblade",
-   "nameKo": "찬란한 구인수의 격노검",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 16% stacking Attack Speed every second.",
-   "status": "live",
-   "descriptionKo": "매초 공격 속도 16% 획득 (중첩 가능)"
-  },
-  {
-   "id": "radiant-hand-of-justice",
-   "apiName": "DA_HandOfJusticeRadiant",
-   "name": "Radiant Hand of Justice",
-   "nameKo": "찬란한 정의의 손길",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 2 effects: • 35% Attack Damage and 35% Ability Power. • 25% Omnivamp. While above 50% health, double the Attack Damage and Ability Power. While below 50% Health, double the Omnivamp.",
-   "status": "live",
-   "descriptionKo": "2가지 효과 획득: • 공격력 35%, 주문력 35% • 모든 피해 흡혈 25% 체력이 50%를 넘을 때 공격력 및 주문력 두 배로 증가. 체력이 50% 아래일 때 모든 피해 흡혈 두 배로 증가"
-  },
-  {
-   "id": "radiant-hextech-gunblade",
-   "apiName": "DA_HextechGunbladeRadiant",
-   "name": "Radiant Hextech Gunblade",
-   "nameKo": "찬란한 마법공학 총검",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Heal the lowest percent Health ally for 40% of damage dealt. Ally Healing: ?",
-   "status": "live",
-   "descriptionKo": "입힌 피해량의 40%만큼 체력 비율이 가장 낮은 아군의 체력 회복 아군 체력 회복량: ?"
-  },
-  {
-   "id": "radiant-infinity-edge",
-   "apiName": "DA_InfinityEdgeRadiant",
-   "name": "Radiant Infinity Edge",
-   "nameKo": "찬란한 무한의 대검",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
-   "status": "live",
-   "descriptionKo": "정밀을 얻습니다. 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
-  },
-  {
-   "id": "radiant-ionic-spark",
-   "apiName": "DA_IonicSparkRadiant",
-   "name": "Radiant Ionic Spark",
-   "nameKo": "찬란한 이온 충격기",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "30% Shred enemies within 2 hexes. When enemies cast an Ability, deal magic damage equal to 300% of the Mana spent. Shred: Reduce Magic Resist",
-   "status": "live",
-   "descriptionKo": "2칸 내 적에게 파쇄 30% 적용. 해당 적은 스킬 사용 시 사용한 마나의 300%에 해당하는 마법 피해를 입음 파쇄: 마법 저항력 감소"
-  },
-  {
-   "id": "talisman-of-ascension",
-   "apiName": "DA_Item_Artifact_TalismanOfAscension",
-   "name": "Talisman of Ascension",
-   "nameKo": "승천의 부적",
-   "type": "artifact",
-   "recipe": null,
-   "stats": "",
-   "description": "After 22 seconds gain 100% max Health, 12 Mana Regen, and 120% Damage Amp for the rest of combat.",
-   "status": "live",
-   "descriptionKo": "22초 후 전투가 끝날 때까지 최대 체력 100%, 마나 재생 12, 피해 증폭 120% 획득"
-  },
-  {
-   "id": "radiant-jeweled-gauntlet",
-   "apiName": "DA_JeweledGauntletRadiant",
-   "name": "Radiant Jeweled Gauntlet",
-   "nameKo": "찬란한 보석 건틀릿",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
-   "status": "live",
-   "descriptionKo": "정밀 획득 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
-  },
-  {
-   "id": "radiant-krakens-fury",
-   "apiName": "DA_KrakensFury_Radiant",
-   "name": "Radiant Kraken's Fury",
-   "nameKo": "찬란한 크라켄의 분노",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks grant 7% stacking Attack Damage, up to 15 attacks. After 15 attacks, gain 30% Attack Speed.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 공격력 7% 획득. (최대 15회 중첩) 기본 공격 15회 후, 공격 속도 30% 획득"
-  },
-  {
-   "id": "radiant-last-whisper",
-   "apiName": "DA_LastWhisperRadiant",
-   "name": "Radiant Last Whisper",
-   "nameKo": "찬란한 최후의 속삭임",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks and Ability damage 30% Sunders the target for the rest of combat. This effect does not stack. Sunder: Reduce Armor",
-   "status": "live",
-   "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 전투가 끝날 때까지 파열 30% 적용. 이 효과는 중첩되지 않음 파열: 방어력 감소"
-  },
-  {
-   "id": "radiant-morellonomicon",
-   "apiName": "DA_MorellonomiconRadiant",
-   "name": "Radiant Morellonomicon",
-   "nameKo": "찬란한 모렐로노미콘",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks and Abilities deal 2% Burn and 33% Wound to enemies for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "live",
-   "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 10초 동안 적에게 화상을 2%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
-  },
-  {
-   "id": "radiant-nashors-tooth",
-   "apiName": "DA_NashorsToothRadiant",
-   "name": "Radiant Nashor's Tooth",
-   "nameKo": "찬란한 내셔의 이빨",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks grant 4 bonus Mana, increased to 6 if they critically strike.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 추가 마나 4 획득. 치명타 적중 시 6 획득"
-  },
-  {
-   "id": "radiant-protectors-vow",
-   "apiName": "DA_ProtectorsVowRadiant",
-   "name": "Radiant Protector's Vow",
-   "nameKo": "찬란한 수호자의 맹세",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Combat Start: Gain 40 Mana. At 40% Health, gain 30 Mana and a Shield equal to 50% max Health",
-   "status": "live",
-   "descriptionKo": "전투 시작: 마나 40 획득 체력이 40%일 때 마나 30 및 최대 체력의 50%에 해당하는 보호막 획득"
-  },
-  {
-   "id": "radiant-quicksilver",
-   "apiName": "DA_QuicksilverRadiant",
-   "name": "Radiant Quicksilver",
-   "nameKo": "찬란한 수은",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain Unstoppable for the first 45 seconds of combat. Gain 6% stacking Attack Speed every second.",
-   "status": "live",
-   "descriptionKo": "전투 시작 후 45초 동안 저지 불가 상태가 됨. 매초 공격 속도 6% 획득 (중첩 가능)"
-  },
-  {
-   "id": "radiant-rabadons-deathcap",
-   "apiName": "DA_RabadonsDeathcap_Radiant",
-   "name": "Radiant Rabadon's Deathcap",
-   "nameKo": "찬란한 라바돈의 죽음모자",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 30% additional Ability Power from all sources.",
-   "status": "live",
-   "descriptionKo": "모든 요소로부터 얻는 주문력 30% 증가"
-  },
-  {
-   "id": "radiant-lucky-item-chest",
-   "apiName": "DA_RadiantLuckyItemChest",
-   "name": "Radiant Lucky Item Chest",
-   "nameKo": "찬란한 행운의 아이템 상자",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Use on a champion to open an armory of items especially suited for them. These items are based on the champion's recommended items.",
-   "status": "live",
-   "descriptionKo": "챔피언에게 사용하면 어울리는 아이템 무기고를 엽니다. 아이템은 챔피언의 추천 아이템에 따라 제시됩니다."
-  },
-  {
-   "id": "randuins-omen",
-   "apiName": "DA_RanduinsOmen",
-   "name": "Randuin's Omen",
-   "nameKo": "란두인의 예언",
-   "type": "support",
-   "recipe": null,
-   "stats": "",
-   "description": "Grant 33 Armor and Magic Resist to the holder and allies within 1 hex.",
-   "status": "live",
-   "descriptionKo": "이 아이템은 장착 유닛과 1칸 이내 아군에게 방어력 및 마법 저항력을 33 부여합니다."
-  },
-  {
-   "id": "radiant-red-buff",
-   "apiName": "DA_RedBuffRadiant",
-   "name": "Radiant Red Buff",
-   "nameKo": "찬란한 붉은 덩굴정령",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks and Abilities 2% Burn and 33% Wound enemies for 5 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "live",
-   "descriptionKo": "기본 공격 및 스킬이 5초 동안 적에게 화상을 2%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
-  },
-  {
-   "id": "radiant-spear-of-shojin",
-   "apiName": "DA_SpearOfShojinRadiant",
-   "name": "Radiant Spear of Shojin",
-   "nameKo": "찬란한 쇼진의 창",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks grant 10 bonus Mana.",
-   "status": "live",
-   "descriptionKo": "기본 공격 시 추가 마나 10 획득"
-  },
-  {
-   "id": "radiant-spirit-visage",
-   "apiName": "DA_SpiritVisage_Radiant",
-   "name": "Radiant Spirit Visage",
-   "nameKo": "찬란한 정령의 형상",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Regenerate 4% of missing Health each second.",
-   "status": "live",
-   "descriptionKo": "매초 잃은 체력의 4%만큼 체력 회복"
-  },
-  {
-   "id": "radiant-steadfast-heart",
-   "apiName": "DA_SteadfastHeartRadiant",
-   "name": "Radiant Steadfast Heart",
-   "nameKo": "찬란한 굳건한 심장",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 10% Durability. While above 50% Health, instead gain 30% Durability.",
-   "status": "live",
-   "descriptionKo": "내구력 10% 획득. 체력이 50%를 넘으면 대신 내구력 30% 획득"
-  },
-  {
-   "id": "radiant-steraks-gage",
-   "apiName": "DA_SteraksGageRadiant",
-   "name": "Radiant Sterak's Gage",
-   "nameKo": "찬란한 스테락의 도전",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "At 60% Health, gain a Shield equal to 80% of the wearer's maximum Health that rapidly decays over 6 seconds.",
-   "status": "live",
-   "descriptionKo": "체력이 60%일 때, 장착 유닛 최대 체력의 80%에 해당하는 보호막 획득. 보호막은 6초에 걸쳐 빠르게 사라짐"
-  },
-  {
-   "id": "radiant-strikers-flail",
-   "apiName": "DA_StrikersFlailRadiant",
-   "name": "Radiant Striker's Flail",
-   "nameKo": "찬란한 타격대의 철퇴",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Critical Strikes grant 10% Damage Amp for 5 seconds, stacking up to 4 times.",
-   "status": "live",
-   "descriptionKo": "치명타 적중 시 5초 동안 피해 증폭 10% 획득 (최대 4회 중첩)"
-  },
-  {
-   "id": "radiant-sunfire-cape",
-   "apiName": "DA_SunfireCape_Radiant",
-   "name": "Radiant Sunfire Cape",
-   "nameKo": "찬란한 태양불꽃 망토",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 16% max Health. Every 2 seconds, deal 2% Burn and 33% Wound to an enemy within 2 hexes for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "status": "live",
-   "descriptionKo": "최대 체력 16% 획득 2초마다 2칸 내에 있는 적 하나에게 10초 동안 화상을 2%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
-  },
-  {
-   "id": "radiant-thiefs-gloves",
-   "apiName": "DA_ThiefsGlovesRadiant",
-   "name": "Radiant Thief's Gloves",
-   "nameKo": "찬란한 도적의 장갑",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Each round: Equip 2 random Radiant items [Consumes 3 item slots.]",
-   "status": "live",
-   "descriptionKo": "매 라운드: 무작위 찬란한 아이템 2개 장착 [아이템 슬롯 3개 차지]"
-  },
-  {
-   "id": "radiant-titans-resolve",
-   "apiName": "DA_TitansResolve_Radiant",
-   "name": "Radiant Titan's Resolve",
-   "nameKo": "찬란한 거인의 결의",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 4% Attack Damage and Ability Power when attacking or taking damage, stacking up to 25 times. At full stacks, gain 30% max Health and become Unstoppable.",
-   "status": "live",
-   "descriptionKo": "공격하거나 피해를 받으면 공격력 및 주문력 4% 증가 (최대 25회 중첩) 최대 중첩 시 최대 체력 30% 획득 및 저지 불가 상태가 됨"
-  },
-  {
-   "id": "radiant-void-staff",
-   "apiName": "DA_VoidStaffRadiant",
-   "name": "Radiant Void Staff",
-   "nameKo": "찬란한 공허의 지팡이",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Attacks and Ability damage 30% Shred the target for the rest of combat. This effect does not stack. Shred: Reduce Magic Resist",
-   "status": "live",
-   "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 전투가 끝날 때까지 파쇄 30% 적용. (중첩 불가) 파쇄: 마법 저항력 감소"
-  },
-  {
-   "id": "radiant-warmogs-armor",
-   "apiName": "DA_WarmogsArmorRadiant",
-   "name": "Radiant Warmog's Armor",
-   "nameKo": "찬란한 워모그의 갑옷",
-   "type": "radiant",
-   "recipe": null,
-   "stats": "",
-   "description": "Gain 36% max Health.",
-   "status": "live",
-   "descriptionKo": "최대 체력을 36% 얻습니다."
-  },
-  {
-   "id": "zzrot-portal",
-   "apiName": "DA_ZZRotPortal",
-   "name": "Zz'Rot Portal",
-   "nameKo": "즈롯 차원문",
-   "type": "support",
-   "recipe": null,
-   "stats": "",
-   "description": "Summon a large Voidspawn. Its strength increases with each Stage.",
-   "status": "live",
-   "descriptionKo": "대형 공허 생물 소환. 공허 생물은 스테이지마다 더 강해짐."
-  },
-  {
-   "id": "zekes-herald",
-   "apiName": "DA_ZekesHerald",
-   "name": "Zeke's Herald",
-   "nameKo": "지크의 전령",
-   "type": "support",
-   "recipe": null,
-   "stats": "",
-   "description": "Grant 33% Attack Speed to the holder and allies within 2 hexes in the same row.",
-   "status": "live",
-   "descriptionKo": "장착 유닛과 2칸 내에 있는 같은 열의 아군이 공격 속도 33% 획득"
-  }
- ]
+  "meta": {
+    "set": 19,
+    "patch": "19.2 (Live; includes 2026-12-18 mid-patch)",
+    "source": [
+      "Live 19.1d game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
+      "https://blitz.gg/tft/comps",
+      "Korean names/text: ko_kr game text embedded in https://blitz.gg/ko/tft/comps",
+      "Riot 19.2 patch notes + Dec 18 mid-patch"
+    ],
+    "updated": "2026-12-20",
+    "status": "live",
+    "count": 145,
+    "note": "Set 19 Live 19.1d 아이템 목록. 한국어 이름은 이름이 같은 Set 18 아이템에서 유지 19.2 official patch-note overrides applied.",
+    "koText": "official ko_kr client text (nameKo / *Ko fields)"
+  },
+  "items": [
+    {
+      "id": "b-f-sword",
+      "apiName": "DA_Component_BFSword",
+      "name": "B.F. Sword",
+      "nameKo": "B.F. 대검",
+      "type": "component",
+      "recipe": null,
+      "stats": "공격력 +10%",
+      "description": "AD +10% Attack Damage",
+      "status": "live",
+      "descriptionKo": "공격력 공격력 +10%"
+    },
+    {
+      "id": "chain-vest",
+      "apiName": "DA_Component_ChainVest",
+      "name": "Chain Vest",
+      "nameKo": "쇠사슬 조끼",
+      "type": "component",
+      "recipe": null,
+      "stats": "방어력 +20",
+      "description": "Armor +20 Armor",
+      "status": "live",
+      "descriptionKo": "방어력 방어력 +20"
+    },
+    {
+      "id": "frying-pan",
+      "apiName": "DA_Component_FryingPan",
+      "name": "Frying Pan",
+      "nameKo": "프라이팬",
+      "type": "component",
+      "recipe": null,
+      "stats": "",
+      "description": "...why else would it be here?",
+      "status": "live",
+      "descriptionKo": "... 이게 여기에 있는 이유가 달리 있을까요?"
+    },
+    {
+      "id": "giants-belt",
+      "apiName": "DA_Component_GiantsBelt",
+      "name": "Giant's Belt",
+      "nameKo": "거인의 허리띠",
+      "type": "component",
+      "recipe": null,
+      "stats": "체력 +150",
+      "description": "Health +150 Health",
+      "status": "live",
+      "descriptionKo": "체력 체력 +150"
+    },
+    {
+      "id": "needlessly-large-rod",
+      "apiName": "DA_Component_NeedlesslyLargeRod",
+      "name": "Needlessly Large Rod",
+      "nameKo": "쓸데없이 큰 지팡이",
+      "type": "component",
+      "recipe": null,
+      "stats": "주문력 +10",
+      "description": "AP +10% Ability Power",
+      "status": "live",
+      "descriptionKo": "주문력 주문력 +10%"
+    },
+    {
+      "id": "negatron-cloak",
+      "apiName": "DA_Component_NegatronCloak",
+      "name": "Negatron Cloak",
+      "nameKo": "음전자 망토",
+      "type": "component",
+      "recipe": null,
+      "stats": "마법 저항력 +20",
+      "description": "MR +20 Magic Resist",
+      "status": "live",
+      "descriptionKo": "마법 저항력 마법 저항력 +20"
+    },
+    {
+      "id": "recurve-bow",
+      "apiName": "DA_Component_RecurveBow",
+      "name": "Recurve Bow",
+      "nameKo": "곡궁",
+      "type": "component",
+      "recipe": null,
+      "stats": "공격 속도 +10%",
+      "description": "Attack Speed +10% Attack Speed",
+      "status": "live",
+      "descriptionKo": "공격 속도 공격 속도 +10%"
+    },
+    {
+      "id": "sparring-gloves",
+      "apiName": "DA_Component_SparringGloves",
+      "name": "Sparring Gloves",
+      "nameKo": "연습용 장갑",
+      "type": "component",
+      "recipe": null,
+      "stats": "치명타 확률 +20%",
+      "description": "Crit Chance +20% Critical Strike Chance",
+      "status": "live",
+      "descriptionKo": "치명타 확률 치명타 확률 +20%"
+    },
+    {
+      "id": "spatula",
+      "apiName": "DA_Component_Spatula",
+      "name": "Spatula",
+      "nameKo": "뒤집개",
+      "type": "component",
+      "recipe": null,
+      "stats": "",
+      "description": "It must do something...",
+      "status": "live",
+      "descriptionKo": "무슨 쓸모가 있을 텐데..."
+    },
+    {
+      "id": "tear-of-the-goddess",
+      "apiName": "DA_Component_TearOfTheGoddess",
+      "name": "Tear Of The Goddess",
+      "nameKo": "여신의 눈물",
+      "type": "component",
+      "recipe": null,
+      "stats": "",
+      "description": "Mana Regen +1 Mana Regeneration",
+      "status": "live",
+      "descriptionKo": "마나 재생 마나 재생 +1"
+    },
+    {
+      "id": "adaptive-helm",
+      "apiName": "DA_AdaptiveHelm",
+      "name": "Adaptive Helm",
+      "nameKo": "적응형 투구",
+      "type": "completed",
+      "recipe": [
+        "negatron-cloak",
+        "tear-of-the-goddess"
+      ],
+      "stats": "마법 저항력 +20",
+      "description": "Gain an additional 15% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 35 Armor and Magic Resistance. Other Roles: Gain 10% Attack Damage and Ability Power.",
+      "status": "live",
+      "descriptionKo": "모든 요소로부터 얻는 마나 15% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 35 획득 기타 역할군: 공격력 및 주문력 10% 획득"
+    },
+    {
+      "id": "arcanist-emblem",
+      "apiName": "DA_Arcanist19_Emblem",
+      "name": "Arcanist Emblem",
+      "nameKo": "비전 마법사 상징",
+      "type": "emblem",
+      "recipe": [
+        "frying-pan",
+        "needlessly-large-rod"
+      ],
+      "stats": "",
+      "description": "The holder gains the Arcanist trait. Gain 10 Mana on kill.",
+      "status": "live",
+      "grantsTrait": "Arcanist",
+      "descriptionKo": "장착 시 비전 마법사 특성 획득 처치 시 마나 10 획득"
+    },
+    {
+      "id": "archangels-staff",
+      "apiName": "DA_ArchangelsStaff",
+      "name": "Archangel's Staff",
+      "nameKo": "대천사의 지팡이",
+      "type": "completed",
+      "recipe": [
+        "needlessly-large-rod",
+        "tear-of-the-goddess"
+      ],
+      "stats": "주문력 +30",
+      "description": "Gain 20% Ability Power every 5 seconds in combat.",
+      "status": "live",
+      "descriptionKo": "전투 중 5초마다 주문력 20% 증가"
+    },
+    {
+      "id": "bloodthirster",
+      "apiName": "DA_Bloodthirster",
+      "name": "Bloodthirster",
+      "nameKo": "피바라기",
+      "type": "completed",
+      "recipe": [
+        "b-f-sword",
+        "negatron-cloak"
+      ],
+      "stats": "공격력 +15%, 주문력 +15, 마법 저항력 +20",
+      "description": "Once per combat at 50% Health, gain a 25% max Health Shield. After this effect triggers gain 15% Omnivamp for the rest of combat.",
+      "status": "live",
+      "descriptionKo": "전투당 한 번, 체력이 50%일 때 최대 체력의 25%에 해당하는 보호막 획득. 이 효과가 발동된 후 전투가 끝날 때까지 모든 피해 흡혈 15% 획득"
+    },
+    {
+      "id": "blue-buff",
+      "apiName": "DA_BlueBuff",
+      "name": "Blue Buff",
+      "nameKo": "푸른 파수꾼",
+      "type": "completed",
+      "recipe": [
+        "tear-of-the-goddess",
+        "tear-of-the-goddess"
+      ],
+      "stats": "공격력 +15%, 주문력 +15",
+      "description": "Combat Start: Gain 10 Mana.",
+      "status": "live",
+      "descriptionKo": "전투 시작: 마나 10 획득"
+    },
+    {
+      "id": "bodyguard-emblem",
+      "apiName": "DA_Bodyguard19_Emblem",
+      "name": "Bodyguard Emblem",
+      "nameKo": "경호대 상징",
+      "type": "emblem",
+      "recipe": [
+        "chain-vest",
+        "frying-pan"
+      ],
+      "stats": "",
+      "description": "The holder gains the Bodyguard trait. Gain Attack Damage equal to 20% of total Armor and Ability Power equal to 20% of total Magic Resist.",
+      "status": "live",
+      "grantsTrait": "Bodyguard",
+      "descriptionKo": "장착 시 경호대 특성 획득 총방어력의 20%에 해당하는 공격력, 총마법 저항력의 20%에 해당하는 주문력 획득"
+    },
+    {
+      "id": "bramble-vest",
+      "apiName": "DA_BrambleVest",
+      "name": "Bramble Vest",
+      "nameKo": "덤불 조끼",
+      "type": "completed",
+      "recipe": [
+        "chain-vest",
+        "chain-vest"
+      ],
+      "stats": "방어력 +50",
+      "description": "Gain 6% max Health. Take 5% reduced damage from attacks. When struck by any attack, deal 100 magic damage to all adjacent enemies. Cooldown: 2 seconds",
+      "status": "live",
+      "descriptionKo": "최대 체력 6% 획득 기본 공격으로 받는 피해 5% 감소. 기본 공격에 맞을 경우 인접한 모든 적에게 100의 마법 피해를 입힘 재사용 대기시간: 2초"
+    },
+    {
+      "id": "choreographer-emblem",
+      "apiName": "DA_Choreographer19_Emblem",
+      "name": "Choreographer Emblem",
+      "nameKo": "안무가 상징",
+      "type": "emblem",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder gains the Choreographer trait and an additional bonus based on if they're placed in the front 2 rows or back 2 rows. Front: 25% increased healing and shielding. Back: 20% Attack Speed and additional movement speed. Elusive - Cannot be crafted.",
+      "status": "live",
+      "grantsTrait": "Choreographer",
+      "descriptionKo": "장착 시 안무가 특성 및 위치(전방 또는 후방 가로 2열)에 따라 달라지는 추가 효과 획득 전방: 체력 회복 및 보호막 효과 25% 증가 후방: 공격 속도 20% 및 추가 이동 속도 진귀 - 제작 불가"
+    },
+    {
+      "id": "crownguard",
+      "apiName": "DA_Crownguard",
+      "name": "Crownguard",
+      "nameKo": "크라운가드",
+      "type": "completed",
+      "recipe": [
+        "chain-vest",
+        "needlessly-large-rod"
+      ],
+      "stats": "주문력 +20, 방어력 +20, 체력 +100",
+      "description": "Combat start: Gain a 20% max Health Shield for 8 seconds. All healing and shielding applied to the holder is increased by 20%.",
+      "status": "live",
+      "descriptionKo": "전투 시작: 8초 동안 최대 체력의 20%에 해당하는 보호막 획득 장착 유닛에게 적용되는 체력 회복 및 보호막 효과 20% 증가"
+    },
+    {
+      "id": "deathblade",
+      "apiName": "DA_Deathblade",
+      "name": "Deathblade",
+      "nameKo": "죽음의 검",
+      "type": "completed",
+      "recipe": [
+        "b-f-sword",
+        "b-f-sword"
+      ],
+      "stats": "공격력 +55%, 피해 증폭 +10%",
+      "description": "Gain 15% additional Attack Damage from all sources.",
+      "status": "live",
+      "descriptionKo": "모든 요소로부터 얻는 공격력 15% 증가"
+    },
+    {
+      "id": "rock-emblem",
+      "apiName": "DA_DemonVision19_Emblem",
+      "name": "Rock Emblem",
+      "nameKo": "락 상징",
+      "type": "emblem",
+      "recipe": [
+        "sparring-gloves",
+        "spatula"
+      ],
+      "stats": "",
+      "description": "The holder gains the Rock trait.",
+      "status": "live",
+      "grantsTrait": "Rock",
+      "descriptionKo": "장착 시 락 특성 획득"
+    },
+    {
+      "id": "dragons-claw",
+      "apiName": "DA_DragonsClaw",
+      "name": "Dragon's Claw",
+      "nameKo": "용의 발톱",
+      "type": "completed",
+      "recipe": [
+        "negatron-cloak",
+        "negatron-cloak"
+      ],
+      "stats": "마법 저항력 +60",
+      "description": "Gain 9% max Health. Every 2 seconds, heal 2.5% max Health.",
+      "status": "live",
+      "descriptionKo": "최대 체력 9% 획득. 2초마다 최대 체력의 2.5%만큼 체력 회복"
+    },
+    {
+      "id": "edge-of-night",
+      "apiName": "DA_EdgeOfNight",
+      "name": "Edge of Night",
+      "nameKo": "밤의 끝자락",
+      "type": "completed",
+      "recipe": [
+        "b-f-sword",
+        "chain-vest"
+      ],
+      "stats": "공격력 +10%, 주문력 +10, 공격 속도 +15%, 방어력 +20",
+      "description": "At 40% Health, briefly become untargetable, shed negative effects, and heal 15% missing health.",
+      "status": "live",
+      "descriptionKo": "체력이 40%일 때 잠시 대상으로 지정할 수 없게 되며 해로운 효과 제거 및 잃은 체력의 15% 회복"
+    },
+    {
+      "id": "evenshroud",
+      "apiName": "DA_Evenshroud",
+      "name": "Evenshroud",
+      "nameKo": "저녁갑주",
+      "type": "completed",
+      "recipe": [
+        "giants-belt",
+        "negatron-cloak"
+      ],
+      "stats": "마법 저항력 +20, 체력 +250",
+      "description": "30% Sunder enemies within 2 hexes. Gain 15 Armor and Magic Resist for the first 15 seconds of combat. Sunder: Reduce Armor",
+      "status": "live",
+      "descriptionKo": "2칸 내에 있는 적 30% 파열. 전투 시작 후 15초 동안 방어력과 마법 저항력 15 증가 파열: 방어력 감소"
+    },
+    {
+      "id": "frontman-emblem",
+      "apiName": "DA_Frontman19_Emblem",
+      "name": "Frontman Emblem",
+      "nameKo": "프론트맨 상징",
+      "type": "emblem",
+      "recipe": [
+        "frying-pan",
+        "giants-belt"
+      ],
+      "stats": "",
+      "description": "The holder gains the Frontman trait. Every 5 seconds, the next attack deals 12% of the holder's max Health as magic damage.",
+      "status": "live",
+      "grantsTrait": "Frontman",
+      "descriptionKo": "장착 시 프론트맨 특성 획득. 5초마다 다음 기본 공격 시 장착 유닛 최대 체력의 12%만큼 마법 피해를 입힘"
+    },
+    {
+      "id": "gargoyle-stoneplate",
+      "apiName": "DA_GargoyleStoneplate",
+      "name": "Gargoyle Stoneplate",
+      "nameKo": "가고일 돌갑옷",
+      "type": "completed",
+      "recipe": [
+        "chain-vest",
+        "negatron-cloak"
+      ],
+      "stats": "방어력 +25, 마법 저항력 +25, 체력 +100",
+      "description": "Gain 10 Armor and 10 Magic Resist for each enemy targeting the holder.",
+      "status": "live",
+      "descriptionKo": "적의 공격 대상이 되면 방어력이 10, 마법 저항력이 10 증가. 공격하는 적이 늘어나면 중첩되어 적용"
+    },
+    {
+      "id": "giant-slayer",
+      "apiName": "DA_GiantSlayer",
+      "name": "Giant Slayer",
+      "nameKo": "거인 학살자",
+      "type": "completed",
+      "recipe": [
+        "b-f-sword",
+        "recurve-bow"
+      ],
+      "stats": "공격력 +15%, 주문력 +15, 공격 속도 +15%",
+      "description": "Gain 15% additional Damage Amp against Tanks.",
+      "status": "live",
+      "descriptionKo": "탱커를 상대로 추가 피해 증폭 15% 획득"
+    },
+    {
+      "id": "hyperpop-emblem",
+      "apiName": "DA_GlitterBomb19_Emblem",
+      "name": "Hyperpop Emblem",
+      "nameKo": "하이퍼팝 상징",
+      "type": "emblem",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder gains the Hyperpop trait. Elusive - Cannot be crafted.",
+      "status": "live",
+      "grantsTrait": "Hyperpop",
+      "descriptionKo": "장착 시 하이퍼팝 특성 획득 진귀 - 제작 불가"
+    },
+    {
+      "id": "guinsoos-rageblade",
+      "apiName": "DA_GuinsoosRageblade",
+      "name": "Guinsoo's Rageblade",
+      "nameKo": "구인수의 격노검",
+      "type": "completed",
+      "recipe": [
+        "needlessly-large-rod",
+        "recurve-bow"
+      ],
+      "stats": "주문력 +10, 공격 속도 +10%",
+      "description": "Gain 7% stacking Attack Speed every second.",
+      "status": "live",
+      "descriptionKo": "매초 공격 속도 7% 획득 (중첩 가능)"
+    },
+    {
+      "id": "hand-of-justice",
+      "apiName": "DA_HandOfJustice",
+      "name": "Hand Of Justice",
+      "nameKo": "정의의 손길",
+      "type": "completed",
+      "recipe": [
+        "sparring-gloves",
+        "tear-of-the-goddess"
+      ],
+      "stats": "치명타 확률 +20%",
+      "description": "Gain 2 effects: • 18% Attack Damage and 18% Ability Power. • 12% Omnivamp. While above 50% health, double the Attack Damage and Ability Power. While below 50% Health, double the Omnivamp.",
+      "status": "live",
+      "descriptionKo": "2가지 효과 획득: • 공격력 18%, 주문력 18% • 모든 피해 흡혈 12% 체력이 50%를 넘을 때 공격력 및 주문력 두 배로 증가. 체력이 50% 아래일 때 모든 피해 흡혈 두 배로 증가"
+    },
+    {
+      "id": "heartsteel-emblem",
+      "apiName": "DA_Heartsteel19_Emblem",
+      "name": "Heartsteel Emblem",
+      "nameKo": "HEARTSTEEL 상징",
+      "type": "emblem",
+      "recipe": [
+        "chain-vest",
+        "spatula"
+      ],
+      "stats": "",
+      "description": "The holder gains the Heartsteel trait. Bias Effect: Gain 125% of every Heartsteel bonus.",
+      "status": "live",
+      "grantsTrait": "Heartsteel",
+      "descriptionKo": "장착 시 HEARTSTEEL 특성 획득 최애 효과: 모든 HEARTSTEEL 추가 효과 125% 획득"
+    },
+    {
+      "id": "hextech-gunblade",
+      "apiName": "DA_HextechGunblade",
+      "name": "Hextech Gunblade",
+      "nameKo": "마법공학 총검",
+      "type": "completed",
+      "recipe": [
+        "b-f-sword",
+        "needlessly-large-rod"
+      ],
+      "stats": "공격력 +20%, 주문력 +20",
+      "description": "Heal the lowest percent Health ally for 20% of damage dealt. Ally Healing: ?",
+      "status": "live",
+      "descriptionKo": "입힌 피해량의 20%만큼 체력 비율이 가장 낮은 아군의 체력 회복 아군 체력 회복량: ?"
+    },
+    {
+      "id": "hitmaker-emblem",
+      "apiName": "DA_Hitmaker19_Emblem",
+      "name": "Hitmaker Emblem",
+      "nameKo": "스타 제조기 상징",
+      "type": "emblem",
+      "recipe": [
+        "b-f-sword",
+        "frying-pan"
+      ],
+      "stats": "",
+      "description": "The holder gains the Hitmaker trait. Become an additional Big Shot.",
+      "status": "live",
+      "grantsTrait": "Hitmaker",
+      "descriptionKo": "장착 시 스타 제조기 특성 획득 추가 거물이 됨"
+    },
+    {
+      "id": "illbeats-emblem",
+      "apiName": "DA_IllBeats19_Emblem",
+      "name": "IllBeats Emblem",
+      "nameKo": "일류 비트 상징",
+      "type": "emblem",
+      "recipe": [
+        "giants-belt",
+        "spatula"
+      ],
+      "stats": "",
+      "description": "The holder gains the IllBeats trait.",
+      "status": "live",
+      "grantsTrait": "Illbeats",
+      "descriptionKo": "장착 시 일류 비트 특성 획득"
+    },
+    {
+      "id": "infinity-edge",
+      "apiName": "DA_InfinityEdge",
+      "name": "Infinity Edge",
+      "nameKo": "무한의 대검",
+      "type": "completed",
+      "recipe": [
+        "b-f-sword",
+        "sparring-gloves"
+      ],
+      "stats": "공격력 +35%, 치명타 확률 +35%",
+      "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
+      "status": "live",
+      "descriptionKo": "정밀을 얻습니다. 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
+    },
+    {
+      "id": "ionic-spark",
+      "apiName": "DA_IonicSpark",
+      "name": "Ionic Spark",
+      "nameKo": "이온 충격기",
+      "type": "completed",
+      "recipe": [
+        "needlessly-large-rod",
+        "negatron-cloak"
+      ],
+      "stats": "주문력 +15, 마법 저항력 +35, 체력 +250",
+      "description": "30% Shred enemies within 2 hexes. When enemies cast an Ability, deal magic damage equal to 150% of the Mana spent. Shred: Reduce Magic Resist",
+      "status": "live",
+      "descriptionKo": "2칸 내 적에게 파쇄 30% 적용. 해당 적은 스킬 사용 시 사용한 마나의 150%에 해당하는 마법 피해를 입음 파쇄: 마법 저항력 감소"
+    },
+    {
+      "id": "ionic-spark-emblem",
+      "apiName": "DA_IonicSpark19_Emblem",
+      "name": "Ionic Spark Emblem",
+      "nameKo": "Ionic Spark 상징",
+      "type": "emblem",
+      "recipe": [
+        "negatron-cloak",
+        "spatula"
+      ],
+      "stats": "",
+      "description": "The holder gains the Ionic Spark trait.",
+      "status": "live",
+      "grantsTrait": "Ionic Spark",
+      "descriptionKo": "장착 시 Ionic Spark 특성 획득"
+    },
+    {
+      "id": "jazz-emblem",
+      "apiName": "DA_Jazz19_Emblem",
+      "name": "Jazz Emblem",
+      "nameKo": "재즈 상징",
+      "type": "emblem",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder gains the Jazz trait. Elusive - Cannot be crafted.",
+      "status": "live",
+      "grantsTrait": "Jazz",
+      "descriptionKo": "장착 시 재즈 특성 획득 진귀 - 제작 불가"
+    },
+    {
+      "id": "jeweled-gauntlet",
+      "apiName": "DA_JeweledGauntlet",
+      "name": "Jeweled Gauntlet",
+      "nameKo": "보석 건틀릿",
+      "type": "completed",
+      "recipe": [
+        "needlessly-large-rod",
+        "sparring-gloves"
+      ],
+      "stats": "주문력 +35, 치명타 확률 +35%",
+      "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
+      "status": "live",
+      "descriptionKo": "정밀 획득 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
+    },
+    {
+      "id": "juggernaut-emblem",
+      "apiName": "DA_Juggernaut19_Emblem",
+      "name": "Juggernaut Emblem",
+      "nameKo": "전쟁기계 상징",
+      "type": "emblem",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder gains the Juggernaut trait and becomes unstoppable. They also gain 5% Damage Amp per 1,000 max Health. Elusive - Cannot be crafted.",
+      "status": "live",
+      "grantsTrait": "Juggernaut",
+      "descriptionKo": "장착 시 전쟁기계 특성 획득 및 저지 불가 상태가 됨. 또한 최대 체력 1,000당 피해 증폭 5% 획득 진귀 - 제작 불가"
+    },
+    {
+      "id": "k-da-emblem",
+      "apiName": "DA_KDA19_Emblem",
+      "name": "K/DA Emblem",
+      "nameKo": "K/DA 상징",
+      "type": "emblem",
+      "recipe": [
+        "needlessly-large-rod",
+        "spatula"
+      ],
+      "stats": "",
+      "description": "The holder gains the K/DA trait.",
+      "status": "live",
+      "grantsTrait": "K/DA",
+      "descriptionKo": "장착 시 K/DA 특성 획득"
+    },
+    {
+      "id": "krakens-fury",
+      "apiName": "DA_KrakensFury",
+      "name": "Kraken's Fury",
+      "nameKo": "크라켄의 분노",
+      "type": "completed",
+      "recipe": [
+        "negatron-cloak",
+        "recurve-bow"
+      ],
+      "stats": "공격력 +10%, 공격 속도 +10%, 마법 저항력 +20",
+      "description": "Attacks grant 3.5% stacking Attack Damage, up to 15 attacks. After 15 attacks, gain 15% Attack Speed.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 공격력 3.5% 획득. (최대 15회 중첩) 기본 공격 15회 후, 공격 속도 15% 획득"
+    },
+    {
+      "id": "last-whisper",
+      "apiName": "DA_LastWhisper",
+      "name": "Last Whisper",
+      "nameKo": "최후의 속삭임",
+      "type": "completed",
+      "recipe": [
+        "recurve-bow",
+        "sparring-gloves"
+      ],
+      "stats": "공격력 +15%, 공격 속도 +20%, 치명타 확률 +20%",
+      "description": "Attacks and Ability damage 30% Sunders the target for 3 seconds. This effect does not stack. Sunder: Reduce Armor",
+      "status": "live",
+      "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 3초 동안 파열 30% 적용. 이 효과는 중첩되지 않음 파열: 방어력 감소"
+    },
+    {
+      "id": "manager-emblem",
+      "apiName": "DA_Manager19_Emblem",
+      "name": "Manager Emblem",
+      "nameKo": "매니저 상징",
+      "type": "emblem",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder gains the Manager trait. On cast, grant the ally in the Spotlight Hex 20% of Mana spent. Elusive - Cannot be crafted.",
+      "status": "live",
+      "grantsTrait": "Manager",
+      "descriptionKo": "장착 시 매니저 특성 획득 스킬 사용 시 사용한 마나의 20%를 스포트라이트 칸에 있는 아군에게 부여 진귀 - 제작 불가"
+    },
+    {
+      "id": "morellonomicon",
+      "apiName": "DA_Morellonomicon",
+      "name": "Morellonomicon",
+      "nameKo": "모렐로노미콘",
+      "type": "completed",
+      "recipe": [
+        "giants-belt",
+        "needlessly-large-rod"
+      ],
+      "stats": "주문력 +20, 체력 +150",
+      "description": "Attacks and Abilities deal 1% Burn and 33% Wound to enemies for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
+      "status": "live",
+      "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 10초 동안 적에게 화상을 1%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
+    },
+    {
+      "id": "slayer-emblem",
+      "apiName": "DA_Mosher19_Emblem",
+      "name": "Slayer Emblem",
+      "nameKo": "학살자 상징",
+      "type": "emblem",
+      "recipe": [
+        "frying-pan",
+        "negatron-cloak"
+      ],
+      "stats": "",
+      "description": "The holder gains the Slayer trait. Deal up to 40% more damage to enemies based on their missing Health.",
+      "status": "live",
+      "grantsTrait": "Slayer",
+      "descriptionKo": "장착 시 학살자 특성 획득 적의 잃은 체력에 비례해 최대 40%의 추가 피해를 입힘"
+    },
+    {
+      "id": "nashors-tooth",
+      "apiName": "DA_NashorsTooth",
+      "name": "Nashor's Tooth",
+      "nameKo": "내셔의 이빨",
+      "type": "completed",
+      "recipe": [
+        "giants-belt",
+        "recurve-bow"
+      ],
+      "stats": "주문력 +15, 공격 속도 +15%, 체력 +150, 치명타 확률 +20%",
+      "description": "Attacks grant 2 bonus Mana, increased to 4 if they critically strike.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 추가 마나 2 획득. 치명타 적중 시 4 획득"
+    },
+    {
+      "id": "beach-pop-emblem",
+      "apiName": "DA_Oceansong19_Emblem",
+      "name": "Beach Pop Emblem",
+      "nameKo": "비치 팝 상징",
+      "type": "emblem",
+      "recipe": [
+        "spatula",
+        "tear-of-the-goddess"
+      ],
+      "stats": "",
+      "description": "The holder gains the Beach Pop trait.",
+      "status": "live",
+      "grantsTrait": "Beach Pop",
+      "descriptionKo": "장착 시 비치 팝 특성 획득"
+    },
+    {
+      "id": "pentakill-emblem",
+      "apiName": "DA_Pentakill19_Emblem",
+      "name": "Pentakill Emblem",
+      "nameKo": "펜타킬 상징",
+      "type": "emblem",
+      "recipe": [
+        "b-f-sword",
+        "spatula"
+      ],
+      "stats": "",
+      "description": "The holder gains the Pentakill trait.",
+      "status": "live",
+      "grantsTrait": "Pentakill",
+      "descriptionKo": "장착 시 펜타킬 특성 획득"
+    },
+    {
+      "id": "prodigy-emblem",
+      "apiName": "DA_Prodigy19_Emblem",
+      "name": "Prodigy Emblem",
+      "nameKo": "신동 상징",
+      "type": "emblem",
+      "recipe": [
+        "frying-pan",
+        "tear-of-the-goddess"
+      ],
+      "stats": "",
+      "description": "The holder gains the Prodigy trait. On cast, gain 1% max Health for every 15 Mana spent.",
+      "status": "live",
+      "grantsTrait": "Prodigy",
+      "descriptionKo": "장착 시 신동 특성 획득 스킬 사용 시 사용한 마나 15당 최대 체력 1% 획득"
+    },
+    {
+      "id": "protectors-vow",
+      "apiName": "DA_ProtectorsVow",
+      "name": "Protector's Vow",
+      "nameKo": "수호자의 맹세",
+      "type": "completed",
+      "recipe": [
+        "chain-vest",
+        "tear-of-the-goddess"
+      ],
+      "stats": "방어력 +25, 마법 저항력 +25",
+      "description": "Combat Start: Gain 20 Mana. At 40% Health, gain 15 Mana and a Shield equal to 20% max Health.",
+      "status": "live",
+      "descriptionKo": "전투 시작: 마나 20 획득 체력이 40%일 때 마나 15 및 최대 체력의 20%에 해당하는 보호막 획득"
+    },
+    {
+      "id": "quicksilver",
+      "apiName": "DA_Quicksilver",
+      "name": "Quicksilver",
+      "nameKo": "수은",
+      "type": "completed",
+      "recipe": [
+        "negatron-cloak",
+        "sparring-gloves"
+      ],
+      "stats": "공격 속도 +15%, 마법 저항력 +20, 치명타 확률 +20%",
+      "description": "Become Unstoppable for the first 18 seconds of combat. Gain 3% stacking Attack Speed every second.",
+      "status": "live",
+      "descriptionKo": "전투 시작 후 18초 동안 저지 불가 상태가 됨. 매초 공격 속도 3% 획득 (중첩 가능)"
+    },
+    {
+      "id": "rabadons-deathcap",
+      "apiName": "DA_RabadonsDeathcap",
+      "name": "Rabadon's Deathcap",
+      "nameKo": "라바돈의 죽음모자",
+      "type": "completed",
+      "recipe": [
+        "needlessly-large-rod",
+        "needlessly-large-rod"
+      ],
+      "stats": "주문력 +55, 피해 증폭 +15%",
+      "description": "Gain 15% additional Ability Power from all sources.",
+      "status": "live",
+      "descriptionKo": "모든 요소로부터 얻는 주문력 15% 증가"
+    },
+    {
+      "id": "red-buff",
+      "apiName": "DA_RedBuff",
+      "name": "Red Buff",
+      "nameKo": "붉은 덩굴정령",
+      "type": "completed",
+      "recipe": [
+        "recurve-bow",
+        "recurve-bow"
+      ],
+      "stats": "공격 속도 +45%, 피해 증폭 +6%",
+      "description": "Attacks and Abilities 1% Burn and 33% Wound enemies for 5 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
+      "status": "live",
+      "descriptionKo": "기본 공격 및 스킬이 5초 동안 적에게 화상을 1%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
+    },
+    {
+      "id": "renegade-emblem",
+      "apiName": "DA_Renegade19_Emblem",
+      "name": "Renegade Emblem",
+      "nameKo": "무법자 상징",
+      "type": "emblem",
+      "recipe": [
+        "frying-pan",
+        "sparring-gloves"
+      ],
+      "stats": "",
+      "description": "The holder gains the Renegade trait. Critical Strikes have a 50% chance to deal 40% bonus Critical Strike Damage.",
+      "status": "live",
+      "grantsTrait": "Renegade",
+      "descriptionKo": "장착 시 무법자 특성 획득 치명타 적중 시 50% 확률로 40%의 추가 치명타 피해를 입힘"
+    },
+    {
+      "id": "spear-of-shojin",
+      "apiName": "DA_SpearOfShojin",
+      "name": "Spear of Shojin",
+      "nameKo": "쇼진의 창",
+      "type": "completed",
+      "recipe": [
+        "b-f-sword",
+        "tear-of-the-goddess"
+      ],
+      "stats": "공격력 +15%, 주문력 +15",
+      "description": "Attacks grant 5 bonus Mana.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 추가 마나 5 획득"
+    },
+    {
+      "id": "spirit-visage",
+      "apiName": "DA_SpiritVisage",
+      "name": "Spirit Visage",
+      "nameKo": "정령의 형상",
+      "type": "completed",
+      "recipe": [
+        "giants-belt",
+        "tear-of-the-goddess"
+      ],
+      "stats": "체력 +300",
+      "description": "Regenerate 2% of missing Health each second.",
+      "status": "live",
+      "descriptionKo": "매초 잃은 체력의 2%만큼 체력 회복"
+    },
+    {
+      "id": "steadfast-heart",
+      "apiName": "DA_SteadfastHeart",
+      "name": "Steadfast Heart",
+      "nameKo": "굳건한 심장",
+      "type": "completed",
+      "recipe": [
+        "chain-vest",
+        "sparring-gloves"
+      ],
+      "stats": "방어력 +20, 체력 +300, 치명타 확률 +20%",
+      "description": "Gain 5% Durability. While above 50% Health, instead gain 15% Durability.",
+      "status": "live",
+      "descriptionKo": "내구력 5% 획득. 체력이 50%를 넘으면 대신 내구력 15% 획득"
+    },
+    {
+      "id": "steraks-gage",
+      "apiName": "DA_SteraksGage",
+      "name": "Sterak's Gage",
+      "nameKo": "스테락의 도전",
+      "type": "completed",
+      "recipe": [
+        "b-f-sword",
+        "giants-belt"
+      ],
+      "stats": "공격력 +45%, 체력 +300",
+      "description": "At 60% Health, gain a Shield equal to 40% of the wearer's maximum Health that rapidly decays over 4 seconds.",
+      "status": "live",
+      "descriptionKo": "체력이 60%일 때, 장착 유닛 최대 체력의 40%에 해당하는 보호막 획득. 보호막은 4초에 걸쳐 빠르게 사라짐"
+    },
+    {
+      "id": "strikers-flail",
+      "apiName": "DA_StrikersFlail",
+      "name": "Striker's Flail",
+      "nameKo": "타격대의 철퇴",
+      "type": "completed",
+      "recipe": [
+        "giants-belt",
+        "sparring-gloves"
+      ],
+      "stats": "공격 속도 +10%, 체력 +150, 치명타 확률 +20%",
+      "description": "Critical Strikes grant 5% Damage Amp for 5 seconds, stacking up to 4 times.",
+      "status": "live",
+      "descriptionKo": "치명타 적중 시 5초 동안 피해 증폭 5% 획득 (최대 4회 중첩)"
+    },
+    {
+      "id": "sunfire-cape",
+      "apiName": "DA_SunfireCape",
+      "name": "Sunfire Cape",
+      "nameKo": "태양불꽃 망토",
+      "type": "completed",
+      "recipe": [
+        "chain-vest",
+        "giants-belt"
+      ],
+      "stats": "방어력 +20, 체력 +150",
+      "description": "Gain 8% max Health. Every 2 seconds, deal 1% Burn and 33% Wound to an enemy within 2 hexes for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
+      "status": "live",
+      "descriptionKo": "최대 체력 8% 획득 2초마다 2칸 내에 있는 적 하나에게 10초 동안 화상을 1%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
+    },
+    {
+      "id": "swiftstriker-emblem",
+      "apiName": "DA_Swiftstriker19_Emblem",
+      "name": "Swiftstriker Emblem",
+      "nameKo": "신속타격대 상징",
+      "type": "emblem",
+      "recipe": [
+        "frying-pan",
+        "recurve-bow"
+      ],
+      "stats": "",
+      "description": "The holder gains the Swiftstriker trait. Attacks deal ? bonus true damage. Damage increases based on Stage.",
+      "status": "live",
+      "grantsTrait": "Swiftstriker",
+      "descriptionKo": "장착 시 신속타격대 특성 획득 기본 공격 시 ?의 추가 고정 피해를 입힘 스테이지에 비례해 피해량 증가"
+    },
+    {
+      "id": "tacticians-cape",
+      "apiName": "DA_TacticiansCape",
+      "name": "Tactician's Cape",
+      "nameKo": "전략가의 망토",
+      "type": "special",
+      "recipe": [
+        "frying-pan",
+        "spatula"
+      ],
+      "stats": "",
+      "description": "Your team gains +1 maximum team size. 10% chance to drop 1 gold after 10 seconds of combat....and a bit of Luck.",
+      "status": "live",
+      "descriptionKo": "아군의 최대 팀 규모 +1 증가. 전투 시작 시 10초 후 1골드를 획득할 확률 10%...그리고 약간의 행운."
+    },
+    {
+      "id": "tacticians-crown",
+      "apiName": "DA_TacticiansCrown",
+      "name": "Tacticians Crown",
+      "nameKo": "전략가의 왕관",
+      "type": "special",
+      "recipe": [
+        "spatula",
+        "spatula"
+      ],
+      "stats": "",
+      "description": "Your team gains +1 maximum team size. 10% chance to drop 1 gold when you win combat....the Heart of a hero...",
+      "status": "live",
+      "descriptionKo": "아군의 최대 팀 규모 +1 증가. 전투 승리 시 1골드를 획득할 확률 10%...영웅의 심장..."
+    },
+    {
+      "id": "tacticians-shield",
+      "apiName": "DA_TacticiansShield",
+      "name": "Tacticians Shield",
+      "nameKo": "전략가의 방패",
+      "type": "special",
+      "recipe": [
+        "frying-pan",
+        "frying-pan"
+      ],
+      "stats": "",
+      "description": "Your team gains +1 maximum team size. 10% chance to drop 1 gold when the holder dies. Imbued with a Philosopher's wisdom...",
+      "status": "live",
+      "descriptionKo": "아군의 최대 팀 규모 +1 증가 장착 유닛 사망 시 1골드를 획득할 확률 10% 철학자의 지혜가 깃들어 있습니다."
+    },
+    {
+      "id": "thiefs-gloves",
+      "apiName": "DA_ThiefsGloves",
+      "name": "Thief's Gloves",
+      "nameKo": "도적의 장갑",
+      "type": "completed",
+      "recipe": [
+        "sparring-gloves",
+        "sparring-gloves"
+      ],
+      "stats": "체력 +150, 치명타 확률 +20%",
+      "description": "Each round: Equip 2 random items [Consumes 3 item slots.]",
+      "status": "live",
+      "descriptionKo": "매 라운드: 무작위 아이템 2개 장착 [아이템 슬롯 3개 차지]"
+    },
+    {
+      "id": "titans-resolve",
+      "apiName": "DA_TitansResolve",
+      "name": "Titan's Resolve",
+      "nameKo": "거인의 결의",
+      "type": "completed",
+      "recipe": [
+        "chain-vest",
+        "recurve-bow"
+      ],
+      "stats": "공격 속도 +10%, 방어력 +20",
+      "description": "Gain 2% Attack Damage and Ability Power when attacking or taking damage, stacking up to 25 times. At full stacks, gain 15% max Health and become Unstoppable.",
+      "status": "live",
+      "descriptionKo": "공격하거나 피해를 받으면 공격력 및 주문력 2% 증가 (최대 25회 중첩) 최대 중첩 시 최대 체력 15% 획득 및 저지 불가 상태가 됨"
+    },
+    {
+      "id": "true-damage-emblem",
+      "apiName": "DA_TrueDamage19_Emblem",
+      "name": "True Damage Emblem",
+      "nameKo": "True Damage 상징",
+      "type": "emblem",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder gains the True Damage trait. Elusive - Cannot be crafted.",
+      "status": "live",
+      "grantsTrait": "True Damage",
+      "descriptionKo": "장착 시 True Damage 특성 획득 진귀 - 제작 불가"
+    },
+    {
+      "id": "classical-emblem",
+      "apiName": "DA_Virtuosos19_Emblem",
+      "name": "Classical Emblem",
+      "nameKo": "클래식 상징",
+      "type": "emblem",
+      "recipe": [
+        "recurve-bow",
+        "spatula"
+      ],
+      "stats": "",
+      "description": "The holder gains the Classical trait. Enemies hit by their Ability are Captivated for 3 seconds. Captivated enemies grant bonuses to Classical champions.",
+      "status": "live",
+      "grantsTrait": "Classical",
+      "descriptionKo": "장착 시 클래식 특성 획득. 클래식 유닛의 스킬에 적중한 적은 3초 동안 매료됨 매료된 적은 클래식 챔피언에게 추가 효과를 부여합니다."
+    },
+    {
+      "id": "void-staff",
+      "apiName": "DA_VoidStaff",
+      "name": "Void Staff",
+      "nameKo": "공허의 지팡이",
+      "type": "completed",
+      "recipe": [
+        "recurve-bow",
+        "tear-of-the-goddess"
+      ],
+      "stats": "주문력 +35, 공격 속도 +15%",
+      "description": "Attacks and Ability damage 30% Shred the target for 5 seconds. This effect does not stack. Shred: Reduce Magic Resist",
+      "status": "live",
+      "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 5초 동안 파쇄 30% 적용 (중첩 불가) 파쇄: 마법 저항력 감소"
+    },
+    {
+      "id": "warmogs-armor",
+      "apiName": "DA_WarmogsArmor",
+      "name": "Warmog's Armor",
+      "nameKo": "워모그의 갑옷",
+      "type": "completed",
+      "recipe": [
+        "giants-belt",
+        "giants-belt"
+      ],
+      "stats": "체력 +500",
+      "description": "Gain 18% max Health.",
+      "status": "live",
+      "descriptionKo": "최대 체력을 18% 얻습니다."
+    },
+    {
+      "id": "radiant-adaptive-helm",
+      "apiName": "DA_AdaptiveHelm_Radiant",
+      "name": "Radiant Adaptive Helm",
+      "nameKo": "찬란한 적응형 투구",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain an additional 30% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 85 Armor and Magic Resistance. Other Roles: Gain 35% Attack Damage and Ability Power.",
+      "status": "live",
+      "descriptionKo": "모든 요소로부터 얻는 마나 30% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 85 획득 기타 역할군: 공격력 및 주문력 35% 획득"
+    },
+    {
+      "id": "radiant-archangels-staff",
+      "apiName": "DA_ArchangelsStaffRadiant",
+      "name": "Radiant Archangel's Staff",
+      "nameKo": "찬란한 대천사의 지팡이",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 40% Ability Power every 5 seconds in combat.",
+      "status": "live",
+      "descriptionKo": "전투 중 5초마다 주문력 40% 증가"
+    },
+    {
+      "id": "aegis-of-dawn",
+      "apiName": "DA_Artifact_AegisOfDawn",
+      "name": "Aegis of Dawn",
+      "nameKo": "새벽의 방패",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Every 2.5 seconds, steal 3 Armor from enemies within 1-hex and heal ? of the holder's Armor. If Aegis of Dusk is also equipped, trigger this item's effect every 1.25 seconds instead. Healing increases based on Stage.",
+      "status": "live",
+      "descriptionKo": "2.5초마다 1칸 내 적의 방어력을 3 훔치고 장착 유닛 방어력의 ?만큼 체력 회복 황혼의 방패도 장착하고 있을 경우 이 아이템의 효과가 대신 1.25초마다 발동됨 스테이지에 비례해 체력 회복량 증가"
+    },
+    {
+      "id": "aegis-of-dusk",
+      "apiName": "DA_Artifact_AegisOfDusk",
+      "name": "Aegis of Dusk",
+      "nameKo": "황혼의 방패",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Every 2.5 seconds, steal 3 Magic Resist from enemies within 1-hex and deal 18% of the holder's Magic Resist as magic damage. If Aegis of Dawn is also equipped, trigger this item's effect every 1.25 seconds instead. Damage increases based on Stage.",
+      "status": "live",
+      "descriptionKo": "2.5초마다 1칸 내 적의 마법 저항력을 3 훔치고 장착 유닛 마법 저항력의 18%만큼 마법 피해를 입힘 새벽의 방패도 장착하고 있을 경우 이 아이템의 효과가 대신 1.25초마다 발동됨 스테이지에 비례해 피해량 증가"
+    },
+    {
+      "id": "blighting-jewel",
+      "apiName": "DA_Artifact_BlightingJewel",
+      "name": "Blighting Jewel",
+      "nameKo": "역병의 보석",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Dealing magic damage reduces the target’s Magic Resist by 2. If their Magic Resist is 0, grant the holder 2 Mana instead. Damage over time effects can only trigger on each enemy once every 0.5 seconds.",
+      "status": "live",
+      "descriptionKo": "마법 피해를 입히면 대상의 마법 저항력 2 감소. 대상의 마법 저항력이 0이면 대신 장착 유닛이 마나 2 획득 지속 피해 효과는 적 하나당 0.5초마다 한 번만 발동됩니다."
+    },
+    {
+      "id": "cappa-juice",
+      "apiName": "DA_Artifact_CappaJuice",
+      "name": "Cappa Juice",
+      "nameKo": "카파 주스",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder dons a Hat on each takedown. The holder gains 1% Attack Damage and Ability Power per Hat. On death lose 20% of all Hats. Current Hats: ?",
+      "status": "live",
+      "descriptionKo": "장착 유닛이 처치에 관여할 때마다 모자 착용. 장착 유닛이 모자 하나당 공격력 및 주문력 1% 획득. 사망 시 모든 모자의 20% 상실 현재 모자 개수: ?"
+    },
+    {
+      "id": "dawncore",
+      "apiName": "DA_Artifact_Dawncore",
+      "name": "Dawncore",
+      "nameKo": "새벽심장",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder's Abilities cost 10 less Mana to cast. Subsequent casts make the Ability cost 5% less, to a minimum of 15.",
+      "status": "live",
+      "descriptionKo": "장착 유닛 스킬 사용 시 마나 소모량 10 감소. 이후 다음 스킬 사용 시 마나 소모량 5% 감소 (최소 15)"
+    },
+    {
+      "id": "deaths-defiance",
+      "apiName": "DA_Artifact_DeathsDefiance",
+      "name": "Death's Defiance",
+      "nameKo": "죽음의 저항",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "50% of the damage the holder receives is instead dealt over 4 seconds as non-lethal damage. Unique - only 1 per champion",
+      "status": "live",
+      "descriptionKo": "받는 피해량의 50%를 4초 동안 치명적이지 않은 피해로 받음 고유 - 중복 적용 불가"
+    },
+    {
+      "id": "eternal-pact",
+      "apiName": "DA_Artifact_EternalPact",
+      "name": "Eternal Pact",
+      "nameKo": "영원한 서약",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Once per combat, bind to the highest Max Health allied champion. If they die, gain 10 Mana regen and 40% Ability Power. When the ally uses their ability, gain 10 Mana. Every 6 seconds, shield the ally for 200% of the holder's Ability Power.",
+      "status": "live",
+      "descriptionKo": "전투당 한 번, 최대 체력이 가장 많은 아군 챔피언과 결속. 해당 아군 사망 시 마나 재생 10, 주문력 40% 획득. 해당 아군이 스킬 사용 시 마나 10 획득. 6초마다 해당 아군에게 장착 유닛 주문력의 200%에 해당하는 보호막 부여"
+    },
+    {
+      "id": "fishbones",
+      "apiName": "DA_Artifact_Fishbones",
+      "name": "Fishbones",
+      "nameKo": "생선대가리",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder's attacks target random enemies. Gain +2 Attack Range.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 무작위 적을 대상으로 지정. 공격 사거리 +2 증가"
+    },
+    {
+      "id": "forbidden-idol",
+      "apiName": "DA_Artifact_ForbiddenIdol",
+      "name": "Forbidden Idol",
+      "nameKo": "금지된 우상",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Shields have 40% of their value converted to max Health instead.",
+      "status": "live",
+      "descriptionKo": "보호막 흡수량의 50%가 최대 체력으로 전환됩니다."
+    },
+    {
+      "id": "gamblers-blade",
+      "apiName": "DA_Artifact_GamblersBlade",
+      "name": "Gambler's Blade",
+      "nameKo": "도박꾼의 칼날",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Grant 1% bonus Attack Speed per gold in your bank (up to 30 gold). Each attack has a 6% chance to drop 1 gold. Gold generated this game: ? Unique - only 1 per champion",
+      "status": "live",
+      "descriptionKo": "보유한 골드마다 추가 공격 속도 1% 획득. (최대 30골드) 기본 공격할 때마다 6% 확률로 1골드 획득 이번 게임에서 획득한 골드: ? 고유 - 중복 적용 불가"
+    },
+    {
+      "id": "gold-collector",
+      "apiName": "DA_Artifact_GoldCollector",
+      "name": "Gold Collector",
+      "nameKo": "황금 징수의 총",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks and Abilities execute enemies below 12% of their maximum Health. Executions on champions have a 25% chance to drop 1 gold. Gold collected: ? Unique - only 1 per champion",
+      "status": "live",
+      "descriptionKo": "기본 공격 및 스킬로 최대 체력의 12%보다 체력이 낮은 적을 처형. 챔피언 처형 시 25% 확률로 1골드를 떨어뜨림 골드 획득량: ? 고유 - 중복 적용 불가"
+    },
+    {
+      "id": "hellfire-hatchet",
+      "apiName": "DA_Artifact_HellfireHatchet",
+      "name": "Hellfire Hatchet",
+      "nameKo": "지옥불 손도끼",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks deal 3% of the holder's max Health as bonus physical damage. For every 1% missing Health, gain 1.5% Attack Speed.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 장착 유닛 최대 체력의 3%만큼 추가 물리 피해를 입힘. 잃은 체력 1%당 공격 속도 1.5% 획득"
+    },
+    {
+      "id": "horizon-focus",
+      "apiName": "DA_Artifact_HorizonFocus",
+      "name": "Horizon Focus",
+      "nameKo": "지평선의 초점",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Stunning an enemy causes lightning to strike them, dealing 30% of their max Health as magic damage.",
+      "status": "live",
+      "descriptionKo": "적을 기절시키면 벼락을 떨어뜨려 대상 최대 체력의 30%에 해당하는 마법 피해를 입힙니다."
+    },
+    {
+      "id": "hullcrusher",
+      "apiName": "DA_Artifact_Hullcrusher",
+      "name": "Hullcrusher",
+      "nameKo": "선체분쇄자",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Combat Start: If there are no adjacent allies, gain 500 Health, 15% Attack Damage, and 15% Ability Power.",
+      "status": "live",
+      "descriptionKo": "전투 시작: 인접한 아군이 없다면 체력 500, 공격력 15%, 주문력 15% 획득"
+    },
+    {
+      "id": "infinity-force",
+      "apiName": "DA_Artifact_InfinityForce",
+      "name": "Infinity Force",
+      "nameKo": "무한한 삼위일체",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Tons of EVERYTHING!",
+      "status": "live",
+      "descriptionKo": "없는 게 없습니다!"
+    },
+    {
+      "id": "lich-bane",
+      "apiName": "DA_Artifact_LichBane",
+      "name": "Lich Bane",
+      "nameKo": "리치베인",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder’s first attack after each Ability cast deals bonus magic damage based on Stage: 175/175/275/375/475/575/575/575.",
+      "status": "live",
+      "descriptionKo": "스킬을 사용한 후 첫 번째 기본 공격 시 스테이지에 따라 175/175/275/375/475/575/575/575의 추가 마법 피해를 입힙니다."
+    },
+    {
+      "id": "lightshield-crest",
+      "apiName": "DA_Artifact_LightshieldCrest",
+      "name": "Lightshield Crest",
+      "nameKo": "라이트실드 문장",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Every 3 seconds, Shield the lowest percent Health ally for 70% of the holder’s combined Armor and Magic Resist for 5 seconds. On death, grant this Shield to all allies.",
+      "status": "live",
+      "descriptionKo": "3초마다 체력 비율이 가장 낮은 아군에게 5초 동안 방어력과 마법 저항력을 합한 수치의 70%만큼 피해를 흡수하는 보호막을 씌움 사망 시 모든 아군에게 이 보호막 부여"
+    },
+    {
+      "id": "ludens-tempest",
+      "apiName": "DA_Artifact_LudensTempest",
+      "name": "Luden's Tempest",
+      "nameKo": "루덴의 폭풍",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "100% of overkill damage plus 130 is dealt as magic damage to the two enemies nearest the target.",
+      "status": "live",
+      "descriptionKo": "대상 처치 후 남는 피해량의 100%+130에 해당하는 마법 피해를 대상과 가장 가까운 적 두 명에게 입힙니다."
+    },
+    {
+      "id": "manazane",
+      "apiName": "DA_Artifact_Manazane",
+      "name": "Manazane",
+      "nameKo": "마나자네",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "After casting the first time in combat, gain 110 Mana over 5 seconds.",
+      "status": "live",
+      "descriptionKo": "전투 중 처음으로 스킬을 사용하면 5초 동안 마나 110 획득"
+    },
+    {
+      "id": "mittens",
+      "apiName": "DA_Artifact_Mittens",
+      "name": "Mittens",
+      "nameKo": "방한 장갑",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Shrinks the holder, granting them increased movement speed and immunity to Slow, Burn, and Wound. Slow: Reduces Attack Speed. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
+      "status": "live",
+      "descriptionKo": "착용자의 몸집이 줄고 이동 속도가 증가하며 둔화, 화상, 상처 효과에 면역이 됨 둔화: 공격 속도 감소 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
+    },
+    {
+      "id": "moguls-mail",
+      "apiName": "DA_Artifact_MogulsMail",
+      "name": "Mogul's Mail",
+      "nameKo": "거물의 갑옷",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Grants 1 Armor, 1 Magic Resist, and 3 Health when taking damage, stacking up to 35 times. At full stacks, grant 1 gold and continue gaining 1 gold every 11 seconds. Gold generated this game: ? Unique - only 1 per champion",
+      "status": "live",
+      "descriptionKo": "피해를 입으면 방어력 1, 마법 저항력 1, 체력 3 획득. (최대 35회 중첩) 최대 중첩 시 1골드 획득. 이후 11초마다 1골드 획득 이번 게임에서 획득한 골드: ? 고유 - 중복 적용 불가"
+    },
+    {
+      "id": "flickerblades",
+      "apiName": "DA_Artifact_NavoriFlickerblade",
+      "name": "Flickerblades",
+      "nameKo": "명멸검",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks grant 4% stacking Attack Speed. Every 3 attacks also grant 2% Attack Damage and 2% Ability Power.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 중첩되는 공격 속도 4% 획득. 또한 기본 공격 3회마다 공격력 2%, 주문력 2% 획득"
+    },
+    {
+      "id": "rapid-firecannon",
+      "apiName": "DA_Artifact_RapidFireCannon",
+      "name": "Rapid Firecannon",
+      "nameKo": "고속 연사포",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "피해 증폭 +8%",
+      "description": "Gain 8% Damage Amp and +1 Attack Range, increased by 1 whenever the holder kills an enemy.",
+      "status": "live",
+      "descriptionKo": "피해 증폭 8% 및 공격 사거리 +1을 얻습니다. 적을 처치할 때마다 사거리가 1씩 증가합니다."
+    },
+    {
+      "id": "seekers-armguard",
+      "apiName": "DA_Artifact_SeekersArmguard",
+      "name": "Seeker's Armguard",
+      "nameKo": "추적자의 팔목 보호대",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "방어력 +15, 마법 저항력 +15, 모든 피해 흡혈 +25%",
+      "description": "Gain 15 Armor, 15 Magic Resist, and 25% Omnivamp.",
+      "status": "live",
+      "descriptionKo": "방어력 15, 마법 저항력 15, 모든 피해 흡혈 25%를 얻습니다."
+    },
+    {
+      "id": "silvermere-dawn",
+      "apiName": "DA_Artifact_SilvermereDawn",
+      "name": "Silvermere Dawn",
+      "nameKo": "은빛 여명",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Grants immunity to Stuns and the holder's attacks Stun the target for 0.8 seconds. The holder’s Attack Speed is locked at 0.5.",
+      "status": "live",
+      "descriptionKo": "기절에 면역이 되며 기본 공격 시 대상을 0.8초 동안 기절시킴 장착 유닛의 공격 속도는 0.5에서 고정"
+    },
+    {
+      "id": "snipers-focus",
+      "apiName": "DA_Artifact_SnipersFocus",
+      "name": "Sniper's Focus",
+      "nameKo": "저격수의 집중",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 40% Damage Amp against targets 4 or more hexes away.",
+      "status": "live",
+      "descriptionKo": "4칸 이상 떨어진 대상을 상대로 피해 증폭 40% 획득"
+    },
+    {
+      "id": "statikk-shiv",
+      "apiName": "DA_Artifact_StatikkShiv",
+      "name": "Statikk Shiv",
+      "nameKo": "스태틱의 단검",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Every 3rd attack deals 15 + 35% of the holder's Ability Power as additional magic damage to 6 enemies.",
+      "status": "live",
+      "descriptionKo": "기본 공격 3회마다 6명의 적에게 15+장착 유닛 주문력의 35%만큼 추가 마법 피해를 입힘"
+    },
+    {
+      "id": "the-indomitable",
+      "apiName": "DA_Artifact_TheIndomitable",
+      "name": "The Indomitable",
+      "nameKo": "불굴",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "The holder's Move Speed is drastically reduced. Gain 15% max Health, become unstoppable, and pull the current target into melee range. Unique - only 1 per champion.",
+      "status": "live",
+      "descriptionKo": "장착 시 이동 속도 대폭 감소 최대 체력 15% 획득 및 저지 불가 상태가 되고 현재 대상을 근접 공격 사거리로 끌어당김 고유 - 챔피언당 1개만 장착 가능.",
+      "uniquePerChampion": true
+    },
+    {
+      "id": "titanic-hydra",
+      "apiName": "DA_Artifact_TitanicHydra",
+      "name": "Titanic Hydra",
+      "nameKo": "거대한 히드라",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks deal 2% of the holder's max Health plus 4% of their Attack Damage as bonus physical damage to the target and adjacent enemies.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 대상 및 인접한 적에게 장착 유닛 최대 체력의 2%+공격력의 4%만큼 추가 물리 피해를 입힘"
+    },
+    {
+      "id": "void-gauntlet",
+      "apiName": "DA_Artifact_VoidGauntlet",
+      "name": "Void Gauntlet",
+      "nameKo": "공허 건틀릿",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Store 30% max Health plus 2.5% more every second. On death, unleash the stored Health as magic damage split between enemies within 4 hexes. Unique - only 1 per champion",
+      "status": "live",
+      "descriptionKo": "최대 체력의 30% 및 매초 2.5% 추가 저장. 사망 시 4칸 내 적에게 저장한 체력만큼의 마법 피해를 나누어 입힘 고유 - 중복 적용 불가"
+    },
+    {
+      "id": "wits-end",
+      "apiName": "DA_Artifact_WitsEnd",
+      "name": "Wit's End",
+      "nameKo": "마법사의 최후",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks deal ? bonus magic damage. Heals the holder for 25% of all magic damage dealt. Damage increases based on Stage.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 ?의 추가 마법 피해를 입힘 입히는 모든 마법 피해량의 25%만큼 장착 유닛이 체력 회복 스테이지에 비례해 피해량 증가"
+    },
+    {
+      "id": "zhonyas-paradox",
+      "apiName": "DA_Artifact_ZhonyasParadox",
+      "name": "Zhonya's Paradox",
+      "nameKo": "존야의 역설",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "Once per combat at 40% Health, become invulnerable, unstoppable, and untargetable for 3 seconds. Unique - only 1 per champion",
+      "status": "live",
+      "descriptionKo": "전투당 한 번, 체력이 40%일 때 3초 동안 대상으로 지정할 수 없는 저지 불가 및 무적 상태 진입 고유 - 중복 적용 불가"
+    },
+    {
+      "id": "radiant-bloodthirster",
+      "apiName": "DA_BloodthirsterRadiant",
+      "name": "Radiant Bloodthirster",
+      "nameKo": "찬란한 피바라기",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Once per combat at 50% Health, gain a 50% max Health Shield. After this effect triggers gain 30% Omnivamp for the rest of combat.",
+      "status": "live",
+      "descriptionKo": "전투당 한 번, 체력이 50%일 때 최대 체력의 50%에 해당하는 보호막 획득. 이 효과가 발동된 후 전투가 끝날 때까지 모든 피해 흡혈 30% 획득"
+    },
+    {
+      "id": "radiant-blue-buff",
+      "apiName": "DA_BlueBuffRadiant",
+      "name": "Radiant Blue Buff",
+      "nameKo": "찬란한 푸른 파수꾼",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Combat Start: Gain 20 Mana.",
+      "status": "live",
+      "descriptionKo": "전투 시작: 마나 20 획득"
+    },
+    {
+      "id": "radiant-bramble-vest",
+      "apiName": "DA_BrambleVestRadiant",
+      "name": "Radiant Bramble Vest",
+      "nameKo": "찬란한 덤불 조끼",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 12% max Health. Take 10% reduced damage from attacks. When struck by any attack, deal 200 magic damage to all adjacent enemies. Cooldown: 2 seconds",
+      "status": "live",
+      "descriptionKo": "최대 체력 12% 획득 기본 공격으로 받는 피해 10% 감소. 기본 공격에 맞을 경우 인접한 모든 적에게 200의 마법 피해를 입힘 재사용 대기시간: 2초"
+    },
+    {
+      "id": "chalice-of-power",
+      "apiName": "DA_ChaliceOfPower",
+      "name": "Chalice of Power",
+      "nameKo": "힘의 성배",
+      "type": "support",
+      "recipe": null,
+      "stats": "",
+      "description": "Grant 25% Ability Power and 1 Mana Regen to the holder and allies within 2 hexes in the same row.",
+      "status": "live",
+      "descriptionKo": "장착 유닛과 2칸 내에 있는 같은 열의 아군이 25%의 주문력과 1의 마나 재생 획득"
+    },
+    {
+      "id": "prismatic-crownguard",
+      "apiName": "DA_CrownguardRadiant",
+      "name": "Prismatic Crownguard",
+      "nameKo": "프리즘 크라운가드",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Combat start: Gain a 30% max Health Shield for 8 seconds. All healing and shielding applied to the holder is increased by 50%.",
+      "status": "live",
+      "descriptionKo": "전투 시작: 8초 동안 최대 체력의 30%에 해당하는 보호막 획득 장착 유닛에게 적용되는 체력 회복 및 보호막 효과 50% 증가"
+    },
+    {
+      "id": "radiant-deathblade",
+      "apiName": "DA_DeathbladeRadiant",
+      "name": "Radiant Deathblade",
+      "nameKo": "찬란한 죽음의 검",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 30% additional Attack Damage from all sources.",
+      "status": "live",
+      "descriptionKo": "모든 요소로부터 얻는 공격력 30% 증가"
+    },
+    {
+      "id": "radiant-dragons-claw",
+      "apiName": "DA_DragonsClawRadiant",
+      "name": "Radiant Dragon's Claw",
+      "nameKo": "찬란한 용의 발톱",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 28% max Health. Every 2 seconds, heal 5% max Health.",
+      "status": "live",
+      "descriptionKo": "최대 체력 28% 획득. 2초마다 최대 체력의 5%만큼 체력 회복"
+    },
+    {
+      "id": "radiant-edge-of-night",
+      "apiName": "DA_EdgeOfNightRadiant",
+      "name": "Radiant Edge of Night",
+      "nameKo": "찬란한 밤의 끝자락",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "At 40% Health, briefly become untargetable, shed negative effects, and heal all missing health.",
+      "status": "live",
+      "descriptionKo": "체력이 40%일 때 잠시 대상으로 지정할 수 없게 되며 해로운 효과 제거 및 전체 잃은 체력 회복"
+    },
+    {
+      "id": "radiant-evenshroud",
+      "apiName": "DA_EvenshroudRadiant",
+      "name": "Radiant Evenshroud",
+      "nameKo": "찬란한 저녁갑주",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "30% Sunder enemies within 3 hexes. Gain 50 Armor and Magic Resist for the first 20 seconds of combat. Sunder: Reduce Armor",
+      "status": "live",
+      "descriptionKo": "3칸 내에 있는 적 30% 파열. 전투 시작 후 20초 동안 방어력과 마법 저항력 50 증가 파열: 방어력 감소"
+    },
+    {
+      "id": "radiant-gargoyle-stoneplate",
+      "apiName": "DA_GargoyleStoneplate_Radiant",
+      "name": "Radiant Gargoyle Stoneplate",
+      "nameKo": "찬란한 가고일 돌갑옷",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 20 Armor and 20 Magic Resist for each enemy targeting the holder.",
+      "status": "live",
+      "descriptionKo": "적의 공격 대상이 되면 방어력이 20, 마법 저항력이 20 증가. 공격하는 적이 늘어나면 중첩되어 적용"
+    },
+    {
+      "id": "radiant-giant-slayer",
+      "apiName": "DA_GiantSlayer_Radiant",
+      "name": "Radiant Giant Slayer",
+      "nameKo": "찬란한 거인 학살자",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 30% additional Damage Amp against Tanks.",
+      "status": "live",
+      "descriptionKo": "탱커를 상대로 추가 피해 증폭 30% 획득"
+    },
+    {
+      "id": "radiant-guinsoos-rageblade",
+      "apiName": "DA_GuinsoosRagebladeRadiant",
+      "name": "Radiant Guinsoo's Rageblade",
+      "nameKo": "찬란한 구인수의 격노검",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 16% stacking Attack Speed every second.",
+      "status": "live",
+      "descriptionKo": "매초 공격 속도 16% 획득 (중첩 가능)"
+    },
+    {
+      "id": "radiant-hand-of-justice",
+      "apiName": "DA_HandOfJusticeRadiant",
+      "name": "Radiant Hand of Justice",
+      "nameKo": "찬란한 정의의 손길",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 2 effects: • 35% Attack Damage and 35% Ability Power. • 25% Omnivamp. While above 50% health, double the Attack Damage and Ability Power. While below 50% Health, double the Omnivamp.",
+      "status": "live",
+      "descriptionKo": "2가지 효과 획득: • 공격력 35%, 주문력 35% • 모든 피해 흡혈 25% 체력이 50%를 넘을 때 공격력 및 주문력 두 배로 증가. 체력이 50% 아래일 때 모든 피해 흡혈 두 배로 증가"
+    },
+    {
+      "id": "radiant-hextech-gunblade",
+      "apiName": "DA_HextechGunbladeRadiant",
+      "name": "Radiant Hextech Gunblade",
+      "nameKo": "찬란한 마법공학 총검",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Heal the lowest percent Health ally for 40% of damage dealt. Ally Healing: ?",
+      "status": "live",
+      "descriptionKo": "입힌 피해량의 40%만큼 체력 비율이 가장 낮은 아군의 체력 회복 아군 체력 회복량: ?"
+    },
+    {
+      "id": "radiant-infinity-edge",
+      "apiName": "DA_InfinityEdgeRadiant",
+      "name": "Radiant Infinity Edge",
+      "nameKo": "찬란한 무한의 대검",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
+      "status": "live",
+      "descriptionKo": "정밀을 얻습니다. 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
+    },
+    {
+      "id": "radiant-ionic-spark",
+      "apiName": "DA_IonicSparkRadiant",
+      "name": "Radiant Ionic Spark",
+      "nameKo": "찬란한 이온 충격기",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "30% Shred enemies within 2 hexes. When enemies cast an Ability, deal magic damage equal to 300% of the Mana spent. Shred: Reduce Magic Resist",
+      "status": "live",
+      "descriptionKo": "2칸 내 적에게 파쇄 30% 적용. 해당 적은 스킬 사용 시 사용한 마나의 300%에 해당하는 마법 피해를 입음 파쇄: 마법 저항력 감소"
+    },
+    {
+      "id": "talisman-of-ascension",
+      "apiName": "DA_Item_Artifact_TalismanOfAscension",
+      "name": "Talisman of Ascension",
+      "nameKo": "승천의 부적",
+      "type": "artifact",
+      "recipe": null,
+      "stats": "",
+      "description": "After 22 seconds gain 100% max Health, 12 Mana Regen, and 120% Damage Amp for the rest of combat.",
+      "status": "live",
+      "descriptionKo": "22초 후 전투가 끝날 때까지 최대 체력 100%, 마나 재생 12, 피해 증폭 120% 획득"
+    },
+    {
+      "id": "radiant-jeweled-gauntlet",
+      "apiName": "DA_JeweledGauntletRadiant",
+      "name": "Radiant Jeweled Gauntlet",
+      "nameKo": "찬란한 보석 건틀릿",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
+      "status": "live",
+      "descriptionKo": "정밀 획득 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
+    },
+    {
+      "id": "radiant-krakens-fury",
+      "apiName": "DA_KrakensFury_Radiant",
+      "name": "Radiant Kraken's Fury",
+      "nameKo": "찬란한 크라켄의 분노",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks grant 7% stacking Attack Damage, up to 15 attacks. After 15 attacks, gain 30% Attack Speed.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 공격력 7% 획득. (최대 15회 중첩) 기본 공격 15회 후, 공격 속도 30% 획득"
+    },
+    {
+      "id": "radiant-last-whisper",
+      "apiName": "DA_LastWhisperRadiant",
+      "name": "Radiant Last Whisper",
+      "nameKo": "찬란한 최후의 속삭임",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks and Ability damage 30% Sunders the target for the rest of combat. This effect does not stack. Sunder: Reduce Armor",
+      "status": "live",
+      "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 전투가 끝날 때까지 파열 30% 적용. 이 효과는 중첩되지 않음 파열: 방어력 감소"
+    },
+    {
+      "id": "radiant-morellonomicon",
+      "apiName": "DA_MorellonomiconRadiant",
+      "name": "Radiant Morellonomicon",
+      "nameKo": "찬란한 모렐로노미콘",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks and Abilities deal 2% Burn and 33% Wound to enemies for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
+      "status": "live",
+      "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 10초 동안 적에게 화상을 2%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
+    },
+    {
+      "id": "radiant-nashors-tooth",
+      "apiName": "DA_NashorsToothRadiant",
+      "name": "Radiant Nashor's Tooth",
+      "nameKo": "찬란한 내셔의 이빨",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks grant 4 bonus Mana, increased to 6 if they critically strike.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 추가 마나 4 획득. 치명타 적중 시 6 획득"
+    },
+    {
+      "id": "radiant-protectors-vow",
+      "apiName": "DA_ProtectorsVowRadiant",
+      "name": "Radiant Protector's Vow",
+      "nameKo": "찬란한 수호자의 맹세",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Combat Start: Gain 40 Mana. At 40% Health, gain 30 Mana and a Shield equal to 50% max Health",
+      "status": "live",
+      "descriptionKo": "전투 시작: 마나 40 획득 체력이 40%일 때 마나 30 및 최대 체력의 50%에 해당하는 보호막 획득"
+    },
+    {
+      "id": "radiant-quicksilver",
+      "apiName": "DA_QuicksilverRadiant",
+      "name": "Radiant Quicksilver",
+      "nameKo": "찬란한 수은",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain Unstoppable for the first 45 seconds of combat. Gain 6% stacking Attack Speed every second.",
+      "status": "live",
+      "descriptionKo": "전투 시작 후 45초 동안 저지 불가 상태가 됨. 매초 공격 속도 6% 획득 (중첩 가능)"
+    },
+    {
+      "id": "radiant-rabadons-deathcap",
+      "apiName": "DA_RabadonsDeathcap_Radiant",
+      "name": "Radiant Rabadon's Deathcap",
+      "nameKo": "찬란한 라바돈의 죽음모자",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 30% additional Ability Power from all sources.",
+      "status": "live",
+      "descriptionKo": "모든 요소로부터 얻는 주문력 30% 증가"
+    },
+    {
+      "id": "radiant-lucky-item-chest",
+      "apiName": "DA_RadiantLuckyItemChest",
+      "name": "Radiant Lucky Item Chest",
+      "nameKo": "찬란한 행운의 아이템 상자",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Use on a champion to open an armory of items especially suited for them. These items are based on the champion's recommended items.",
+      "status": "live",
+      "descriptionKo": "챔피언에게 사용하면 어울리는 아이템 무기고를 엽니다. 아이템은 챔피언의 추천 아이템에 따라 제시됩니다."
+    },
+    {
+      "id": "randuins-omen",
+      "apiName": "DA_RanduinsOmen",
+      "name": "Randuin's Omen",
+      "nameKo": "란두인의 예언",
+      "type": "support",
+      "recipe": null,
+      "stats": "",
+      "description": "Grant 40 Armor and Magic Resist to the holder and allies within 1 hex.",
+      "status": "live",
+      "descriptionKo": "이 아이템은 장착 유닛과 1칸 이내 아군에게 방어력 및 마법 저항력을 40 부여합니다."
+    },
+    {
+      "id": "radiant-red-buff",
+      "apiName": "DA_RedBuffRadiant",
+      "name": "Radiant Red Buff",
+      "nameKo": "찬란한 붉은 덩굴정령",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks and Abilities 2% Burn and 33% Wound enemies for 5 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
+      "status": "live",
+      "descriptionKo": "기본 공격 및 스킬이 5초 동안 적에게 화상을 2%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
+    },
+    {
+      "id": "radiant-spear-of-shojin",
+      "apiName": "DA_SpearOfShojinRadiant",
+      "name": "Radiant Spear of Shojin",
+      "nameKo": "찬란한 쇼진의 창",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks grant 10 bonus Mana.",
+      "status": "live",
+      "descriptionKo": "기본 공격 시 추가 마나 10 획득"
+    },
+    {
+      "id": "radiant-spirit-visage",
+      "apiName": "DA_SpiritVisage_Radiant",
+      "name": "Radiant Spirit Visage",
+      "nameKo": "찬란한 정령의 형상",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Regenerate 4% of missing Health each second.",
+      "status": "live",
+      "descriptionKo": "매초 잃은 체력의 4%만큼 체력 회복"
+    },
+    {
+      "id": "radiant-steadfast-heart",
+      "apiName": "DA_SteadfastHeartRadiant",
+      "name": "Radiant Steadfast Heart",
+      "nameKo": "찬란한 굳건한 심장",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 10% Durability. While above 50% Health, instead gain 30% Durability.",
+      "status": "live",
+      "descriptionKo": "내구력 10% 획득. 체력이 50%를 넘으면 대신 내구력 30% 획득"
+    },
+    {
+      "id": "radiant-steraks-gage",
+      "apiName": "DA_SteraksGageRadiant",
+      "name": "Radiant Sterak's Gage",
+      "nameKo": "찬란한 스테락의 도전",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "At 60% Health, gain a Shield equal to 80% of the wearer's maximum Health that rapidly decays over 6 seconds.",
+      "status": "live",
+      "descriptionKo": "체력이 60%일 때, 장착 유닛 최대 체력의 80%에 해당하는 보호막 획득. 보호막은 6초에 걸쳐 빠르게 사라짐"
+    },
+    {
+      "id": "radiant-strikers-flail",
+      "apiName": "DA_StrikersFlailRadiant",
+      "name": "Radiant Striker's Flail",
+      "nameKo": "찬란한 타격대의 철퇴",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Critical Strikes grant 10% Damage Amp for 5 seconds, stacking up to 4 times.",
+      "status": "live",
+      "descriptionKo": "치명타 적중 시 5초 동안 피해 증폭 10% 획득 (최대 4회 중첩)"
+    },
+    {
+      "id": "radiant-sunfire-cape",
+      "apiName": "DA_SunfireCape_Radiant",
+      "name": "Radiant Sunfire Cape",
+      "nameKo": "찬란한 태양불꽃 망토",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 16% max Health. Every 2 seconds, deal 2% Burn and 33% Wound to an enemy within 2 hexes for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
+      "status": "live",
+      "descriptionKo": "최대 체력 16% 획득 2초마다 2칸 내에 있는 적 하나에게 10초 동안 화상을 2%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
+    },
+    {
+      "id": "radiant-thiefs-gloves",
+      "apiName": "DA_ThiefsGlovesRadiant",
+      "name": "Radiant Thief's Gloves",
+      "nameKo": "찬란한 도적의 장갑",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Each round: Equip 2 random Radiant items [Consumes 3 item slots.]",
+      "status": "live",
+      "descriptionKo": "매 라운드: 무작위 찬란한 아이템 2개 장착 [아이템 슬롯 3개 차지]"
+    },
+    {
+      "id": "radiant-titans-resolve",
+      "apiName": "DA_TitansResolve_Radiant",
+      "name": "Radiant Titan's Resolve",
+      "nameKo": "찬란한 거인의 결의",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 4% Attack Damage and Ability Power when attacking or taking damage, stacking up to 25 times. At full stacks, gain 30% max Health and become Unstoppable.",
+      "status": "live",
+      "descriptionKo": "공격하거나 피해를 받으면 공격력 및 주문력 4% 증가 (최대 25회 중첩) 최대 중첩 시 최대 체력 30% 획득 및 저지 불가 상태가 됨"
+    },
+    {
+      "id": "radiant-void-staff",
+      "apiName": "DA_VoidStaffRadiant",
+      "name": "Radiant Void Staff",
+      "nameKo": "찬란한 공허의 지팡이",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Attacks and Ability damage 30% Shred the target for the rest of combat. This effect does not stack. Shred: Reduce Magic Resist",
+      "status": "live",
+      "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 전투가 끝날 때까지 파쇄 30% 적용. (중첩 불가) 파쇄: 마법 저항력 감소"
+    },
+    {
+      "id": "radiant-warmogs-armor",
+      "apiName": "DA_WarmogsArmorRadiant",
+      "name": "Radiant Warmog's Armor",
+      "nameKo": "찬란한 워모그의 갑옷",
+      "type": "radiant",
+      "recipe": null,
+      "stats": "",
+      "description": "Gain 36% max Health.",
+      "status": "live",
+      "descriptionKo": "최대 체력을 36% 얻습니다."
+    },
+    {
+      "id": "zzrot-portal",
+      "apiName": "DA_ZZRotPortal",
+      "name": "Zz'Rot Portal",
+      "nameKo": "즈롯 차원문",
+      "type": "support",
+      "recipe": null,
+      "stats": "",
+      "description": "Summon a large Voidspawn. Its strength increases with each Stage.",
+      "status": "live",
+      "descriptionKo": "대형 공허 생물 소환. 공허 생물은 스테이지마다 더 강해짐."
+    },
+    {
+      "id": "zekes-herald",
+      "apiName": "DA_ZekesHerald",
+      "name": "Zeke's Herald",
+      "nameKo": "지크의 전령",
+      "type": "support",
+      "recipe": null,
+      "stats": "",
+      "description": "Grant 33% Attack Speed to the holder and allies within 2 hexes in the same row.",
+      "status": "live",
+      "descriptionKo": "장착 유닛과 2칸 내에 있는 같은 열의 아군이 공격 속도 33% 획득"
+    }
+  ]
 }
