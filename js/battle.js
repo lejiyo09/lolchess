@@ -242,8 +242,10 @@
     if (!buffs || !buffs.length) return;
     const has5 = units.some(u => u.cost === 5); const front = units.filter(u => (u.side === 'P' ? u.r === 4 : u.r === 3)).length;
     units.forEach(u => {
-      if (u.monster) return; const row = u.side === 'P' ? u.r - 4 : 3 - u.r; // 0 = front row
-      buffs.forEach(b => { const c = b.cond || {}; let k = 1;
+      const canAffectNonChampion = b => ['makeshift-armor', 'makeshift-armor-ii'].includes(b.augmentId);
+      if (u.monster && !buffs.some(canAffectNonChampion)) return;
+      const row = u.side === 'P' ? u.r - 4 : 3 - u.r; // 0 = front row
+      buffs.forEach(b => { if (u.monster && !canAffectNonChampion(b)) return; const c = b.cond || {}; let k = 1;
         if (c.noItems && u.items.length) return; if (c.hasItem && !u.items.length) return;
         if (c.backRow && row !== 3) return; if (c.back2 && row < 2) return;
         if (c.cost && u.cost !== c.cost) return; if (c.maxCost && u.cost > c.maxCost) return; if (c.if5 && !has5) return;
