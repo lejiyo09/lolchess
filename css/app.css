@@ -355,6 +355,20 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .ct-r{white-space:nowrap}.ct-f{font-size:11px;color:#a9b2d8}
 .ct-rcp{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:6px}
 .ct-ft{margin-top:8px;font-size:10.5px;color:#66709a}
+/* trait (synergy) hover tooltip */
+.it-tip.tr-tip{max-width:360px;min-width:240px}
+.tr-tip .ti.lg{width:40px;height:44px}
+.tr-ts{margin:8px 0 2px;padding:6px 0;border-top:1px solid #2a3260}
+.tr-t{display:flex;gap:9px;align-items:baseline;padding:2px 0;color:#7f89b3}
+.tr-t b{flex:none;min-width:18px;text-align:center;border-radius:4px;background:#1b2142;color:#a9b2d8;font-size:11px;padding:0 4px}
+.tr-t.pass{color:#b9c1e4}.tr-t.pass b{background:#2c3670}
+.tr-t.on{color:#f6d58e}.tr-t.on b{background:linear-gradient(135deg,#f0c76a,#a8781f);color:#2a1a00}
+.tr-chs{display:flex;flex-wrap:wrap;gap:7px 6px;margin-top:8px;padding-top:8px;border-top:1px solid #2a3260}
+.tr-ch{width:44px;text-align:center;opacity:.42;filter:grayscale(.55)}
+.tr-ch.on{opacity:1;filter:none}
+.tr-ch .cp{width:40px;height:40px;border-radius:5px}
+.tr-ch span{display:block;margin-top:2px;font-size:9.5px;line-height:1.2;color:#cfd6f2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.trait[data-trait]{cursor:help}
 /* trait tracker */
 .trait{grid-template-columns:30px minmax(0,1fr);background:linear-gradient(90deg,#141a3a,#0d1230);border-color:#262f60}
 .trait .badge{width:30px;height:34px}

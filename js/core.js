@@ -449,7 +449,7 @@ window.TL = window.TL || {};
           else if (ai === 0) style = 'bronze';
           else style = (ai >= tiers.length - 2 && tiers.length >= 4) ? 'gold' : 'silver';
         }
-        out.push({ name, ko: (TL.data.ko() && t?.nameKo) || name, trait: t, count, tiers, active: ai, next, style, mode: t?.countMode || 'units' });
+        out.push({ name, ko: (TL.data.ko() && t?.nameKo) || name, trait: t, count, tiers, active: ai, next, style, mode: t?.countMode || 'units', members: [...mp.keys()].map(k => k.slice(2)) });
       });
       out.sort((a, b) => (b.active >= 0) - (a.active >= 0) || (b.active - a.active) || b.count - a.count || a.name.localeCompare(b.name));
       return out;
@@ -459,9 +459,8 @@ window.TL = window.TL || {};
       // in-game style trait tracker: hex badge (tier colour) with trait icon, count, breakpoint chain
       return '<div class="traits">' + list.map(x => {
         const t = x.trait, ko = '';
-        const tip = t ? `${TL.data.desc(t)}\n` + t.tiers.map(r => `(${r.min}) ${TL.data.eff(r)}`).join('\n') + (t.notes?.length ? '\n※ ' + t.notes.join('\n※ ') : '') : '데이터에 없는 특성';
         const eff = (() => { const r = t && (x.active >= 0 ? t.tiers[x.active] : t.tiers[0]); const e = TL.data.eff(r); return e ? `<div class="teff">${x.active >= 0 ? '' : '(' + r.min + ') '}${TL.esc(e.length > 90 ? e.slice(0, 90) + '…' : e)}</div>` : ''; })();
-        return `<div class="trait t-${x.style} ${x.active < 0 ? 'inactive' : ''}" title="${TL.esc(tip)}">${TL.ui.trait(x.name, x.style, 'badge')}<div class="tbody"><div class="tn"><span class="tcount">${x.count}</span>${TL.esc(x.ko)}${ko}${x.mode === 'stars' ? '<span class="pill xs" title="총 별 레벨로 집계">★합</span>' : ''}${t?.type === 'unique' ? '<span class="tiny">고유</span>' : ''}</div>${compact ? '' : `<div class="bps">${x.tiers.map((m, i) => `<span class="${i <= x.active ? 'hit' : ''} ${m === x.next ? 'next' : ''}">${m}</span>`).join('<i>›</i>')}${x.next ? `<span class="tiny" style="background:none">+${x.next - x.count}</span>` : ''}</div>${eff}`}</div></div>`;
+        return `<div class="trait t-${x.style} ${x.active < 0 ? 'inactive' : ''}" data-trait="${TL.esc(x.name)}" data-tcount="${x.count}" data-tact="${x.active}" data-tstyle="${x.style}" data-tmem="${TL.esc((x.members || []).join(','))}">${TL.ui.trait(x.name, x.style, 'badge')}<div class="tbody"><div class="tn"><span class="tcount">${x.count}</span>${TL.esc(x.ko)}${ko}${x.mode === 'stars' ? '<span class="pill xs" title="총 별 레벨로 집계">★합</span>' : ''}${t?.type === 'unique' ? '<span class="tiny">고유</span>' : ''}</div>${compact ? '' : `<div class="bps">${x.tiers.map((m, i) => `<span class="${i <= x.active ? 'hit' : ''} ${m === x.next ? 'next' : ''}">${m}</span>`).join('<i>›</i>')}${x.next ? `<span class="tiny" style="background:none">+${x.next - x.count}</span>` : ''}</div>${eff}`}</div></div>`;
       }).join('') + '</div>';
     },
     sellValue(cost, star) {
@@ -1003,5 +1002,48 @@ window.TL = window.TL || {};
       const go = ctx && e.target.closest && e.target.closest('[data-ctxgo]'); if (go && ctx.contains(go)) openCtx(go.dataset.ctxgo, 0, 0, true);
     });
     return { show: openCtx, close: closeCtx };
+  })();
+
+  /* ---------------- trait (synergy) hover tooltip: description, breakpoints, member champions ---------------- */
+  TL.traitTip = (() => {
+    const SEL = '.trait[data-trait]';
+    const CLS = { origin: '계열', class: '직업' };
+    let tip = null, cur = null;
+    function html(el) {
+      const name = el.dataset.trait, t = TL.data.trait(name); if (!t) return '';
+      const count = +el.dataset.tcount || 0, act = +el.dataset.tact, style = el.dataset.tstyle || 'none';
+      const mem = new Set((el.dataset.tmem || '').split(',').filter(Boolean));
+      const byName = (a, b) => a.cost - b.cost || TL.data.name(a).localeCompare(TL.data.name(b), 'ko');
+      const champs = TL.data.champs().filter(c => !c.formOf && (c.traits || []).includes(name)).sort(byName);
+      mem.forEach(id => { const c = TL.data.champ(id); if (c && !champs.includes(c)) champs.push(c); });   // champions that only have it through an emblem
+      const tiers = t.tiers.map((r, i) => `<div class="tr-t ${i === act ? 'on' : i < act ? 'pass' : ''}"><b>${r.min}</b><span>${TL.esc(TL.data.eff(r))}</span></div>`).join('');
+      const desc = TL.data.desc(t);
+      const chs = champs.map(c => `<div class="tr-ch ${mem.has(c.id) ? 'on' : ''}">${TL.ui.champ(c)}<span>${TL.esc(TL.data.name(c))}</span></div>`).join('');
+      return `<div class="it-h">${TL.ui.trait(name, style, 'lg')}<div><div class="it-n">${TL.esc(TL.data.tn(name))}</div><div class="it-t">${[CLS[t.traitClass], t.type === 'unique' ? '고유' : '', t.countMode === 'stars' ? '총 별 레벨로 집계' : ''].filter(Boolean).join(' · ')}${count ? ` · 현재 ${count}` : ''}</div></div></div>`
+        + (desc ? `<div class="it-d">${TL.esc(desc)}</div>` : '') + `<div class="tr-ts">${tiers}</div>`
+        + (t.notes && t.notes.length ? t.notes.map(n => `<div class="it-note">※ ${TL.esc(n)}</div>`).join('') : '')
+        + (champs.length ? `<div class="tr-chs">${chs}</div>` : '');
+    }
+    function place(x, y) {
+      const w = tip.offsetWidth, h = tip.offsetHeight; let l = x + 18, t = y + 14;
+      if (l + w > innerWidth - 6) l = Math.max(6, x - w - 18); if (t + h > innerHeight - 6) t = Math.max(6, innerHeight - h - 6);
+      tip.style.left = l + 'px'; tip.style.top = t + 'px';
+    }
+    const hide = () => { cur = null; if (tip) tip.classList.add('hide'); };
+    document.addEventListener('mouseover', e => {
+      const el = e.target.closest && e.target.closest(SEL);
+      if (!el) { if (cur) hide(); return; }
+      if (el === cur) return; const h = html(el); if (!h) return;
+      if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip tr-tip hide'; document.body.appendChild(tip); }
+      cur = el; tip.innerHTML = h; tip.classList.remove('hide'); place(e.clientX, e.clientY);
+    });
+    document.addEventListener('mousemove', e => { if (!cur) return; if (!cur.isConnected) return hide(); if (tip && !tip.classList.contains('hide')) place(e.clientX, e.clientY); });
+    document.addEventListener('mouseout', e => { if (!e.relatedTarget) hide(); });
+    document.addEventListener('pointerdown', hide, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+    document.addEventListener('scroll', hide, true);
+    window.addEventListener('blur', hide);
+    window.addEventListener('resize', hide);
+    return { hide };
   })();
 })(window.TL);
