@@ -226,6 +226,8 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await dnd('#sItems [data-idx="0"]', '#sBoard .hex[data-pos="21"]');
   sm = await S(() => ({ items: TL.state.sim.board.find(u => u.pos === 21).items, left: TL.state.sim.items.length }));
   ok('시뮬레이터 아이템 조합 (지팡이+지팡이 = 라바돈)', sm.items[0] === 'rabadons-deathcap' && sm.left === 0, JSON.stringify(sm));
+  const streaks = await S(() => [1, 2, 3, 4, 5, 6, -2, -5, -6].map(x => TL.engine.streakGold(x)));
+  ok('연승·연패 보너스 (2~4회 +1, 5회 +2, 6회 이상 +3)', streaks.join() === '0,1,1,1,2,3,1,2,3', JSON.stringify(streaks));
   // income math: interest + streak + passive + win
   const inc = await S(() => { const s = TL.state.sim; s.stage = 3; s.round = 1; s.gold = 47; s.streak = 5; s.phase = 'planning'; const before = s.gold; TL.views.sim._api.resolvePvp(true, 0, { me: 1, opp: 1, pWin: .5 }); return { before, after: TL.state.sim.gold, r: TL.state.sim.stage + '-' + TL.state.sim.round, streak: TL.state.sim.streak, last: TL.state.sim.log.find(l => l.type === 'gold').t }; });
   // 3-1 win: streak 6 → +3, interest 4 (47G), passive 5 (3-2), win +1 = 13
