@@ -13,7 +13,7 @@
     ],
     "updated": "2026-12-20",
     "status": "live",
-    "note": "19.2 공식 패치 노트 및 12월 18일 중간 패치 반영. 변경되지 않은 기본 경제·상점 확률은 기존 출처 상태를 유지."
+    "note": "19.2 공식 패치 노트 및 12월 18일 중간 패치 반영. 변경되지 않은 기본 경제·상점 확률은 기존 출처 상태를 유지. 19.2 quest-specific values are recorded; unimplemented quest progression is explicitly labelled."
   },
   "startingHp": 100,
   "boardRows": 4,
@@ -1298,7 +1298,10 @@
       "blingPerLoss": 22,
       "bSideWinLossPct": 10,
       "noDrainAfterPrismaticQuest": true,
-      "patchStatus": "official"
+      "patchStatus": "official",
+      "prismaticTourMinHp": 40,
+      "removedFourLossPattern": true,
+      "questCompletionTracking": "not-implemented"
     },
     "jazz4": {
       "status": "official",
@@ -1307,8 +1310,18 @@
       "note": "19.2에서 Jazz 4단계가 재작업되어 Jazz 챔피언이 Jazz 특성 보너스를 50% 더 획득. Trait Celebration은 시각 효과로 전투 수치에 미반영."
     },
     "ionicSpark10": {
-      "status": "training-model",
-      "note": "19.2에서 프리즘 파도는 전투 중 점차 강해짐. 파도 피해 수치·웨이브별 구현은 별도 전투 모델이 없어 미구현."
+      "status": "partial",
+      "fansignRequiresTwoStar": true,
+      "waveDamage": 700,
+      "staggeredWaves": true,
+      "smarterTargeting": true,
+      "ignoreMagicResistPct": 50,
+      "note": "퀘스트 웨이브의 정확한 combat-timing과 wave ramp는 아직 시뮬레이터에 구현하지 않음."
+    },
+    "pentakillPrismaticQuest": {
+      "ghoulDamageMaxHpPct": 12,
+      "status": "data-only",
+      "note": "퀘스트 보상 조건/누적 처치 추적은 시뮬레이터에 아직 구현하지 않음."
     }
   }
 }
