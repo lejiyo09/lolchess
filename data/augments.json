@@ -3303,7 +3303,10 @@
       "status": "live",
       "apiName": "DA_DoubleTrouble",
       "nameKo": "문제가 두 배",
-      "descriptionKo": "전장에 똑같은 챔피언이 정확히 2명 있다면 각각 공격력 및 주문력을 30%, 방어력 및 마법 저항력을 30 얻습니다. 챔피언을 3성으로 업그레이드하면 동일한 2성 챔피언을 1명 획득합니다."
+      "descriptionKo": "전장에 똑같은 챔피언이 정확히 2명 있다면 각각 공격력 및 주문력을 30%, 방어력 및 마법 저항력을 30 얻습니다. 챔피언을 3성으로 업그레이드하면 동일한 2성 챔피언을 1명 획득합니다.",
+      "exclusiveWith": [
+        "weight-the-worth"
+      ]
     },
     {
       "id": "duo-queue",
@@ -4167,8 +4170,7 @@
       "descriptionKo": "K/DA 챔피언을 2성으로 업그레이드하면 K/DA 챔피언 1명을 무료로 획득합니다. 릴리아와 니코를 획득합니다.",
       "disabledReason": "Temporarily disabled in 19.2; planned rework in 19.3.",
       "exclusiveWith": [
-        "weight-the-worth",
-        "double-trouble"
+        "weight-the-worth"
       ]
     },
     {
@@ -7748,7 +7750,7 @@
     },
     {
       "id": "pandora-s-box",
-      "name": "Pandora's Box",
+      "name": "Supercombobulator",
       "tier": "Prismatic",
       "description": "Champions on your board permanently transform into random champions 1 cost tier higher (max 5). Then reforge all of your items, gain a random gold augment, and gain a random completed item.",
       "kind": "general",
@@ -7767,8 +7769,8 @@
       "numbers": "in-description",
       "status": "live",
       "apiName": "DA_PandorasBox",
-      "nameKo": "판도라의 상자",
-      "descriptionKo": "전장의 챔피언들이 1단계 더 높은 무작위 챔피언으로 영구히 바뀝니다. (최대 5단계) 이후 모든 아이템을 재조합하고, 무작위 골드 증강을 얻고, 무작위 완성 아이템 1개를 획득합니다."
+      "nameKo": "슈퍼컴보뷸레이터",
+      "descriptionKo": "전장의 챔피언들이 1단계 더 높은 무작위 챔피언으로 영구히 바뀝니다. (최대 5단계) 이후 모든 아이템을 재조합하고, 무작위 골드 증강과 무작위 완성 아이템 1개를 획득합니다."
     },
     {
       "id": "pandora-s-items-iii",
