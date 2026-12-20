@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.13.1';
+  const APP_VERSION = '2.14.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -54,9 +54,10 @@ window.TL = window.TL || {};
       return src ? `<img class="cp cost-${c.cost} ${cls}" src="${src}" alt="${TL.esc(TL.data.name(c))}" title="${TL.esc(TL.data.name(c))}" loading="lazy" draggable="false">` : `<span class="cp cpf cost-${c.cost} ${cls}">${TL.esc((TL.data.name(c) || '?').slice(0, 2))}</span>`;
     },
     item(id, cls = '') {
-      const it = TL.data.item(id); const src = TL.img.item(id); const tip = it ? TL.data.name(it) : id;
-      if (!src) return `<span class="ii iif ${cls} ${it?.type || ''}" title="${TL.esc(tip)}">${TL.esc((tip || '?').slice(0, 2))}</span>`;
-      return `<img class="ii ${cls} ${it?.type || ''}" src="${src}" alt="${TL.esc(tip)}" title="${TL.esc(tip)}" loading="lazy" draggable="false">`;
+      // data-iid → hover tooltip + right-click combine table (TL.itemTip); no native title so it never doubles up
+      const it = TL.data.item(id); const src = TL.img.item(id); const tip = it ? TL.data.name(it) : id; const di = it ? ` data-iid="${TL.esc(id)}"` : ` title="${TL.esc(tip)}"`;
+      if (!src) return `<span class="ii iif ${cls} ${it?.type || ''}"${di}>${TL.esc((tip || '?').slice(0, 2))}</span>`;
+      return `<img class="ii ${cls} ${it?.type || ''}" src="${src}" alt="${TL.esc(tip)}"${di} loading="lazy" draggable="false">`;
     },
     trait(name, style = 'none', cls = '') {
       const src = TL.img.traitByName(name); const kn = TL.data.tn(name);
@@ -868,7 +869,7 @@ window.TL = window.TL || {};
   TL.itemsUI = {
     paletteHTML(filter = 'component') {
       const list = TL.data.items().filter(i => filter === 'all' || i.type === filter);
-      return list.map(i => `<span class="itm icon ${i.type}" draggable="true" data-item="${i.id}" tabindex="0" title="${TL.esc(TL.data.name(i) + (i.recipe ? '\n조합: ' + i.recipe.map(TL.data.itn).join(' + ') : '') + (i.stats ? '\n' + i.stats : '') + (TL.data.desc(i) ? '\n' + TL.data.desc(i) : '') + '\n상태: ' + i.status)}">${TL.ui.item(i.id)}<span class="iname">${TL.esc(TL.data.name(i))}</span></span>`).join('');
+      return list.map(i => `<span class="itm icon ${i.type}" draggable="true" data-item="${i.id}" tabindex="0">${TL.ui.item(i.id)}<span class="iname">${TL.esc(TL.data.name(i))}</span></span>`).join('');
     },
     bind(host, onPick) {
       TL.$$('[data-item]', host).forEach(el => {
@@ -891,4 +892,116 @@ window.TL = window.TL || {};
       items.push(itemId); return { ok: true, items };
     },
   };
+
+  /* ---------------- item tooltip (hover) + combine table (right-click), TFT-style ----------------
+     Works on anything carrying data-iid (TL.ui.item icons) or data-item (palette / item rail chips).
+     Right-click on a unit's own item icons is left alone (it still removes the unit). */
+  TL.itemTip = (() => {
+    const SEL = '[data-iid],[data-item]';
+    const TYPE_KO = { component: '재료', completed: '완성 아이템', emblem: '상징', radiant: '찬란한 아이템', artifact: '유물', support: '서포트 아이템', special: '특수 아이템' };
+    const NOTE = /^(파열|파쇄|화상|상처|정밀|둔화|진귀|고유|Sunder|Shred|Burn|Wound|Precision|Slow|Elusive|Unique)/;
+    let tip = null, ctx = null, cur = null, held = [];
+    const idOf = el => el.dataset.iid || el.dataset.item;
+    const ico = (id, cls = '') => TL.ui.item(id, cls);
+
+    function statRows(s) {
+      return (s || '').split(/,\s*/).filter(Boolean).map(p => {
+        const m = p.match(/^(.*?)\s*([+-]?\d[\d.,]*%?)$/);
+        return m ? `<div class="it-st"><b>${TL.esc(m[2])}</b> ${TL.esc(m[1])}</div>` : `<div class="it-st">${TL.esc(p)}</div>`;
+      }).join('');
+    }
+    function descHTML(it) {
+      let d = TL.data.desc(it); if (!d) return '';
+      if (it.type === 'component' && it.stats) return '';                       // stats already say it
+      d = d.replace(/^(.+?)\s+\1(\s)/, '$1$2')                                    // "마나 재생 마나 재생 +1" → "마나 재생 +1"
+        .replace(/\s•\s/g, '\n• ').replace(/\s(?=(?:파열|파쇄|화상|상처|정밀|둔화): )/g, '\n').replace(/\s(?=(?:진귀|고유) - )/g, '\n')
+        .replace(/\s(?=(?:Sunder|Shred|Burn|Wound|Precision|Slow): )/g, '\n').replace(/\s(?=(?:Elusive|Unique) - )/g, '\n');
+      return d.split('\n').map((l, i) => `<div class="${i && NOTE.test(l) ? 'it-note' : (it.type === 'component' && !it.stats ? 'it-flav' : 'it-d')}">${TL.esc(l)}</div>`).join('');
+    }
+    function brief(it) {
+      if (!it) return '';
+      if (it.stats) return it.stats;
+      if (it.type === 'emblem' && it.grantsTrait) return TL.data.tn(it.grantsTrait) + ' 특성 부여';
+      const full = TL.data.desc(it) || '', m = full.match(/^.*?[.。](?=\s|$)/), d = m ? m[0] : full; return d.length > 44 ? d.slice(0, 43) + '…' : d;
+    }
+
+    /* ----- hover tooltip ----- */
+    function tipHTML(id) {
+      const it = TL.data.item(id); if (!it) return '';
+      const rc = it.recipe && it.recipe.length === 2 ? `<div class="it-rc">${ico(it.recipe[0])}<span>+</span>${ico(it.recipe[1])}<em>${TL.esc(it.recipe.map(TL.data.itn).join(' + '))}</em></div>` : '';
+      return `<div class="it-h">${ico(id, 'lg')}<div><div class="it-n t-${it.type}">${TL.esc(TL.data.name(it))}</div><div class="it-t">${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</div></div></div>${rc}${statRows(it.stats) ? `<div class="it-sts">${statRows(it.stats)}</div>` : ''}${descHTML(it)}<div class="it-hint">우클릭 · 조합표</div>`;
+    }
+    function place(box, x, y, dx = 16, dy = 16) {
+      const w = box.offsetWidth, h = box.offsetHeight, W = innerWidth, H = innerHeight;
+      let l = x + dx, t = y + dy; if (l + w > W - 6) l = Math.max(6, x - w - dx); if (t + h > H - 6) t = Math.max(6, H - h - 6);
+      box.style.left = l + 'px'; box.style.top = t + 'px';
+    }
+    function releaseTitles() { held.forEach(([n, v]) => n.setAttribute('title', v)); held = []; }
+    function holdTitles(el) { // native title tooltips of ancestors (unit hex, item rail…) would overlay ours
+      releaseTitles(); for (let n = el; n && n !== document.body; n = n.parentElement) if (n.hasAttribute && n.hasAttribute('title')) { held.push([n, n.getAttribute('title')]); n.removeAttribute('title'); }
+    }
+    function hideTip() { cur = null; releaseTitles(); if (tip) tip.classList.add('hide'); }
+    function showTip(el, e) {
+      const id = idOf(el); const html = tipHTML(id); if (!html) return;
+      if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip hide'; document.body.appendChild(tip); }
+      cur = el; holdTitles(el); tip.innerHTML = html; tip.classList.remove('hide'); place(tip, e.clientX, e.clientY);
+    }
+
+    /* ----- right-click combine table ----- */
+    function ctxHTML(id) {
+      const it = TL.data.item(id); if (!it) return '';
+      const head = `<div class="ct-h">${ico(id, 'lg')}<div><div class="it-n t-${it.type}">${TL.esc(TL.data.name(it))}</div><div class="it-t">${TYPE_KO[it.type] || it.type}</div></div><button type="button" class="ct-x" data-ctxclose aria-label="닫기">✕</button></div>`;
+      let body;
+      if (it.type === 'component') {
+        const comps = TL.data.items().filter(i => i.type === 'component');
+        const rows = comps.map(o => { const r = TL.data.combine(id, o.id);
+          return `<tr class="${o.id === id ? 'same' : ''}"><td class="ct-m"><span class="ct-plus">+</span><span class="ct-c" data-ctxgo="${TL.esc(o.id)}">${ico(o.id)}<span>${TL.esc(TL.data.name(o))}</span></span></td>`
+            + `<td class="ct-r">${r ? `<span class="ct-c">${ico(r.id)}<b class="t-${r.type}">${TL.esc(TL.data.name(r))}</b></span>` : '<span class="dim">—</span>'}</td><td class="ct-f">${TL.esc(brief(r))}</td></tr>`; }).join('');
+        body = `<div class="ct-sub">${ico(id)} <b>${TL.esc(TL.data.name(it))}</b> 와(과) 조합하면</div><table class="ct-t"><thead><tr><th>재료</th><th>결과</th><th>효과</th></tr></thead><tbody>${rows}</tbody></table><div class="ct-ft">재료를 클릭하면 그 재료의 조합표로 넘어가요. 같은 재료 2개도 조합돼요.</div>`;
+      } else if (it.recipe && it.recipe.length === 2) {
+        const [a, b] = it.recipe.map(TL.data.item);
+        body = `<div class="ct-sub">조합법</div><div class="ct-rcp"><span class="ct-c" data-ctxgo="${TL.esc(a.id)}">${ico(a.id)}<span>${TL.esc(TL.data.name(a))}</span></span><span class="ct-plus">+</span><span class="ct-c" data-ctxgo="${TL.esc(b.id)}">${ico(b.id)}<span>${TL.esc(TL.data.name(b))}</span></span></div>`
+          + (it.stats ? `<div class="it-sts">${statRows(it.stats)}</div>` : '') + descHTML(it) + `<div class="ct-ft">재료를 클릭하면 그 재료로 만들 수 있는 아이템 표를 볼 수 있어요.</div>`;
+      } else {
+        body = `<div class="ct-sub">조합으로 만들 수 없는 아이템이에요.</div>${it.stats ? `<div class="it-sts">${statRows(it.stats)}</div>` : ''}${descHTML(it)}`;
+      }
+      return head + `<div class="ct-b">${body}</div>`;
+    }
+    function closeCtx() { if (ctx) { ctx.remove(); ctx = null; } }
+    function openCtx(id, x, y, keepPos) { // keepPos: re-render in place (clicking a material inside the panel)
+      hideTip(); const had = !!ctx;
+      if (!ctx) { ctx = document.createElement('div'); ctx.className = 'it-ctx'; document.body.appendChild(ctx); }
+      ctx.innerHTML = ctxHTML(id); ctx.scrollTop = 0;
+      if (had && keepPos) { const r = ctx.getBoundingClientRect(); if (r.bottom > innerHeight - 6) ctx.style.top = Math.max(6, innerHeight - ctx.offsetHeight - 6) + 'px'; if (r.right > innerWidth - 6) ctx.style.left = Math.max(6, innerWidth - ctx.offsetWidth - 6) + 'px'; }
+      else place(ctx, x, y, 6, 6);
+    }
+
+    document.addEventListener('mouseover', e => {
+      const el = e.target.closest && e.target.closest(SEL);
+      if (!el) { if (cur) hideTip(); return; }
+      if (el === cur) return; showTip(el, e);
+    });
+    document.addEventListener('mousemove', e => {
+      if (!cur) return;
+      if (!cur.isConnected) return hideTip();                                   // re-rendered under the cursor
+      if (tip && !tip.classList.contains('hide')) place(tip, e.clientX, e.clientY);
+    });
+    document.addEventListener('mouseout', e => { if (!e.relatedTarget) hideTip(); });
+    document.addEventListener('pointerdown', e => { hideTip(); if (ctx && !ctx.contains(e.target)) closeCtx(); }, true);
+    document.addEventListener('dragstart', () => { hideTip(); closeCtx(); }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { hideTip(); closeCtx(); } });
+    document.addEventListener('scroll', e => { if (ctx && !ctx.contains(e.target)) closeCtx(); hideTip(); }, true);
+    window.addEventListener('blur', () => { hideTip(); closeCtx(); });
+    window.addEventListener('resize', () => { hideTip(); closeCtx(); });
+    document.addEventListener('contextmenu', e => {
+      const el = e.target.closest && e.target.closest(SEL); if (!el) return;
+      if (el.closest('.hex, .slot') && !(ctx && ctx.contains(el))) return;      // unit cells keep right-click = remove unit
+      e.preventDefault(); e.stopPropagation(); openCtx(idOf(el), e.clientX, e.clientY);
+    }, true);
+    document.addEventListener('click', e => {
+      if (e.target.closest && e.target.closest('[data-ctxclose]')) return closeCtx();
+      const go = ctx && e.target.closest && e.target.closest('[data-ctxgo]'); if (go && ctx.contains(go)) openCtx(go.dataset.ctxgo, 0, 0, true);
+    });
+    return { show: openCtx, close: closeCtx };
+  })();
 })(window.TL);

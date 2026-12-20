@@ -392,9 +392,10 @@
   }
   function equipFromBench(itemIdx, uid) {
     const s = S(); const u = findU(uid); const id = s.items[itemIdx]; if (!u || !id) return;
-    if (boardLocked() && s.board.includes(u)) return lockMsg();
+    const late = boardLocked() && s.board.includes(u); // items may be equipped during combat; the fight is already simulated, so it counts from the next round
     const r = TL.itemsUI.equip(u, id, TL.data.rules().maxItemsPerUnit || 3); if (!r.ok) return TL.toast(r.msg, 'err');
-    u.items = r.items; s.items.splice(itemIdx, 1); log(`${TL.data.itn(id)} → ${TL.data.name(TL.data.champ(u.champ))}${r.combined ? ` (${TL.data.name(r.combined)} 완성)` : ''}`, 'item'); selItem = null; TL.save(); render();
+    u.items = r.items; s.items.splice(itemIdx, 1); log(`${TL.data.itn(id)} → ${TL.data.name(TL.data.champ(u.champ))}${r.combined ? ` (${TL.data.name(r.combined)} 완성)` : ''}${late ? ' · 전투 중 장착 (이번 전투엔 미반영, 다음 라운드부터)' : ''}`, 'item'); selItem = null; TL.save(); render();
+    if (late) TL.toast('전투 중 장착 — 이번 전투 결과에는 반영되지 않고 다음 라운드부터 적용돼.');
   }
   function combineOnBench(i, j) {
     const s = S(); const a = s.items[i], b = s.items[j]; const r = TL.data.combine(a, b); if (!r) return TL.toast('조합법이 없는 재료 조합이야.', 'err');
@@ -693,8 +694,9 @@
       if (itemLay === 'Half Full Half Comp') return (k % 2 ? TL.pick(done) : TL.pick(comps)).id;
       return TL.pick(comps).id; // Opening
     });
-    const pool = c => shopPool().filter(x => x.cost === c && (s.pool[x.id] || 0) > 0);
-    s.carousel = TL.shuffle(items).map(item => { const l = pool(TL.pick(costMix)); const c = l.length ? TL.pick(l) : TL.pick(shopPool().filter(x => (s.pool[x.id] || 0) > 0)); return { champ: c.id, item }; });
+    const carPool = () => shopPool().filter(x => !x.unlock); // unlockable champions never show up on the carousel (even once unlocked)
+    const pool = c => carPool().filter(x => x.cost === c && (s.pool[x.id] || 0) > 0);
+    s.carousel = TL.shuffle(items).map(item => { const l = pool(TL.pick(costMix)); const c = l.length ? TL.pick(l) : TL.pick(carPool().filter(x => (s.pool[x.id] || 0) > 0)); return { champ: c.id, item }; });
     s.carouselLayout = { size, champLay, itemLay };
     // pick order: lowest HP first, two players at a time (ties random). Players ahead of you take their pick now.
     const order = [{ me: true, hp: s.hp }, ...s.bots.map((b, i) => ({ i, hp: b.hp })).filter(x => s.bots[x.i].alive)].map(x => ({ ...x, r: Math.random() })).sort((a, b) => a.hp - b.hp || a.r - b.r);
@@ -1497,7 +1499,7 @@
         ${s.pendingCheckpoint ? `<div class="notice" style="margin-top:8px"><b>판단 포인트 ${s.pendingCheckpoint.r}</b><br>${TL.esc(s.pendingCheckpoint.q)}<textarea id="sCpNote" rows="2" style="margin-top:6px" placeholder="내 계획과 이유 (복기 화면에 기록돼)"></textarea><div class="row" style="margin-top:4px"><button class="xs" id="sCpSave">기록</button><button class="xs ghost" id="sCpSkip">건너뛰기</button></div></div>` : ''}
         <div class="game-frame tft-arena">
           <div class="gf-arena"><div class="item-rail" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 선택 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}"><div class="ir-h">아이템 <b>${s.items.length}</b></div>
-            <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc(TL.data.itn(i) + '\n' + TL.data.desc(it) + (it?.recipe ? '\n조합: ' + it.recipe.map(TL.data.itn).join(' + ') : ''))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny dim">없음</span>'}</div>
+            <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny dim">없음</span>'}</div>
             ${selItem != null ? '<div class="tiny gold-t" style="margin-top:4px">선택됨 → 유닛 클릭</div>' : ''}</div>
             <div class="gf-board"><div class="board" id="sBoard"></div><div class="bench" id="sBench"></div></div></div>
           <div class="tft-under">${consHTML()}<span class="tft-code">${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></div>
@@ -1741,6 +1743,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal };
   TL.views.sim = V;
 })(window.TL);
