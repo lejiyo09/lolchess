@@ -543,6 +543,9 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .item-rail .itm.emblem{border-color:#7a63e0}
 .item-rail .itm.special{border-color:#2f8da0}
 .item-rail .itm.sel{outline:2px solid var(--cyan);outline-offset:1px;transform:scale(1.08)}
+.item-rail .itm.combine-target{outline:2px dashed var(--gold2);outline-offset:2px;transform:scale(1.1);border-color:var(--gold2);box-shadow:0 0 12px #d9ae4b88}
+.item-rail .itm.dragging{opacity:.38}
+.item-rail .item-hint{text-align:center;font-size:8px;line-height:1.25;overflow-wrap:anywhere;padding:2px 0}
 .item-rail .itm:hover{border-color:#ffd889}
 .tft-shop{margin-top:10px;padding:6px 8px 8px;border-radius:10px 10px 6px 6px;background:linear-gradient(180deg,#121633 0%,#07091a 40%,#05060f);border:1px solid #a68a4c;border-top:2px solid #c9a75e;box-shadow:0 -4px 18px #000a,inset 0 1px 0 #ffffff12}
 .ts-top{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto auto auto;align-items:center;gap:10px;margin-bottom:6px;padding:0 2px}
