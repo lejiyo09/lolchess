@@ -177,8 +177,16 @@
     const star = girls ? 4 : Math.max(1, Math.min(4, u.star || 1));
     const pos = u.pos; const r0 = Math.floor(pos / 7), c0 = pos % 7; const role = roleOf(ch);
     let items = (u.items || []).filter(i => TL.data.item(i));
-    if (items.includes('thiefs-gloves')) { // "Each round: Equip 2 random items"
-      const pool = TL.data.items().filter(i => i.type === 'completed' && i.id !== 'thiefs-gloves').map(i => i.id); items = ['thiefs-gloves', TL.pick(pool), TL.pick(pool)];
+    if (items.includes('thiefs-gloves')) { // 시뮬레이터가 라운드 시작 때 고정한 아이템을 사용
+      const rolled = Array.isArray(u.thiefItems) && u.thiefItems.length === 2
+        ? u.thiefItems
+        : items.filter(i => i !== 'thiefs-gloves').slice(0, 2);
+      if (rolled.length === 2) items = ['thiefs-gloves', ...rolled];
+      else {
+        // 전투 엔진을 직접 호출한 경우에만 예비 무작위 처리
+        const pool = TL.shuffle(TL.data.items().filter(i => i.type === 'completed' && i.id !== 'thiefs-gloves')).slice(0, 2).map(i => i.id);
+        items = ['thiefs-gloves', ...pool];
+      }
     }
     const script = (TL.abilities && TL.abilities[ch.id]) ? TL.clone(TL.abilities[ch.id]) : null; // per-unit copy: battle state must never leak into the shared script
     const x = {
