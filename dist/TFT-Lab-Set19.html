@@ -273,6 +273,7 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .ii{display:inline-block;width:18px;height:18px;border-radius:3px;border:1px solid #000;box-shadow:0 0 0 1px #c9a05566;background:#111;object-fit:cover;flex:none}
 .iif{display:inline-grid;place-items:center;font-size:8px;font-weight:700;color:#ffe2a0;background:#2a2112}
 .ii.emblem{box-shadow:0 0 0 1px #9b7cff}
+.ii.thief-roll{outline:1px solid var(--gold2);box-shadow:0 0 0 2px #e8b85a88,0 0 6px #e8b85a66}
 .ti{display:inline-grid;place-items:center;width:22px;height:24px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#1b2142;flex:none}
 .ti img{width:68%;height:68%;filter:brightness(0) invert(.75)}
 .ti b{font-size:8px;color:#aab}
@@ -749,7 +750,7 @@ window.TFT_ASSETS={"ext":{"champions":"webp","traits":"svg","items":"webp"},"cha
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.15.1';
+  const APP_VERSION = '2.15.2';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -1271,7 +1272,8 @@ window.TL = window.TL || {};
           const pos = r * cols + c; const u = units.find(x => x.pos === pos); const ch = u && TL.data.champ(u.champ);
           const hl = opts.highlight?.[pos] || ''; const sel = u && opts.selected === u.id ? 'sel' : '';
           const mark = u && opts.marks?.[u.id];
-          const items = u ? (u.items || []).map(i => TL.ui.item(i)).join('') : '';
+          const tempItems = new Set(u?.thiefItems || []);
+          const items = u ? (u.items || []).map(i => TL.ui.item(i, tempItems.has(i) ? 'thief-roll' : '')).join('') : '';
           const art = u && TL.img.champ(u.champ);
           html += `<button type="button" class="hex ${u ? 'occ cost-' + ch?.cost : 'empty'} ${hl} ${sel}" data-pos="${pos}" ${u ? `data-uid="${u.id}" draggable="${opts.mini ? 'false' : 'true'}"` : ''} title="${u ? TL.esc((ch ? TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') : '?') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')) : `${r + 1}행 ${c + 1}열`}">`
             + (u ? `<span class="hx-in">${art ? `<img class="hx-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hx-shade"></span>${mark ? `<span class="role">${mark === 'carry' ? '⚔' : '🛡'}</span>` : ''}<span class="hs">${'★'.repeat(u.star || 1)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${items ? `<span class="hi">${items}</span>` : ''}</span>` : `<span class="pos">${r + 1}-${c + 1}</span>`)
@@ -1294,7 +1296,7 @@ window.TL = window.TL || {};
       });
     },
     renderBench(el, bench, opts = {}) {
-      el.innerHTML = bench.map((u, i) => { const ch = u && TL.data.champ(u.champ); const art = u && TL.img.champ(u.champ); return `<div class="slot ${u ? 'occ cost-' + ch?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" data-slot="${i}" ${u ? `data-uid="${u.id}" draggable="true" title="${TL.esc(TL.data.name(ch) + ' · ' + (ch?.traits || []).map(TL.data.tn).join(', '))}"` : ''} tabindex="0">${u ? `${art ? `<img class="sl-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hs">${'★'.repeat(u.star)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${u.items?.length ? `<span class="hi">${u.items.map(x => TL.ui.item(x)).join('')}</span>` : ''}` : `<span class="dim">${i + 1}</span>`}</div>`; }).join('');
+      el.innerHTML = bench.map((u, i) => { const ch = u && TL.data.champ(u.champ); const art = u && TL.img.champ(u.champ); return `<div class="slot ${u ? 'occ cost-' + ch?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" data-slot="${i}" ${u ? `data-uid="${u.id}" draggable="true" title="${TL.esc(TL.data.name(ch) + ' · ' + (ch?.traits || []).map(TL.data.tn).join(', '))}"` : ''} tabindex="0">${u ? `${art ? `<img class="sl-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hs">${'★'.repeat(u.star)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${u.items?.length ? `<span class="hi">${u.items.map(x => TL.ui.item(x, (u.thiefItems || []).includes(x) ? 'thief-roll' : '')).join('')}</span>` : ''}` : `<span class="dim">${i + 1}</span>`}</div>`; }).join('');
       TL.$$('.slot', el).forEach(s => {
         const i = +s.dataset.slot;
         s.onclick = () => opts.onClick && opts.onClick(i, s.dataset.uid || null);
@@ -2681,8 +2683,16 @@ window.TL = window.TL || {};
     const star = girls ? 4 : Math.max(1, Math.min(4, u.star || 1));
     const pos = u.pos; const r0 = Math.floor(pos / 7), c0 = pos % 7; const role = roleOf(ch);
     let items = (u.items || []).filter(i => TL.data.item(i));
-    if (items.includes('thiefs-gloves')) { // "Each round: Equip 2 random items"
-      const pool = TL.data.items().filter(i => i.type === 'completed' && i.id !== 'thiefs-gloves').map(i => i.id); items = ['thiefs-gloves', TL.pick(pool), TL.pick(pool)];
+    if (items.includes('thiefs-gloves')) { // 시뮬레이터가 라운드 시작 때 고정한 아이템을 사용
+      const rolled = Array.isArray(u.thiefItems) && u.thiefItems.length === 2
+        ? u.thiefItems
+        : items.filter(i => i !== 'thiefs-gloves').slice(0, 2);
+      if (rolled.length === 2) items = ['thiefs-gloves', ...rolled];
+      else {
+        // 전투 엔진을 직접 호출한 경우에만 예비 무작위 처리
+        const pool = TL.shuffle(TL.data.items().filter(i => i.type === 'completed' && i.id !== 'thiefs-gloves')).slice(0, 2).map(i => i.id);
+        items = ['thiefs-gloves', ...pool];
+      }
     }
     const script = (TL.abilities && TL.abilities[ch.id]) ? TL.clone(TL.abilities[ch.id]) : null; // per-unit copy: battle state must never leak into the shared script
     const x = {
@@ -4102,6 +4112,34 @@ window.TL = window.TL || {};
   }
   const actT = (name, B) => TRS(B || S().board).find(x => x.name === name && x.active >= 0);
   const onBoard = re => S().board.filter(u => re.test(u.champ));
+  function thiefItemPool() {
+    return TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF && i.status !== 'disabled');
+  }
+  function rollThiefItems() {
+    // 한 라운드에 고정되는 서로 다른 완성 아이템 2개를 뽑는다.
+    return TL.shuffle(thiefItemPool()).slice(0, 2).map(i => i.id);
+  }
+  function refreshThiefGloves() {
+    const round = rid(); let changed = false;
+    units().forEach(u => {
+      if (!(u.items || []).includes(TL.THIEF)) return;
+      if (u.thiefRollRound === round && Array.isArray(u.thiefItems) && u.thiefItems.length === 2) return;
+      const rolled = rollThiefItems(); if (rolled.length !== 2) return;
+      u.thiefItems = rolled; u.thiefRollRound = round; changed = true;
+      log(`${TL.data.name(TL.data.champ(u.champ))} · 도적의 장갑: ${rolled.map(TL.data.itn).join(' + ')}`, 'item');
+    });
+    return changed;
+  }
+  function displayItems(u) {
+    const items = (u && u.items) || [];
+    return items.includes(TL.THIEF) && u.thiefRollRound === rid() && Array.isArray(u.thiefItems) && u.thiefItems.length === 2
+      ? [TL.THIEF, ...u.thiefItems] : items;
+  }
+  function displayUnit(u) {
+    if (!u) return u;
+    const shown = displayItems(u);
+    return shown === u.items ? u : { ...u, items: shown };
+  }
   function recommendedItem(cid) { // Heavenly Prayer "recommended item": item table of the meta data for this champion, else any completed item
     const M = TL.data.meta(); const its = [];
     (M?.comps || []).forEach(c => c.units.forEach(u => { if (u.champ === cid) (u.items || []).forEach(i => { if (TL.data.item(i)?.type === 'completed') its.push(i); }); }));
@@ -4112,7 +4150,9 @@ window.TL = window.TL || {};
     return (B || []).map(u => { const fx = {};
       if (u.contract) fx.contract = true; if (u.bias) fx.bias = true; if (u.gifts) fx.gifts = { ...u.gifts }; if (u.scroll) fx.scroll = u.scroll;
       if (u === mundo && T.mundoHp) fx.permHp = T.mundoHp;
-      let items = (u.items || []).slice(); if (u.scroll === 'prayer') items = [...items, recommendedItem(u.champ)].slice(0, 4); // "Each round: equip 1 random recommended item"
+      let items = (u.items || []).slice();
+      if (items.includes(TL.THIEF) && Array.isArray(u.thiefItems) && u.thiefItems.length === 2) items = [TL.THIEF, ...u.thiefItems];
+      if (u.scroll === 'prayer') items = [...items, recommendedItem(u.champ)].slice(0, 4); // "Each round: equip 1 random recommended item"
       return { ...u, items, fx }; });
   }
   /* Composer: Mystical Instruments in the shop (one of each rarity) */
@@ -4252,7 +4292,7 @@ window.TL = window.TL || {};
     s.lastResult = null;
   }
   function startPlanning(skipIncome) {
-    const s = S(); s.phase = 'planning'; merge(); // merges that involved board units wait until combat is over
+    const s = S(); s.phase = 'planning'; merge(); refreshThiefGloves(); // roll once per new round, including benched holders
     if (!skipIncome) income();
     if (!skipIncome && s.round === 1 && s.stage >= 2) stageStartEffects();
     if (!skipIncome) { roundEffects(); set19Round(); }
@@ -4648,7 +4688,7 @@ window.TL = window.TL || {};
     for (let i = 0; i < s.bench.length && s.board.length < cap(); i++) { const u = s.bench[i]; if (!u) continue; if (u.lockedUntil) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) continue; } const pos = order.find(p => !used.has(p)); if (pos == null) break; used.add(pos); s.bench[i] = null; u.pos = pos; s.board.push(u); log(`자동 배치: ${TL.data.name(TL.data.champ(u.champ))} (전투 시작 시 빈 자리 채움)`, 'sys'); }
   }
   function startBattle() {
-    const s = S(); const type = E.roundType(s.stage, s.round);
+    const s = S(); refreshThiefGloves(); const type = E.roundType(s.stage, s.round);
     if (type === 'pve') {
       const res = TL.battle.run(battleBoard(s.board), pveBoard(), { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() });
       liveRes = res; livePlayer = null;
@@ -4775,7 +4815,7 @@ window.TL = window.TL || {};
     s.prevRid = rid(); s.round++; if (s.round > E.roundsInStage(s.stage)) { s.stage++; s.round = 1; }
     botsTick(false);
     const type = E.roundType(s.stage, s.round);
-    if (type === 'carousel') { if (R.carouselGivesIncome) income(); s.phase = 'carousel'; genCarousel(); log(`${rid()} 회전초밥`, 'sys'); fireAug('carousel'); s.stats.goldStarts.push({ r: rid(), g: s.gold }); }
+    if (type === 'carousel') { if (R.carouselGivesIncome) income(); s.phase = 'carousel'; refreshThiefGloves(); genCarousel(); log(`${rid()} 회전초밥`, 'sys'); fireAug('carousel'); s.stats.goldStarts.push({ r: rid(), g: s.gold }); }
     else startPlanning(false);
     if (E.roundType(s.stage, s.round) === 'pvp') s.nextOpp = mpOn() ? null : pickOpp();
     if (mpOn() && s.mp.host) mpHostPhase();
@@ -5074,6 +5114,7 @@ window.TL = window.TL || {};
     if (!s.cons) s.cons = consInit(); if (!s.choices) s.choices = [];
     syncHeartsteelBias();
     checkUnlocks(); benchReturns();
+    if (s.phase !== 'combat' && refreshThiefGloves()) TL.save();
     if (s.phase === 'combat' && !s.pendingBattle) s.phase = s.mp && !s.mp.ended && s.pendingBattle == null && E.roundType(s.stage, s.round) === 'pvp' ? 'mpwait' : 'planning';
     const need = xpNeed(s.level); const tr = TRS(s.board); const type = E.roundType(s.stage, s.round);
     const nextInterest = E.interest(s.gold); const toNextThreshold = s.gold >= 50 ? 0 : 10 - (s.gold % 10);
@@ -5253,7 +5294,8 @@ window.TL = window.TL || {};
   function selHTML() {
     const u = findU(sel); if (!u) return '';
     const c = TL.data.champ(u.champ); const v = E.sellValue(c.cost, u.star);
-    return `<div class="notice blue"><b>${TL.esc(TL.data.name(c))} ${'★'.repeat(u.star)}</b> · ${c.traits.map(TL.data.tn).join(' / ')} · ${(u.items || []).map(i => TL.esc(TL.data.itn(i))).join(', ') || '아이템 없음'} <button class="xs danger" id="sSell">판매 +${v}G</button></div>`;
+    const shownItems = displayItems(u);
+    return `<div class="notice blue"><b>${TL.esc(TL.data.name(c))} ${'★'.repeat(u.star)}</b> · ${c.traits.map(TL.data.tn).join(' / ')} · ${shownItems.map(i => TL.esc(TL.data.itn(i))).join(', ') || '아이템 없음'}${u.thiefRollRound === rid() && u.thiefItems?.length === 2 ? ' <span class="gold-t tiny">도적의 장갑 임시 아이템(이번 라운드)</span>' : ''} <button class="xs danger" id="sSell">판매 +${v}G</button></div>`;
   }
   function bind(keptCombat) {
     const s = S();
@@ -5291,8 +5333,8 @@ window.TL = window.TL || {};
     };
     const drop = (d, t) => { if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return TL.toast('아이템은 유닛 위에 놓아 줘.'); return equipFromBench(+d.idx, t.uid); } };
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
-    TL.board.render(TL.$('#sBoard'), s.board, { selected: sel, onClick: busy ? null : click('board'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
-    TL.board.renderBench(TL.$('#sBench'), s.bench, { selected: sel, onClick: busy ? null : click('bench'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
+    TL.board.render(TL.$('#sBoard'), s.board.map(displayUnit), { selected: sel, onClick: busy ? null : click('board'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
+    TL.board.renderBench(TL.$('#sBench'), s.bench.map(displayUnit), { selected: sel, onClick: busy ? null : click('bench'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
     TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
     TL.$$('[data-bias-uid]').forEach(b => b.onclick = () => { selCons = null; useCons('bias', b.dataset.biasUid); });
