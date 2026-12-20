@@ -398,8 +398,16 @@
     if (late) TL.toast('전투 중 장착 — 이번 전투 결과에는 반영되지 않고 다음 라운드부터 적용돼.');
   }
   function combineOnBench(i, j) {
-    const s = S(); const a = s.items[i], b = s.items[j]; const r = TL.data.combine(a, b); if (!r) return TL.toast('조합법이 없는 재료 조합이야.', 'err');
-    s.items = s.items.filter((_, k) => k !== i && k !== j); s.items.push(r.id); log(`아이템 조합: ${TL.data.name(r)} (훈련 편의 기능 — 실제 게임은 유닛에 장착해 조합)`, 'item'); TL.save(); render();
+    const s = S();
+    if (!Number.isInteger(i) || !Number.isInteger(j) || i < 0 || j < 0 || i === j || i >= s.items.length || j >= s.items.length) return;
+    const a = s.items[i], b = s.items[j], r = TL.data.combine(a, b);
+    if (!r) return TL.toast('이 두 아이템은 조합할 수 없어. 재료 아이템 두 개를 조합해 줘.', 'err');
+    s.items = s.items.filter((_, k) => k !== i && k !== j);
+    s.items.push(r.id);
+    selItem = null;
+    log(`아이템칸 조합: ${TL.data.itn(r.id)} 완성`, 'item');
+    TL.save(); render();
+    TL.toast(`${TL.data.itn(a)} + ${TL.data.itn(b)} → ${TL.data.itn(r.id)}`, 'ok');
   }
 
 
@@ -1498,9 +1506,9 @@
         ${choiceHTML()}
         ${s.pendingCheckpoint ? `<div class="notice" style="margin-top:8px"><b>판단 포인트 ${s.pendingCheckpoint.r}</b><br>${TL.esc(s.pendingCheckpoint.q)}<textarea id="sCpNote" rows="2" style="margin-top:6px" placeholder="내 계획과 이유 (복기 화면에 기록돼)"></textarea><div class="row" style="margin-top:4px"><button class="xs" id="sCpSave">기록</button><button class="xs ghost" id="sCpSkip">건너뛰기</button></div></div>` : ''}
         <div class="game-frame tft-arena">
-          <div class="gf-arena"><div class="item-rail" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 선택 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}"><div class="ir-h">아이템 <b>${s.items.length}</b></div>
-            <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny dim">없음</span>'}</div>
-            ${selItem != null ? '<div class="tiny gold-t" style="margin-top:4px">선택됨 → 유닛 클릭</div>' : ''}</div>
+          <div class="gf-arena"><div class="item-rail" title="${selItem != null ? '선택한 아이템을 다른 재료에 놓으면 조합, 유닛에 놓으면 장착' : '재료 아이템끼리 드래그하거나 차례로 클릭해 조합'}"><div class="ir-h">아이템 <b>${s.items.length}</b></div>
+            <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}" title="${TL.esc(TL.data.itn(i))}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny dim">없음</span>'}</div>
+            ${selItem != null ? '<div class="tiny gold-t item-hint">선택됨 · 재료에 놓아 조합 / 유닛에 놓아 장착</div>' : '<div class="tiny dim item-hint">재료끼리 드래그해 조합</div>'}</div>
             <div class="gf-board"><div class="board" id="sBoard"></div><div class="bench" id="sBench"></div></div></div>
           <div class="tft-under">${consHTML()}<span class="tft-code">${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></div>
           <div id="sSel"></div>
@@ -1682,7 +1690,35 @@
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
     TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
     TL.$$('[data-pickc]').forEach(b => b.onclick = () => { const ch = s.choices.shift(); if (!ch) return; s.items.push(b.dataset.pickc); log(`${ch.title}: ${TL.data.itn(b.dataset.pickc)} 선택`, 'item'); TL.save(); render(); });
-    TL.$$('#sItems [data-idx]').forEach(x => { x.onclick = () => { const k = +x.dataset.idx; if (selItem != null && selItem !== k) { const a = TL.data.item(s.items[selItem]), b = TL.data.item(s.items[k]); if (a?.type === 'component' && b?.type === 'component') { const i = selItem; selItem = null; return combineOnBench(i, k); } } selItem = selItem === k ? null : k; render(); }; x.ondragstart = e => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); });
+    TL.$('#sItems [data-idx]').forEach(x => {
+      x.onclick = () => {
+        const k = +x.dataset.idx;
+        if (selItem != null && selItem !== k) {
+          const a = TL.data.item(s.items[selItem]), b = TL.data.item(s.items[k]);
+          if (a?.type === 'component' && b?.type === 'component') return combineOnBench(selItem, k);
+        }
+        selItem = selItem === k ? null : k; render();
+      };
+      x.ondragstart = e => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item }));
+        x.classList.add('dragging');
+      };
+      x.ondragend = () => {
+        TL.$('#sItems .combine-target, #sItems .dragging').forEach(el => el.classList.remove('combine-target', 'dragging'));
+      };
+      x.ondragover = e => {
+        e.preventDefault(); e.dataTransfer.dropEffect = 'move'; x.classList.add('combine-target');
+      };
+      x.ondragleave = e => { if (!x.contains(e.relatedTarget)) x.classList.remove('combine-target'); };
+      x.ondrop = e => {
+        e.preventDefault(); e.stopPropagation(); x.classList.remove('combine-target');
+        let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (_) { return; }
+        if (d.kind !== 'item' || d.from !== 'sim') return;
+        const from = Number(d.idx), to = Number(x.dataset.idx);
+        if (Number.isInteger(from) && Number.isInteger(to) && from !== to) combineOnBench(from, to);
+      };
+    });
     const us = TL.$('#sUnlockSel'); if (us) us.onchange = () => { const c = TL.data.champ(us.value); TL.$('#sUnlockCond').textContent = c ? '조건: ' + (c.unlockCondition || '미공개') : ''; };
     q('#sUnlock', () => { const id = TL.$('#sUnlockSel').value; if (!id) return; s.unlocked[id] = true; s.guaranteed.push(id); log(`해금 처리: ${TL.data.name(TL.data.champ(id))} (다음 상점 1장 보장)`, 'sys'); TL.save(); render(); });
     const cc = TL.$('#sContestC'), cn = TL.$('#sContestN'); if (cc) { const upd = () => { s.contest = { champ: cc.value || null, players: +cn.value }; botsTick(true); log(`경쟁 설정: ${cc.value ? TL.data.name(TL.data.champ(cc.value)) + ' × ' + cn.value + '명' : '없음'}`, 'sys'); TL.save(); render(); }; cc.onchange = upd; cn.onchange = upd; }
