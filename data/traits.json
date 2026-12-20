@@ -1,1641 +1,1642 @@
 {
- "meta": {
-  "set": 19,
-  "patch": "Live 19.1d (client 16.24, Set 19, feed 2026-12-13 08:31 UTC)",
-  "source": [
-   "Live 19.1d game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
-   "https://blitz.gg/tft/comps",
-   "Korean names/text: ko_kr game text embedded in https://blitz.gg/ko/tft/comps"
-  ],
-  "updated": "2026-12-13",
-  "status": "live",
-  "count": 49,
-  "note": "단계 수치는 라이브 19.1d 값",
-  "koText": "official ko_kr client text (nameKo / *Ko fields)"
- },
- "traits": [
-  {
-   "id": "freestyle",
-   "name": "Freestyle",
-   "nameKo": "프리스타일",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Akali gains a different passive on each side of the True Damage record. A-Side prints gold. B-Side restores Player Health.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Akali gains a different passive on each side of the True Damage record. A-Side prints gold. B-Side restores player health.",
-     "effectKo": "아칼리는 True Damage 레코드 면에 따라 서로 다른 기본 지속 효과를 얻습니다. A면에서는 골드를 획득합니다. B면에서는 플레이어 체력을 회복시킵니다."
-    }
-   ],
-   "champions": [
-    "Akali (True Damage)"
-   ],
-   "status": "live",
-   "apiName": "DA_Akali_TrueDamage19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "country",
-   "name": "Country",
-   "nameKo": "컨트리",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Combat Start: If your strongest Alistar has enough bonus Health, he gains Durability.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Combat start: If your strongest Alistar has over 450 bonus Health, he gains 15% Durability. Current: ? Bonus Health",
-     "effectKo": "Combat start: If your strongest Alistar has over 450 bonus Health, he gains 15% Durability. Current: ? Bonus 체력"
-    }
-   ],
-   "champions": [
-    "Alistar"
-   ],
-   "status": "live",
-   "apiName": "DA_Alistar19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "emo",
-   "name": "Emo",
-   "nameKo": "이모코어",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Amumu gains bonus Armor and Magic Resist if he starts combat with no adjacent allies.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Amumu gains 25/40/55 Armor and Magic Resist if he starts combat with no adjacent allies.",
-     "effectKo": "전투 시작 시 인접한 아군이 없을 경우 아무무가 방어력 및 마법 저항력을 25/40/55 얻습니다."
-    }
-   ],
-   "champions": [
-    "Amumu"
-   ],
-   "status": "live",
-   "apiName": "DA_Amumu19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "arcanist",
-   "name": "Arcanist",
-   "nameKo": "비전 마법사",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Your team gains Ability Power, Arcanists gain more.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "AP 12%, AP 25% for Arcanists",
-     "effectKo": "주문력 12%, 비전 마법사는 주문력 25%"
-    },
-    {
-     "min": 4,
-     "effect": "AP 18%, AP 50% for Arcanists",
-     "effectKo": "주문력 18%, 비전 마법사는 주문력 50%"
-    },
-    {
-     "min": 6,
-     "effect": "AP 30%, AP 75% for Arcanists",
-     "effectKo": "주문력 30%, 비전 마법사는 주문력 75%"
-    }
-   ],
-   "champions": [
-    "Ziggs",
-    "Zoe",
-    "Annie",
-    "Karthus",
-    "Swain",
-    "Mel",
-    "Vladimir"
-   ],
-   "status": "live",
-   "apiName": "DA_Arcanist19",
-   "notes": [],
-   "descriptionKo": "아군이 주문력을 얻습니다. 비전 마법사는 더 얻습니다."
-  },
-  {
-   "id": "one-monster-band",
-   "name": "One Monster Band",
-   "nameKo": "원 몬스터 밴드",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "After the first time Baron Nashor casts, he envelops the board in song, stealing a portion of the Attack Damage, Ability Power, Attack Speed, and Critical Strike Chance from all enemies.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Baron Nashor takes up 2 team slots and is unstoppable. After the first time Baron Nashor casts, he envelops the board in song, stealing 5% Attack Damage, Ability Power, Attack Speed, and Critical Strike Chance from all enemies.",
-     "effectKo": "내셔 남작은 2개의 팀 슬롯을 차지하며 저지 불가 상태입니다. 내셔 남작이 처음 스킬을 사용한 후 전장을 노래로 감싸 모든 적으로부터 공격력, 주문력, 공격 속도, 치명타 확률을 5% 훔칩니다."
-    }
-   ],
-   "champions": [
-    "Baron Nashor"
-   ],
-   "status": "live",
-   "apiName": "DA_BaronNashor19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "bodyguard",
-   "name": "Bodyguard",
-   "nameKo": "경호대",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "While at least one Bodyguard is alive, your team gains 15 Armor and Magic Resist. Bodyguards gain more.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "Armor MR 22",
-     "effectKo": "방어력 마법 저항력 22"
-    },
-    {
-     "min": 4,
-     "effect": "Armor MR 55",
-     "effectKo": "방어력 마법 저항력 55"
-    },
-    {
-     "min": 6,
-     "effect": "Armor MR 105",
-     "effectKo": "방어력 마법 저항력 105"
-    }
-   ],
-   "champions": [
-    "Kennen",
-    "Lillia",
-    "Jax",
-    "Nasus",
-    "K'Sante",
-    "Tibbers",
-    "Leona"
-   ],
-   "status": "live",
-   "apiName": "DA_Bodyguard19",
-   "notes": [],
-   "descriptionKo": "경호대가 1명 이상 생존하는 동안, 아군이 방어력 및 마법 저항력을 15 얻습니다. 경호대는 능력치를 더 얻습니다."
-  },
-  {
-   "id": "choreographer",
-   "name": "Choreographer",
-   "nameKo": "안무가",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Allies who start in the front 2 rows gain Shield. All other allies gain Damage Amp. Choreographers gain double.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "150 Shield; Damage Amp 6%",
-     "effectKo": "150의 보호막, 피해 증폭 6%"
-    },
-    {
-     "min": 3,
-     "effect": "225 Shield; Damage Amp 9%",
-     "effectKo": "225의 보호막, 피해 증폭 9%"
-    },
-    {
-     "min": 4,
-     "effect": "375 Shield; Damage Amp 13%",
-     "effectKo": "375의 보호막, 피해 증폭 13%"
-    },
-    {
-     "min": 5,
-     "effect": "550 Shield; Damage Amp 18%",
-     "effectKo": "550의 보호막, 피해 증폭 18%"
-    }
-   ],
-   "champions": [
-    "Lulu",
-    "Renata Glasc",
-    "Syndra",
-    "Viego",
-    "Ahri",
-    "Garen",
-    "Nidalee",
-    "Rakan"
-   ],
-   "status": "live",
-   "apiName": "DA_Choreographer19",
-   "notes": [],
-   "descriptionKo": "전방 가로 2열에서 시작하는 아군이 보호막을 얻습니다. 다른 모든 아군은 피해 증폭을 얻습니다. 안무가는 능력치를 두 배로 얻습니다."
-  },
-  {
-   "id": "collab",
-   "name": "Collab",
-   "nameKo": "콜라보",
-   "type": "rotating",
-   "traitClass": "class",
-   "description": "Collab champions become inspired after taking or dealing damage 8 times, gaining Attack Damage and Ability Power. Every 7 inspirations during player combat, gain copies of Collab champions. (?/7) Each game a different set of champions gain the Collab trait!",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 3,
-     "effect": "AD AP 12%",
-     "effectKo": "공격력 주문력 12%"
-    },
-    {
-     "min": 5,
-     "effect": "AD AP 22%",
-     "effectKo": "공격력 주문력 22%"
-    }
-   ],
-   "champions": [
-    "Sona",
-    "Sona (Heartsteel)",
-    "Sona (Ionic Spark)",
-    "Sona (K/DA)",
-    "Sona (Pentakill)",
-    "Sona (True Damage)"
-   ],
-   "status": "live",
-   "apiName": "DA_Collab19",
-   "notes": [],
-   "descriptionKo": "Collab champions become inspired after taking or dealing damage 8 times, gaining Attack Damage and Ability Power. Every 7 inspirations during player combat, gain copies of Collab champions. (?/7) 게임마다 다른 챔피언 무리가 콜라보 특성을 얻습니다!"
-  },
-  {
-   "id": "rock",
-   "name": "Rock",
-   "nameKo": "락",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "The Infernal Idol grows stronger based on the star level of your Rock champions.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 3,
-     "effect": "Summon the Infernal Idol.",
-     "effectKo": "지옥의 우상 소환"
-    },
-    {
-     "min": 4,
-     "effect": "He heals for 10% of damage dealt by Rock champions.",
-     "effectKo": "락 챔피언이 입힌 피해량의 10%만큼 체력 회복"
-    },
-    {
-     "min": 5,
-     "effect": "On cast, he fires a massive blast through the most enemies!",
-     "effectKo": "스킬 사용 시 가장 많은 적을 관통하는 거대한 폭발 발사!"
-    },
-    {
-     "min": 7,
-     "effect": "Every 3 seconds he lives, 2 bolts blast nearby enemies, repeating 18% of damage dealt by Rock champions as magic damage.",
-     "effectKo": "생존 시간 3초마다 주변 적에게 탄환 2개를 날려 락 챔피언이 입힌 피해량의 18%를 마법 피해로 반복해 입힙니다."
-    }
-   ],
-   "champions": [
-    "Olaf",
-    "Varus",
-    "Camille",
-    "Swain",
-    "Locke",
-    "Vayne",
-    "Pyke"
-   ],
-   "status": "live",
-   "apiName": "DA_DemonVision19",
-   "notes": [
-    "Infernal Idol 강도는 Rock 챔피언 별 레벨에 비례(설명). 단계 활성은 유닛 수로 계산 — PBE에서 확인 필요."
-   ],
-   "descriptionKo": "지옥의 우상은 아군 락 챔피언 별 레벨에 따라 강해집니다."
-  },
-  {
-   "id": "record-mogul",
-   "name": "Record Mogul",
-   "nameKo": "음반계 거물",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "The Record Contract is returned when the Recording Artist is sold or benched.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Gain a Record Contract now and every 4 rounds. Contracted champions gain 5% Damage Amp and their kills grant Dr. Mundo 25 permanent Health. Total Health: 25 Next Contract: ?/4 The Record Contract is returned when the Recording Artist is sold or benched.",
-     "effectKo": "Gain a Record Contract now and every 4 rounds. Contracted champions gain 5% Damage Amp and their kills grant Dr. Mundo 25 permanent Health. Total Health: 25 Next Contract: ?/4 The Record Contract is returned when the Recording Artist is sold or benched."
-    }
-   ],
-   "champions": [
-    "Dr. Mundo"
-   ],
-   "status": "live",
-   "apiName": "DA_DrMundo19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "edm",
-   "name": "EDM",
-   "nameKo": "EDM",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "EDM Abilities become harder, better, faster, and stronger.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "EDM Abilities become harder, better, faster, and stronger.",
-     "effectKo": "EDM 스킬이 더 세지고, 나아지고, 빨라지고, 강해짐"
-    }
-   ],
-   "champions": [
-    "Jax",
-    "Vi"
-   ],
-   "status": "live",
-   "apiName": "DA_EDM19",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "encore",
-   "name": "Encore",
-   "nameKo": "앙코르",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "When Encore champions fire projectiles with their Abilities, they fire an extra one with reduced effectiveness.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "25% effectiveness",
-     "effectKo": "25% 효율"
-    },
-    {
-     "min": 4,
-     "effect": "50% effectiveness",
-     "effectKo": "50% 효율"
-    }
-   ],
-   "champions": [
-    "Neeko",
-    "Varus",
-    "Ezreal",
-    "Lucian",
-    "Jhin",
-    "Yuumi",
-    "Taliyah"
-   ],
-   "status": "live",
-   "apiName": "DA_Encore19",
-   "notes": [],
-   "descriptionKo": "앙코르 챔피언이 자신의 스킬로 투사체를 발사하면 감소된 효과로 투사체를 1개 더 발사합니다."
-  },
-  {
-   "id": "frontman",
-   "name": "Frontman",
-   "nameKo": "프론트맨",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Your team gains 100 Health. Frontmen gain more, which increases after the first time they cast.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "Health 15%, increased to Health 25%",
-     "effectKo": "체력 15%, 체력 25%로 증가"
-    },
-    {
-     "min": 4,
-     "effect": "Health 22%, increased to Health 40%",
-     "effectKo": "체력 22%, 체력 40%로 증가"
-    },
-    {
-     "min": 6,
-     "effect": "Health 35%, increased to Health 60%",
-     "effectKo": "체력 35%, 체력 60%로 증가"
-    }
-   ],
-   "champions": [
-    "Elise",
-    "Kobuko",
-    "Sett",
-    "Illaoi",
-    "Renekton",
-    "Galio",
-    "Swain",
-    "Shyvana",
-    "Thresh",
-    "Nunu & Willump"
-   ],
-   "status": "live",
-   "apiName": "DA_Frontman19",
-   "notes": [],
-   "descriptionKo": "아군이 체력을 100 얻습니다. 프론트맨은 더 얻으며, 스킬을 처음 사용한 후 수치가 증가합니다."
-  },
-  {
-   "id": "synthwave",
-   "name": "Synthwave",
-   "nameKo": "신스웨이브",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "At a Health threshold, gain a temporary Shield equal to a portion of Healing and Shielding received this combat.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "At 35% Health, gain Shield for 4 seconds equal to 40% of Healing and Shielding received this combat.",
-     "effectKo": "체력이 35%일 때 4초 동안 이번 전투에서 받은 체력 회복 및 보호막 흡수량의 40%에 해당하는 보호막을 얻습니다."
-    }
-   ],
-   "champions": [
-    "Garen"
-   ],
-   "status": "live",
-   "apiName": "DA_Garen19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "hyperpop",
-   "name": "Hyperpop",
-   "nameKo": "하이퍼팝",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "Hyperpop champions gain Health and Attack Speed. After player combat, they generate 3/6/12/40 Hype based on their star level + 1 Hype per takedown. Each time you hit a new Hype Level, gain special rewards! At higher trait tiers, gain more Hype!",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "Health 100, Attack Speed 10%",
-     "effectKo": "체력 100, 공격 속도 10%"
-    },
-    {
-     "min": 3,
-     "effect": "Health 150, Attack Speed 15%, 1.5x Hype",
-     "effectKo": "체력 150, 공격 속도 15%, 1.5x 열광"
-    },
-    {
-     "min": 4,
-     "effect": "Health 200, Attack Speed 20%, 2.5x Hype",
-     "effectKo": "체력 200, 공격 속도 20%, 2.5x 열광"
-    },
-    {
-     "min": 5,
-     "effect": "Health 350, Attack Speed 33%, 3x Hype",
-     "effectKo": "체력 350, 공격 속도 33%, 3x 열광"
-    }
-   ],
-   "champions": [
-    "Kobuko",
-    "Ziggs",
-    "Lulu",
-    "Tristana",
-    "Teemo"
-   ],
-   "status": "live",
-   "apiName": "DA_GlitterBomb19",
-   "notes": [],
-   "descriptionKo": "하이퍼팝 챔피언이 체력 및 공격 속도를 얻습니다. 플레이어 대상 전투 후, 하이퍼팝 챔피언이 자신의 별 레벨에 따라 3/6/12/40+처치 관여당 1만큼 열광을 생성합니다. 새 열광 레벨에 도달할 때마다, 특별한 보상을 받습니다! 높은 특성 단계에서는 더 많은 열광을 얻습니다!"
-  },
-  {
-   "id": "melodic-heart",
-   "name": "Melodic Heart",
-   "nameKo": "선율의 심장",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "For the opening moments of combat, your strongest Gwen is surrounded by Mist and cannot be targeted by attacks. Allies gain Durability while within the Mist.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "For the first 12 seconds of combat, your strongest Gwen is surrounded by Mist and cannot be targeted by attacks. Allies gain 10% Durability while within the Mist.",
-     "effectKo": "전투 시작 후 12초 동안 가장 강한 아군 그웬이 안개에 둘러싸이고 기본 공격 대상으로 지정되지 않습니다. 안개 안에 있는 아군은 내구력을 10% 얻습니다."
-    }
-   ],
-   "champions": [
-    "Gwen"
-   ],
-   "status": "live",
-   "apiName": "DA_Gwen19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "heartsteel",
-   "name": "Heartsteel",
-   "nameKo": "HEARTSTEEL",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "Sett: Health 75 Kayn: AD 7% Ezreal: Crit Chance 10% K'Sante: Armor MR 8 Alune: AP 7% Yone: Omnivamp 5% Aphelios: Attack Speed 6% Emblem: Durability 3% Sona: 5% increased Healing/Shielding",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Heartsteel members grant your team bonuses.",
-     "effectKo": "HEARTSTEEL 멤버가 아군에게 추가 효과 부여"
-    },
-    {
-     "min": 3,
-     "effect": "Choose a Bias, empowering their Ability.",
-     "effectKo": "최애 선택, 선택 대상의 스킬 강화"
-    },
-    {
-     "min": 5,
-     "effect": "Choose a 2nd Bias.",
-     "effectKo": "두 번째 최애 선택"
-    },
-    {
-     "min": 7,
-     "effect": "Heartsteel champions gain an additional 120% of active Heartsteel bonuses.",
-     "effectKo": "HEARTSTEEL 챔피언이 활성화된 HEARTSTEEL 추가 효과 120% 더 획득"
-    }
-   ],
-   "champions": [
-    "Kayn",
-    "Sett",
-    "Ezreal",
-    "K'Sante",
-    "Alune",
-    "Yone",
-    "Aphelios",
-    "Sona (Heartsteel)"
-   ],
-   "status": "live",
-   "apiName": "DA_Heartsteel19",
-   "notes": [],
-   "prismatic": {
-    "min": 7,
-    "effect": "Heartsteel champions gain an additional 120% of active Heartsteel bonuses. Prismatic: Buckle up—HEARTSTEEL IS BACK!",
-    "requires": "Prismatic Tour augment quest",
-    "effectKo": "HEARTSTEEL 챔피언이 활성화된 HEARTSTEEL 추가 효과 120% 더 획득 프리즘: 심쿵 주의, HEARTSTEEL 컴백!"
-   },
-   "prismaticEligible": true,
-   "descriptionKo": "세트: 체력 75 케인: 공격력 7% 이즈리얼: 치명타 확률 10% 크산테: 방어력 마법 저항력 8 알룬: 주문력 7% 요네: 모든 피해 흡혈 5% 아펠리오스: 공격 속도 6% 상징: 내구력 3% 소나: 체력 회복/보호막 효과 5% 증가"
-  },
-  {
-   "id": "gu-feng",
-   "name": "Gu Feng",
-   "nameKo": "고풍",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "Gu Feng champions gain stats, scaling with your player level.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "2% AD AP and 2 Armor MR per level.",
-     "effectKo": "레벨당 2% 공격력 주문력 및 2 방어력 마법 저항력"
-    },
-    {
-     "min": 3,
-     "effect": "and 2% Health per level.",
-     "effectKo": "또한 레벨당 2% 체력"
-    },
-    {
-     "min": 4,
-     "effect": "Choose between two Scrolls that can be equipped by Gu Feng champions. One of the Scrolls opens a dangerous path to Level 11.",
-     "effectKo": "고풍 챔피언이 장착할 수 있는 두루마리 두 개 중 하나 선택. 두루마리 중 하나에서 11레벨에 도달하는 위험한 길이 열림"
-    }
-   ],
-   "champions": [
-    "Wukong",
-    "Xayah",
-    "Janna",
-    "Lee Sin"
-   ],
-   "status": "live",
-   "apiName": "DA_Heavenscale19",
-   "notes": [
-    "4단계: 두 두루마리 중 하나를 선택, 하나는 레벨 11 경로를 연다(설명)."
-   ],
-   "descriptionKo": "고풍 챔피언이 플레이어 레벨에 따라 능력치를 얻습니다."
-  },
-  {
-   "id": "hitmaker",
-   "name": "Hitmaker",
-   "nameKo": "스타 제조기",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Hitmakers gain 12% Attack Damage. The Hitmakers with the most items become Big Shots, gaining even more Attack Damage.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "1 Big Shot, AD 20%",
-     "effectKo": "거물 1명, 공격력 20%"
-    },
-    {
-     "min": 4,
-     "effect": "2 Big Shots, AD 40%",
-     "effectKo": "거물 2명, 공격력 40%"
-    }
-   ],
-   "champions": [
-    "Lucian",
-    "Tristana",
-    "Senna",
-    "Jinx",
-    "Xayah",
-    "Miss Fortune"
-   ],
-   "status": "live",
-   "apiName": "DA_Hitmaker19",
-   "notes": [],
-   "descriptionKo": "스타 제조기가 공격력을 12% 얻습니다. 아이템이 가장 많은 스타 제조기가 거물이 되고 더 많은 공격력을 얻습니다."
-  },
-  {
-   "id": "illbeats",
-   "name": "Illbeats",
-   "nameKo": "일류 비트",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "Open the Illbeats Mixer to allocate Decibels. Illbeats champions receive different stats based on your mix. Your team gains 50% of the mix.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "10 Decibels",
-     "effectKo": "10 데시벨"
-    },
-    {
-     "min": 3,
-     "effect": "16 Decibels",
-     "effectKo": "16 데시벨"
-    },
-    {
-     "min": 4,
-     "effect": "18 Decibels. The mix is 50% stronger.",
-     "effectKo": "18 데시벨. 믹스 50% 강화"
-    }
-   ],
-   "champions": [
-    "Illaoi",
-    "Braum",
-    "Draven",
-    "Yuumi"
-   ],
-   "status": "live",
-   "apiName": "DA_Illbeats19",
-   "notes": [],
-   "descriptionKo": "일류 비트 믹서를 열고 데시벨을 조정하세요. 일류 비트 챔피언은 조정한 믹스에 따라 다른 능력치를 얻습니다. 아군이 믹스의 50%를 얻습니다."
-  },
-  {
-   "id": "ionic-spark",
-   "name": "Ionic Spark",
-   "nameKo": "Ionic Spark",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "Fans cheer on Ionic Spark members with gifts every 4 seconds. Ionic Spark members gain Health. Next Delivery: 0 player combats",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 3,
-     "effect": "Health 100; Letters that restore 2% Health and grant Attack Speed 7%",
-     "effectKo": "체력 100, 2%의 체력 회복 및 공격 속도 7% 부여 편지"
-    },
-    {
-     "min": 5,
-     "effect": "Health 225; Personalized gifts that grant AD 25% or AP 25%",
-     "effectKo": "체력 225, 공격력 25% 또는 주문력 25% 부여하는 맞춤형 선물"
-    },
-    {
-     "min": 7,
-     "effect": "Health 400; Every 2 player combats, gain gold and a consumable!",
-     "effectKo": "체력 400, 플레이어 대상 전투 2회마다 골드와 소모품 획득!"
-    },
-    {
-     "min": 10,
-     "effect": "Fans rush the stage!",
-     "effectKo": "팬들이 무대로 난입!"
-    }
-   ],
-   "champions": [
-    "Elise",
-    "Yunara",
-    "Annie",
-    "Lux",
-    "Briar",
-    "Tibbers",
-    "Aurora",
-    "Jinx",
-    "Shyvana",
-    "Gwen",
-    "Sona (Ionic Spark)"
-   ],
-   "status": "live",
-   "apiName": "DA_IonicSpark19",
-   "notes": [],
-   "prismaticEligible": true,
-   "descriptionKo": "4초마다 팬들이 Ionic Spark 멤버들을 응원하며 선물을 보냅니다. Ionic Spark 멤버는 체력을 얻습니다. 다음 배송: 플레이어 대상 전투 0회"
-  },
-  {
-   "id": "windblessed",
-   "name": "Windblessed",
-   "nameKo": "바람의 축복",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Combat Start: Your strongest Janna releases a tornado that travels forward, knocking up enemies in its path.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Combat Start: Your strongest Janna releases a tornado that travels forward, knocking up enemies in its path for 1.25/1.75/99 seconds.",
-     "effectKo": "전투 시작: 가장 강한 아군 잔나가 전방으로 이동하는 회오리바람을 날려 경로상에 있는 적을 1.25/1.75/99초 동안 공중에 띄웁니다."
-    }
-   ],
-   "champions": [
-    "Janna"
-   ],
-   "status": "live",
-   "apiName": "DA_Janna19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "jazz",
-   "name": "Jazz",
-   "nameKo": "재즈",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "For each active trait (except uniques), your team gains bonus Health and Damage Amp.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "1% Health, 1% Damage Amp",
-     "effectKo": "1% 체력, 1% 피해 증폭"
-    },
-    {
-     "min": 3,
-     "effect": "1.5% Health, 1.5% Damage Amp",
-     "effectKo": "1.5% 체력, 1.5% 피해 증폭"
-    },
-    {
-     "min": 4,
-     "effect": "2% Health, 1.75% Damage Amp",
-     "effectKo": "2% 체력, 1.75% 피해 증폭"
-    }
-   ],
-   "champions": [
-    "Lucian",
-    "Bard",
-    "Galio",
-    "Smeech"
-   ],
-   "status": "live",
-   "apiName": "DA_Jazz19",
-   "notes": [],
-   "descriptionKo": "활성화된 특성 (고유 특성 제외) 하나당 아군이 추가 체력 및 피해 증폭을 얻습니다."
-  },
-  {
-   "id": "juggernaut",
-   "name": "Juggernaut",
-   "nameKo": "전쟁기계",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Juggernauts gain Durability, increasing based on their missing Health.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "Durability 18% to Durability 25%",
-     "effectKo": "내구력 18%~ 내구력 25%"
-    },
-    {
-     "min": 4,
-     "effect": "Durability 28% to Durability 35%",
-     "effectKo": "내구력 28%~ 내구력 35%"
-    },
-    {
-     "min": 6,
-     "effect": "Durability 35% to Durability 48%",
-     "effectKo": "내구력 35%~ 내구력 48%"
-    }
-   ],
-   "champions": [
-    "Olaf",
-    "Taric",
-    "Annie",
-    "Gragas",
-    "Braum",
-    "Ekko",
-    "Yorick",
-    "Zac",
-    "Vi"
-   ],
-   "status": "live",
-   "apiName": "DA_Juggernaut19",
-   "notes": [],
-   "descriptionKo": "전쟁기계는 내구력을 얻으며, 이 수치는 잃은 체력에 비례해 증가합니다."
-  },
-  {
-   "id": "k-da",
-   "name": "K/DA",
-   "nameKo": "K/DA",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "K/DA champions release new songs based on their total star level. At combat start and after 8 seconds, they gain power for each of their songs.",
-   "countMode": "stars",
-   "tiers": [
-    {
-     "min": 3,
-     "effect": "POP/STARS: Abilities cost 8% less Mana.",
-     "effectKo": "POP/STARS: 스킬 마나 소모량 8% 감소"
-    },
-    {
-     "min": 5,
-     "effect": "DRUM GO DUM: 12% Health Shield for 8 seconds.",
-     "effectKo": "DRUM GO DUM: 8초 동안 보호막 12% 체력"
-    },
-    {
-     "min": 7,
-     "effect": "VILLAIN: 45% Attack Speed that decays over 8 seconds.",
-     "effectKo": "VILLAIN: 45% 공격 속도, 8초에 걸쳐 사라짐"
-    },
-    {
-     "min": 10,
-     "effect": "I'LL SHOW YOU: Boost all previous effects by 1.25.",
-     "effectKo": "I'LL SHOW YOU: 모든 기존 효과 1.25 강화"
-    },
-    {
-     "min": 13,
-     "effect": "WATCH ME: Stun all enemies for 0.8 second.",
-     "effectKo": "WATCH ME: 모든 적을 0.8초 동안 기절시킵니다."
-    },
-    {
-     "min": 15,
-     "effect": "FIRESTARTER: Enemies take 8% max Health magic damage over 8 seconds.",
-     "effectKo": "FIRESTARTER: 적이 8초 동안 최대 체력의 8%에 해당하는 마법 피해를 입음"
-    },
-    {
-     "min": 21,
-     "effect": "GIRLS: K/DA members ascend to 4-star.",
-     "effectKo": "GIRLS: K/DA 멤버가 4성으로 승천"
-    }
-   ],
-   "champions": [
-    "Lillia",
-    "Neeko",
-    "Gragas",
-    "Evelynn",
-    "Kai'Sa",
-    "Ahri",
-    "Leona",
-    "Akali (K/DA)",
-    "Sona (K/DA)"
-   ],
-   "status": "live",
-   "apiName": "DA_KDA19",
-   "notes": [],
-   "prismaticEligible": true,
-   "descriptionKo": "K/DA 챔피언은 별 레벨 총합에 따라 신곡을 발표합니다. 전투 시작 시 및 8초 후, 노래 하나당 위력을 얻습니다."
-  },
-  {
-   "id": "composer",
-   "name": "Composer",
-   "nameKo": "작곡가",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "For each one you have, your team gains bonus Ability Power. Malzahar gains double. If he has dealt enough damage and you have all 5 instruments, Malzahar writes his masterpiece, unlocking Baron Nashor.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Mystical Instruments can appear in your Shop. There is one of each rarity. For each one you have, your team gains 3% Ability Power. Malzahar gains double. If he has dealt 60000 damage and you have all 5 instruments, Malzahar writes his masterpiece, unlocking Baron Nashor.",
-     "effectKo": "신비로운 악기가 상점에 등장할 수 있습니다. 악기는 등급별로 하나씩 존재합니다. 보유한 악기 하나당 아군이 주문력을 3% 얻습니다. 말자하는 두 배로 얻습니다. 말자하가 60000의 피해를 입혔으며 악기 5개를 모두 보유한 경우, 말자하가 걸작을 작곡하고 내셔 남작을 해금합니다."
-    }
-   ],
-   "champions": [
-    "Malzahar"
-   ],
-   "status": "live",
-   "apiName": "DA_Malzahar19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "manager",
-   "name": "Manager",
-   "nameKo": "매니저",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Gain a spotlight hex. The ally standing in it gains bonuses at combat start and every 5 seconds.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "AD AP 6%",
-     "effectKo": "공격력 주문력 6%"
-    },
-    {
-     "min": 3,
-     "effect": "AND 8 Mana",
-     "effectKo": "또한 마나 8"
-    },
-    {
-     "min": 4,
-     "effect": "AND they drop 1 Gold! (Total: ?)",
-     "effectKo": "AND they drop 1 Gold! (Total: ?)"
-    }
-   ],
-   "champions": [
-    "Alune",
-    "Leona",
-    "Dr. Mundo"
-   ],
-   "status": "live",
-   "apiName": "DA_Manager19",
-   "notes": [],
-   "descriptionKo": "스포트라이트 칸을 1개 획득합니다. 해당 칸에 서 있는 아군은 전투 시작 시 및 5초마다 추가 효과를 얻습니다."
-  },
-  {
-   "id": "8-bit",
-   "name": "8-Bit",
-   "nameKo": "8비트",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Keep score of your team's damage dealt, with Miss Fortune’s damage contributing triple. When you beat a high score, get a prize.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Keep score of your team's damage dealt, with Miss Fortune’s damage contributing triple. When you beat a high score, get a prize. Current Score: ? High Scores: 50000 80000 125000 175000 275000 500000 700000 1000000",
-     "effectKo": "Keep score of your team's damage dealt, with Miss Fortune’s damage contributing triple. When you beat a high score, get a prize. Current Score: ? High Scores: 50000 80000 125000 175000 275000 500000 700000 1000000"
-    }
-   ],
-   "champions": [
-    "Miss Fortune"
-   ],
-   "status": "live",
-   "apiName": "DA_MissFortune19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "slayer",
-   "name": "Slayer",
-   "nameKo": "학살자",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Slayers gain Attack Speed and Omnivamp, which increases up to 100%, based on their missing Health.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "Attack Speed 20%, Omnivamp 8%",
-     "effectKo": "공격 속도 20%, 모든 피해 흡혈 8%"
-    },
-    {
-     "min": 4,
-     "effect": "Attack Speed 35%, Omnivamp 10%",
-     "effectKo": "공격 속도 35%, 모든 피해 흡혈 10%"
-    },
-    {
-     "min": 6,
-     "effect": "Attack Speed 55%, Omnivamp 12%",
-     "effectKo": "공격 속도 55%, 모든 피해 흡혈 12%"
-    }
-   ],
-   "champions": [
-    "Katarina",
-    "Kayn",
-    "Camille",
-    "Briar",
-    "Viego",
-    "Yasuo",
-    "Yone",
-    "Smeech"
-   ],
-   "status": "live",
-   "apiName": "DA_Mosher19",
-   "notes": [],
-   "descriptionKo": "학살자가 공격 속도 및 모든 피해 흡혈을 얻습니다. 각 수치는 잃은 체력에 비례해 100%까지 증가합니다."
-  },
-  {
-   "id": "mariachi",
-   "name": "Mariachi",
-   "nameKo": "마리아치",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Whenever she drops below a Health threshold, she leaps away and transforms back to Human form.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "When Nidalee casts her Ability while above 75% Health, she transforms into Cougar Form and casts Pounce Party. Otherwise, she casts Dance of Life. Whenever she drops below 50% Health, she leaps away and transforms back to Human form.",
-     "effectKo": "니달리가 체력이 75% 이상일 때 스킬을 사용하면 쿠거 형태로 변신하고 급습 파티를 사용합니다. 그 외의 경우 생명의 춤을 사용합니다. 체력이 50% 아래로 떨어지면 물러나며 인간 형태로 돌아옵니다."
-    }
-   ],
-   "champions": [
-    "Nidalee"
-   ],
-   "status": "live",
-   "apiName": "DA_Nidalee19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "disco",
-   "name": "Disco",
-   "nameKo": "디스코",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Enter Disco Fever after casting enough times, granting your team Attack Speed.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Your team heals for 0.8% max Health per second. Enter Disco Fever after casting 6 times, granting your team 125% Attack Speed.",
-     "effectKo": "아군이 매초 최대 체력의 0.8%만큼 체력을 회복합니다. 스킬을 6회 사용하면 디스코 열풍에 돌입해 아군에게 공격 속도를 125% 부여합니다."
-    }
-   ],
-   "champions": [
-    "Nunu & Willump"
-   ],
-   "status": "live",
-   "apiName": "DA_Nunu19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "beach-pop",
-   "name": "Beach Pop",
-   "nameKo": "비치 팝",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "Gain placeable instruments that empower adjacent allies. Empowered allies regenerate 2% Health every 3 seconds. Empowered Beach Pop champions gain Attack Speed and also regenerate Mana every 3 seconds.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 3,
-     "effect": "1 Instrument; Attack Speed 25%, Mana 5",
-     "effectKo": "악기 1개, 공격 속도 25%, 마나 5"
-    },
-    {
-     "min": 5,
-     "effect": "2 Instruments; Attack Speed 45%, Mana 9",
-     "effectKo": "악기 2개, 공격 속도 45%, 마나 9"
-    },
-    {
-     "min": 7,
-     "effect": "AND every 10 seconds, an ocean breeze heals Beach Pop champions for Health 20% and grants them Mana 30",
-     "effectKo": "또한 10초마다 바닷바람이 비치 팝 챔피언의 체력을 체력 20%만큼 회복하고 마나 30 부여"
-    }
-   ],
-   "champions": [
-    "Taric",
-    "Zoe",
-    "Ashe",
-    "Renekton",
-    "Syndra",
-    "Graves",
-    "Zac",
-    "Taliyah"
-   ],
-   "status": "live",
-   "apiName": "DA_OceanSong19",
-   "notes": [],
-   "descriptionKo": "인접한 아군을 강화하는 배치할 수 있는 악기를 획득합니다. 강화된 아군은 3초마다 2%의 체력을 회복합니다. 강화된 비치 팝 챔피언은 공격 속도를 얻고 추가로 3초마다 마나를 회복합니다."
-  },
-  {
-   "id": "pentakill",
-   "name": "Pentakill",
-   "nameKo": "펜타킬",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "Pentakill members gain Attack Damage and Ability Power. The first few enemies to drop below 10% Health are executed and summon an allied ghoul in their place.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 3,
-     "effect": "15% AD AP, 2 enemies",
-     "effectKo": "15% 공격력 주문력, 적 2명"
-    },
-    {
-     "min": 5,
-     "effect": "35% AD AP, 3 enemies",
-     "effectKo": "35% 공격력 주문력, 적 3명"
-    },
-    {
-     "min": 7,
-     "effect": "40% AD AP, 4 enemies. The first enemy to die summons the Iron Maiden instead. / 40% AD AP. MOSH PIT!!!!!!!",
-     "effectKo": "40% 공격력 주문력, 적 4명. 가장 먼저 사망하는 적이 대신 강철의 여인 소환 / 40% 공격력 주문력. 모시핏!!!!!!!"
-    }
-   ],
-   "champions": [
-    "Gnar",
-    "Olaf",
-    "Karthus",
-    "Viego",
-    "Kayle",
-    "Yorick",
-    "Mordekaiser",
-    "Sona (Pentakill)"
-   ],
-   "status": "live",
-   "apiName": "DA_Pentakill19",
-   "notes": [],
-   "prismaticEligible": true,
-   "descriptionKo": "펜타킬 멤버가 공격력 및 주문력을 얻습니다. 체력이 10% 아래로 떨어진 첫 몇몇 적이 처형당하고 그 자리에 아군 망령이 소환됩니다."
-  },
-  {
-   "id": "prodigy",
-   "name": "Prodigy",
-   "nameKo": "신동",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Your team gains 1 Mana Regen. Prodigies gain more.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "Mana Regen 2",
-     "effectKo": "마나 재생 2"
-    },
-    {
-     "min": 3,
-     "effect": "Mana Regen 3",
-     "effectKo": "마나 재생 3"
-    },
-    {
-     "min": 4,
-     "effect": "Mana Regen 5",
-     "effectKo": "마나 재생 5"
-    },
-    {
-     "min": 5,
-     "effect": "Mana Regen 6; The lowest Health ally heals for 10% of damage dealt by Prodigies' abilties.",
-     "effectKo": "마나 재생 6, 체력이 가장 낮은 아군이 신동 스킬로 입힌 피해량의 10%만큼 체력 회복"
-    }
-   ],
-   "champions": [
-    "Neeko",
-    "Lux",
-    "Ekko",
-    "Malzahar",
-    "Alune",
-    "Janna"
-   ],
-   "status": "live",
-   "apiName": "DA_Prodigy19",
-   "notes": [],
-   "descriptionKo": "아군이 마나 재생을 1 얻습니다. 신동은 능력치를 더 얻습니다."
-  },
-  {
-   "id": "boy-band",
-   "name": "Boy Band",
-   "nameKo": "보이 밴드",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Rakan is accompanied by placeable clones that have a portion of his max Health, deal damage, and copy his Completed and Radiant items.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Rakan is accompanied by 2 placeable clones that have 50% of his max Health, deal 30% damage, and copy his completed, Radiant, and Emblem items.",
-     "effectKo": "라칸은 전장에 놓을 수 있는 분신 2명과 함께 등장합니다. 분신은 라칸 최대 체력의 50%를 지니고 30%의 피해를 입히며 라칸이 장착한 완성 아이템, 찬란한 아이템, 상징을 복제합니다."
-    }
-   ],
-   "champions": [
-    "Rakan"
-   ],
-   "status": "live",
-   "apiName": "DA_Rakan19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "beat-master",
-   "name": "Beat Master",
-   "nameKo": "비트의 대가",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "While mounted, her max Mana is reduced and every 3rd attack deals a portion of her total Armor and Magic Resist as magic damage in a line.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "At 50% Health, Rell mounts up and fully heals over 1.5 seconds. While mounted, her max Mana is reduced by 45 and every 3rd attack deals 70/105/500% of her total Armor and Magic Resist as magic damage in a line.",
-     "effectKo": "체력이 50%일 때 렐이 말에 올라타 1.5초에 걸쳐 전체 체력을 회복합니다. 말에 올라탄 동안 최대 마나가 45 감소하고, 기본 공격 3회마다 일직선상에 전체 방어력 및 마법 저항력의 70/105/500%에 해당하는 마법 피해를 입힙니다."
-    }
-   ],
-   "champions": [
-    "Rell"
-   ],
-   "status": "live",
-   "apiName": "DA_Rell19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "renegade",
-   "name": "Renegade",
-   "nameKo": "무법자",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Renegades gain Precision, Critical Strike Chance, and Critical Strike Damage.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "Crit Chance 15%, Crit Damage 12%",
-     "effectKo": "치명타 확률 15%, 치명타 피해량 12%"
-    },
-    {
-     "min": 3,
-     "effect": "Crit Chance 20%, Crit Damage 16%",
-     "effectKo": "치명타 확률 20%, 치명타 피해량 16%"
-    },
-    {
-     "min": 4,
-     "effect": "Crit Chance 25%, Crit Damage 20%",
-     "effectKo": "치명타 확률 25%, 치명타 피해량 20%"
-    },
-    {
-     "min": 5,
-     "effect": "Crit Chance 35%, Crit Damage 22% Additionally, Renegades gain 10% Durability.",
-     "effectKo": "치명타 확률 35%, 치명타 피해량 22%, 무법자는 추가로 내구력 10% 획득"
-    }
-   ],
-   "champions": [
-    "Qiyana",
-    "Samira",
-    "Evelynn",
-    "Aurora",
-    "Graves",
-    "Pyke"
-   ],
-   "status": "live",
-   "apiName": "DA_Renegade19",
-   "notes": [],
-   "descriptionKo": "무법자가 정밀, 치명타 확률, 치명타 피해량을 얻습니다."
-  },
-  {
-   "id": "r-and-b",
-   "name": "R&B",
-   "nameKo": "R&B",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "Your team takes less damage from abilities. / Your strongest Mel and Rell are soul-linked. A portion of damage Mel takes is redirected to Rell. Rell heals for a portion of damage dealt by Mel.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Your team takes 6% less damage from Abilities.",
-     "effectKo": "아군이 스킬 공격으로 받는 피해 6% 감소"
-    },
-    {
-     "min": 2,
-     "effect": "Your strongest Mel and Rell are soul-linked. 70% of damage Mel takes is redirected to Rell. Rell heals for 25% of damage dealt by Mel.",
-     "effectKo": "가장 강한 아군 멜과 렐이 영혼 연결 상태가 됨. 멜이 입는 피해량의 70%가 렐에게 전가됨. 렐이 멜이 입힌 피해량의 25%만큼 체력 회복"
-    }
-   ],
-   "champions": [
-    "Mel",
-    "Rell"
-   ],
-   "status": "live",
-   "apiName": "DA_RnB19",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "indie",
-   "name": "Indie",
-   "nameKo": "인디",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring enough champions, she becomes a Superstar!",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "After combat, Seraphine attracts new followers, granting you a random champion. When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring 4 champions, she becomes a Superstar!",
-     "effectKo": "전투 후 세라핀이 새로운 추종자를 끌어모으고 무작위 챔피언 1명을 제공합니다. 챔피언을 3성으로 업그레이드하면 세라핀이 떠오르는 별이 되어 스킬이 업그레이드되고 특별 구독자 보상을 제공합니다. 챔피언 4명을 3성으로 업그레이드하면 세라핀이 슈퍼스타가 됩니다!"
-    }
-   ],
-   "champions": [
-    "Seraphine"
-   ],
-   "status": "live",
-   "apiName": "DA_Seraphine19_IndieTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "rising-star",
-   "name": "Rising Star",
-   "nameKo": "떠오르는 별",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "After combat, Seraphine attracts new followers, granting you a random champion. When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring 4 champions, she becomes a Superstar!",
-     "effectKo": "전투 후 세라핀이 새로운 추종자를 끌어모으고 무작위 챔피언 1명을 제공합니다. 챔피언을 3성으로 업그레이드하면 세라핀이 떠오르는 별이 되어 스킬이 업그레이드되고 특별 구독자 보상을 제공합니다. 챔피언 4명을 3성으로 업그레이드하면 세라핀이 슈퍼스타가 됩니다!"
-    }
-   ],
-   "champions": [
-    "Seraphine (Rising Star)"
-   ],
-   "status": "live",
-   "apiName": "DA_Seraphine19_RisingStarTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "superstar",
-   "name": "Superstar",
-   "nameKo": "슈퍼스타",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "After combat, Seraphine attracts new followers, granting you a random champion. When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring 4 champions, she becomes a Superstar!",
-     "effectKo": "전투 후 세라핀이 새로운 추종자를 끌어모으고 무작위 챔피언 1명을 제공합니다. 챔피언을 3성으로 업그레이드하면 세라핀이 떠오르는 별이 되어 스킬이 업그레이드되고 특별 구독자 보상을 제공합니다. 챔피언 4명을 3성으로 업그레이드하면 세라핀이 슈퍼스타가 됩니다!"
-    }
-   ],
-   "champions": [
-    "Seraphine (Superstar)"
-   ],
-   "status": "live",
-   "apiName": "DA_Seraphine19_SuperstarTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "producer",
-   "name": "Producer",
-   "nameKo": "프로듀서",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Sona converts all bonus Attack Damage and Attack Speed into Ability Power.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "When Sona is fielded, choose a band to feature, gaining their trait. Sona converts all bonus Attack Damage and Attack Speed into Ability Power.",
-     "effectKo": "소나를 배치하면, 참여할 밴드를 선택하고 해당 밴드의 특성을 얻습니다. 소나는 모든 추가 공격력 및 공격 속도를 주문력으로 전환합니다."
-    }
-   ],
-   "champions": [
-    "Sona",
-    "Sona (Heartsteel)",
-    "Sona (Ionic Spark)",
-    "Sona (K/DA)",
-    "Sona (Pentakill)",
-    "Sona (True Damage)"
-   ],
-   "status": "live",
-   "apiName": "DA_Sona19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "swiftstriker",
-   "name": "Swiftstriker",
-   "nameKo": "신속타격대",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Your team gains 10% Attack Speed. Swiftstrikers gain more every 2 seconds, up to 5 times.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "Attack Speed 5% per stack",
-     "effectKo": "중첩당 공격 속도 5%"
-    },
-    {
-     "min": 3,
-     "effect": "Attack Speed 8% per stack",
-     "effectKo": "중첩당 공격 속도 8%"
-    },
-    {
-     "min": 4,
-     "effect": "Attack Speed 15% per stack",
-     "effectKo": "중첩당 공격 속도 15%"
-    },
-    {
-     "min": 5,
-     "effect": "Attack Speed 22% per stack",
-     "effectKo": "중첩당 공격 속도 22%"
-    }
-   ],
-   "champions": [
-    "Yunara",
-    "Ziggs",
-    "Ashe",
-    "Jax",
-    "Bard",
-    "Kayle",
-    "Locke",
-    "Zeri"
-   ],
-   "status": "live",
-   "apiName": "DA_Swiftstriker19",
-   "notes": [],
-   "descriptionKo": "아군이 공격 속도를 10% 얻습니다. 신속타격대는 2초마다 능력치를 더 얻습니다. (최대 5회)"
-  },
-  {
-   "id": "hype-man",
-   "name": "Hype Man",
-   "nameKo": "바람잡이",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Whenever a Hyperpop champion deals enough damage or takes enough damage, store an extra Hyperpop Hype.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 1,
-     "effect": "Whenever a Hyperpop champion deals 2500 damage or takes 2500 damage, store an extra Hyperpop Hype. Hype Stored This Combat: ?",
-     "effectKo": "Whenever a Hyperpop champion deals 2500 damage or takes 2500 damage, store an extra Hyperpop Hype. Hype Stored This Combat: ?"
-    }
-   ],
-   "champions": [
-    "Teemo"
-   ],
-   "status": "live",
-   "apiName": "DA_Teemo19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "trickshot",
-   "name": "Trickshot",
-   "nameKo": "재주꾼",
-   "type": "trait",
-   "traitClass": "class",
-   "description": "Trickshots' attacks and Abilities ricochet. Each ricochet deals a percentage of the previous bounce's damage.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "1 richochet; 22% of previous damage",
-     "effectKo": "1회 튕김, 기존 피해량의 22%"
-    },
-    {
-     "min": 3,
-     "effect": "1 richochet; 30% of previous damage",
-     "effectKo": "1회 튕김, 기존 피해량의 30%"
-    },
-    {
-     "min": 4,
-     "effect": "2 richochets; 30% of previous damage",
-     "effectKo": "2회 튕김, 기존 피해량의 30%"
-    }
-   ],
-   "champions": [
-    "Gnar",
-    "Samira",
-    "Draven",
-    "Kai'Sa",
-    "Vayne",
-    "Twisted Fate"
-   ],
-   "status": "live",
-   "apiName": "DA_Trickshot19",
-   "notes": [],
-   "descriptionKo": "재주꾼의 기본 공격 및 스킬이 튕깁니다. 튕길 때마다 이전에 입힌 피해량의 일정 비율만큼 피해를 입힙니다."
-  },
-  {
-   "id": "true-damage",
-   "name": "True Damage",
-   "nameKo": "True Damage",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "While on the A-Side, earn Bling for winning player combat. On the B-Side, earn Bling for losing. Every 4 rounds, choose to convert Bling into rewards or Keep Rising.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 3,
-     "effect": "A-Side: Win True Damage members deal 18% bonus true damage. Gain 2 Bling on kill + 15 if you win combat. / B-Side: Lose After losing, gain 20 Bling + 4 per consecutive loss on the B-Side. If you win, lose 20% of your Bling.",
-     "effectKo": "A면: 승리 True Damage 멤버가 18%의 추가 고정 피해를 입힘. 처치 시 블링 2개 획득, 전투 승리 시 15개 추가 획득 / B면: 패배 패배 후, 블링 20+B면 상태 연패당 4개 획득. 승리할 경우 블링 20% 상실"
-    },
-    {
-     "min": 5,
-     "effect": "30% true damage. 4 Bling on kill + 20 if you win combat. / Each round after combat, heal 2 player Health and gain 2 XP.",
-     "effectKo": "30%의 고정 피해. 처치 시 블링 4개, 전투 승리 시 20개 추가 / 전투 후 라운드마다 플레이어 체력 2 회복 및 경험치 2 획득"
-    }
-   ],
-   "champions": [
-    "Kennen",
-    "Qiyana",
-    "Ekko",
-    "Senna",
-    "Yasuo",
-    "Akali (True Damage)",
-    "Sona (True Damage)"
-   ],
-   "status": "live",
-   "apiName": "DA_TrueDamage19",
-   "notes": [],
-   "prismatic": {
-    "min": 5,
-    "effect": "67% true damage. 10 Bling on kill + 30 if you win combat. Prismatic: KNOW MY NAME blasts from the record player! True Damage members deal 99% bonus true damage and earn double the bling. / Each round after combat, heal 2 player Health and gain 2 XP. Prismatic: GIANTS blasts from the record player! True Damage members deal 99% bonus true damage and drop gold on kill.",
-    "requires": "Prismatic Tour augment quest",
-    "effectKo": "67%의 고정 피해. 처치 시 블링 10개, 전투 승리 시 30개 추가 프리즘: 레코드 플레이어에서 KNOW MY NAME 폭발! True Damage 멤버가 99%의 추가 고정 피해를 입히고 블링을 두 배로 얻습니다. / 전투 후 라운드마다 플레이어 체력 2 회복 및 경험치 2 획득 프리즘: 레코드 플레이어에서 GIANTS가 울려 퍼짐! True Damage 멤버가 99%의 추가 고정 피해를 입히고 적 처치 시 골드를 떨어뜨립니다."
-   },
-   "prismaticEligible": true,
-   "sides": {
-    "A": [
-     "A-Side: Win True Damage members deal 18% bonus true damage. Gain 2 Bling on kill + 15 if you win combat.",
-     "30% true damage. 4 Bling on kill + 20 if you win combat."
+  "meta": {
+    "set": 19,
+    "patch": "19.2 (Live; includes 2026-12-18 mid-patch)",
+    "source": [
+      "Live 19.1d game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
+      "https://blitz.gg/tft/comps",
+      "Korean names/text: ko_kr game text embedded in https://blitz.gg/ko/tft/comps",
+      "Riot 19.2 patch notes + Dec 18 mid-patch"
     ],
-    "B": [
-     "B-Side: Lose After losing, gain 20 Bling + 4 per consecutive loss on the B-Side. If you win, lose 20% of your Bling.",
-     "Each round after combat, heal 2 player Health and gain 2 XP."
-    ]
-   },
-   "descriptionKo": "A면에서는 플레이어 대상 전투 승리 시 블링을 얻습니다. B면에서는 패배 시 블링을 얻습니다. 4라운드마다 블링을 보상으로 전환할지 계속 모을지 선택합니다."
+    "updated": "2026-12-20",
+    "status": "live",
+    "count": 49,
+    "note": "단계 수치는 라이브 19.1d 값 19.2 official patch-note overrides applied.",
+    "koText": "official ko_kr client text (nameKo / *Ko fields)"
   },
-  {
-   "id": "tango",
-   "name": "Tango",
-   "nameKo": "탱고",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-   "countMode": "units",
-   "tiers": [
+  "traits": [
     {
-     "min": 1,
-     "effect": "Twisted Fate marks the nearest ally as his Tango Partner. They ignite with passion, gaining 15% Attack Speed. Their damage 1% Burns and 33% Wounds enemies for 3 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
-     "effectKo": "트위스티드 페이트가 가장 가까운 아군을 탱고 파트너로 지정합니다. 트위스티드 페이트와 탱고 파트너는 열정을 불태우며 공격 속도를 15% 얻습니다. 두 챔피언이 피해를 입히면 적에게 3초 동안 1% 화상 및 33% 상처를 적용합니다. 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
-    }
-   ],
-   "champions": [
-    "Twisted Fate"
-   ],
-   "status": "live",
-   "apiName": "DA_TwistedFate19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  },
-  {
-   "id": "classical",
-   "name": "Classical",
-   "nameKo": "클래식",
-   "type": "trait",
-   "traitClass": "origin",
-   "description": "Classical champions Captivate enemies in unique ways. They gain Damage Amp, increased by 1% every 6 seconds an enemy is Captivated.",
-   "countMode": "units",
-   "tiers": [
-    {
-     "min": 2,
-     "effect": "Damage Amp 8%; the Captivated deal 10% reduced damage.",
-     "effectKo": "피해 증폭 8%, 매료된 적이 입히는 피해량 10% 감소"
+      "id": "freestyle",
+      "name": "Freestyle",
+      "nameKo": "프리스타일",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Akali gains a different passive on each side of the True Damage record. A-Side prints gold. B-Side restores Player Health.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Akali gains a different passive on each side of the True Damage record. A-Side prints gold. B-Side restores player health.",
+          "effectKo": "아칼리는 True Damage 레코드 면에 따라 서로 다른 기본 지속 효과를 얻습니다. A면에서는 골드를 획득합니다. B면에서는 플레이어 체력을 회복시킵니다."
+        }
+      ],
+      "champions": [
+        "Akali (True Damage)"
+      ],
+      "status": "live",
+      "apiName": "DA_Akali_TrueDamage19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
     },
     {
-     "min": 4,
-     "effect": "Damage Amp 20%; the Captivated throw roses on death, healing a Classical champion for Health 10%",
-     "effectKo": "피해 증폭 20%, 매료된 유닛 사망 시 장미를 던져 클래식 챔피언 체력 체력 10% 회복"
+      "id": "country",
+      "name": "Country",
+      "nameKo": "컨트리",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Combat Start: If your strongest Alistar has enough bonus Health, he gains Durability.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Combat start: If your strongest Alistar has over 450 bonus Health, he gains 15% Durability. Current: ? Bonus Health",
+          "effectKo": "Combat start: If your strongest Alistar has over 450 bonus Health, he gains 15% Durability. Current: ? Bonus 체력"
+        }
+      ],
+      "champions": [
+        "Alistar"
+      ],
+      "status": "live",
+      "apiName": "DA_Alistar19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
     },
     {
-     "min": 6,
-     "effect": "Damage Amp 35%; the Captivated have a 15% chance to join your bench on death.",
-     "effectKo": "피해 증폭 35%, 매료된 대상 사망 시 15% 확률로 아군 대기석 합류"
-    }
-   ],
-   "champions": [
-    "Katarina",
-    "Nasus",
-    "Renata Glasc",
-    "Samira",
-    "Jhin",
-    "Thresh",
-    "Vladimir"
-   ],
-   "status": "live",
-   "apiName": "DA_Virtuosos19",
-   "notes": [],
-   "descriptionKo": "클래식 챔피언은 고유한 방식으로 적을 매료시킵니다. 클래식 챔피언이 피해 증폭을 얻습니다. 수치는 적이 매료된 6초마다 1% 증가합니다."
-  },
-  {
-   "id": "goth",
-   "name": "Goth",
-   "nameKo": "고스족",
-   "type": "unique",
-   "traitClass": "origin",
-   "description": "The first time your strongest Zeri damages an enemy each combat, vampiric bats steal some Attack Damage from them, bringing it back to her.",
-   "countMode": "units",
-   "tiers": [
+      "id": "emo",
+      "name": "Emo",
+      "nameKo": "이모코어",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Amumu gains bonus Armor and Magic Resist if he starts combat with no adjacent allies.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Amumu gains 25/40/55 Armor and Magic Resist if he starts combat with no adjacent allies.",
+          "effectKo": "전투 시작 시 인접한 아군이 없을 경우 아무무가 방어력 및 마법 저항력을 25/40/55 얻습니다."
+        }
+      ],
+      "champions": [
+        "Amumu"
+      ],
+      "status": "live",
+      "apiName": "DA_Amumu19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
     {
-     "min": 1,
-     "effect": "The first time your strongest Zeri damages an enemy each combat, vampiric bats steal 8% Attack Damage from them, bringing it back to her.",
-     "effectKo": "가장 강한 아군 제리가 전투마다 처음 적에게 피해를 입힐 때, 흡혈 박쥐가 대상의 공격력 8%를 훔쳐 제리에게 되돌아옵니다."
+      "id": "arcanist",
+      "name": "Arcanist",
+      "nameKo": "비전 마법사",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Your team gains Ability Power, Arcanists gain more.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "AP 12%, AP 25% for Arcanists",
+          "effectKo": "주문력 12%, 비전 마법사는 주문력 25%"
+        },
+        {
+          "min": 4,
+          "effect": "AP 18%, AP 50% for Arcanists",
+          "effectKo": "주문력 18%, 비전 마법사는 주문력 50%"
+        },
+        {
+          "min": 6,
+          "effect": "AP 35%, AP 80% for Arcanists",
+          "effectKo": "주문력 35%, 비전 마법사는 주문력 80%"
+        }
+      ],
+      "champions": [
+        "Ziggs",
+        "Zoe",
+        "Annie",
+        "Karthus",
+        "Swain",
+        "Mel",
+        "Vladimir"
+      ],
+      "status": "live",
+      "apiName": "DA_Arcanist19",
+      "notes": [],
+      "descriptionKo": "아군이 주문력을 얻습니다. 비전 마법사는 더 얻습니다."
+    },
+    {
+      "id": "one-monster-band",
+      "name": "One Monster Band",
+      "nameKo": "원 몬스터 밴드",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "After the first time Baron Nashor casts, he envelops the board in song, stealing a portion of the Attack Damage, Ability Power, Attack Speed, and Critical Strike Chance from all enemies.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Baron Nashor takes up 2 team slots and is unstoppable. After the first time Baron Nashor casts, he envelops the board in song, stealing 5% Attack Damage, Ability Power, Attack Speed, and Critical Strike Chance from all enemies.",
+          "effectKo": "내셔 남작은 2개의 팀 슬롯을 차지하며 저지 불가 상태입니다. 내셔 남작이 처음 스킬을 사용한 후 전장을 노래로 감싸 모든 적으로부터 공격력, 주문력, 공격 속도, 치명타 확률을 5% 훔칩니다."
+        }
+      ],
+      "champions": [
+        "Baron Nashor"
+      ],
+      "status": "live",
+      "apiName": "DA_BaronNashor19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "bodyguard",
+      "name": "Bodyguard",
+      "nameKo": "경호대",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "While at least one Bodyguard is alive, your team gains 15 Armor and Magic Resist. Bodyguards gain more.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "Armor MR 22",
+          "effectKo": "방어력 마법 저항력 22"
+        },
+        {
+          "min": 4,
+          "effect": "Armor MR 55",
+          "effectKo": "방어력 마법 저항력 55"
+        },
+        {
+          "min": 6,
+          "effect": "Armor MR 105",
+          "effectKo": "방어력 마법 저항력 105"
+        }
+      ],
+      "champions": [
+        "Kennen",
+        "Lillia",
+        "Jax",
+        "Nasus",
+        "K'Sante",
+        "Tibbers",
+        "Leona"
+      ],
+      "status": "live",
+      "apiName": "DA_Bodyguard19",
+      "notes": [],
+      "descriptionKo": "경호대가 1명 이상 생존하는 동안, 아군이 방어력 및 마법 저항력을 15 얻습니다. 경호대는 능력치를 더 얻습니다."
+    },
+    {
+      "id": "choreographer",
+      "name": "Choreographer",
+      "nameKo": "안무가",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Allies who start in the front 2 rows gain Shield. All other allies gain Damage Amp. Choreographers gain double.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "150 Shield; Damage Amp 6%",
+          "effectKo": "150의 보호막, 피해 증폭 6%"
+        },
+        {
+          "min": 3,
+          "effect": "225 Shield; Damage Amp 9%",
+          "effectKo": "225의 보호막, 피해 증폭 9%"
+        },
+        {
+          "min": 4,
+          "effect": "375 Shield; Damage Amp 13%",
+          "effectKo": "375의 보호막, 피해 증폭 13%"
+        },
+        {
+          "min": 5,
+          "effect": "550 Shield; Damage Amp 18%",
+          "effectKo": "550의 보호막, 피해 증폭 18%"
+        }
+      ],
+      "champions": [
+        "Lulu",
+        "Renata Glasc",
+        "Syndra",
+        "Viego",
+        "Ahri",
+        "Garen",
+        "Nidalee",
+        "Rakan"
+      ],
+      "status": "live",
+      "apiName": "DA_Choreographer19",
+      "notes": [],
+      "descriptionKo": "전방 가로 2열에서 시작하는 아군이 보호막을 얻습니다. 다른 모든 아군은 피해 증폭을 얻습니다. 안무가는 능력치를 두 배로 얻습니다."
+    },
+    {
+      "id": "collab",
+      "name": "Collab",
+      "nameKo": "콜라보",
+      "type": "rotating",
+      "traitClass": "class",
+      "description": "Collab champions become inspired after taking or dealing damage 8 times, gaining Attack Damage and Ability Power. Every 7 inspirations during player combat, gain copies of Collab champions. (?/7) Each game a different set of champions gain the Collab trait!",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 3,
+          "effect": "AD AP 12%",
+          "effectKo": "공격력 주문력 12%"
+        },
+        {
+          "min": 5,
+          "effect": "AD AP 22%",
+          "effectKo": "공격력 주문력 22%"
+        }
+      ],
+      "champions": [
+        "Sona",
+        "Sona (Heartsteel)",
+        "Sona (Ionic Spark)",
+        "Sona (K/DA)",
+        "Sona (Pentakill)",
+        "Sona (True Damage)"
+      ],
+      "status": "live",
+      "apiName": "DA_Collab19",
+      "notes": [],
+      "descriptionKo": "Collab champions become inspired after taking or dealing damage 8 times, gaining Attack Damage and Ability Power. Every 7 inspirations during player combat, gain copies of Collab champions. (?/7) 게임마다 다른 챔피언 무리가 콜라보 특성을 얻습니다!"
+    },
+    {
+      "id": "rock",
+      "name": "Rock",
+      "nameKo": "락",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "The Infernal Idol grows stronger based on the star level of your Rock champions.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 3,
+          "effect": "Summon the Infernal Idol.",
+          "effectKo": "지옥의 우상 소환"
+        },
+        {
+          "min": 4,
+          "effect": "He heals for 10% of damage dealt by Rock champions.",
+          "effectKo": "락 챔피언이 입힌 피해량의 10%만큼 체력 회복"
+        },
+        {
+          "min": 5,
+          "effect": "On cast, he fires a massive blast through the most enemies!",
+          "effectKo": "스킬 사용 시 가장 많은 적을 관통하는 거대한 폭발 발사!"
+        },
+        {
+          "min": 7,
+          "effect": "Every 3 seconds he lives, 2 bolts blast nearby enemies, repeating 18% of damage dealt by Rock champions as magic damage.",
+          "effectKo": "생존 시간 3초마다 주변 적에게 탄환 2개를 날려 락 챔피언이 입힌 피해량의 18%를 마법 피해로 반복해 입힙니다."
+        }
+      ],
+      "champions": [
+        "Olaf",
+        "Varus",
+        "Camille",
+        "Swain",
+        "Locke",
+        "Vayne",
+        "Pyke"
+      ],
+      "status": "live",
+      "apiName": "DA_DemonVision19",
+      "notes": [
+        "Infernal Idol 강도는 Rock 챔피언 별 레벨에 비례(설명). 단계 활성은 유닛 수로 계산 — PBE에서 확인 필요."
+      ],
+      "descriptionKo": "지옥의 우상은 아군 락 챔피언 별 레벨에 따라 강해집니다."
+    },
+    {
+      "id": "record-mogul",
+      "name": "Record Mogul",
+      "nameKo": "음반계 거물",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "The Record Contract is returned when the Recording Artist is sold or benched.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Gain a Record Contract now and every 4 rounds. Contracted champions gain 5% Damage Amp and their kills grant Dr. Mundo 25 permanent Health. Total Health: 25 Next Contract: ?/4 The Record Contract is returned when the Recording Artist is sold or benched.",
+          "effectKo": "Gain a Record Contract now and every 4 rounds. Contracted champions gain 5% Damage Amp and their kills grant Dr. Mundo 25 permanent Health. Total Health: 25 Next Contract: ?/4 The Record Contract is returned when the Recording Artist is sold or benched."
+        }
+      ],
+      "champions": [
+        "Dr. Mundo"
+      ],
+      "status": "live",
+      "apiName": "DA_DrMundo19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "edm",
+      "name": "EDM",
+      "nameKo": "EDM",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "EDM Abilities become harder, better, faster, and stronger.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "EDM Abilities become harder, better, faster, and stronger.",
+          "effectKo": "EDM 스킬이 더 세지고, 나아지고, 빨라지고, 강해짐"
+        }
+      ],
+      "champions": [
+        "Jax",
+        "Vi"
+      ],
+      "status": "live",
+      "apiName": "DA_EDM19",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "encore",
+      "name": "Encore",
+      "nameKo": "앙코르",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "When Encore champions fire projectiles with their Abilities, they fire an extra one with reduced effectiveness.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "25% effectiveness",
+          "effectKo": "25% 효율"
+        },
+        {
+          "min": 4,
+          "effect": "50% effectiveness",
+          "effectKo": "50% 효율"
+        }
+      ],
+      "champions": [
+        "Neeko",
+        "Varus",
+        "Ezreal",
+        "Lucian",
+        "Jhin",
+        "Yuumi",
+        "Taliyah"
+      ],
+      "status": "live",
+      "apiName": "DA_Encore19",
+      "notes": [],
+      "descriptionKo": "앙코르 챔피언이 자신의 스킬로 투사체를 발사하면 감소된 효과로 투사체를 1개 더 발사합니다."
+    },
+    {
+      "id": "frontman",
+      "name": "Frontman",
+      "nameKo": "프론트맨",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Your team gains 100 Health. Frontmen gain more, which increases after the first time they cast.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "Health 15%, increased to Health 25%",
+          "effectKo": "체력 15%, 체력 25%로 증가"
+        },
+        {
+          "min": 4,
+          "effect": "Health 22%, increased to Health 40%",
+          "effectKo": "체력 22%, 체력 40%로 증가"
+        },
+        {
+          "min": 6,
+          "effect": "Health 35%, increased to Health 60%",
+          "effectKo": "체력 35%, 체력 60%로 증가"
+        }
+      ],
+      "champions": [
+        "Elise",
+        "Kobuko",
+        "Sett",
+        "Illaoi",
+        "Renekton",
+        "Galio",
+        "Swain",
+        "Shyvana",
+        "Thresh",
+        "Nunu & Willump"
+      ],
+      "status": "live",
+      "apiName": "DA_Frontman19",
+      "notes": [],
+      "descriptionKo": "아군이 체력을 100 얻습니다. 프론트맨은 더 얻으며, 스킬을 처음 사용한 후 수치가 증가합니다."
+    },
+    {
+      "id": "synthwave",
+      "name": "Synthwave",
+      "nameKo": "신스웨이브",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "At a Health threshold, gain a temporary Shield equal to a portion of Healing and Shielding received this combat.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "At 35% Health, gain Shield for 4 seconds equal to 40% of Healing and Shielding received this combat.",
+          "effectKo": "체력이 35%일 때 4초 동안 이번 전투에서 받은 체력 회복 및 보호막 흡수량의 40%에 해당하는 보호막을 얻습니다."
+        }
+      ],
+      "champions": [
+        "Garen"
+      ],
+      "status": "live",
+      "apiName": "DA_Garen19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "hyperpop",
+      "name": "Hyperpop",
+      "nameKo": "하이퍼팝",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "Hyperpop champions gain Health and Attack Speed. After player combat, they generate 3/6/12/40 Hype based on their star level + 1 Hype per takedown. Each time you hit a new Hype Level, gain special rewards! At higher trait tiers, gain more Hype!",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "Health 100, Attack Speed 10%",
+          "effectKo": "체력 100, 공격 속도 10%"
+        },
+        {
+          "min": 3,
+          "effect": "Health 150, Attack Speed 15%, 1.5x Hype",
+          "effectKo": "체력 150, 공격 속도 15%, 1.5x 열광"
+        },
+        {
+          "min": 4,
+          "effect": "Health 200, Attack Speed 20%, 2.5x Hype",
+          "effectKo": "체력 200, 공격 속도 20%, 2.5x 열광"
+        },
+        {
+          "min": 5,
+          "effect": "Health 350, Attack Speed 33%, 3x Hype",
+          "effectKo": "체력 350, 공격 속도 33%, 3x 열광"
+        }
+      ],
+      "champions": [
+        "Kobuko",
+        "Ziggs",
+        "Lulu",
+        "Tristana",
+        "Teemo"
+      ],
+      "status": "live",
+      "apiName": "DA_GlitterBomb19",
+      "notes": [],
+      "descriptionKo": "하이퍼팝 챔피언이 체력 및 공격 속도를 얻습니다. 플레이어 대상 전투 후, 하이퍼팝 챔피언이 자신의 별 레벨에 따라 3/6/12/40+처치 관여당 1만큼 열광을 생성합니다. 새 열광 레벨에 도달할 때마다, 특별한 보상을 받습니다! 높은 특성 단계에서는 더 많은 열광을 얻습니다!"
+    },
+    {
+      "id": "melodic-heart",
+      "name": "Melodic Heart",
+      "nameKo": "선율의 심장",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "For the opening moments of combat, your strongest Gwen is surrounded by Mist and cannot be targeted by attacks. Allies gain Durability while within the Mist.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "For the first 12 seconds of combat, your strongest Gwen is surrounded by Mist and cannot be targeted by attacks. Allies gain 10% Durability while within the Mist.",
+          "effectKo": "전투 시작 후 12초 동안 가장 강한 아군 그웬이 안개에 둘러싸이고 기본 공격 대상으로 지정되지 않습니다. 안개 안에 있는 아군은 내구력을 10% 얻습니다."
+        }
+      ],
+      "champions": [
+        "Gwen"
+      ],
+      "status": "live",
+      "apiName": "DA_Gwen19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "heartsteel",
+      "name": "Heartsteel",
+      "nameKo": "HEARTSTEEL",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "Sett: Health 75 Kayn: AD 7% Ezreal: Crit Chance 10% K'Sante: Armor MR 8 Alune: AP 7% Yone: Omnivamp 5% Aphelios: Attack Speed 6% Emblem: Durability 3% Sona: 5% increased Healing/Shielding",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Heartsteel members grant your team bonuses.",
+          "effectKo": "HEARTSTEEL 멤버가 아군에게 추가 효과 부여"
+        },
+        {
+          "min": 3,
+          "effect": "Choose a Bias, empowering their Ability.",
+          "effectKo": "최애 선택, 선택 대상의 스킬 강화"
+        },
+        {
+          "min": 5,
+          "effect": "Choose a 2nd Bias.",
+          "effectKo": "두 번째 최애 선택"
+        },
+        {
+          "min": 7,
+          "effect": "Heartsteel champions gain an additional 140% of active Heartsteel bonuses.",
+          "effectKo": "HEARTSTEEL 챔피언이 활성화된 HEARTSTEEL 추가 효과 140% 더 획득"
+        }
+      ],
+      "champions": [
+        "Kayn",
+        "Sett",
+        "Ezreal",
+        "K'Sante",
+        "Alune",
+        "Yone",
+        "Aphelios",
+        "Sona (Heartsteel)"
+      ],
+      "status": "live",
+      "apiName": "DA_Heartsteel19",
+      "notes": [],
+      "prismatic": {
+        "min": 7,
+        "effect": "Heartsteel champions gain an additional 140% of active Heartsteel bonuses. Prismatic: Buckle up—HEARTSTEEL IS BACK!",
+        "requires": "Prismatic Tour augment quest",
+        "effectKo": "HEARTSTEEL 챔피언이 활성화된 HEARTSTEEL 추가 효과 140% 더 획득 프리즘: 심쿵 주의, HEARTSTEEL 컴백!"
+      },
+      "prismaticEligible": true,
+      "descriptionKo": "세트: 체력 75 케인: 공격력 7% 이즈리얼: 치명타 확률 10% 크산테: 방어력 마법 저항력 8 알룬: 주문력 7% 요네: 모든 피해 흡혈 5% 아펠리오스: 공격 속도 6% 상징: 내구력 3% 소나: 체력 회복/보호막 효과 5% 증가"
+    },
+    {
+      "id": "gu-feng",
+      "name": "Gu Feng",
+      "nameKo": "고풍",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "Gu Feng champions gain stats, scaling with your player level.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "2% AD AP and 2 Armor MR per level.",
+          "effectKo": "레벨당 2% 공격력 주문력 및 2 방어력 마법 저항력"
+        },
+        {
+          "min": 3,
+          "effect": "and 2% Health per level.",
+          "effectKo": "또한 레벨당 2% 체력"
+        },
+        {
+          "min": 4,
+          "effect": "Choose between two Scrolls that can be equipped by Gu Feng champions. One of the Scrolls opens a dangerous path to Level 11.",
+          "effectKo": "고풍 챔피언이 장착할 수 있는 두루마리 두 개 중 하나 선택. 두루마리 중 하나에서 11레벨에 도달하는 위험한 길이 열림"
+        }
+      ],
+      "champions": [
+        "Wukong",
+        "Xayah",
+        "Janna",
+        "Lee Sin"
+      ],
+      "status": "live",
+      "apiName": "DA_Heavenscale19",
+      "notes": [
+        "4단계: 두 두루마리 중 하나를 선택, 하나는 레벨 11 경로를 연다(설명)."
+      ],
+      "descriptionKo": "고풍 챔피언이 플레이어 레벨에 따라 능력치를 얻습니다."
+    },
+    {
+      "id": "hitmaker",
+      "name": "Hitmaker",
+      "nameKo": "스타 제조기",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Hitmakers gain 12% Attack Damage. The Hitmakers with the most items become Big Shots, gaining even more Attack Damage.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "1 Big Shot, AD 20%",
+          "effectKo": "거물 1명, 공격력 20%"
+        },
+        {
+          "min": 4,
+          "effect": "2 Big Shots, AD 45%",
+          "effectKo": "거물 2명, 공격력 45%"
+        }
+      ],
+      "champions": [
+        "Lucian",
+        "Tristana",
+        "Senna",
+        "Jinx",
+        "Xayah",
+        "Miss Fortune"
+      ],
+      "status": "live",
+      "apiName": "DA_Hitmaker19",
+      "notes": [],
+      "descriptionKo": "스타 제조기가 공격력을 12% 얻습니다. 아이템이 가장 많은 스타 제조기가 거물이 되고 더 많은 공격력을 얻습니다."
+    },
+    {
+      "id": "illbeats",
+      "name": "Illbeats",
+      "nameKo": "일류 비트",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "Open the Illbeats Mixer to allocate Decibels. Illbeats champions receive different stats based on your mix. Your team gains 50% of the mix.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "10 Decibels",
+          "effectKo": "10 데시벨"
+        },
+        {
+          "min": 3,
+          "effect": "16 Decibels",
+          "effectKo": "16 데시벨"
+        },
+        {
+          "min": 4,
+          "effect": "18 Decibels. The mix is 50% stronger.",
+          "effectKo": "18 데시벨. 믹스 50% 강화"
+        }
+      ],
+      "champions": [
+        "Illaoi",
+        "Braum",
+        "Draven",
+        "Yuumi"
+      ],
+      "status": "live",
+      "apiName": "DA_Illbeats19",
+      "notes": [],
+      "descriptionKo": "일류 비트 믹서를 열고 데시벨을 조정하세요. 일류 비트 챔피언은 조정한 믹스에 따라 다른 능력치를 얻습니다. 아군이 믹스의 50%를 얻습니다."
+    },
+    {
+      "id": "ionic-spark",
+      "name": "Ionic Spark",
+      "nameKo": "Ionic Spark",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "Fans cheer on Ionic Spark members with gifts every 4 seconds. Ionic Spark members gain Health. Next Delivery: 0 player combats",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 3,
+          "effect": "Health 100; Letters that restore 2% Health and grant Attack Speed 7%",
+          "effectKo": "체력 100, 2%의 체력 회복 및 공격 속도 7% 부여 편지"
+        },
+        {
+          "min": 5,
+          "effect": "Health 225; Personalized gifts that grant AD 25% or AP 25%",
+          "effectKo": "체력 225, 공격력 25% 또는 주문력 25% 부여하는 맞춤형 선물"
+        },
+        {
+          "min": 7,
+          "effect": "Health 400; Every 2 player combats, gain gold and a consumable!",
+          "effectKo": "체력 400, 플레이어 대상 전투 2회마다 골드와 소모품 획득!"
+        },
+        {
+          "min": 10,
+          "effect": "Fans rush the stage!",
+          "effectKo": "팬들이 무대로 난입!"
+        }
+      ],
+      "champions": [
+        "Elise",
+        "Yunara",
+        "Annie",
+        "Lux",
+        "Briar",
+        "Tibbers",
+        "Aurora",
+        "Jinx",
+        "Shyvana",
+        "Gwen",
+        "Sona (Ionic Spark)"
+      ],
+      "status": "live",
+      "apiName": "DA_IonicSpark19",
+      "notes": [],
+      "prismaticEligible": true,
+      "descriptionKo": "4초마다 팬들이 Ionic Spark 멤버들을 응원하며 선물을 보냅니다. Ionic Spark 멤버는 체력을 얻습니다. 다음 배송: 플레이어 대상 전투 0회"
+    },
+    {
+      "id": "windblessed",
+      "name": "Windblessed",
+      "nameKo": "바람의 축복",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Combat Start: Your strongest Janna releases a tornado that travels forward, knocking up enemies in its path.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Combat Start: Your strongest Janna releases a tornado that travels forward, knocking up enemies in its path for 1.25/1.75/99 seconds.",
+          "effectKo": "전투 시작: 가장 강한 아군 잔나가 전방으로 이동하는 회오리바람을 날려 경로상에 있는 적을 1.25/1.75/99초 동안 공중에 띄웁니다."
+        }
+      ],
+      "champions": [
+        "Janna"
+      ],
+      "status": "live",
+      "apiName": "DA_Janna19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "jazz",
+      "name": "Jazz",
+      "nameKo": "재즈",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "For each active trait (except uniques), your team gains bonus Health and Damage Amp. At 4 Jazz, Jazz champions gain 50% more from this trait.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "1% Health, 1% Damage Amp",
+          "effectKo": "1% 체력, 1% 피해 증폭"
+        },
+        {
+          "min": 3,
+          "effect": "1.5% Health, 1.5% Damage Amp",
+          "effectKo": "1.5% 체력, 1.5% 피해 증폭"
+        },
+        {
+          "min": 4,
+          "effect": "2% Health, 1.75% Damage Amp; Jazz champions gain 50% more",
+          "effectKo": "2% 체력, 1.75% 피해 증폭, 재즈 챔피언은 이 효과를 50% 더 획득"
+        }
+      ],
+      "champions": [
+        "Lucian",
+        "Bard",
+        "Galio",
+        "Smeech"
+      ],
+      "status": "live",
+      "apiName": "DA_Jazz19",
+      "notes": [],
+      "descriptionKo": "활성화된 특성(고유 특성 제외) 하나당 아군이 추가 체력 및 피해 증폭을 얻습니다. 재즈 4명부터 재즈 챔피언은 이 특성 효과를 50% 더 얻습니다."
+    },
+    {
+      "id": "juggernaut",
+      "name": "Juggernaut",
+      "nameKo": "전쟁기계",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Juggernauts gain Durability, increasing based on their missing Health.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "Durability 18% to Durability 25%",
+          "effectKo": "내구력 18%~ 내구력 25%"
+        },
+        {
+          "min": 4,
+          "effect": "Durability 28% to Durability 35%",
+          "effectKo": "내구력 28%~ 내구력 35%"
+        },
+        {
+          "min": 6,
+          "effect": "Durability 35% to Durability 48%",
+          "effectKo": "내구력 35%~ 내구력 48%"
+        }
+      ],
+      "champions": [
+        "Olaf",
+        "Taric",
+        "Annie",
+        "Gragas",
+        "Braum",
+        "Ekko",
+        "Yorick",
+        "Zac",
+        "Vi"
+      ],
+      "status": "live",
+      "apiName": "DA_Juggernaut19",
+      "notes": [],
+      "descriptionKo": "전쟁기계는 내구력을 얻으며, 이 수치는 잃은 체력에 비례해 증가합니다."
+    },
+    {
+      "id": "k-da",
+      "name": "K/DA",
+      "nameKo": "K/DA",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "K/DA champions release new songs based on their total star level. At combat start and after 8 seconds, they gain power for each of their songs.",
+      "countMode": "stars",
+      "tiers": [
+        {
+          "min": 3,
+          "effect": "POP/STARS: Abilities cost 8% less Mana.",
+          "effectKo": "POP/STARS: 스킬 마나 소모량 8% 감소"
+        },
+        {
+          "min": 5,
+          "effect": "DRUM GO DUM: 12% Health Shield for 8 seconds.",
+          "effectKo": "DRUM GO DUM: 8초 동안 보호막 12% 체력"
+        },
+        {
+          "min": 7,
+          "effect": "VILLAIN: 45% Attack Speed that decays over 8 seconds.",
+          "effectKo": "VILLAIN: 45% 공격 속도, 8초에 걸쳐 사라짐"
+        },
+        {
+          "min": 10,
+          "effect": "I'LL SHOW YOU: Boost all previous effects by 1.25.",
+          "effectKo": "I'LL SHOW YOU: 모든 기존 효과 1.25 강화"
+        },
+        {
+          "min": 13,
+          "effect": "WATCH ME: Stun all enemies for 0.8 second.",
+          "effectKo": "WATCH ME: 모든 적을 0.8초 동안 기절시킵니다."
+        },
+        {
+          "min": 15,
+          "effect": "FIRESTARTER: Enemies take 8% max Health magic damage over 8 seconds.",
+          "effectKo": "FIRESTARTER: 적이 8초 동안 최대 체력의 8%에 해당하는 마법 피해를 입음"
+        },
+        {
+          "min": 21,
+          "effect": "GIRLS: K/DA members ascend to 4-star.",
+          "effectKo": "GIRLS: K/DA 멤버가 4성으로 승천"
+        }
+      ],
+      "champions": [
+        "Lillia",
+        "Neeko",
+        "Gragas",
+        "Evelynn",
+        "Kai'Sa",
+        "Ahri",
+        "Leona",
+        "Akali (K/DA)",
+        "Sona (K/DA)"
+      ],
+      "status": "live",
+      "apiName": "DA_KDA19",
+      "notes": [],
+      "prismaticEligible": true,
+      "descriptionKo": "K/DA 챔피언은 별 레벨 총합에 따라 신곡을 발표합니다. 전투 시작 시 및 8초 후, 노래 하나당 위력을 얻습니다."
+    },
+    {
+      "id": "composer",
+      "name": "Composer",
+      "nameKo": "작곡가",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "For each one you have, your team gains bonus Ability Power. Malzahar gains double. If he has dealt enough damage and you have all 5 instruments, Malzahar writes his masterpiece, unlocking Baron Nashor.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Mystical Instruments can appear in your Shop. There is one of each rarity. For each one you have, your team gains 3% Ability Power. Malzahar gains double. If he has dealt 60000 damage and you have all 5 instruments, Malzahar writes his masterpiece, unlocking Baron Nashor.",
+          "effectKo": "신비로운 악기가 상점에 등장할 수 있습니다. 악기는 등급별로 하나씩 존재합니다. 보유한 악기 하나당 아군이 주문력을 3% 얻습니다. 말자하는 두 배로 얻습니다. 말자하가 60000의 피해를 입혔으며 악기 5개를 모두 보유한 경우, 말자하가 걸작을 작곡하고 내셔 남작을 해금합니다."
+        }
+      ],
+      "champions": [
+        "Malzahar"
+      ],
+      "status": "live",
+      "apiName": "DA_Malzahar19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "manager",
+      "name": "Manager",
+      "nameKo": "매니저",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Gain a spotlight hex. The ally standing in it gains bonuses at combat start and every 5 seconds.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "AD AP 6%",
+          "effectKo": "공격력 주문력 6%"
+        },
+        {
+          "min": 3,
+          "effect": "AND 8 Mana",
+          "effectKo": "또한 마나 8"
+        },
+        {
+          "min": 4,
+          "effect": "AND they drop 1 Gold! (Total: ?)",
+          "effectKo": "AND they drop 1 Gold! (Total: ?)"
+        }
+      ],
+      "champions": [
+        "Alune",
+        "Leona",
+        "Dr. Mundo"
+      ],
+      "status": "live",
+      "apiName": "DA_Manager19",
+      "notes": [],
+      "descriptionKo": "스포트라이트 칸을 1개 획득합니다. 해당 칸에 서 있는 아군은 전투 시작 시 및 5초마다 추가 효과를 얻습니다."
+    },
+    {
+      "id": "8-bit",
+      "name": "8-Bit",
+      "nameKo": "8비트",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Keep score of your team's damage dealt, with Miss Fortune’s damage contributing triple. When you beat a high score, get a prize.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Keep score of your team's damage dealt, with Miss Fortune’s damage contributing triple. When you beat a high score, get a prize. Current Score: ? High Scores: 50000 80000 125000 175000 275000 500000 700000 1000000",
+          "effectKo": "Keep score of your team's damage dealt, with Miss Fortune’s damage contributing triple. When you beat a high score, get a prize. Current Score: ? High Scores: 50000 80000 125000 175000 275000 500000 700000 1000000"
+        }
+      ],
+      "champions": [
+        "Miss Fortune"
+      ],
+      "status": "live",
+      "apiName": "DA_MissFortune19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "slayer",
+      "name": "Slayer",
+      "nameKo": "학살자",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Slayers gain Attack Speed and Omnivamp, which increases up to 100%, based on their missing Health.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "Attack Speed 20%, Omnivamp 8%",
+          "effectKo": "공격 속도 20%, 모든 피해 흡혈 8%"
+        },
+        {
+          "min": 4,
+          "effect": "Attack Speed 35%, Omnivamp 10%",
+          "effectKo": "공격 속도 35%, 모든 피해 흡혈 10%"
+        },
+        {
+          "min": 6,
+          "effect": "Attack Speed 55%, Omnivamp 12%",
+          "effectKo": "공격 속도 55%, 모든 피해 흡혈 12%"
+        }
+      ],
+      "champions": [
+        "Katarina",
+        "Kayn",
+        "Camille",
+        "Briar",
+        "Viego",
+        "Yasuo",
+        "Yone",
+        "Smeech"
+      ],
+      "status": "live",
+      "apiName": "DA_Mosher19",
+      "notes": [],
+      "descriptionKo": "학살자가 공격 속도 및 모든 피해 흡혈을 얻습니다. 각 수치는 잃은 체력에 비례해 100%까지 증가합니다."
+    },
+    {
+      "id": "mariachi",
+      "name": "Mariachi",
+      "nameKo": "마리아치",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Whenever she drops below a Health threshold, she leaps away and transforms back to Human form.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "When Nidalee casts her Ability while above 75% Health, she transforms into Cougar Form and casts Pounce Party. Otherwise, she casts Dance of Life. Whenever she drops below 50% Health, she leaps away and transforms back to Human form.",
+          "effectKo": "니달리가 체력이 75% 이상일 때 스킬을 사용하면 쿠거 형태로 변신하고 급습 파티를 사용합니다. 그 외의 경우 생명의 춤을 사용합니다. 체력이 50% 아래로 떨어지면 물러나며 인간 형태로 돌아옵니다."
+        }
+      ],
+      "champions": [
+        "Nidalee"
+      ],
+      "status": "live",
+      "apiName": "DA_Nidalee19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "disco",
+      "name": "Disco",
+      "nameKo": "디스코",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Enter Disco Fever after casting enough times, granting your team Attack Speed.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Your team heals for 0.8% max Health per second. Enter Disco Fever after casting 6 times, granting your team 125% Attack Speed.",
+          "effectKo": "아군이 매초 최대 체력의 0.8%만큼 체력을 회복합니다. 스킬을 6회 사용하면 디스코 열풍에 돌입해 아군에게 공격 속도를 125% 부여합니다."
+        }
+      ],
+      "champions": [
+        "Nunu & Willump"
+      ],
+      "status": "live",
+      "apiName": "DA_Nunu19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "beach-pop",
+      "name": "Beach Pop",
+      "nameKo": "비치 팝",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "Gain placeable instruments that empower adjacent allies. Empowered allies regenerate 2% Health every 3 seconds. Empowered Beach Pop champions gain Attack Speed and also regenerate Mana every 3 seconds.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 3,
+          "effect": "1 Instrument; Attack Speed 25%, Mana 5",
+          "effectKo": "악기 1개, 공격 속도 25%, 마나 5"
+        },
+        {
+          "min": 5,
+          "effect": "2 Instruments; Attack Speed 45%, Mana 9",
+          "effectKo": "악기 2개, 공격 속도 45%, 마나 9"
+        },
+        {
+          "min": 7,
+          "effect": "AND every 10 seconds, an ocean breeze heals Beach Pop champions for Health 20% and grants them Mana 30",
+          "effectKo": "또한 10초마다 바닷바람이 비치 팝 챔피언의 체력을 체력 20%만큼 회복하고 마나 30 부여"
+        }
+      ],
+      "champions": [
+        "Taric",
+        "Zoe",
+        "Ashe",
+        "Renekton",
+        "Syndra",
+        "Graves",
+        "Zac",
+        "Taliyah"
+      ],
+      "status": "live",
+      "apiName": "DA_OceanSong19",
+      "notes": [],
+      "descriptionKo": "인접한 아군을 강화하는 배치할 수 있는 악기를 획득합니다. 강화된 아군은 3초마다 2%의 체력을 회복합니다. 강화된 비치 팝 챔피언은 공격 속도를 얻고 추가로 3초마다 마나를 회복합니다."
+    },
+    {
+      "id": "pentakill",
+      "name": "Pentakill",
+      "nameKo": "펜타킬",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "Pentakill members gain Attack Damage and Ability Power. The first few enemies to drop below 10% Health are executed and summon an allied ghoul in their place.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 3,
+          "effect": "15% AD AP, 2 enemies",
+          "effectKo": "15% 공격력 주문력, 적 2명"
+        },
+        {
+          "min": 5,
+          "effect": "35% AD AP, 3 enemies",
+          "effectKo": "35% 공격력 주문력, 적 3명"
+        },
+        {
+          "min": 7,
+          "effect": "40% AD AP, 4 enemies. The first enemy to die summons the Iron Maiden instead. / 40% AD AP. MOSH PIT!!!!!!!",
+          "effectKo": "40% 공격력 주문력, 적 4명. 가장 먼저 사망하는 적이 대신 강철의 여인 소환 / 40% 공격력 주문력. 모시핏!!!!!!!"
+        }
+      ],
+      "champions": [
+        "Gnar",
+        "Olaf",
+        "Karthus",
+        "Viego",
+        "Kayle",
+        "Yorick",
+        "Mordekaiser",
+        "Sona (Pentakill)"
+      ],
+      "status": "live",
+      "apiName": "DA_Pentakill19",
+      "notes": [],
+      "prismaticEligible": true,
+      "descriptionKo": "펜타킬 멤버가 공격력 및 주문력을 얻습니다. 체력이 10% 아래로 떨어진 첫 몇몇 적이 처형당하고 그 자리에 아군 망령이 소환됩니다."
+    },
+    {
+      "id": "prodigy",
+      "name": "Prodigy",
+      "nameKo": "신동",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Your team gains 1 Mana Regen. Prodigies gain more.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "Mana Regen 2",
+          "effectKo": "마나 재생 2"
+        },
+        {
+          "min": 3,
+          "effect": "Mana Regen 3",
+          "effectKo": "마나 재생 3"
+        },
+        {
+          "min": 4,
+          "effect": "Mana Regen 5",
+          "effectKo": "마나 재생 5"
+        },
+        {
+          "min": 5,
+          "effect": "Mana Regen 6; The lowest Health ally heals for 10% of damage dealt by Prodigies' abilties.",
+          "effectKo": "마나 재생 6, 체력이 가장 낮은 아군이 신동 스킬로 입힌 피해량의 10%만큼 체력 회복"
+        }
+      ],
+      "champions": [
+        "Neeko",
+        "Lux",
+        "Ekko",
+        "Malzahar",
+        "Alune",
+        "Janna"
+      ],
+      "status": "live",
+      "apiName": "DA_Prodigy19",
+      "notes": [],
+      "descriptionKo": "아군이 마나 재생을 1 얻습니다. 신동은 능력치를 더 얻습니다."
+    },
+    {
+      "id": "boy-band",
+      "name": "Boy Band",
+      "nameKo": "보이 밴드",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Rakan is accompanied by placeable clones that have a portion of his max Health, deal damage, and copy his Completed and Radiant items.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Rakan is accompanied by 2 placeable clones that have 50% of his max Health, deal 30% damage, and copy his completed, Radiant, and Emblem items.",
+          "effectKo": "라칸은 전장에 놓을 수 있는 분신 2명과 함께 등장합니다. 분신은 라칸 최대 체력의 50%를 지니고 30%의 피해를 입히며 라칸이 장착한 완성 아이템, 찬란한 아이템, 상징을 복제합니다."
+        }
+      ],
+      "champions": [
+        "Rakan"
+      ],
+      "status": "live",
+      "apiName": "DA_Rakan19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "beat-master",
+      "name": "Beat Master",
+      "nameKo": "비트의 대가",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "While mounted, her max Mana is reduced and every 3rd attack deals a portion of her total Armor and Magic Resist as magic damage in a line.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "At 50% Health, Rell mounts up and fully heals over 1.5 seconds. While mounted, her max Mana is reduced by 45 and every 3rd attack deals 70/105/500% of her total Armor and Magic Resist as magic damage in a line.",
+          "effectKo": "체력이 50%일 때 렐이 말에 올라타 1.5초에 걸쳐 전체 체력을 회복합니다. 말에 올라탄 동안 최대 마나가 45 감소하고, 기본 공격 3회마다 일직선상에 전체 방어력 및 마법 저항력의 70/105/500%에 해당하는 마법 피해를 입힙니다."
+        }
+      ],
+      "champions": [
+        "Rell"
+      ],
+      "status": "live",
+      "apiName": "DA_Rell19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "renegade",
+      "name": "Renegade",
+      "nameKo": "무법자",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Renegades gain Precision, Critical Strike Chance, and Critical Strike Damage.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "Crit Chance 15%, Crit Damage 12%",
+          "effectKo": "치명타 확률 15%, 치명타 피해량 12%"
+        },
+        {
+          "min": 3,
+          "effect": "Crit Chance 20%, Crit Damage 16%",
+          "effectKo": "치명타 확률 20%, 치명타 피해량 16%"
+        },
+        {
+          "min": 4,
+          "effect": "Crit Chance 25%, Crit Damage 20%",
+          "effectKo": "치명타 확률 25%, 치명타 피해량 20%"
+        },
+        {
+          "min": 5,
+          "effect": "Crit Chance 35%, Crit Damage 22% Additionally, Renegades gain 10% Durability.",
+          "effectKo": "치명타 확률 35%, 치명타 피해량 22%, 무법자는 추가로 내구력 10% 획득"
+        }
+      ],
+      "champions": [
+        "Qiyana",
+        "Samira",
+        "Evelynn",
+        "Aurora",
+        "Graves",
+        "Pyke"
+      ],
+      "status": "live",
+      "apiName": "DA_Renegade19",
+      "notes": [],
+      "descriptionKo": "무법자가 정밀, 치명타 확률, 치명타 피해량을 얻습니다."
+    },
+    {
+      "id": "r-and-b",
+      "name": "R&B",
+      "nameKo": "R&B",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "Your team takes less damage from abilities. / Your strongest Mel and Rell are soul-linked. A portion of damage Mel takes is redirected to Rell. Rell heals for a portion of damage dealt by Mel.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Your team takes 6% less damage from Abilities.",
+          "effectKo": "아군이 스킬 공격으로 받는 피해 6% 감소"
+        },
+        {
+          "min": 2,
+          "effect": "Your strongest Mel and Rell are soul-linked. 70% of damage Mel takes is redirected to Rell. Rell heals for 25% of damage dealt by Mel.",
+          "effectKo": "가장 강한 아군 멜과 렐이 영혼 연결 상태가 됨. 멜이 입는 피해량의 70%가 렐에게 전가됨. 렐이 멜이 입힌 피해량의 25%만큼 체력 회복"
+        }
+      ],
+      "champions": [
+        "Mel",
+        "Rell"
+      ],
+      "status": "live",
+      "apiName": "DA_RnB19",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "indie",
+      "name": "Indie",
+      "nameKo": "인디",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring enough champions, she becomes a Superstar!",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "After combat, Seraphine attracts new followers, granting you a random champion. When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring 4 champions, she becomes a Superstar!",
+          "effectKo": "전투 후 세라핀이 새로운 추종자를 끌어모으고 무작위 챔피언 1명을 제공합니다. 챔피언을 3성으로 업그레이드하면 세라핀이 떠오르는 별이 되어 스킬이 업그레이드되고 특별 구독자 보상을 제공합니다. 챔피언 4명을 3성으로 업그레이드하면 세라핀이 슈퍼스타가 됩니다!"
+        }
+      ],
+      "champions": [
+        "Seraphine"
+      ],
+      "status": "live",
+      "apiName": "DA_Seraphine19_IndieTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "rising-star",
+      "name": "Rising Star",
+      "nameKo": "떠오르는 별",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "After combat, Seraphine attracts new followers, granting you a random champion. When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring 4 champions, she becomes a Superstar!",
+          "effectKo": "전투 후 세라핀이 새로운 추종자를 끌어모으고 무작위 챔피언 1명을 제공합니다. 챔피언을 3성으로 업그레이드하면 세라핀이 떠오르는 별이 되어 스킬이 업그레이드되고 특별 구독자 보상을 제공합니다. 챔피언 4명을 3성으로 업그레이드하면 세라핀이 슈퍼스타가 됩니다!"
+        }
+      ],
+      "champions": [
+        "Seraphine (Rising Star)"
+      ],
+      "status": "live",
+      "apiName": "DA_Seraphine19_RisingStarTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "superstar",
+      "name": "Superstar",
+      "nameKo": "슈퍼스타",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "After combat, Seraphine attracts new followers, granting you a random champion. When you 3-star a champion, she becomes a Rising Star, upgrading her Ability and granting you a special subscriber reward. After 3-starring 4 champions, she becomes a Superstar!",
+          "effectKo": "전투 후 세라핀이 새로운 추종자를 끌어모으고 무작위 챔피언 1명을 제공합니다. 챔피언을 3성으로 업그레이드하면 세라핀이 떠오르는 별이 되어 스킬이 업그레이드되고 특별 구독자 보상을 제공합니다. 챔피언 4명을 3성으로 업그레이드하면 세라핀이 슈퍼스타가 됩니다!"
+        }
+      ],
+      "champions": [
+        "Seraphine (Superstar)"
+      ],
+      "status": "live",
+      "apiName": "DA_Seraphine19_SuperstarTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "producer",
+      "name": "Producer",
+      "nameKo": "프로듀서",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Sona converts all bonus Attack Damage and Attack Speed into Ability Power.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "When Sona is fielded, choose a band to feature, gaining their trait. Sona converts all bonus Attack Damage and Attack Speed into Ability Power.",
+          "effectKo": "소나를 배치하면, 참여할 밴드를 선택하고 해당 밴드의 특성을 얻습니다. 소나는 모든 추가 공격력 및 공격 속도를 주문력으로 전환합니다."
+        }
+      ],
+      "champions": [
+        "Sona",
+        "Sona (Heartsteel)",
+        "Sona (Ionic Spark)",
+        "Sona (K/DA)",
+        "Sona (Pentakill)",
+        "Sona (True Damage)"
+      ],
+      "status": "live",
+      "apiName": "DA_Sona19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "swiftstriker",
+      "name": "Swiftstriker",
+      "nameKo": "신속타격대",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Your team gains 10% Attack Speed. Swiftstrikers gain more every 2 seconds, up to 5 times.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "Attack Speed 5% per stack",
+          "effectKo": "중첩당 공격 속도 5%"
+        },
+        {
+          "min": 3,
+          "effect": "Attack Speed 8% per stack",
+          "effectKo": "중첩당 공격 속도 8%"
+        },
+        {
+          "min": 4,
+          "effect": "Attack Speed 15% per stack",
+          "effectKo": "중첩당 공격 속도 15%"
+        },
+        {
+          "min": 5,
+          "effect": "Attack Speed 22% per stack",
+          "effectKo": "중첩당 공격 속도 22%"
+        }
+      ],
+      "champions": [
+        "Yunara",
+        "Ziggs",
+        "Ashe",
+        "Jax",
+        "Bard",
+        "Kayle",
+        "Locke",
+        "Zeri"
+      ],
+      "status": "live",
+      "apiName": "DA_Swiftstriker19",
+      "notes": [],
+      "descriptionKo": "아군이 공격 속도를 10% 얻습니다. 신속타격대는 2초마다 능력치를 더 얻습니다. (최대 5회)"
+    },
+    {
+      "id": "hype-man",
+      "name": "Hype Man",
+      "nameKo": "바람잡이",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Whenever a Hyperpop champion deals enough damage or takes enough damage, store an extra Hyperpop Hype.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Whenever a Hyperpop champion deals 2500 damage or takes 2500 damage, store an extra Hyperpop Hype. Hype Stored This Combat: ?",
+          "effectKo": "Whenever a Hyperpop champion deals 2500 damage or takes 2500 damage, store an extra Hyperpop Hype. Hype Stored This Combat: ?"
+        }
+      ],
+      "champions": [
+        "Teemo"
+      ],
+      "status": "live",
+      "apiName": "DA_Teemo19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "trickshot",
+      "name": "Trickshot",
+      "nameKo": "재주꾼",
+      "type": "trait",
+      "traitClass": "class",
+      "description": "Trickshots' attacks and Abilities ricochet. Each ricochet deals a percentage of the previous bounce's damage.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "1 richochet; 22% of previous damage",
+          "effectKo": "1회 튕김, 기존 피해량의 22%"
+        },
+        {
+          "min": 3,
+          "effect": "1 richochet; 30% of previous damage",
+          "effectKo": "1회 튕김, 기존 피해량의 30%"
+        },
+        {
+          "min": 4,
+          "effect": "2 richochets; 30% of previous damage",
+          "effectKo": "2회 튕김, 기존 피해량의 30%"
+        }
+      ],
+      "champions": [
+        "Gnar",
+        "Samira",
+        "Draven",
+        "Kai'Sa",
+        "Vayne",
+        "Twisted Fate"
+      ],
+      "status": "live",
+      "apiName": "DA_Trickshot19",
+      "notes": [],
+      "descriptionKo": "재주꾼의 기본 공격 및 스킬이 튕깁니다. 튕길 때마다 이전에 입힌 피해량의 일정 비율만큼 피해를 입힙니다."
+    },
+    {
+      "id": "true-damage",
+      "name": "True Damage",
+      "nameKo": "True Damage",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "While on the A-Side, earn Bling for winning player combat. On the B-Side, earn Bling for losing. Every 4 rounds, choose to convert Bling into rewards or Keep Rising.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 3,
+          "effect": "A-Side: Win True Damage members deal 18% bonus true damage. Gain 2 Bling on kill + 15 if you win combat. / B-Side: Lose After losing, gain 22 Bling + 4 per consecutive loss on the B-Side. If you win, lose 10% of your Bling.",
+          "effectKo": "A면: 승리 True Damage 멤버가 18%의 추가 고정 피해를 입힘. 처치 시 블링 2개 획득, 전투 승리 시 15개 추가 획득 / B면: 패배 패배 후, 블링 22+B면 상태 연패당 4개 획득. 승리할 경우 블링 10% 상실"
+        },
+        {
+          "min": 5,
+          "effect": "30% true damage. 4 Bling on kill + 20 if you win combat. / Each round after combat, heal 2 player Health and gain 2 XP.",
+          "effectKo": "30%의 고정 피해. 처치 시 블링 4개, 전투 승리 시 20개 추가 / 전투 후 라운드마다 플레이어 체력 2 회복 및 경험치 2 획득"
+        }
+      ],
+      "champions": [
+        "Kennen",
+        "Qiyana",
+        "Ekko",
+        "Senna",
+        "Yasuo",
+        "Akali (True Damage)",
+        "Sona (True Damage)"
+      ],
+      "status": "live",
+      "apiName": "DA_TrueDamage19",
+      "notes": [],
+      "prismatic": {
+        "min": 5,
+        "effect": "67% true damage. 10 Bling on kill + 30 if you win combat. Prismatic: KNOW MY NAME blasts from the record player! True Damage members deal 99% bonus true damage and earn double the bling. / Each round after combat, heal 2 player Health and gain 2 XP. Prismatic: GIANTS blasts from the record player! True Damage members deal 99% bonus true damage and drop gold on kill.",
+        "requires": "Prismatic Tour augment quest",
+        "effectKo": "67%의 고정 피해. 처치 시 블링 10개, 전투 승리 시 30개 추가 프리즘: 레코드 플레이어에서 KNOW MY NAME 폭발! True Damage 멤버가 99%의 추가 고정 피해를 입히고 블링을 두 배로 얻습니다. / 전투 후 라운드마다 플레이어 체력 2 회복 및 경험치 2 획득 프리즘: 레코드 플레이어에서 GIANTS가 울려 퍼짐! True Damage 멤버가 99%의 추가 고정 피해를 입히고 적 처치 시 골드를 떨어뜨립니다."
+      },
+      "prismaticEligible": true,
+      "sides": {
+        "A": [
+          "A-Side: Win True Damage members deal 18% bonus true damage. Gain 2 Bling on kill + 15 if you win combat.",
+          "30% true damage. 4 Bling on kill + 20 if you win combat."
+        ],
+        "B": [
+          "B-Side: Lose After losing, gain 22 Bling + 4 per consecutive loss on the B-Side. If you win, lose 10% of your Bling.",
+          "Each round after combat, heal 2 player Health and gain 2 XP."
+        ]
+      },
+      "descriptionKo": "A면에서는 플레이어 대상 전투 승리 시 블링을 얻습니다. B면에서는 패배 시 블링을 얻습니다. 4라운드마다 블링을 보상으로 전환할지 계속 모을지 선택합니다."
+    },
+    {
+      "id": "tango",
+      "name": "Tango",
+      "nameKo": "탱고",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "Twisted Fate marks the nearest ally as his Tango Partner. They ignite with passion, gaining 15% Attack Speed. Their damage 1% Burns and 33% Wounds enemies for 3 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
+          "effectKo": "트위스티드 페이트가 가장 가까운 아군을 탱고 파트너로 지정합니다. 트위스티드 페이트와 탱고 파트너는 열정을 불태우며 공격 속도를 15% 얻습니다. 두 챔피언이 피해를 입히면 적에게 3초 동안 1% 화상 및 33% 상처를 적용합니다. 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
+        }
+      ],
+      "champions": [
+        "Twisted Fate"
+      ],
+      "status": "live",
+      "apiName": "DA_TwistedFate19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
+    },
+    {
+      "id": "classical",
+      "name": "Classical",
+      "nameKo": "클래식",
+      "type": "trait",
+      "traitClass": "origin",
+      "description": "Classical champions Captivate enemies in unique ways. They gain Damage Amp, increased by 1% every 6 seconds an enemy is Captivated.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 2,
+          "effect": "Damage Amp 8%; the Captivated deal 10% reduced damage.",
+          "effectKo": "피해 증폭 8%, 매료된 적이 입히는 피해량 10% 감소"
+        },
+        {
+          "min": 4,
+          "effect": "Damage Amp 20%; the Captivated throw roses on death, healing a Classical champion for Health 8%",
+          "effectKo": "피해 증폭 20%, 매료된 유닛 사망 시 장미를 던져 클래식 챔피언 체력 8% 회복"
+        },
+        {
+          "min": 6,
+          "effect": "Damage Amp 38%; the Captivated have a 15% chance to join your bench on death.",
+          "effectKo": "피해 증폭 38%, 매료된 대상 사망 시 15% 확률로 아군 대기석 합류"
+        }
+      ],
+      "champions": [
+        "Katarina",
+        "Nasus",
+        "Renata Glasc",
+        "Samira",
+        "Jhin",
+        "Thresh",
+        "Vladimir"
+      ],
+      "status": "live",
+      "apiName": "DA_Virtuosos19",
+      "notes": [],
+      "descriptionKo": "클래식 챔피언은 고유한 방식으로 적을 매료시킵니다. 클래식 챔피언이 피해 증폭을 얻습니다. 수치는 적이 매료된 6초마다 1% 증가합니다."
+    },
+    {
+      "id": "goth",
+      "name": "Goth",
+      "nameKo": "고스족",
+      "type": "unique",
+      "traitClass": "origin",
+      "description": "The first time your strongest Zeri damages an enemy each combat, vampiric bats steal some Attack Damage from them, bringing it back to her.",
+      "countMode": "units",
+      "tiers": [
+        {
+          "min": 1,
+          "effect": "The first time your strongest Zeri damages an enemy each combat, vampiric bats steal 8% Attack Damage from them, bringing it back to her.",
+          "effectKo": "가장 강한 아군 제리가 전투마다 처음 적에게 피해를 입힐 때, 흡혈 박쥐가 대상의 공격력 8%를 훔쳐 제리에게 되돌아옵니다."
+        }
+      ],
+      "champions": [
+        "Zeri"
+      ],
+      "status": "live",
+      "apiName": "DA_Zeri19_UniqueTrait",
+      "notes": [],
+      "descriptionKo": ""
     }
-   ],
-   "champions": [
-    "Zeri"
-   ],
-   "status": "live",
-   "apiName": "DA_Zeri19_UniqueTrait",
-   "notes": [],
-   "descriptionKo": ""
-  }
- ]
+  ]
 }
