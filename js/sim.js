@@ -157,7 +157,7 @@
   }
   function combatTick() { // every combat (PvE or PvP)
     const s = S(); const eff = effOf(); if (!s.enc) return; s.enc.combats++;
-    if (eff.type === 'superstar' && s.enc.startingChamp && s.enc.combats % (eff.every || 2) === 0) { if (grantChamp(s.enc.startingChamp)) { log(`조우자 슈퍼스타: ${TL.data.name(TL.data.champ(s.enc.startingChamp))} 복사본 +1`, 'item'); merge(); } }
+    if (eff.type === 'superstar' && s.enc.startingChamp && s.enc.combats % (eff.every || 3) === 0) { if (grantChamp(s.enc.startingChamp)) { log(`조우자 슈퍼스타: ${TL.data.name(TL.data.champ(s.enc.startingChamp))} 복사본 +1`, 'item'); merge(); } }
   }
   function beatDropCheck() {
     const s = S(); const eff = effOf(); const R = TL.data.rules();
@@ -204,8 +204,28 @@
   const CONS_KO = { remover: '자석 제거기', golden: '황금 아이템 제거기', reforger: '재조합기', dup: '챔피언 복제기', lesser: '하급 챔피언 복제기', tiny: '소형 챔피언 복제기',
     contract: '음반 계약서', bias: '바이어스 선택기', scrollBeast: '짐승의 두루마리', scrollPrayer: '천상의 기도 두루마리',
     is_ad: '용기의 부적', is_ap: '열정의 부적', is_as: '활력의 부적', is_crit: '행운의 부적', is_hp: '기쁨의 부적', isL_ap: '대형 마법 믹스', isL_as: '대형 상어 칩', isL_crit: '대형 부리토', isL_hp: '대형 셀러리', is_cookie: '소나의 쿠키' };
-  const CONS_IC = { remover: '🧲', golden: '✨', reforger: '🔁', dup: '👥', lesser: '👤', tiny: '🐣', contract: '📜', bias: '💗', scrollBeast: '🐉', scrollPrayer: '🙏',
-    is_ad: '🗡', is_ap: '🔮', is_as: '⚡', is_crit: '🍀', is_hp: '💚', isL_ap: '🔮', isL_as: '⚡', isL_crit: '🍀', isL_hp: '💚', is_cookie: '🍪' };
+  const CONS_DESC = {
+    remover:'대상 챔피언에게 장착된 아이템을 모두 해제해 아이템 창고로 돌려보냅니다.',
+    golden:'장착 아이템을 모두 해제합니다. 사용 횟수 제한이 없으며, 보유 중에는 이후 획득하는 자석 제거기가 재조합기로 바뀝니다.',
+    reforger:'장착 아이템을 모두 해제하고, 각 아이템을 같은 분류의 무작위 아이템으로 바꿔 아이템 창고로 돌려보냅니다.',
+    dup:'대상 챔피언의 1성 복사본을 하나 획득합니다. 현재 시뮬레이터에서는 5코스트 이하 챔피언에게 사용할 수 있습니다.',
+    lesser:'3코스트 이하 챔피언의 1성 복사본을 하나 획득합니다.',
+    tiny:'1코스트 챔피언의 1성 복사본을 하나 획득합니다.',
+    contract:'보드의 챔피언에게 지정하면 피해 증폭 +5%를 부여합니다. 음반계 거물 효과가 있을 때 계약 챔피언이 처치에 관여하면 문도에게 영구 체력 +25를 부여합니다. 대기석으로 옮기거나 판매하면 계약서가 돌아옵니다.',
+    bias:'하트스틸 챔피언을 바이어스 대상으로 지정해 하트스틸 특성의 보너스 효과를 강화합니다. 활성 단계에 따라 지정 가능한 대상 수가 달라집니다.',
+    scrollBeast:'고풍 챔피언 전용. 사용 즉시 현재 체력의 20%만큼 XP를 얻습니다. 이후 플레이어 전투에서 이기면 XP +4(레벨 10은 +200)를 얻고, 플레이어 전투에서 2연패하면 탈락합니다. 999 XP로 11레벨에 도달하는 경로입니다.',
+    scrollPrayer:'고풍 챔피언 전용. 매 라운드 해당 챔피언의 추천 아이템 중 하나를 무작위로 장착합니다.',
+    is_ad:'Ionic Spark 챔피언 전용 부적. 공격력 +15%.',is_ap:'Ionic Spark 챔피언 전용 부적. 주문력 +15%.',
+    is_as:'Ionic Spark 챔피언 전용 부적. 공격 속도 +12%.',is_crit:'Ionic Spark 챔피언 전용 부적. 치명타 확률 +10%.',
+    is_hp:'Ionic Spark 챔피언 전용 부적. 최대 체력 +15%.',isL_ap:'Ionic Spark 챔피언 전용 대형 부적. 주문력 +50%.',
+    isL_as:'Ionic Spark 챔피언 전용 대형 부적. 공격 속도 +50%.',isL_crit:'Ionic Spark 챔피언 전용 대형 부적. 치명타 확률 +50%.',
+    isL_hp:'Ionic Spark 챔피언 전용 대형 부적. 최대 체력 +50%.',
+    is_cookie:'소나의 쿠키. 공격력 +15%, 주문력 +15%, 최대 체력 +100% 효과를 부여합니다.'
+  };
+  function consIcon(key, extraClass = '') {
+    const src = (window.TFT_CONSUMABLE_ASSETS || {})[key];
+    return src ? `<img class="cons-icon ${extraClass}" src="${src}" alt="${TL.esc(CONS_KO[key] || key)}" loading="lazy" draggable="false">` : `<span class="cons-icon cons-icon-fallback">${TL.esc((CONS_KO[key] || '?').slice(0,1))}</span>`;
+  }
   function consInit() { const C = TL.data.rules().consumables || {}; return { remover: C.startRemovers ?? 0, golden: 0, reforger: 0, dup: 0, lesser: 0, tiny: 0 }; }
   function addCons(type, n, why) {
     const s = S(); s.cons = s.cons || consInit();
@@ -234,8 +254,19 @@
   function consHTML() {
     const s = S(); const C = TL.data.rules().consumables || {};
     const list = Object.keys(CONS_KO).filter(k => s.cons[k] > 0);
-    return `<div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap"><b class="small">소모품</b>${list.map(k => `<button class="xs ${selCons === k ? 'gold' : ''}" data-cons="${k}" title="${TL.esc(CONS_KO[k] + (k === 'golden' ? ' — 무제한 사용' : '') + '\n클릭 후 챔피언 클릭')}">${CONS_IC[k]} ${CONS_KO[k]} ${k === 'golden' || k === 'bias' ? (k === 'bias' ? s.cons[k] + '명' : '∞') : '×' + s.cons[k]}</button>`).join('') || '<span class="tiny">없음</span>'}${selCons ? '<b class="tiny gold-t">→ 사용할 챔피언 클릭</b>' : ''}</div>
-      <div class="tiny dim" style="margin-top:2px">시작 자석 제거기 ${C.startRemovers ?? 0}개 <span class="pill st st-training-model" title="${TL.esc(C.startRemoversNote || '')}">사용자 확인</span> · PvE 라운드마다 +${C.pveRemover ?? 0} <span class="pill st st-live" title="${TL.esc(C.pveRemoverNote || '')}">공식</span></div>`;
+    const qty = k => k === 'golden' ? '∞' : k === 'bias' ? `${s.cons[k]}명` : `×${s.cons[k]}`;
+    return `<div class="cons-panel"><div class="small cons-panel-label">소모품</div><div class="cons-grid">${list.map(k => {
+      const selected = selCons === k;
+      return `<div class="cons-cell"><button type="button" class="cons-use ${selected ? 'gold' : ''}" data-cons="${k}" aria-pressed="${selected}" title="${TL.esc(CONS_KO[k] + ' · 클릭 후 대상 챔피언 클릭')}">${consIcon(k)}<span class="cons-name">${TL.esc(CONS_KO[k])}</span><small class="cons-count">${qty(k)}</small></button><button type="button" class="cons-info" data-cons-info="${k}" aria-label="${TL.esc(CONS_KO[k])} 효과 보기" title="효과 보기">i</button></div>`;
+    }).join('') || '<span class="tiny">없음</span>'}</div>${selCons ? '<b class="tiny gold-t cons-selected-hint">→ 사용할 챔피언 클릭</b>' : ''}</div>
+      <div class="tiny dim" style="margin-top:4px">시작 자석 제거기 ${C.startRemovers ?? 0}개 <span class="pill st st-training-model" title="${TL.esc(C.startRemoversNote || '')}">사용자 확인</span> · PvE 라운드마다 +${C.pveRemover ?? 0} <span class="pill st st-live" title="${TL.esc(C.pveRemoverNote || '')}">공식</span></div>`;
+  }
+  function consInfoHTML(key) {
+    const qty = key === 'golden' ? '∞회 사용 가능' : key === 'bias' ? `${S().cons[key]}명 지정 가능` : `보유 ${S().cons[key] || 0}개`;
+    const hint = ['contract','bias','scrollBeast','scrollPrayer'].includes(key)
+      ? '소모품 버튼을 선택한 뒤 대상 챔피언을 클릭하세요. 특성/배치 조건을 확인해야 합니다.'
+      : '소모품 버튼을 선택한 뒤 적용할 챔피언을 클릭하세요.';
+    return `<div class="cons-detail"><div class="cons-detail-head">${consIcon(key,'cons-icon-large')}<div><b>${TL.esc(CONS_KO[key])}</b><small>${TL.esc(qty)}</small></div></div><p>${TL.esc(CONS_DESC[key] || '효과 설명이 준비되지 않았습니다.')}</p><div class="cons-detail-hint">${TL.esc(hint)}</div></div>`;
   }
   function choiceHTML() {
     const s = S(); const ch = (s.choices || [])[0]; if (!ch) return '';
@@ -1780,7 +1811,11 @@
     TL.board.render(TL.$('#sBoard'), s.board, { selected: sel, onClick: busy ? null : click('board'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     TL.board.renderBench(TL.$('#sBench'), s.bench, { selected: sel, onClick: busy ? null : click('bench'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
-    TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
+    TL.$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
+    TL.$('[data-cons-info]').forEach(b => b.onclick = () => {
+      const key = b.dataset.consInfo; if (!CONS_KO[key]) return;
+      TL.modal(`${CONS_KO[key]} 효과`, consInfoHTML(key), { buttons: [{ label: '닫기' }] });
+    });
     TL.$$('[data-pickc]').forEach(b => b.onclick = () => { const ch = s.choices.shift(); if (!ch) return; s.items.push(b.dataset.pickc); log(`${ch.title}: ${TL.data.itn(b.dataset.pickc)} 선택`, 'item'); TL.save(); render(); });
     TL.$$('#sItems [data-idx]').forEach(x => { x.onclick = () => { const k = +x.dataset.idx; if (selItem != null && selItem !== k) { const a = TL.data.item(s.items[selItem]), b = TL.data.item(s.items[k]); if (a?.type === 'component' && b?.type === 'component') { const i = selItem; selItem = null; return combineOnBench(i, k); } } selItem = selItem === k ? null : k; render(); }; x.ondragstart = e => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); });
     const us = TL.$('#sUnlockSel'); if (us) us.onchange = () => { const c = TL.data.champ(us.value); TL.$('#sUnlockCond').textContent = c ? '조건: ' + (c.unlockCondition || '미공개') : ''; };
@@ -1843,6 +1878,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick };
   TL.views.sim = V;
 })(window.TL);
