@@ -693,7 +693,8 @@
       "status": "live",
       "apiName": "DA_Elise19_HeroAugment",
       "nameKo": "물린 자국",
-      "descriptionKo": "엘리스를 획득합니다. 가장 강한 아군 엘리스가 주문력 암살자로 변하며 적 처치 시 체력이 낮은 적에게 다시 사용하는 깨물기 스킬을 얻습니다."
+      "descriptionKo": "엘리스를 획득합니다. 가장 강한 아군 엘리스가 주문력 암살자로 변하며 적 처치 시 체력이 낮은 적에게 다시 사용하는 깨물기 스킬을 얻습니다.",
+      "tankDamageMultiplier": 40
     },
     {
       "id": "expedition",
@@ -1378,7 +1379,13 @@
       "status": "live",
       "apiName": "DA_Olaf19_HeroAugment",
       "nameKo": "도끼 크레센도",
-      "descriptionKo": "올라프를 획득합니다. 가장 강한 아군 올라프가 공격력 원거리 딜러로 변하며 사용할 때마다 강화되는 단일 대상 스킬을 얻습니다."
+      "descriptionKo": "올라프를 획득합니다. 가장 강한 아군 올라프가 공격력 원거리 딜러로 변하며 사용할 때마다 강화되는 단일 대상 스킬을 얻습니다.",
+      "abilityDamage": [
+        165,
+        250,
+        400,
+        680
+      ]
     },
     {
       "id": "one-two-five",
@@ -5940,7 +5947,11 @@
       "status": "live",
       "apiName": "DA_19_IonicSparkPrismaticTour",
       "nameKo": "Ionic Spark 프리즘 투어",
-      "descriptionKo": "Ionic Spark 프리즘 퀘스트, Ionic Spark 챔피언 3명, 행운의 아이템 상자 1개, 7골드를 획득합니다. (7) Ionic Spark를 활성화하고 10라운드 동안 앨범 사인을 수집한 후 (10) Ionic Spark를 배치하세요!"
+      "descriptionKo": "Ionic Spark 프리즘 퀘스트, Ionic Spark 챔피언 3명, 행운의 아이템 상자 1개, 7골드를 획득합니다. (7) Ionic Spark를 활성화하고 10라운드 동안 앨범 사인을 수집한 후 (10) Ionic Spark를 배치하세요!",
+      "questRules": {
+        "fansignRequiresTwoStar": true,
+        "waveDamage": 700
+      }
     },
     {
       "id": "ionic-spark-prismatic-tour-2",
@@ -6102,7 +6113,7 @@
       "id": "k-da-prismatic-tour-2",
       "name": "K/DA Prismatic Tour+",
       "tier": "Prismatic",
-      "description": "Gain the K/DA Prismatic Quest, 3 K/DA champions, 1 Tiny Duplicators, 1 Lesser Champion Duplicators, and 6 free rerolls. Reach 21 star levels of K/DA champions!",
+      "description": "Gain the K/DA Prismatic Quest, 3 K/DA champions, 1 Lesser Champion Duplicator, and 8 free rerolls. Reach 21 star levels of K/DA champions!",
       "kind": "trait",
       "categories": [
         "trait",
@@ -6121,7 +6132,7 @@
       "status": "live",
       "apiName": "DA_19_KDAPrismaticTourPlus",
       "nameKo": "K/DA 프리즘 투어+",
-      "descriptionKo": "K/DA 프리즘 퀘스트, K/DA 챔피언 3명, 소형 챔피언 복제기 1개, 하급 챔피언 복제기 1개, 무료 새로고침 6회를 획득합니다. K/DA 챔피언 별 레벨 총합 21 달성!"
+      "descriptionKo": "K/DA 프리즘 퀘스트, K/DA 챔피언 3명, 하급 챔피언 복제기 1개, 무료 새로고침 8회를 획득합니다. K/DA 챔피언 별 레벨 총합 21 달성!"
     },
     {
       "id": "slayer-circlet",
@@ -6301,7 +6312,10 @@
       "status": "live",
       "apiName": "DA_19_PentakillPrismaticTour",
       "nameKo": "펜타킬 프리즘 투어",
-      "descriptionKo": "펜타킬 프리즘 퀘스트, 펜타킬 챔피언 3명, 행운의 아이템 상자 1개, 7골드를 획득합니다. (7) 펜타킬이 활성화된 상태에서 빛의 인도자로 적을 처치하고 10레벨에 도달하세요!"
+      "descriptionKo": "펜타킬 프리즘 퀘스트, 펜타킬 챔피언 3명, 행운의 아이템 상자 1개, 7골드를 획득합니다. (7) 펜타킬이 활성화된 상태에서 빛의 인도자로 적을 처치하고 10레벨에 도달하세요!",
+      "questRules": {
+        "ghoulDamageMaxHpPct": 12
+      }
     },
     {
       "id": "pentakill-prismatic-tour-2",
@@ -6532,7 +6546,12 @@
       "status": "live",
       "apiName": "DA_19_TrueDamagePrismaticTour",
       "nameKo": "True Damage 프리즘 투어",
-      "descriptionKo": "True Damage 프리즘 퀘스트, True Damage 챔피언 3명, 조합 아이템 3개, 2골드를 획득합니다. (5) True Damage가 활성화된 상태에서 올바른 순서로 승리와 패배를 달성하세요!"
+      "descriptionKo": "True Damage 프리즘 퀘스트, True Damage 챔피언 3명, 조합 아이템 3개, 2골드를 획득합니다. (5) True Damage가 활성화된 상태에서 올바른 순서로 승리와 패배를 달성하세요!",
+      "minHpToOffer": 40,
+      "questRules": {
+        "removedFourLossPattern": true,
+        "minPlayerHp": 40
+      }
     },
     {
       "id": "classical-circlet",
