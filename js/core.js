@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.14.0';
+  const APP_VERSION = '2.15.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -75,7 +75,7 @@ window.TL = window.TL || {};
   };
   TL.modal = (title, html, opts = {}) => {
     TL.$('#modalTitle').textContent = title; TL.$('#modalBody').innerHTML = html;
-    const back = TL.$('#modal'); back.classList.add('show');
+    const back = TL.$('#modal'); const modalBox = TL.$('.modal', back); if (modalBox) modalBox.classList.toggle('scout-modal', opts.className === 'scout-modal'); back.classList.add('show');
     const foot = TL.$('#modalFoot'); foot.innerHTML = '';
     (opts.buttons || []).forEach(b => {
       const btn = document.createElement('button'); btn.textContent = b.label; if (b.cls) btn.className = b.cls;
@@ -527,7 +527,7 @@ window.TL = window.TL || {};
           const mark = u && opts.marks?.[u.id];
           const items = u ? (u.items || []).map(i => TL.ui.item(i)).join('') : '';
           const art = u && TL.img.champ(u.champ);
-          html += `<button type="button" class="hex ${u ? 'occ cost-' + ch?.cost : 'empty'} ${hl} ${sel}" data-pos="${pos}" ${u ? `data-uid="${u.id}" draggable="${opts.mini ? 'false' : 'true'}"` : ''} title="${u ? TL.esc((ch ? TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') : '?') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')) : `${r + 1}행 ${c + 1}열`}">`
+          html += `<button type="button" class="hex ${u ? 'occ cost-' + ch?.cost : 'empty'} ${hl} ${sel}" data-pos="${pos}" ${u ? `data-uid="${u.id}" draggable="${opts.mini || opts.readOnly ? 'false' : 'true'}"` : ''} title="${u ? TL.esc((ch ? TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') : '?') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')) : `${r + 1}행 ${c + 1}열`}">`
             + (u ? `<span class="hx-in">${art ? `<img class="hx-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hx-shade"></span>${mark ? `<span class="role">${mark === 'carry' ? '⚔' : '🛡'}</span>` : ''}<span class="hs">${'★'.repeat(u.star || 1)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${items ? `<span class="hi">${items}</span>` : ''}</span>` : `<span class="pos">${r + 1}-${c + 1}</span>`)
             + '</button>';
         }
@@ -535,8 +535,8 @@ window.TL = window.TL || {};
       });
       el.innerHTML = html;
       el.classList.toggle('enemy', !!opts.enemy);
-      el.classList.toggle('tilt', !opts.mini && TL.state?.settings?.board3d !== false);
-      if (opts.mini) return;
+      el.classList.toggle('tilt', !opts.mini && !opts.noTilt && TL.state?.settings?.board3d !== false);
+      if (opts.mini || opts.readOnly) return;
       TL.$$('.hex', el).forEach(h => {
         const pos = +h.dataset.pos;
         h.onclick = () => opts.onClick && opts.onClick(pos, h.dataset.uid || null);
