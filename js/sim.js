@@ -45,10 +45,11 @@
       augments: [], augOffer: [], augRerolled: false, pool, botsHeld: {}, botDiff: opts.botDiff || TL.state.settings.botDiff || 'max', bots: BOT_NAMES.map(n => ({ name: n, hp: 100, alive: true })),
       unlocked: {}, guaranteed: [], carousel: [], history: [], log: [], cons: consInit(), choices: [], decisions: [], levelLog: [{ level: 1, r: '1-1' }],
       stats: { rollGold: 0, rolls: 0, xpGold: 0, xpBuys: 0, buys: 0, sells: 0, interest: 0, streakGold: 0, winGold: 0, passive: 0, damage: 0, wins: 0, losses: 0, goldStarts: [] },
-      combatMode: opts.combatMode || 'battle', contest: { champ: null, players: 0 }, placement: null, roundStart: null, pendingCheckpoint: null,
+      combatMode: opts.combatMode || 'battle', contest: { champ: null, players: 0 }, placement: null, roundStart: null, pendingCheckpoint: null, rankedSession: opts.ranked ? { startedAt: new Date().toISOString(), applied: false, season: 'Set 19 · Prismatic Tour' } : null,
     };
     TL.state.sim.collab = Array.isArray(opts.collab) ? opts.collab.slice() : pickCollab();
     assignDecks();
+    if (opts.ranked && TL.views.ranked && TL.views.ranked.assignBots) TL.views.ranked.assignBots(TL.state.sim);
     const enc = startEncounter(opts.encounter);
     if (opts.scenario) applyScenario(opts.scenario);
     else if (hasStage1Encounter()) { TL.state.sim.phase = 'encounter'; applyEncounterStart(enc); log(`게임 시작 — 1-1 조우자: ${enc ? TL.data.name(enc) + (enc.host ? ' (' + (enc.hostKo || enc.host) + ')' : '') : '없음'}`, 'sys'); }
@@ -795,6 +796,8 @@
       b.units.push({ id: TL.uid('b'), champ: botDraw(b, 1, 1), star: 1, items: [] });
     });
     s.bots.forEach(b => b.units = b.units.filter(u => u.champ));
+    const baseSkill = ({ normal: 0.82, hard: 0.88, max: 0.93 }[s.botDiff] ?? 0.82);
+    s.bots.forEach(b => { if (!Number.isFinite(b.skill)) b.skill = baseSkill + (Math.random() - 0.5) * 0.08; if (typeof b.rankedBot !== 'boolean') b.rankedBot = false; });
     if (!s.lastOpps) s.lastOpps = [];
   }
   const deckOf = b => (b && b.deck ? decks().find(d => d.id === b.deck) || null : null);
@@ -875,7 +878,7 @@
       if (coverage.has('LoLCHESS.GG')) sc += 0.15;
       sc += Math.log10(Math.max(1, (d.pick || 0) * 1000));
       sc -= (taken[d.id] || 0) * 2.5;
-      sc += Math.random() * 0.45; // small variation: avoid identical lobbies without overriding the data
+      sc += Math.random() * 0.45 + (Number.isFinite(b.skill) ? (Math.random() - 0.5) * (1 - b.skill) * 6 : 0); // rank-scaled decision noise
       if (d.styleGroup === 'reroll' && b.hp < 50) sc += 1;
       if (d.styleGroup === 'reroll') sc -= Math.max(0, styles.reroll - 1) * 2.5;
       sc -= d.carries.reduce((sum, c) => sum + (carriesTaken[c] || 0) * 1.5, 0);
@@ -904,6 +907,8 @@
     for (let L = lastL + 1; L <= cap; L++) { const tStd = rnum(STD_LV[L] || '6.2'); const tAfter = lastT + 3 * (L - lastL); const at = Math.max(tStd, tAfter % 10 > E.roundsInStage(Math.floor(tAfter / 10)) ? (Math.floor(tAfter / 10) + 1) * 10 + 1 : tAfter); if (at <= now) lv = Math.max(lv, L); }
     if (b.style === 'tempo' && s.stage >= 3 && !reroll) lv = Math.max(lv, Math.min(cap, lv + (s.round >= 3 ? 1 : 0)));
     if (reroll && !hit && s.stage <= 4) lv = Math.min(lv, +m[2]); // still rolling for 3★ carries at the deck's roll level
+    const delayChance = Number.isFinite(b.skill) ? (1 - b.skill) * 0.22 : 0;
+    if (s.stage >= 3 && Math.random() < delayChance) lv = Math.max(1, lv - 1); // lower-rank agents occasionally miss a level timing
     return Math.min(10, lv);
   }
   function botShopBuy(b, shop, budgetFloor, saving) {
@@ -935,7 +940,7 @@
     const d = deckOf(b); const carries = d ? d.carries : [];
     const field = () => { const brd = (b.board || []).map(x => x.champ); const us = b.units.slice().sort((x, y) => (brd.includes(y.champ) - brd.includes(x.champ)) || (carries.includes(y.champ) - carries.includes(x.champ)) || (y.star * 10 + TL.data.champ(y.champ).cost) - (x.star * 10 + TL.data.champ(x.champ).cost)); const seen = new Set(); return us.filter(u => !seen.has(u.champ) && seen.add(u.champ)).slice(0, Math.max(b.level, 1)); };
     const wUnit = u => (carries.includes(u.champ) ? 3 : 1) * (1 + 0.3 * (u.star - 1)) * (d && d.units.some(x => x.champ === u.champ) ? 1.2 : 1);
-    const value = (it, fl) => Math.max(fl.reduce((m, u) => Math.max(m, itemFit(d, u.champ, it) * wUnit(u)), 0), d ? Math.max(0, ...d.units.map(u => itemFit(d, u.champ, it) * (carries.includes(u.champ) ? 2.4 : 1))) : 0);
+    const value = (it, fl) => { const best = Math.max(fl.reduce((m, u) => Math.max(m, itemFit(d, u.champ, it) * wUnit(u)), 0), d ? Math.max(0, ...d.units.map(u => itemFit(d, u.champ, it) * (carries.includes(u.champ) ? 2.4 : 1))) : 0); return best + (Number.isFinite(b.skill) ? (Math.random() - 0.5) * (1 - b.skill) * 0.7 : 0); };
     const comps = () => b.items.filter(i => TL.data.item(i)?.type === 'component');
     let guard = 10;
     while (comps().length >= 2 && guard-- > 0) {
@@ -1009,7 +1014,7 @@
       if (cats.has('items') && d) v += 0.5;
       if (b.hp < 35 && /(combat|damage|health|shield|heal|armor)/.test(text)) v += 0.8;
       if (a.kind === 'trait' && (a.relatedTraits || []).some(t => traits.has(String(t).toLowerCase()))) v += 1.0;
-      return v;
+      return v + (Number.isFinite(b.skill) ? (Math.random() - 0.5) * (1 - b.skill) * 3.4 : 0);
     };
     const ranked = l.map(a => ({ a, score: augScore(a) })).sort((x, y) => y.score - x.score);
     const shortlist = ranked.slice(0, Math.min(8, ranked.length));
@@ -1099,7 +1104,9 @@
     if (rd4) b.rd4 = 1;
     const rerollHard = !!m && !hitCarry && (b.hp < 45 || s.stage >= 5);
     const rerollSlow = !!m && !hitCarry && !rerollHard && b.level >= +m[1] && s.stage >= 3 && b.gold > 50;
-    const rollNow = stabilize || rd4 || behind || (d && (d.rollRounds || []).includes(roundKey)) || rerollSlow || rerollHard || (b.hp < 40 && s.stage >= 3) || spike || (!m && d && b.level >= mainLv && s.stage >= 4 && b.gold > 55);
+    const plannedRollNow = stabilize || rd4 || behind || (d && (d.rollRounds || []).includes(roundKey)) || rerollSlow || rerollHard || (b.hp < 40 && s.stage >= 3) || spike || (!m && d && b.level >= mainLv && s.stage >= 4 && b.gold > 55);
+    const skill = Number.isFinite(b.skill) ? b.skill : 1; const rollError = (1 - skill) * 0.12;
+    const rollNow = plannedRollNow ? Math.random() >= rollError : (s.stage >= 3 && b.gold >= 30 && Math.random() < rollError * 0.25);
     const keepInt = Math.min(50, Math.floor(b.gold / 10) * 10); // don't break an interest bracket for a non-essential buy
     const floor = stabilize && !(d && (d.rollRounds || []).includes(roundKey)) ? (s.stage === 2 ? Math.max(10, b.gold - 8) : b.hp < 60 ? 10 : 20) : rerollSlow ? 50 : rollNow ? (b.hp < 25 ? 0 : rd4 ? (b.hp < 50 ? 0 : 10) : behind && !rd4 ? Math.max(10, Math.min(30, b.gold - 24)) : 10) : (s.stage <= 2 ? (b.style === 'tempo' ? Math.min(10, keepInt) : keepInt) : keepInt);
     const floorBuy = rollNow ? floor : Math.max(floor, Math.min(60, Math.ceil(reserve)));
@@ -1306,6 +1313,7 @@
   }
   function gameOver() {
     const s = S(); const alive = s.bots.filter(b => b.alive).length; s.placement = s.hp > 0 ? 1 : alive + 1; s.phase = 'over'; s.hp = Math.max(0, s.hp);
+    if (s.rankedSession && TL.views.ranked && TL.views.ranked.recordResult) TL.views.ranked.recordResult(s);
     log(`게임 종료 — ${s.placement}위`, 'sys');
     const tr = TRS(s.board).filter(t => t.active >= 0).slice(0, 4).map(t => `${t.ko} ${t.count}`);
     TL.state.simHistory.unshift({ id: s.id, date: new Date().toISOString(), placement: s.placement, end: rid(), level: s.level, hp: s.hp, traits: tr, augments: s.augments.map(a => a.name), stats: s.stats, levelLog: s.levelLog, decisions: s.decisions, dataVersion: s.dataVersion, mode: s.combatMode });
