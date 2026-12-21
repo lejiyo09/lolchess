@@ -1812,3 +1812,29 @@ body.sim-imm main{padding:8px 10px 0}
 .tc-khada-credit{font-size:9px!important;color:#9aa9d4!important}
 .tc-khada-link{display:inline-block;margin-top:5px;color:#d8bc7d;font-size:10px;text-decoration:underline}
 @media(max-width:620px){.tc-khada-frame{height:350px}.tc-khada-results{grid-template-columns:1fr}}
+
+
+/* Current-patch meta and simulator AI profiles — isolated styles. */
+.ai-meta-note,.ai-meta-disclaimer{margin:10px 0}
+.ai-meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.ai-meta-card{min-width:0;padding:12px;border:1px solid #35416c;border-radius:10px;background:linear-gradient(145deg,#111a35,#0b1023);box-shadow:0 4px 14px #0002}
+.ai-meta-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ai-meta-title{font-size:14px;font-weight:900;color:#f1e7cb}
+.ai-meta-sub{font-size:10px;color:#9eaccf;margin-top:3px}
+.ai-meta-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:10px 0}
+.ai-meta-metrics span{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:6px;background:#090f22}
+.ai-meta-metrics b{font-size:13px;font-variant-numeric:tabular-nums;color:#e5d19a}
+.ai-meta-metrics small{font-size:9px;color:#8e9bbd}
+.ai-meta-carries{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.ai-meta-carry{padding:3px 7px;border-radius:99px;background:#27365a;color:#f5dfa2;font-size:10px;font-weight:800}
+.ai-meta-units{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.ai-meta-unit{display:inline-flex;align-items:center;gap:3px;padding:3px 5px;border:1px solid #273455;border-radius:5px;background:#0a1023}
+.ai-meta-unit small{font-size:9px;color:#c5cee5}
+.ai-meta-detail{display:grid;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid #303c61;font-size:10px}
+.ai-meta-detail>div>b{display:block;color:#d8c28a;margin-bottom:5px}
+.ai-meta-itemrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #202b49}
+.ai-meta-itemrow>b{font-size:10px;color:#bec9e4;min-width:70px}
+.ai-meta-itemrow>span{display:flex;justify-content:flex-end;gap:2px;flex-wrap:wrap}
+.ai-meta-timing{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.ai-meta-timing span{padding:3px 5px;border-radius:4px;background:#1b2848;color:#c5d2f2;font-size:9px}
+@media(max-width:620px){.ai-meta-grid{grid-template-columns:1fr}.ai-meta-card{padding:9px}.ai-meta-metrics b{font-size:12px}}
