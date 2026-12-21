@@ -3,28 +3,29 @@
     "set": 19,
     "patch": "19.2b",
     "clientPatch": "19.2b",
-    "rank": "PLATINUM+",
+    "rank": "DIAMOND+",
     "ranks": [
-      "PLATINUM+"
+      "DIAMOND+"
     ],
-    "primaryRank": "PLATINUM+",
+    "primaryRank": "DIAMOND+",
     "region": "WORLD",
     "source": [
-      "BunnyMuffins · MetaTFT Pro · LoLCHESS.GG · OP.GG",
+      "BunnyMuffins · MetaTFT Pro · LoLCHESS.GG · TFT Ninja 19.2b",
       "https://bunnymuffins.lol/meta/"
     ],
     "fetchedAt": "2026-12-21T09:00:00+00:00",
     "updated": "2026-12-21",
     "status": "live-stats",
     "count": 16,
-    "note": "19.2b(12월 18일 중간 조정 이후) 메타. S/A/B 등급은 BunnyMuffins 전문가 티어리스트, 조합·레벨 패턴·아이템·증강은 공개 가이드와 MetaTFT Pro를 참고. OP.GG Platinum+ 최근 3일 지표가 확인되는 동일 조합에만 평균 등수·TOP4·승률·픽률을 연결. 배치 좌표와 레벨별 전환 보드는 추천 가이드에 따라 자동 구성한 예시이며, 랭크 게임에서 직접 집계한 위치 데이터가 아님.",
+    "note": "19.2b 현재 패치 메타. S/A/B/C의 실전 성적은 동일 조합이 TFT Ninja Diamond+ 19.2b 통계에 있을 때 그 Adj AVP·AVP·TOP4·승률·픽률을 표시. 그 외 조합의 등급은 프로 가이드 티어이며, 레벨별 보드 좌표는 역할 기반 가이드 예시(랭크 매치 통계 좌표가 아님).",
     "sourceUrls": [
+      "https://tft.ninja/comps",
+      "https://tft.ninja/comps/how-we-grade",
       "https://op.gg/tft/meta-trends/comps",
       "https://www.metatft.com/pro-comps",
-      "https://lolchess.gg/meta",
-      "https://bunnymuffins.lol/meta/"
+      "https://lolchess.gg/meta"
     ],
-    "boardNote": "전환 가이드 예시 · 배치 좌표는 역할 기반 자동 구성"
+    "boardNote": "가이드 기반 배치 예시 · TFT Ninja 통계에는 칸 좌표 없음"
   },
   "decks": [
     {
@@ -507,44 +508,34 @@
         "BunnyMuffins",
         "LoLCHESS.GG"
       ],
-      "sourceNotes": "4 트릭샷 + 4 저그너트 중심. 앞서가는 체력과 AD 아이템이 있을 때 선택. 뒤처진 판에서 억지 전환은 피하고 Graves 변형을 고려.",
-      "avgPlace": 4.41,
-      "top4": 0.5306,
-      "win": 0.0963,
-      "pick": 0.0054,
-      "byRank": {
-        "PLATINUM+": {
-          "tier": "S",
-          "avgPlace": 4.41,
-          "top4": 0.5306,
-          "win": 0.0963,
-          "pick": 0.0054,
-          "games": null
-        }
-      }
+      "sourceNotes": "4 트릭샷 + 4 저그너트 중심. 앞서가는 체력과 AD 아이템이 있을 때 선택. 뒤처진 판에서 억지 전환은 피하고 Graves 변형을 고려. TFT Ninja 19.2b Diamond+에서 동일한 보드 조합의 공개 통계를 확인하지 못해 등급은 프로 가이드 참고값으로만 표시.",
+      "byRank": {},
+      "guideTier": "S"
     },
     {
       "id": "jazz-kayle",
       "name": "Jazz Kayle",
       "nameKo": "재즈 케일",
       "titleTrait": "Swiftstriker",
-      "tier": "S",
-      "metaTier": "S",
+      "tier": "B",
+      "metaTier": "B",
       "tierRank": 1,
       "style": "fast_8",
       "styleKo": "빠른 8~9레벨",
       "styleGroup": "fast",
       "carries": [
         "kayle",
-        "smeech"
+        "yorick",
+        "mel",
+        "bard"
       ],
       "units": [
         {
           "champ": "kayle",
           "star": 2,
           "items": [
-            "guinsoos-rageblade",
             "jeweled-gauntlet",
+            "guinsoos-rageblade",
             "strikers-flail"
           ],
           "core": true,
@@ -554,66 +545,65 @@
           "champ": "yorick",
           "star": 2,
           "items": [
-            "crownguard",
             "gargoyle-stoneplate",
+            "spirit-visage",
             "warmogs-armor"
           ],
-          "core": false,
+          "core": true,
           "avgItems": 3
-        },
-        {
-          "champ": "locke",
-          "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
         },
         {
           "champ": "mel",
           "star": 2,
           "items": [
             "void-staff",
+            "spear-of-shojin",
             "morellonomicon"
           ],
-          "core": false,
-          "avgItems": 2
-        },
-        {
-          "champ": "galio",
-          "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
+          "core": true,
+          "avgItems": 3
         },
         {
           "champ": "bard",
           "star": 2,
           "items": [
+            "void-staff",
             "morellonomicon",
-            "void-staff"
+            "spear-of-shojin"
           ],
           "core": false,
-          "avgItems": 2
+          "avgItems": 3
+        },
+        {
+          "champ": "smeech",
+          "star": 2,
+          "items": [],
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "locke",
+          "star": 2,
+          "items": [],
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "galio",
+          "star": 2,
+          "items": [],
+          "core": true,
+          "avgItems": 0
         },
         {
           "champ": "swain",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "olaf",
-          "star": 2,
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ],
-          "core": false,
-          "avgItems": 2
-        },
-        {
-          "champ": "smeech",
           "star": 2,
           "items": [],
           "core": true,
@@ -625,8 +615,8 @@
           "champ": "kayle",
           "pos": 24,
           "items": [
-            "guinsoos-rageblade",
             "jeweled-gauntlet",
+            "guinsoos-rageblade",
             "strikers-flail"
           ]
         },
@@ -634,10 +624,33 @@
           "champ": "yorick",
           "pos": 3,
           "items": [
-            "crownguard",
             "gargoyle-stoneplate",
+            "spirit-visage",
             "warmogs-armor"
           ]
+        },
+        {
+          "champ": "mel",
+          "pos": 25,
+          "items": [
+            "void-staff",
+            "spear-of-shojin",
+            "morellonomicon"
+          ]
+        },
+        {
+          "champ": "bard",
+          "pos": 22,
+          "items": [
+            "void-staff",
+            "morellonomicon",
+            "spear-of-shojin"
+          ]
+        },
+        {
+          "champ": "smeech",
+          "pos": 26,
+          "items": []
         },
         {
           "champ": "locke",
@@ -645,25 +658,9 @@
           "items": []
         },
         {
-          "champ": "mel",
-          "pos": 25,
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ]
-        },
-        {
           "champ": "galio",
           "pos": 2,
           "items": []
-        },
-        {
-          "champ": "bard",
-          "pos": 22,
-          "items": [
-            "morellonomicon",
-            "void-staff"
-          ]
         },
         {
           "champ": "swain",
@@ -673,14 +670,6 @@
         {
           "champ": "olaf",
           "pos": 1,
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ]
-        },
-        {
-          "champ": "smeech",
-          "pos": 26,
           "items": []
         }
       ],
@@ -930,10 +919,10 @@
           "trios": [],
           "top": [
             {
-              "item": "guinsoos-rageblade"
+              "item": "jeweled-gauntlet"
             },
             {
-              "item": "jeweled-gauntlet"
+              "item": "guinsoos-rageblade"
             },
             {
               "item": "strikers-flail"
@@ -946,21 +935,15 @@
           "trios": [],
           "top": [
             {
-              "item": "crownguard"
+              "item": "gargoyle-stoneplate"
             },
             {
-              "item": "gargoyle-stoneplate"
+              "item": "spirit-visage"
             },
             {
               "item": "warmogs-armor"
             }
           ]
-        },
-        "locke": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": []
         },
         "mel": {
           "pick": 1,
@@ -971,15 +954,12 @@
               "item": "void-staff"
             },
             {
+              "item": "spear-of-shojin"
+            },
+            {
               "item": "morellonomicon"
             }
           ]
-        },
-        "galio": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": []
         },
         "bard": {
           "pick": 1,
@@ -987,12 +967,33 @@
           "trios": [],
           "top": [
             {
+              "item": "void-staff"
+            },
+            {
               "item": "morellonomicon"
             },
             {
-              "item": "void-staff"
+              "item": "spear-of-shojin"
             }
           ]
+        },
+        "smeech": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
+        },
+        "locke": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
+        },
+        "galio": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
         },
         "swain": {
           "pick": 1,
@@ -1001,19 +1002,6 @@
           "top": []
         },
         "olaf": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "bloodthirster"
-            },
-            {
-              "item": "titans-resolve"
-            }
-          ]
-        },
-        "smeech": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -1092,23 +1080,30 @@
       "sourceCoverage": [
         "BunnyMuffins",
         "MetaTFT Pro",
-        "LoLCHESS.GG"
+        "LoLCHESS.GG",
+        "TFT Ninja"
       ],
-      "sourceNotes": "스위프트스트라이커 또는 펜타킬 오프너에서 케일 해금을 준비. 9레벨에서 스미치 해금과 고점 확장.",
-      "avgPlace": 4.27,
-      "top4": 0.5569,
-      "win": 0.0935,
-      "pick": 0.0041,
+      "sourceNotes": "스위프트스트라이커 또는 펜타킬 오프너에서 케일 해금을 준비. 9레벨에서 스미치 해금과 고점 확장. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 4.15, TOP4 58.0%, 픽률 6.5%.",
+      "avgPlace": 4.15,
+      "top4": 0.58,
+      "win": 0.102,
+      "pick": 0.065,
       "byRank": {
-        "PLATINUM+": {
-          "tier": "S",
-          "avgPlace": 4.27,
-          "top4": 0.5569,
-          "win": 0.0935,
-          "pick": 0.0041,
-          "games": null
+        "DIAMOND+": {
+          "tier": "B",
+          "avgPlace": 4.15,
+          "adjAvp": 4.15,
+          "top4": 0.58,
+          "win": 0.102,
+          "pick": 0.065,
+          "eighth": 0.069,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "S",
+      "avp": 4.15,
+      "adjAvp": 4.15
     },
     {
       "id": "aurora-locke",
@@ -1549,57 +1544,35 @@
         "OP.GG",
         "MetaTFT Pro"
       ],
-      "sourceNotes": "프로미스드 프로텍션이 핵심 조건. 알리스타 보호자의 맹세와 오로라 마나 아이템을 우선하고, 파이크 해금 전에는 8레벨 롤다운을 미룬다.",
-      "avgPlace": 4.57,
-      "top4": 0.503,
-      "win": 0.101,
-      "pick": 0.0021,
-      "byRank": {
-        "PLATINUM+": {
-          "tier": "A",
-          "avgPlace": 4.57,
-          "top4": 0.503,
-          "win": 0.101,
-          "pick": 0.0021,
-          "games": null
-        }
-      }
+      "sourceNotes": "프로미스드 프로텍션이 핵심 조건. 알리스타 보호자의 맹세와 오로라 마나 아이템을 우선하고, 파이크 해금 전에는 8레벨 롤다운을 미룬다. TFT Ninja 19.2b Diamond+에서 동일한 보드 조합의 공개 통계를 확인하지 못해 등급은 프로 가이드 참고값으로만 표시.",
+      "byRank": {},
+      "guideTier": "A"
     },
     {
       "id": "qiyana-evelynn-reroll",
       "name": "Qiyana Evelynn Reroll",
       "nameKo": "키아나·이블린 리롤",
       "titleTrait": "Renegade",
-      "tier": "A",
-      "metaTier": "A",
+      "tier": "S",
+      "metaTier": "S",
       "tierRank": 2,
       "style": "roll_6",
       "styleKo": "6레벨 리롤",
       "styleGroup": "reroll",
       "carries": [
         "qiyana",
+        "evelynn",
         "gragas",
-        "evelynn"
+        "aurora"
       ],
       "units": [
         {
           "champ": "qiyana",
           "star": 3,
           "items": [
-            "deathblade",
             "edge-of-night",
-            "hand-of-justice"
-          ],
-          "core": true,
-          "avgItems": 3
-        },
-        {
-          "champ": "gragas",
-          "star": 3,
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "crownguard"
+            "hand-of-justice",
+            "deathblade"
           ],
           "core": true,
           "avgItems": 3
@@ -1609,42 +1582,60 @@
           "star": 3,
           "items": [
             "rabadons-deathcap",
-            "jeweled-gauntlet",
-            "hand-of-justice"
+            "nashors-tooth",
+            "jeweled-gauntlet"
           ],
           "core": true,
           "avgItems": 3
         },
         {
-          "champ": "graves",
+          "champ": "gragas",
+          "star": 3,
+          "items": [
+            "evenshroud",
+            "gargoyle-stoneplate",
+            "sunfire-cape"
+          ],
+          "core": true,
+          "avgItems": 3
+        },
+        {
+          "champ": "aurora",
           "star": 2,
           "items": [
-            "steraks-gage",
-            "hand-of-justice",
-            "strikers-flail"
+            "morellonomicon",
+            "red-buff",
+            "void-staff"
           ],
           "core": false,
           "avgItems": 3
         },
         {
-          "champ": "ekko",
+          "champ": "graves",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "ekko",
+          "star": 3,
+          "items": [],
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "k-sante",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "kennen",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         }
       ],
@@ -1653,18 +1644,9 @@
           "champ": "qiyana",
           "pos": 3,
           "items": [
-            "deathblade",
             "edge-of-night",
-            "hand-of-justice"
-          ]
-        },
-        {
-          "champ": "gragas",
-          "pos": 2,
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "crownguard"
+            "hand-of-justice",
+            "deathblade"
           ]
         },
         {
@@ -1672,18 +1654,32 @@
           "pos": 4,
           "items": [
             "rabadons-deathcap",
-            "jeweled-gauntlet",
-            "hand-of-justice"
+            "nashors-tooth",
+            "jeweled-gauntlet"
+          ]
+        },
+        {
+          "champ": "gragas",
+          "pos": 2,
+          "items": [
+            "evenshroud",
+            "gargoyle-stoneplate",
+            "sunfire-cape"
+          ]
+        },
+        {
+          "champ": "aurora",
+          "pos": null,
+          "items": [
+            "morellonomicon",
+            "red-buff",
+            "void-staff"
           ]
         },
         {
           "champ": "graves",
           "pos": 1,
-          "items": [
-            "steraks-gage",
-            "hand-of-justice",
-            "strikers-flail"
-          ]
+          "items": []
         },
         {
           "champ": "ekko",
@@ -1845,29 +1841,13 @@
           "trios": [],
           "top": [
             {
-              "item": "deathblade"
-            },
-            {
               "item": "edge-of-night"
             },
             {
               "item": "hand-of-justice"
-            }
-          ]
-        },
-        "gragas": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "gargoyle-stoneplate"
             },
             {
-              "item": "warmogs-armor"
-            },
-            {
-              "item": "crownguard"
+              "item": "deathblade"
             }
           ]
         },
@@ -1880,10 +1860,42 @@
               "item": "rabadons-deathcap"
             },
             {
-              "item": "jeweled-gauntlet"
+              "item": "nashors-tooth"
             },
             {
-              "item": "hand-of-justice"
+              "item": "jeweled-gauntlet"
+            }
+          ]
+        },
+        "gragas": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "evenshroud"
+            },
+            {
+              "item": "gargoyle-stoneplate"
+            },
+            {
+              "item": "sunfire-cape"
+            }
+          ]
+        },
+        "aurora": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "morellonomicon"
+            },
+            {
+              "item": "red-buff"
+            },
+            {
+              "item": "void-staff"
             }
           ]
         },
@@ -1891,17 +1903,7 @@
           "pick": 1,
           "avgPlace": null,
           "trios": [],
-          "top": [
-            {
-              "item": "steraks-gage"
-            },
-            {
-              "item": "hand-of-justice"
-            },
-            {
-              "item": "strikers-flail"
-            }
-          ]
+          "top": []
         },
         "ekko": {
           "pick": 1,
@@ -1979,47 +1981,67 @@
       "sourceCoverage": [
         "BunnyMuffins",
         "OP.GG",
-        "LoLCHESS.GG"
+        "LoLCHESS.GG",
+        "TFT Ninja"
       ],
-      "sourceNotes": "2-1 키아나와 즉시 제작 가능한 아이템이 좋은 출발점. 3-2에 6레벨 안정화 후 키아나·그라가스 리롤, 이블린 3성이 승리 조건.",
-      "avgPlace": 4.28,
-      "top4": 0.5478,
-      "win": 0.1272,
-      "pick": 0.0044,
+      "sourceNotes": "2-1 키아나와 즉시 제작 가능한 아이템이 좋은 출발점. 3-2에 6레벨 안정화 후 키아나·그라가스 리롤, 이블린 3성이 승리 조건. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 3.77, TOP4 64.1%, 픽률 5.6%. 일부 챔피언은 팀 빌더에서 역할 기반으로 자동 배치.",
+      "avgPlace": 3.77,
+      "top4": 0.641,
+      "win": 0.165,
+      "pick": 0.056,
       "byRank": {
-        "PLATINUM+": {
-          "tier": "A",
-          "avgPlace": 4.28,
-          "top4": 0.5478,
-          "win": 0.1272,
-          "pick": 0.0044,
-          "games": null
+        "DIAMOND+": {
+          "tier": "S",
+          "avgPlace": 3.77,
+          "adjAvp": 3.77,
+          "top4": 0.641,
+          "win": 0.165,
+          "pick": 0.056,
+          "eighth": 0.052,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "A",
+      "avp": 3.77,
+      "adjAvp": 3.77
     },
     {
       "id": "ahri-yuumi-jazz",
       "name": "Ahri Yuumi Jazz",
       "nameKo": "아리·유미 재즈",
       "titleTrait": "Jazz",
-      "tier": "A",
-      "metaTier": "A",
+      "tier": "B",
+      "metaTier": "B",
       "tierRank": 2,
       "style": "fast_8",
       "styleKo": "빠른 8~9레벨",
       "styleGroup": "fast",
       "carries": [
         "ahri",
-        "yuumi"
+        "garen",
+        "yuumi",
+        "leona"
       ],
       "units": [
         {
           "champ": "ahri",
           "star": 2,
           "items": [
-            "blue-buff",
             "jeweled-gauntlet",
-            "rabadons-deathcap"
+            "spear-of-shojin",
+            "strikers-flail"
+          ],
+          "core": true,
+          "avgItems": 3
+        },
+        {
+          "champ": "garen",
+          "star": 2,
+          "items": [
+            "gargoyle-stoneplate",
+            "steraks-gage",
+            "crownguard"
           ],
           "core": true,
           "avgItems": 3
@@ -2027,65 +2049,58 @@
         {
           "champ": "yuumi",
           "star": 2,
-          "items": [],
-          "core": true,
-          "avgItems": 0
-        },
-        {
-          "champ": "garen",
-          "star": 2,
           "items": [
-            "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
+            "void-staff",
+            "morellonomicon",
+            "jeweled-gauntlet"
           ],
-          "core": false,
+          "core": true,
           "avgItems": 3
         },
         {
           "champ": "leona",
           "star": 2,
           "items": [
-            "protectors-vow",
             "gargoyle-stoneplate",
-            "spirit-visage"
+            "spirit-visage",
+            "warmogs-armor"
           ],
           "core": false,
           "avgItems": 3
         },
         {
+          "champ": "smeech",
+          "star": 2,
+          "items": [],
+          "core": true,
+          "avgItems": 0
+        },
+        {
           "champ": "galio",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "k-sante",
           "star": 2,
           "items": [],
-          "core": false,
-          "avgItems": 0
-        },
-        {
-          "champ": "lucian",
-          "star": 2,
-          "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "illaoi",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
-          "champ": "smeech",
+          "champ": "lucian",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         }
       ],
@@ -2094,33 +2109,42 @@
           "champ": "ahri",
           "pos": 24,
           "items": [
-            "blue-buff",
             "jeweled-gauntlet",
-            "rabadons-deathcap"
+            "spear-of-shojin",
+            "strikers-flail"
           ]
-        },
-        {
-          "champ": "yuumi",
-          "pos": 23,
-          "items": []
         },
         {
           "champ": "garen",
           "pos": 3,
           "items": [
+            "gargoyle-stoneplate",
             "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
+            "crownguard"
+          ]
+        },
+        {
+          "champ": "yuumi",
+          "pos": 23,
+          "items": [
+            "void-staff",
+            "morellonomicon",
+            "jeweled-gauntlet"
           ]
         },
         {
           "champ": "leona",
           "pos": 2,
           "items": [
-            "protectors-vow",
             "gargoyle-stoneplate",
-            "spirit-visage"
+            "spirit-visage",
+            "warmogs-armor"
           ]
+        },
+        {
+          "champ": "smeech",
+          "pos": 22,
+          "items": []
         },
         {
           "champ": "galio",
@@ -2133,18 +2157,13 @@
           "items": []
         },
         {
-          "champ": "lucian",
-          "pos": 25,
-          "items": []
-        },
-        {
           "champ": "illaoi",
           "pos": 5,
           "items": []
         },
         {
-          "champ": "smeech",
-          "pos": 22,
+          "champ": "lucian",
+          "pos": 25,
           "items": []
         }
       ],
@@ -2387,21 +2406,15 @@
           "trios": [],
           "top": [
             {
-              "item": "blue-buff"
-            },
-            {
               "item": "jeweled-gauntlet"
             },
             {
-              "item": "rabadons-deathcap"
+              "item": "spear-of-shojin"
+            },
+            {
+              "item": "strikers-flail"
             }
           ]
-        },
-        "yuumi": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": []
         },
         "garen": {
           "pick": 1,
@@ -2409,13 +2422,29 @@
           "trios": [],
           "top": [
             {
-              "item": "steraks-gage"
-            },
-            {
-              "item": "steraks-gage"
-            },
-            {
               "item": "gargoyle-stoneplate"
+            },
+            {
+              "item": "steraks-gage"
+            },
+            {
+              "item": "crownguard"
+            }
+          ]
+        },
+        "yuumi": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "void-staff"
+            },
+            {
+              "item": "morellonomicon"
+            },
+            {
+              "item": "jeweled-gauntlet"
             }
           ]
         },
@@ -2425,15 +2454,21 @@
           "trios": [],
           "top": [
             {
-              "item": "protectors-vow"
-            },
-            {
               "item": "gargoyle-stoneplate"
             },
             {
               "item": "spirit-visage"
+            },
+            {
+              "item": "warmogs-armor"
             }
           ]
+        },
+        "smeech": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
         },
         "galio": {
           "pick": 1,
@@ -2447,19 +2482,13 @@
           "trios": [],
           "top": []
         },
-        "lucian": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": []
-        },
         "illaoi": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
           "top": []
         },
-        "smeech": {
+        "lucian": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -2535,23 +2564,30 @@
       "boardSource": "generated-guide",
       "sourceCoverage": [
         "BunnyMuffins",
-        "OP.GG"
+        "OP.GG",
+        "TFT Ninja"
       ],
-      "sourceNotes": "AP 아이템 세트가 2개 이상일 때 진입. 아리의 마나·주문력 아이템을 우선하고 가렌을 전방 탱커로 둔다.",
-      "avgPlace": 4.42,
-      "top4": 0.5106,
-      "win": 0.1476,
-      "pick": 0.0052,
+      "sourceNotes": "AP 아이템 세트가 2개 이상일 때 진입. 아리의 마나·주문력 아이템을 우선하고 가렌을 전방 탱커로 둔다. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 4.32, TOP4 52.7%, 픽률 8.7%.",
+      "avgPlace": 4.32,
+      "top4": 0.527,
+      "win": 0.153,
+      "pick": 0.087,
       "byRank": {
-        "PLATINUM+": {
-          "tier": "A",
-          "avgPlace": 4.42,
-          "top4": 0.5106,
-          "win": 0.1476,
-          "pick": 0.0052,
-          "games": null
+        "DIAMOND+": {
+          "tier": "B",
+          "avgPlace": 4.32,
+          "adjAvp": 4.32,
+          "top4": 0.527,
+          "win": 0.153,
+          "pick": 0.087,
+          "eighth": 0.106,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "A",
+      "avp": 4.32,
+      "adjAvp": 4.32
     },
     {
       "id": "alune-ap-flex",
@@ -3080,44 +3116,38 @@
         "BunnyMuffins",
         "OP.GG"
       ],
-      "sourceNotes": "알룬 해금 이후 말자하·레오나·크산테를 중심으로 오픈 슬롯을 유연하게 채우는 조합. 공허의 지팡이와 이온 충격기 중복 제작은 피한다.",
-      "avgPlace": 4.63,
-      "top4": 0.4767,
-      "win": 0.1029,
-      "pick": 0.0014,
-      "byRank": {
-        "PLATINUM+": {
-          "tier": "A",
-          "avgPlace": 4.63,
-          "top4": 0.4767,
-          "win": 0.1029,
-          "pick": 0.0014,
-          "games": null
-        }
-      }
+      "sourceNotes": "알룬 해금 이후 말자하·레오나·크산테를 중심으로 오픈 슬롯을 유연하게 채우는 조합. 공허의 지팡이와 이온 충격기 중복 제작은 피한다. TFT Ninja 19.2b Diamond+에서 동일한 보드 조합의 공개 통계를 확인하지 못해 등급은 프로 가이드 참고값으로만 표시.",
+      "byRank": {},
+      "guideTier": "A"
     },
     {
       "id": "bodyguard-jax",
       "name": "Bodyguard Jax Reroll",
       "nameKo": "경호대 잭스 리롤",
       "titleTrait": "Bodyguard",
-      "tier": "A",
-      "metaTier": "A",
+      "tier": "S",
+      "metaTier": "S",
       "tierRank": 2,
       "style": "roll_6",
       "styleKo": "6레벨 리롤",
       "styleGroup": "reroll",
       "carries": [
         "jax",
-        "seraphine"
+        "seraphine",
+        "nasus",
+        "vi"
       ],
       "units": [
         {
           "champ": "jax",
           "star": 3,
-          "items": [],
+          "items": [
+            "titans-resolve",
+            "spear-of-shojin",
+            "bloodthirster"
+          ],
           "core": true,
-          "avgItems": 0
+          "avgItems": 3
         },
         {
           "champ": "seraphine",
@@ -3132,48 +3162,52 @@
         },
         {
           "champ": "nasus",
-          "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
+          "star": 3,
+          "items": [
+            "spirit-visage",
+            "warmogs-armor",
+            "crownguard"
+          ],
+          "core": true,
+          "avgItems": 3
         },
         {
-          "champ": "lillia",
-          "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
-        },
-        {
-          "champ": "kennen",
-          "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
-        },
-        {
-          "champ": "leona",
+          "champ": "vi",
           "star": 2,
           "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
+            "steraks-gage",
+            "bloodthirster",
+            "titans-resolve"
           ],
           "core": false,
           "avgItems": 3
         },
         {
-          "champ": "k-sante",
+          "champ": "leona",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
-          "champ": "vi",
+          "champ": "k-sante",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "kennen",
+          "star": 3,
+          "items": [],
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "lillia",
+          "star": 3,
+          "items": [],
+          "core": true,
           "avgItems": 0
         }
       ],
@@ -3181,7 +3215,11 @@
         {
           "champ": "jax",
           "pos": 3,
-          "items": []
+          "items": [
+            "titans-resolve",
+            "spear-of-shojin",
+            "bloodthirster"
+          ]
         },
         {
           "champ": "seraphine",
@@ -3195,11 +3233,29 @@
         {
           "champ": "nasus",
           "pos": 2,
+          "items": [
+            "spirit-visage",
+            "warmogs-armor",
+            "crownguard"
+          ]
+        },
+        {
+          "champ": "vi",
+          "pos": 6,
+          "items": [
+            "steraks-gage",
+            "bloodthirster",
+            "titans-resolve"
+          ]
+        },
+        {
+          "champ": "leona",
+          "pos": 5,
           "items": []
         },
         {
-          "champ": "lillia",
-          "pos": 4,
+          "champ": "k-sante",
+          "pos": 0,
           "items": []
         },
         {
@@ -3208,22 +3264,8 @@
           "items": []
         },
         {
-          "champ": "leona",
-          "pos": 5,
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ]
-        },
-        {
-          "champ": "k-sante",
-          "pos": 0,
-          "items": []
-        },
-        {
-          "champ": "vi",
-          "pos": 6,
+          "champ": "lillia",
+          "pos": 4,
           "items": []
         }
       ],
@@ -3384,7 +3426,17 @@
           "pick": 1,
           "avgPlace": null,
           "trios": [],
-          "top": []
+          "top": [
+            {
+              "item": "titans-resolve"
+            },
+            {
+              "item": "spear-of-shojin"
+            },
+            {
+              "item": "bloodthirster"
+            }
+          ]
         },
         "seraphine": {
           "pick": 1,
@@ -3406,9 +3458,41 @@
           "pick": 1,
           "avgPlace": null,
           "trios": [],
+          "top": [
+            {
+              "item": "spirit-visage"
+            },
+            {
+              "item": "warmogs-armor"
+            },
+            {
+              "item": "crownguard"
+            }
+          ]
+        },
+        "vi": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "steraks-gage"
+            },
+            {
+              "item": "bloodthirster"
+            },
+            {
+              "item": "titans-resolve"
+            }
+          ]
+        },
+        "leona": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
           "top": []
         },
-        "lillia": {
+        "k-sante": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -3420,29 +3504,7 @@
           "trios": [],
           "top": []
         },
-        "leona": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "protectors-vow"
-            },
-            {
-              "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "spirit-visage"
-            }
-          ]
-        },
-        "k-sante": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": []
-        },
-        "vi": {
+        "lillia": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -3497,23 +3559,30 @@
       "sourceCoverage": [
         "OP.GG",
         "LoLCHESS.GG",
-        "MetaTFT Pro"
+        "MetaTFT Pro",
+        "TFT Ninja"
       ],
-      "sourceNotes": "경호대 잭스 라인을 6레벨에서 리롤한다. 19.2b에서 잭스 스킬 피해가 하향되어 19.2 초기 수치로 평가하지 않는다.",
-      "avgPlace": 4.4,
-      "top4": 0.5138,
-      "win": 0.1662,
-      "pick": 0.0047,
+      "sourceNotes": "경호대 잭스 라인을 6레벨에서 리롤한다. 19.2b에서 잭스 스킬 피해가 하향되어 19.2 초기 수치로 평가하지 않는다. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 3.77, TOP4 62.1%, 픽률 6.1%.",
+      "avgPlace": 3.77,
+      "top4": 0.621,
+      "win": 0.219,
+      "pick": 0.061,
       "byRank": {
-        "PLATINUM+": {
-          "tier": "A",
-          "avgPlace": 4.4,
-          "top4": 0.5138,
-          "win": 0.1662,
-          "pick": 0.0047,
-          "games": null
+        "DIAMOND+": {
+          "tier": "S",
+          "avgPlace": 3.77,
+          "adjAvp": 3.77,
+          "top4": 0.621,
+          "win": 0.219,
+          "pick": 0.061,
+          "eighth": 0.064,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "A",
+      "avp": 3.77,
+      "adjAvp": 3.77
     },
     {
       "id": "kaisa-draven-reroll",
@@ -3527,77 +3596,70 @@
       "styleKo": "7레벨 리롤",
       "styleGroup": "reroll",
       "carries": [
+        "draven",
         "kai-sa",
-        "draven"
+        "swain"
       ],
       "units": [
         {
           "champ": "draven",
           "star": 3,
           "items": [
+            "infinity-edge",
+            "spear-of-shojin",
             "last-whisper"
           ],
           "core": true,
-          "avgItems": 1
+          "avgItems": 3
         },
         {
           "champ": "kai-sa",
+          "star": 3,
+          "items": [
+            "guinsoos-rageblade",
+            "krakens-fury",
+            "last-whisper"
+          ],
+          "core": true,
+          "avgItems": 3
+        },
+        {
+          "champ": "swain",
+          "star": 3,
+          "items": [
+            "gargoyle-stoneplate",
+            "sunfire-cape",
+            "spirit-visage"
+          ],
+          "core": true,
+          "avgItems": 3
+        },
+        {
+          "champ": "vayne",
+          "star": 2,
+          "items": [],
+          "core": false,
+          "avgItems": 0
+        },
+        {
+          "champ": "braum",
           "star": 3,
           "items": [],
           "core": true,
           "avgItems": 0
         },
         {
-          "champ": "braum",
-          "star": 2,
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ],
-          "core": false,
-          "avgItems": 3
-        },
-        {
-          "champ": "swain",
-          "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
-        },
-        {
-          "champ": "vayne",
-          "star": 2,
-          "items": [
-            "guinsoos-rageblade",
-            "infinity-edge",
-            "krakens-fury"
-          ],
-          "core": false,
-          "avgItems": 3
-        },
-        {
           "champ": "illaoi",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "olaf",
           "star": 2,
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ],
-          "core": false,
-          "avgItems": 2
-        },
-        {
-          "champ": "gnar",
-          "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         }
       ],
@@ -3606,36 +3668,38 @@
           "champ": "draven",
           "pos": 24,
           "items": [
+            "infinity-edge",
+            "spear-of-shojin",
             "last-whisper"
           ]
         },
         {
           "champ": "kai-sa",
           "pos": 23,
-          "items": []
-        },
-        {
-          "champ": "braum",
-          "pos": 3,
           "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
+            "guinsoos-rageblade",
+            "krakens-fury",
+            "last-whisper"
           ]
         },
         {
           "champ": "swain",
           "pos": 2,
-          "items": []
+          "items": [
+            "gargoyle-stoneplate",
+            "sunfire-cape",
+            "spirit-visage"
+          ]
         },
         {
           "champ": "vayne",
           "pos": 25,
-          "items": [
-            "guinsoos-rageblade",
-            "infinity-edge",
-            "krakens-fury"
-          ]
+          "items": []
+        },
+        {
+          "champ": "braum",
+          "pos": 3,
+          "items": []
         },
         {
           "champ": "illaoi",
@@ -3645,14 +3709,6 @@
         {
           "champ": "olaf",
           "pos": 1,
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ]
-        },
-        {
-          "champ": "gnar",
-          "pos": 22,
           "items": []
         }
       ],
@@ -3830,11 +3886,49 @@
           "trios": [],
           "top": [
             {
+              "item": "infinity-edge"
+            },
+            {
+              "item": "spear-of-shojin"
+            },
+            {
               "item": "last-whisper"
             }
           ]
         },
         "kai-sa": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "guinsoos-rageblade"
+            },
+            {
+              "item": "krakens-fury"
+            },
+            {
+              "item": "last-whisper"
+            }
+          ]
+        },
+        "swain": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "gargoyle-stoneplate"
+            },
+            {
+              "item": "sunfire-cape"
+            },
+            {
+              "item": "spirit-visage"
+            }
+          ]
+        },
+        "vayne": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -3844,39 +3938,7 @@
           "pick": 1,
           "avgPlace": null,
           "trios": [],
-          "top": [
-            {
-              "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "warmogs-armor"
-            },
-            {
-              "item": "spirit-visage"
-            }
-          ]
-        },
-        "swain": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
           "top": []
-        },
-        "vayne": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "guinsoos-rageblade"
-            },
-            {
-              "item": "infinity-edge"
-            },
-            {
-              "item": "krakens-fury"
-            }
-          ]
         },
         "illaoi": {
           "pick": 1,
@@ -3885,19 +3947,6 @@
           "top": []
         },
         "olaf": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "bloodthirster"
-            },
-            {
-              "item": "titans-resolve"
-            }
-          ]
-        },
-        "gnar": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -3961,46 +4010,55 @@
       "sourceCoverage": [
         "BunnyMuffins",
         "OP.GG",
-        "LoLCHESS.GG"
+        "LoLCHESS.GG",
+        "TFT Ninja"
       ],
-      "sourceNotes": "일비츠 상징 또는 카이사에게 주는 타이타닉 히드라가 강한 조건. 조건이 없으면 베인 변형이 더 안정적일 수 있다.",
-      "avgPlace": 4.26,
-      "top4": 0.5345,
-      "win": 0.1644,
-      "pick": 0.0048,
+      "sourceNotes": "일비츠 상징 또는 카이사에게 주는 타이타닉 히드라가 강한 조건. 조건이 없으면 베인 변형이 더 안정적일 수 있다. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 3.95, TOP4 59.3%, 픽률 6.1%.",
+      "avgPlace": 3.95,
+      "top4": 0.593,
+      "win": 0.198,
+      "pick": 0.061,
       "byRank": {
-        "PLATINUM+": {
+        "DIAMOND+": {
           "tier": "A",
-          "avgPlace": 4.26,
-          "top4": 0.5345,
-          "win": 0.1644,
-          "pick": 0.0048,
-          "games": null
+          "avgPlace": 3.95,
+          "adjAvp": 3.95,
+          "top4": 0.593,
+          "win": 0.198,
+          "pick": 0.061,
+          "eighth": 0.086,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "A",
+      "avp": 3.95,
+      "adjAvp": 3.95
     },
     {
       "id": "ashe-lulu-reroll",
       "name": "Ashe Lulu Reroll",
       "nameKo": "애쉬·룰루 리롤",
       "titleTrait": "Juggernaut",
-      "tier": "A",
-      "metaTier": "A",
+      "tier": "S",
+      "metaTier": "S",
       "tierRank": 2,
       "style": "roll_6",
       "styleKo": "6레벨 리롤",
       "styleGroup": "reroll",
       "carries": [
         "ashe",
-        "lulu"
+        "annie",
+        "lulu",
+        "zac"
       ],
       "units": [
         {
           "champ": "ashe",
           "star": 3,
           "items": [
-            "last-whisper",
             "infinity-edge",
+            "last-whisper",
             "deathblade"
           ],
           "core": true,
@@ -4008,13 +4066,13 @@
         },
         {
           "champ": "annie",
-          "star": 2,
+          "star": 3,
           "items": [
             "gargoyle-stoneplate",
             "crownguard",
             "spirit-visage"
           ],
-          "core": false,
+          "core": true,
           "avgItems": 3
         },
         {
@@ -4029,55 +4087,43 @@
           "avgItems": 3
         },
         {
-          "champ": "taric",
-          "star": 2,
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "warmogs-armor"
-          ],
-          "core": false,
-          "avgItems": 3
-        },
-        {
           "champ": "zac",
           "star": 2,
           "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
+            "warmogs-armor",
+            "spirit-visage",
+            "gargoyle-stoneplate"
           ],
           "core": false,
           "avgItems": 3
-        },
-        {
-          "champ": "syndra",
-          "star": 2,
-          "items": [
-            "blue-buff",
-            "spear-of-shojin",
-            "jeweled-gauntlet"
-          ],
-          "core": false,
-          "avgItems": 3
-        },
-        {
-          "champ": "ziggs",
-          "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
         },
         {
           "champ": "yorick",
           "star": 2,
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ],
-          "core": false,
-          "avgItems": 3
+          "items": [],
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "syndra",
+          "star": 2,
+          "items": [],
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "taric",
+          "star": 3,
+          "items": [],
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "ziggs",
+          "star": 3,
+          "items": [],
+          "core": true,
+          "avgItems": 0
         }
       ],
       "final": [
@@ -4085,8 +4131,8 @@
           "champ": "ashe",
           "pos": 24,
           "items": [
-            "last-whisper",
             "infinity-edge",
+            "last-whisper",
             "deathblade"
           ]
         },
@@ -4109,45 +4155,33 @@
           ]
         },
         {
-          "champ": "taric",
-          "pos": 2,
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "warmogs-armor"
-          ]
-        },
-        {
           "champ": "zac",
           "pos": 4,
           "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
+            "warmogs-armor",
+            "spirit-visage",
+            "gargoyle-stoneplate"
           ]
+        },
+        {
+          "champ": "yorick",
+          "pos": 1,
+          "items": []
         },
         {
           "champ": "syndra",
           "pos": 25,
-          "items": [
-            "blue-buff",
-            "spear-of-shojin",
-            "jeweled-gauntlet"
-          ]
+          "items": []
+        },
+        {
+          "champ": "taric",
+          "pos": 2,
+          "items": []
         },
         {
           "champ": "ziggs",
           "pos": 22,
           "items": []
-        },
-        {
-          "champ": "yorick",
-          "pos": 1,
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ]
         }
       ],
       "early": {
@@ -4369,10 +4403,10 @@
           "trios": [],
           "top": [
             {
-              "item": "last-whisper"
+              "item": "infinity-edge"
             },
             {
-              "item": "infinity-edge"
+              "item": "last-whisper"
             },
             {
               "item": "deathblade"
@@ -4411,75 +4445,45 @@
             }
           ]
         },
-        "taric": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "crownguard"
-            },
-            {
-              "item": "warmogs-armor"
-            }
-          ]
-        },
         "zac": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
           "top": [
             {
-              "item": "crownguard"
+              "item": "warmogs-armor"
+            },
+            {
+              "item": "spirit-visage"
             },
             {
               "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "warmogs-armor"
             }
           ]
+        },
+        "yorick": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
         },
         "syndra": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
-          "top": [
-            {
-              "item": "blue-buff"
-            },
-            {
-              "item": "spear-of-shojin"
-            },
-            {
-              "item": "jeweled-gauntlet"
-            }
-          ]
+          "top": []
+        },
+        "taric": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
         },
         "ziggs": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
           "top": []
-        },
-        "yorick": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "crownguard"
-            },
-            {
-              "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "warmogs-armor"
-            }
-          ]
         }
       },
       "traits": [
@@ -4545,23 +4549,30 @@
       "sourceCoverage": [
         "BunnyMuffins",
         "OP.GG",
-        "MetaTFT Pro"
+        "MetaTFT Pro",
+        "TFT Ninja"
       ],
-      "sourceNotes": "초반 직스 2성이 도움이 된다. 3-2에 6레벨 안정화 후 애쉬·룰루·애니를 천천히 리롤한다. 19.2b에서 애니 보호막이 하향된 버전.",
-      "avgPlace": 4.17,
-      "top4": 0.5796,
-      "win": 0.097,
-      "pick": 0.0026,
+      "sourceNotes": "초반 직스 2성이 도움이 된다. 3-2에 6레벨 안정화 후 애쉬·룰루·애니를 천천히 리롤한다. 19.2b에서 애니 보호막이 하향된 버전. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 3.87, TOP4 64.2%, 픽률 2.2%.",
+      "avgPlace": 3.87,
+      "top4": 0.642,
+      "win": 0.095,
+      "pick": 0.022,
       "byRank": {
-        "PLATINUM+": {
-          "tier": "A",
-          "avgPlace": 4.17,
-          "top4": 0.5796,
-          "win": 0.097,
-          "pick": 0.0026,
-          "games": null
+        "DIAMOND+": {
+          "tier": "S",
+          "avgPlace": 3.86,
+          "adjAvp": 3.87,
+          "top4": 0.642,
+          "win": 0.095,
+          "pick": 0.022,
+          "eighth": 0.033,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "A",
+      "avp": 3.86,
+      "adjAvp": 3.87
     },
     {
       "id": "zeri-fast9",
@@ -5054,7 +5065,9 @@
         "BunnyMuffins",
         "MetaTFT Pro"
       ],
-      "sourceNotes": "강한 초반 전개와 연승이 조건. 제리 2성 핵심 아이템이 갖춰졌을 때 9레벨로 고점을 노린다."
+      "sourceNotes": "강한 초반 전개와 연승이 조건. 제리 2성 핵심 아이템이 갖춰졌을 때 9레벨로 고점을 노린다. TFT Ninja 19.2b Diamond+에서 동일한 보드 조합의 공개 통계를 확인하지 못해 등급은 프로 가이드 참고값으로만 표시.",
+      "byRank": {},
+      "guideTier": "A"
     },
     {
       "id": "sona-max-cap",
@@ -5604,56 +5617,46 @@
         "OP.GG",
         "MetaTFT Pro"
       ],
-      "sourceNotes": "소나 해금과 10레벨 도달이 조건. 체력을 보전하며 경제 증강을 우선한다. 컬래버에 따라 보드 구성이 달라진다.",
-      "avgPlace": 4.91,
-      "top4": 0.3973,
-      "win": 0.1699,
-      "pick": 0.0001,
-      "byRank": {
-        "PLATINUM+": {
-          "tier": "A",
-          "avgPlace": 4.91,
-          "top4": 0.3973,
-          "win": 0.1699,
-          "pick": 0.0001,
-          "games": null
-        }
-      }
+      "sourceNotes": "소나 해금과 10레벨 도달이 조건. 체력을 보전하며 경제 증강을 우선한다. 컬래버에 따라 보드 구성이 달라진다. TFT Ninja 19.2b Diamond+에서 동일한 보드 조합의 공개 통계를 확인하지 못해 등급은 프로 가이드 참고값으로만 표시.",
+      "byRank": {},
+      "guideTier": "A"
     },
     {
       "id": "classical-jazz",
       "name": "Classical Jazz Jhin",
       "nameKo": "클래시컬 재즈 진",
       "titleTrait": "Classical",
-      "tier": "A",
-      "metaTier": "A",
+      "tier": "B",
+      "metaTier": "B",
       "tierRank": 2,
       "style": "fast_8",
       "styleKo": "빠른 8레벨",
       "styleGroup": "fast",
       "carries": [
+        "thresh",
         "jhin",
-        "thresh"
+        "vladimir",
+        "mel"
       ],
       "units": [
-        {
-          "champ": "jhin",
-          "star": 2,
-          "items": [
-            "deathblade",
-            "infinity-edge",
-            "last-whisper"
-          ],
-          "core": true,
-          "avgItems": 3
-        },
         {
           "champ": "thresh",
           "star": 2,
           "items": [
             "gargoyle-stoneplate",
-            "protectors-vow",
-            "spirit-visage"
+            "spirit-visage",
+            "crownguard"
+          ],
+          "core": true,
+          "avgItems": 3
+        },
+        {
+          "champ": "jhin",
+          "star": 2,
+          "items": [
+            "infinity-edge",
+            "last-whisper",
+            "deathblade"
           ],
           "core": true,
           "avgItems": 3
@@ -5662,94 +5665,101 @@
           "champ": "vladimir",
           "star": 2,
           "items": [
+            "morellonomicon",
             "blue-buff",
-            "rabadons-deathcap",
-            "jeweled-gauntlet"
+            "spear-of-shojin"
           ],
-          "core": false,
+          "core": true,
           "avgItems": 3
         },
         {
           "champ": "mel",
           "star": 2,
           "items": [
+            "morellonomicon",
             "void-staff",
-            "morellonomicon"
+            "red-buff"
           ],
           "core": false,
-          "avgItems": 2
+          "avgItems": 3
+        },
+        {
+          "champ": "smeech",
+          "star": 2,
+          "items": [],
+          "core": true,
+          "avgItems": 0
         },
         {
           "champ": "galio",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "k-sante",
           "star": 2,
           "items": [],
-          "core": false,
-          "avgItems": 0
-        },
-        {
-          "champ": "nasus",
-          "star": 2,
-          "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "lucian",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
-          "champ": "smeech",
+          "champ": "nasus",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         }
       ],
       "final": [
         {
-          "champ": "jhin",
-          "pos": 24,
-          "items": [
-            "deathblade",
-            "infinity-edge",
-            "last-whisper"
-          ]
-        },
-        {
           "champ": "thresh",
           "pos": 3,
           "items": [
             "gargoyle-stoneplate",
-            "protectors-vow",
-            "spirit-visage"
+            "spirit-visage",
+            "crownguard"
+          ]
+        },
+        {
+          "champ": "jhin",
+          "pos": 24,
+          "items": [
+            "infinity-edge",
+            "last-whisper",
+            "deathblade"
           ]
         },
         {
           "champ": "vladimir",
           "pos": 2,
           "items": [
+            "morellonomicon",
             "blue-buff",
-            "rabadons-deathcap",
-            "jeweled-gauntlet"
+            "spear-of-shojin"
           ]
         },
         {
           "champ": "mel",
           "pos": 23,
           "items": [
+            "morellonomicon",
             "void-staff",
-            "morellonomicon"
+            "red-buff"
           ]
+        },
+        {
+          "champ": "smeech",
+          "pos": 22,
+          "items": []
         },
         {
           "champ": "galio",
@@ -5762,18 +5772,13 @@
           "items": []
         },
         {
-          "champ": "nasus",
-          "pos": 5,
-          "items": []
-        },
-        {
           "champ": "lucian",
           "pos": 25,
           "items": []
         },
         {
-          "champ": "smeech",
-          "pos": 22,
+          "champ": "nasus",
+          "pos": 5,
           "items": []
         }
       ],
@@ -6025,22 +6030,6 @@
         }
       },
       "unitStats": {
-        "jhin": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "deathblade"
-            },
-            {
-              "item": "infinity-edge"
-            },
-            {
-              "item": "last-whisper"
-            }
-          ]
-        },
         "thresh": {
           "pick": 1,
           "avgPlace": null,
@@ -6050,10 +6039,26 @@
               "item": "gargoyle-stoneplate"
             },
             {
-              "item": "protectors-vow"
+              "item": "spirit-visage"
             },
             {
-              "item": "spirit-visage"
+              "item": "crownguard"
+            }
+          ]
+        },
+        "jhin": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "infinity-edge"
+            },
+            {
+              "item": "last-whisper"
+            },
+            {
+              "item": "deathblade"
             }
           ]
         },
@@ -6063,13 +6068,13 @@
           "trios": [],
           "top": [
             {
+              "item": "morellonomicon"
+            },
+            {
               "item": "blue-buff"
             },
             {
-              "item": "rabadons-deathcap"
-            },
-            {
-              "item": "jeweled-gauntlet"
+              "item": "spear-of-shojin"
             }
           ]
         },
@@ -6079,12 +6084,21 @@
           "trios": [],
           "top": [
             {
+              "item": "morellonomicon"
+            },
+            {
               "item": "void-staff"
             },
             {
-              "item": "morellonomicon"
+              "item": "red-buff"
             }
           ]
+        },
+        "smeech": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
         },
         "galio": {
           "pick": 1,
@@ -6098,19 +6112,13 @@
           "trios": [],
           "top": []
         },
-        "nasus": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": []
-        },
         "lucian": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
           "top": []
         },
-        "smeech": {
+        "nasus": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -6187,23 +6195,30 @@
       "sourceCoverage": [
         "BunnyMuffins",
         "OP.GG",
-        "LoLCHESS.GG"
+        "LoLCHESS.GG",
+        "TFT Ninja"
       ],
-      "sourceNotes": "초반 클래시컬 활성화와 쓰레쉬 해금 준비가 중요하다. 8레벨에 안정화하고 9레벨에 스미치를 고려한다.",
+      "sourceNotes": "초반 클래시컬 활성화와 쓰레쉬 해금 준비가 중요하다. 8레벨에 안정화하고 9레벨에 스미치를 고려한다. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 4.26, TOP4 53.8%, 픽률 5.7%.",
       "avgPlace": 4.26,
-      "top4": 0.5415,
-      "win": 0.1499,
-      "pick": 0.0056,
+      "top4": 0.538,
+      "win": 0.158,
+      "pick": 0.057,
       "byRank": {
-        "PLATINUM+": {
-          "tier": "A",
+        "DIAMOND+": {
+          "tier": "B",
           "avgPlace": 4.26,
-          "top4": 0.5415,
-          "win": 0.1499,
-          "pick": 0.0056,
-          "games": null
+          "adjAvp": 4.26,
+          "top4": 0.538,
+          "win": 0.158,
+          "pick": 0.057,
+          "eighth": 0.1,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "A",
+      "avp": 4.26,
+      "adjAvp": 4.26
     },
     {
       "id": "slayer-viego",
@@ -6578,21 +6593,9 @@
         "BunnyMuffins",
         "OP.GG"
       ],
-      "sourceNotes": "초반 비에고 오브 또는 빠른 비에고 확보가 중요하다. 3단계부터 비에고 스택을 쌓고 7레벨에서 핵심 유닛을 리롤한다.",
-      "avgPlace": 4.38,
-      "top4": 0.5191,
-      "win": 0.1118,
-      "pick": 0.0013,
-      "byRank": {
-        "PLATINUM+": {
-          "tier": "B",
-          "avgPlace": 4.38,
-          "top4": 0.5191,
-          "win": 0.1118,
-          "pick": 0.0013,
-          "games": null
-        }
-      }
+      "sourceNotes": "초반 비에고 오브 또는 빠른 비에고 확보가 중요하다. 3단계부터 비에고 스택을 쌓고 7레벨에서 핵심 유닛을 리롤한다. TFT Ninja 19.2b Diamond+에서 동일한 보드 조합의 공개 통계를 확인하지 못해 등급은 프로 가이드 참고값으로만 표시.",
+      "byRank": {},
+      "guideTier": "B"
     },
     {
       "id": "ionic-spark-jinx",
@@ -6608,6 +6611,7 @@
       "carries": [
         "jinx",
         "shyvana",
+        "gwen",
         "aurora"
       ],
       "units": [
@@ -6636,63 +6640,59 @@
         {
           "champ": "gwen",
           "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
+          "items": [
+            "jeweled-gauntlet",
+            "morellonomicon",
+            "hand-of-justice"
+          ],
+          "core": true,
+          "avgItems": 3
         },
         {
           "champ": "aurora",
           "star": 2,
           "items": [
             "spear-of-shojin",
-            "rabadons-deathcap",
+            "morellonomicon",
             "jeweled-gauntlet"
           ],
-          "core": true,
+          "core": false,
           "avgItems": 3
         },
         {
           "champ": "miss-fortune",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "leona",
+          "star": 2,
+          "items": [],
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "tibbers",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "annie",
           "star": 2,
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "spirit-visage"
-          ],
-          "core": false,
-          "avgItems": 3
+          "items": [],
+          "core": true,
+          "avgItems": 0
         },
         {
           "champ": "elise",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
-        },
-        {
-          "champ": "leona",
-          "star": 2,
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ],
-          "core": false,
-          "avgItems": 3
         }
       ],
       "final": [
@@ -6717,20 +6717,29 @@
         {
           "champ": "gwen",
           "pos": 2,
-          "items": []
+          "items": [
+            "jeweled-gauntlet",
+            "morellonomicon",
+            "hand-of-justice"
+          ]
         },
         {
           "champ": "aurora",
           "pos": 23,
           "items": [
             "spear-of-shojin",
-            "rabadons-deathcap",
+            "morellonomicon",
             "jeweled-gauntlet"
           ]
         },
         {
           "champ": "miss-fortune",
           "pos": 25,
+          "items": []
+        },
+        {
+          "champ": "leona",
+          "pos": 0,
           "items": []
         },
         {
@@ -6741,25 +6750,12 @@
         {
           "champ": "annie",
           "pos": 1,
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "spirit-visage"
-          ]
+          "items": []
         },
         {
           "champ": "elise",
           "pos": 5,
           "items": []
-        },
-        {
-          "champ": "leona",
-          "pos": 0,
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ]
         }
       ],
       "early": {
@@ -7039,7 +7035,17 @@
           "pick": 1,
           "avgPlace": null,
           "trios": [],
-          "top": []
+          "top": [
+            {
+              "item": "jeweled-gauntlet"
+            },
+            {
+              "item": "morellonomicon"
+            },
+            {
+              "item": "hand-of-justice"
+            }
+          ]
         },
         "aurora": {
           "pick": 1,
@@ -7050,7 +7056,7 @@
               "item": "spear-of-shojin"
             },
             {
-              "item": "rabadons-deathcap"
+              "item": "morellonomicon"
             },
             {
               "item": "jeweled-gauntlet"
@@ -7058,6 +7064,12 @@
           ]
         },
         "miss-fortune": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
+        },
+        "leona": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -7073,39 +7085,13 @@
           "pick": 1,
           "avgPlace": null,
           "trios": [],
-          "top": [
-            {
-              "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "crownguard"
-            },
-            {
-              "item": "spirit-visage"
-            }
-          ]
+          "top": []
         },
         "elise": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
           "top": []
-        },
-        "leona": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "protectors-vow"
-            },
-            {
-              "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "spirit-visage"
-            }
-          ]
         }
       },
       "traits": [
@@ -7165,23 +7151,30 @@
       "boardSource": "generated-guide",
       "sourceCoverage": [
         "OP.GG",
-        "BunnyMuffins"
+        "BunnyMuffins",
+        "TFT Ninja"
       ],
-      "sourceNotes": "이온 충격기 특성 수와 유닛 해금 상태에 따라 강도가 달라지는 변형 조합.",
-      "avgPlace": 4.44,
-      "top4": 0.4995,
-      "win": 0.1283,
-      "pick": 0.0039,
+      "sourceNotes": "이온 충격기 특성 수와 유닛 해금 상태에 따라 강도가 달라지는 변형 조합. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 4.33, TOP4 52.2%, 픽률 4.2%.",
+      "avgPlace": 4.33,
+      "top4": 0.522,
+      "win": 0.147,
+      "pick": 0.042,
       "byRank": {
-        "PLATINUM+": {
+        "DIAMOND+": {
           "tier": "B",
-          "avgPlace": 4.44,
-          "top4": 0.4995,
-          "win": 0.1283,
-          "pick": 0.0039,
-          "games": null
+          "avgPlace": 4.33,
+          "adjAvp": 4.33,
+          "top4": 0.522,
+          "win": 0.147,
+          "pick": 0.042,
+          "eighth": 0.095,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "B",
+      "avp": 4.33,
+      "adjAvp": 4.33
     },
     {
       "id": "jazz-jinx",
@@ -7196,7 +7189,9 @@
       "styleGroup": "fast",
       "carries": [
         "jinx",
-        "shyvana"
+        "yuumi",
+        "mel",
+        "braum"
       ],
       "units": [
         {
@@ -7211,75 +7206,72 @@
           "avgItems": 3
         },
         {
-          "champ": "shyvana",
+          "champ": "yuumi",
           "star": 2,
           "items": [
-            "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
+            "jeweled-gauntlet",
+            "spear-of-shojin",
+            "morellonomicon"
           ],
           "core": true,
           "avgItems": 3
         },
         {
-          "champ": "yuumi",
-          "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
-        },
-        {
           "champ": "mel",
           "star": 2,
           "items": [
+            "morellonomicon",
             "void-staff",
-            "morellonomicon"
+            "spear-of-shojin"
+          ],
+          "core": true,
+          "avgItems": 3
+        },
+        {
+          "champ": "braum",
+          "star": 2,
+          "items": [
+            "evenshroud",
+            "sunfire-cape",
+            "spirit-visage"
           ],
           "core": false,
-          "avgItems": 2
+          "avgItems": 3
         },
         {
           "champ": "smeech",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "shyvana",
+          "star": 2,
+          "items": [],
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "galio",
           "star": 2,
           "items": [],
-          "core": false,
-          "avgItems": 0
-        },
-        {
-          "champ": "braum",
-          "star": 2,
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ],
-          "core": false,
-          "avgItems": 3
-        },
-        {
-          "champ": "lucian",
-          "star": 2,
-          "items": [],
-          "core": false,
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "annie",
           "star": 2,
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "spirit-visage"
-          ],
-          "core": false,
-          "avgItems": 3
+          "items": [],
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "lucian",
+          "star": 2,
+          "items": [],
+          "core": true,
+          "avgItems": 0
         }
       ],
       "final": [
@@ -7293,25 +7285,30 @@
           ]
         },
         {
-          "champ": "shyvana",
-          "pos": 3,
-          "items": [
-            "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
-          ]
-        },
-        {
           "champ": "yuumi",
           "pos": 23,
-          "items": []
+          "items": [
+            "jeweled-gauntlet",
+            "spear-of-shojin",
+            "morellonomicon"
+          ]
         },
         {
           "champ": "mel",
           "pos": 25,
           "items": [
+            "morellonomicon",
             "void-staff",
-            "morellonomicon"
+            "spear-of-shojin"
+          ]
+        },
+        {
+          "champ": "braum",
+          "pos": 4,
+          "items": [
+            "evenshroud",
+            "sunfire-cape",
+            "spirit-visage"
           ]
         },
         {
@@ -7320,32 +7317,24 @@
           "items": []
         },
         {
+          "champ": "shyvana",
+          "pos": 3,
+          "items": []
+        },
+        {
           "champ": "galio",
           "pos": 2,
           "items": []
         },
         {
-          "champ": "braum",
-          "pos": 4,
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ]
+          "champ": "annie",
+          "pos": 1,
+          "items": []
         },
         {
           "champ": "lucian",
           "pos": 26,
           "items": []
-        },
-        {
-          "champ": "annie",
-          "pos": 1,
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "spirit-visage"
-          ]
         }
       ],
       "early": {
@@ -7600,27 +7589,21 @@
             }
           ]
         },
-        "shyvana": {
+        "yuumi": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
           "top": [
             {
-              "item": "gargoyle-stoneplate"
+              "item": "jeweled-gauntlet"
             },
             {
-              "item": "spirit-visage"
+              "item": "spear-of-shojin"
             },
             {
-              "item": "crownguard"
+              "item": "morellonomicon"
             }
           ]
-        },
-        "yuumi": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": []
         },
         "mel": {
           "pick": 1,
@@ -7628,14 +7611,39 @@
           "trios": [],
           "top": [
             {
+              "item": "morellonomicon"
+            },
+            {
               "item": "void-staff"
             },
             {
-              "item": "morellonomicon"
+              "item": "spear-of-shojin"
+            }
+          ]
+        },
+        "braum": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "evenshroud"
+            },
+            {
+              "item": "sunfire-cape"
+            },
+            {
+              "item": "spirit-visage"
             }
           ]
         },
         "smeech": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
+        },
+        "shyvana": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -7647,43 +7655,17 @@
           "trios": [],
           "top": []
         },
-        "braum": {
+        "annie": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
-          "top": [
-            {
-              "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "warmogs-armor"
-            },
-            {
-              "item": "spirit-visage"
-            }
-          ]
+          "top": []
         },
         "lucian": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
           "top": []
-        },
-        "annie": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "crownguard"
-            },
-            {
-              "item": "spirit-visage"
-            }
-          ]
         }
       },
       "traits": [
@@ -7761,119 +7743,126 @@
       "boardSource": "generated-guide",
       "sourceCoverage": [
         "OP.GG",
-        "BunnyMuffins"
+        "BunnyMuffins",
+        "TFT Ninja"
       ],
-      "sourceNotes": "징크스와 쉬바나를 중심으로 8레벨에서 완성하는 재즈 변형.",
-      "avgPlace": 4.35,
-      "top4": 0.5346,
-      "win": 0.1038,
-      "pick": 0.0024,
+      "sourceNotes": "징크스와 쉬바나를 중심으로 8레벨에서 완성하는 재즈 변형. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 4.37, TOP4 52.8%, 픽률 4.7%.",
+      "avgPlace": 4.37,
+      "top4": 0.528,
+      "win": 0.104,
+      "pick": 0.047,
       "byRank": {
-        "PLATINUM+": {
+        "DIAMOND+": {
           "tier": "B",
-          "avgPlace": 4.35,
-          "top4": 0.5346,
-          "win": 0.1038,
-          "pick": 0.0024,
-          "games": null
+          "avgPlace": 4.37,
+          "adjAvp": 4.37,
+          "top4": 0.528,
+          "win": 0.104,
+          "pick": 0.047,
+          "eighth": 0.086,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "B",
+      "avp": 4.37,
+      "adjAvp": 4.37
     },
     {
       "id": "pentakill-mordekaiser",
       "name": "Pentakill Mordekaiser",
       "nameKo": "펜타킬 모데카이저",
       "titleTrait": "Pentakill",
-      "tier": "B",
-      "metaTier": "B",
+      "tier": "S",
+      "metaTier": "S",
       "tierRank": 3,
       "style": "fast_9",
       "styleKo": "빠른 9레벨",
       "styleGroup": "fast",
       "carries": [
         "mordekaiser",
+        "nidalee",
+        "yorick",
         "mel"
       ],
       "units": [
         {
           "champ": "mordekaiser",
           "star": 2,
-          "items": [],
+          "items": [
+            "guinsoos-rageblade",
+            "edge-of-night",
+            "bloodthirster"
+          ],
           "core": true,
-          "avgItems": 0
+          "avgItems": 3
+        },
+        {
+          "champ": "nidalee",
+          "star": 2,
+          "items": [
+            "jeweled-gauntlet",
+            "void-staff",
+            "hand-of-justice"
+          ],
+          "core": true,
+          "avgItems": 3
+        },
+        {
+          "champ": "yorick",
+          "star": 2,
+          "items": [
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "warmogs-armor"
+          ],
+          "core": true,
+          "avgItems": 3
         },
         {
           "champ": "mel",
           "star": 2,
           "items": [
             "void-staff",
-            "morellonomicon"
-          ],
-          "core": true,
-          "avgItems": 2
-        },
-        {
-          "champ": "yorick",
-          "star": 2,
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
+            "morellonomicon",
+            "red-buff"
           ],
           "core": false,
           "avgItems": 3
-        },
-        {
-          "champ": "garen",
-          "star": 2,
-          "items": [
-            "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
-          ],
-          "core": false,
-          "avgItems": 3
-        },
-        {
-          "champ": "olaf",
-          "star": 2,
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ],
-          "core": false,
-          "avgItems": 2
-        },
-        {
-          "champ": "nidalee",
-          "star": 2,
-          "items": [],
-          "core": false,
-          "avgItems": 0
         },
         {
           "champ": "rell",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "garen",
+          "star": 2,
+          "items": [],
+          "core": true,
           "avgItems": 0
         },
         {
           "champ": "viego",
           "star": 2,
-          "items": [
-            "infinity-edge",
-            "hand-of-justice",
-            "edge-of-night"
-          ],
-          "core": false,
-          "avgItems": 3
+          "items": [],
+          "core": true,
+          "avgItems": 0
         },
         {
           "champ": "karthus",
           "star": 2,
           "items": [],
-          "core": false,
+          "core": true,
+          "avgItems": 0
+        },
+        {
+          "champ": "olaf",
+          "star": 2,
+          "items": [],
+          "core": true,
           "avgItems": 0
         }
       ],
@@ -7881,46 +7870,38 @@
         {
           "champ": "mordekaiser",
           "pos": 3,
-          "items": []
+          "items": [
+            "guinsoos-rageblade",
+            "edge-of-night",
+            "bloodthirster"
+          ]
         },
         {
-          "champ": "mel",
-          "pos": 24,
+          "champ": "nidalee",
+          "pos": 5,
           "items": [
+            "jeweled-gauntlet",
             "void-staff",
-            "morellonomicon"
+            "hand-of-justice"
           ]
         },
         {
           "champ": "yorick",
           "pos": 2,
           "items": [
-            "crownguard",
             "gargoyle-stoneplate",
+            "spirit-visage",
             "warmogs-armor"
           ]
         },
         {
-          "champ": "garen",
-          "pos": 4,
+          "champ": "mel",
+          "pos": 24,
           "items": [
-            "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
+            "void-staff",
+            "morellonomicon",
+            "red-buff"
           ]
-        },
-        {
-          "champ": "olaf",
-          "pos": 1,
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ]
-        },
-        {
-          "champ": "nidalee",
-          "pos": 5,
-          "items": []
         },
         {
           "champ": "rell",
@@ -7928,17 +7909,23 @@
           "items": []
         },
         {
+          "champ": "garen",
+          "pos": 4,
+          "items": []
+        },
+        {
           "champ": "viego",
           "pos": 6,
-          "items": [
-            "infinity-edge",
-            "hand-of-justice",
-            "edge-of-night"
-          ]
+          "items": []
         },
         {
           "champ": "karthus",
           "pos": 23,
+          "items": []
+        },
+        {
+          "champ": "olaf",
+          "pos": 1,
           "items": []
         }
       ],
@@ -8190,7 +8177,49 @@
           "pick": 1,
           "avgPlace": null,
           "trios": [],
-          "top": []
+          "top": [
+            {
+              "item": "guinsoos-rageblade"
+            },
+            {
+              "item": "edge-of-night"
+            },
+            {
+              "item": "bloodthirster"
+            }
+          ]
+        },
+        "nidalee": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "jeweled-gauntlet"
+            },
+            {
+              "item": "void-staff"
+            },
+            {
+              "item": "hand-of-justice"
+            }
+          ]
+        },
+        "yorick": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": [
+            {
+              "item": "gargoyle-stoneplate"
+            },
+            {
+              "item": "spirit-visage"
+            },
+            {
+              "item": "warmogs-armor"
+            }
+          ]
         },
         "mel": {
           "pick": 1,
@@ -8202,61 +8231,19 @@
             },
             {
               "item": "morellonomicon"
+            },
+            {
+              "item": "red-buff"
             }
           ]
         },
-        "yorick": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "crownguard"
-            },
-            {
-              "item": "gargoyle-stoneplate"
-            },
-            {
-              "item": "warmogs-armor"
-            }
-          ]
-        },
-        "garen": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "steraks-gage"
-            },
-            {
-              "item": "steraks-gage"
-            },
-            {
-              "item": "gargoyle-stoneplate"
-            }
-          ]
-        },
-        "olaf": {
-          "pick": 1,
-          "avgPlace": null,
-          "trios": [],
-          "top": [
-            {
-              "item": "bloodthirster"
-            },
-            {
-              "item": "titans-resolve"
-            }
-          ]
-        },
-        "nidalee": {
+        "rell": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
           "top": []
         },
-        "rell": {
+        "garen": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -8266,19 +8253,15 @@
           "pick": 1,
           "avgPlace": null,
           "trios": [],
-          "top": [
-            {
-              "item": "infinity-edge"
-            },
-            {
-              "item": "hand-of-justice"
-            },
-            {
-              "item": "edge-of-night"
-            }
-          ]
+          "top": []
         },
         "karthus": {
+          "pick": 1,
+          "avgPlace": null,
+          "trios": [],
+          "top": []
+        },
+        "olaf": {
           "pick": 1,
           "avgPlace": null,
           "trios": [],
@@ -8355,23 +8338,30 @@
       "boardSource": "generated-guide",
       "sourceCoverage": [
         "OP.GG",
-        "LoLCHESS.GG"
+        "LoLCHESS.GG",
+        "TFT Ninja"
       ],
-      "sourceNotes": "빠른 9레벨을 목표로 하는 펜타킬 중심 조합. 모데카이저와 멜을 핵심으로 둔다.",
-      "avgPlace": 4.19,
-      "top4": 0.5502,
-      "win": 0.1455,
-      "pick": 0.0023,
+      "sourceNotes": "빠른 9레벨을 목표로 하는 펜타킬 중심 조합. 모데카이저와 멜을 핵심으로 둔다. TFT Ninja 19.2b Diamond+ 통계 연결: Adj AVP 3.45, TOP4 69.9%, 픽률 1.6%.",
+      "avgPlace": 3.45,
+      "top4": 0.699,
+      "win": 0.226,
+      "pick": 0.016,
       "byRank": {
-        "PLATINUM+": {
-          "tier": "B",
-          "avgPlace": 4.19,
-          "top4": 0.5502,
-          "win": 0.1455,
-          "pick": 0.0023,
-          "games": null
+        "DIAMOND+": {
+          "tier": "S",
+          "avgPlace": 3.43,
+          "adjAvp": 3.45,
+          "top4": 0.699,
+          "win": 0.226,
+          "pick": 0.016,
+          "eighth": 0.04,
+          "games": null,
+          "source": "TFT Ninja 19.2b · Diamond+"
         }
-      }
+      },
+      "guideTier": "B",
+      "avp": 3.43,
+      "adjAvp": 3.45
     }
   ]
 }
