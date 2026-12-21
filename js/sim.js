@@ -1874,7 +1874,7 @@
     const artHTML = art
       ? `<span class="cd-art-frame"><img class="cd-art" src="${art}" data-fallback="${TL.esc(fallback || '')}" alt="" draggable="false" loading="eager" decoding="async" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback;this.classList.add('cd-art-fallback')}else{this.remove();}"></span>`
       : fallback ? `<span class="cd-art-frame"><img class="cd-art cd-art-fallback" src="${fallback}" alt="" draggable="false" loading="eager" decoding="async"></span>` : '<span class="cd-art-frame cd-art-missing"></span>';
-    return `<button class="card tft-unit-card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${artHTML}<span class="cd-traits" aria-label="시너지">${(c.traits || []).map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}<span class="trait-name">${TL.esc(TL.data.tn(t))}</span></span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span></button>`;
+    return `<button class="card tft-unit-card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${artHTML}<span class="cd-traits" aria-label="시너지">${(c.traits || []).map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}<span class="trait-name">${TL.esc(TL.data.tn(t))}</span></span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span><span class="cd-cost-frame" aria-hidden="true"></span></button>`;
   }
   function calcHTML() {
     const s = S(); const opts = TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && (!c.unlock || s.unlocked[c.id]));
