@@ -10,9 +10,14 @@ const { chromium } = require('playwright'); const path = require('path');
   const v = await p.evaluate(() => { const r = TL.data.validate(TL.data.bundle()); const pi = TL.data.patch(); return { e: r.errors, w: r.warnings.length, ch: TL.data.champs().length, tr: TL.data.traits().length, au: TL.data.augs().length, it: TL.data.items().length, arenas: TL.data.arenas().length, visibleArenas: TL.data.arenas().filter(x => !x.hidden).length, tacticians: TL.data.tacticians().length, ver: pi.dataVersion, patch: pi.currentDataPatch, status: TL.data.bundle().champions.meta.status }; });
   ok('데이터 검증 오류 0', !v.e.length, v.e.slice(0, 5).join('; '));
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
-  ok('앱 버전 2.38.0', await p.evaluate(() => TL.APP_VERSION === '2.38.0'));
+  ok('앱 버전 2.40.0', await p.evaluate(() => TL.APP_VERSION === '2.40.0'));
   ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
   ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
+  const artifactAudit = await p.evaluate(() => {
+    const a = TL.data.items().filter(x => x.type === 'artifact');
+    return { count: a.length, missing: a.filter(x => !String(x.stats || '').trim()).map(x => x.id) };
+  });
+  ok('유물 33종 기본 능력치 데이터', artifactAudit.count === 33 && artifactAudit.missing.length === 0, JSON.stringify(artifactAudit));
   console.log('INFO', JSON.stringify(v));
   for (const view of ['dashboard', 'builder', 'collection', 'sim', 'ranked', 'augments', 'scout', 'drill', 'records', 'settings']) { await p.evaluate(x => TL.go(x), view); await p.waitForTimeout(80); ok(`메뉴 렌더: ${view}`, !(await p.isVisible('.notice.red:has-text("화면을 그리는 중 오류")'))); }
   await p.evaluate(() => TL.go('collection')); await p.waitForTimeout(100);
@@ -34,6 +39,13 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('랭크 기본 화면과 TFT Regalia 문양', ranked0.ready && ranked0.index === 2 && ranked0.played === 0 && ranked0.queue && ranked0.emblem.includes('tft-regalia/TFT_Regalia_Iron.png'), JSON.stringify(ranked0));
   const lpRules = await p.evaluate(() => { const A = TL.views.ranked._api; const p = { rankIndex: 2, lp: 90 }; A.applyLP(p, 25); return p.rankIndex === 3 && p.lp === 15; });
   ok('100 LP 자동 승급과 잔여 LP 이월', lpRules);
+  const placementCheck = await p.evaluate(() => {
+    const A = TL.views.ranked._api;
+    const mapping = [100,85,70,55,40,25,10,0].map(x => A.provisionalRankIndex(x, 5));
+    const floor = { rankIndex: 0, lp: 0 }; A.applyLP(floor, -40);
+    return { mapping, floor };
+  });
+  ok('배치 성적별 티어 산정 및 아이언 IV LP 하한', JSON.stringify(placementCheck.mapping) === JSON.stringify([12,10,6,4,3,2,1,0]) && placementCheck.floor.rankIndex === 0 && placementCheck.floor.lp === 0, JSON.stringify(placementCheck));
   await p.evaluate(() => TL.go('builder'));
   const ids = await p.$$eval('#bRoster [data-champ]', e => e.slice(0, 6).map(x => x.dataset.champ));
   for (const id of ids) await p.click(`#bRoster [data-champ="${id}"]`);
@@ -50,6 +62,45 @@ const { chromium } = require('playwright'); const path = require('path');
   }
   const sim = await p.evaluate(() => ({ ph: TL.state.sim.phase, pl: TL.state.sim.placement, r: TL.state.sim.stage + '-' + TL.state.sim.round }));
   ok('시뮬레이터 1게임 완주', sim.ph === 'over' && sim.pl >= 1, JSON.stringify(sim));
+  const specialMechanics = await p.evaluate(() => {
+    const A = TL.views.sim._api;
+    A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 30, level: 5, xp: 0, streak: 0 } });
+    let s = TL.state.sim;
+    const crown = TL.data.aug('cursed-crown'); A.registerAugmentEffects(crown, TL.augGrant.parse(crown));
+    const crownResult = { slots: A.maxTeamSlots(), loss: A.pvpLossDamage(3), flags: { ...s.augFlags } };
+    s.board = [{ champ: 'baron-nashor', pos: 0 }, { champ: 'taric', pos: 1 }];
+    crownResult.usedSlots = A.usedTeamSlots();
+    const hs = TL.data.champs().filter(c => (c.traits || []).some(x => /heartsteel/i.test(x))).slice(0, 3);
+    A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 30, level: 5, xp: 0, streak: 0 } });
+    s = TL.state.sim; s.phase = 'planning';
+    s.board = hs.map((c, i) => ({ id: 'bias-test-' + i, champ: c.id, star: 1, pos: i, items: [] }));
+    s.bench = Array(9).fill(null);
+    const available = A.syncHeartsteelBias().available;
+    A.useCons('bias', s.board[0].id);
+    const picked = !!s.board[0].bias;
+    s.bench[0] = s.board[0]; s.board = [];
+    A.syncHeartsteelBias();
+    const cleared = s.bench[0].bias === false && s.cons.bias === 0;
+    const two = TL.data.champs().filter(c => c.cost === 2 && !c.formOf).slice(0, 3).map(c => c.id);
+    const instruments = A.buildInstrumentShop(two, [], 1, () => 0);
+    const duplicated = A.buildInstrumentShop(['inst:2', 'inst:2', two[0]], [], 1, () => 0).filter(x => x === 'inst:2').length;
+    const ownedDuplicate = A.buildInstrumentShop(['inst:2', 'inst:2', two[0]], [2], 1, () => 0).filter(x => x === 'inst:2').length;
+    return { crown: crownResult, bias: { available, picked, cleared }, instruments: { generated: instruments.filter(x => x === 'inst:2').length, duplicated, ownedDuplicate } };
+  });
+  ok('저주받은 왕관: 슬롯 +2 및 PvP 패배 피해 2배, 남작 2칸', specialMechanics.crown.slots === 7 && specialMechanics.crown.loss === 18 && specialMechanics.crown.usedSlots === 3, JSON.stringify(specialMechanics.crown));
+  ok('최애 선택기 사용 및 하트스틸 제거·벤치 이동 시 초기화', specialMechanics.bias.available === 1 && specialMechanics.bias.picked && specialMechanics.bias.cleared, JSON.stringify(specialMechanics.bias));
+  ok('Composer 악기: 같은 등급 중복 생성/보유 악기 재등장 방지', specialMechanics.instruments.generated === 1 && specialMechanics.instruments.duplicated === 1 && specialMechanics.instruments.ownedDuplicate === 0, JSON.stringify(specialMechanics.instruments));
+  const baronCheck = await p.evaluate(() => {
+    const r = TL.battle.run(
+      [{ champ: 'baron-nashor', star: 3, pos: 10, items: [] }],
+      [{ pos: 0, monster: { name: '훈련용 허수아비', hp: 500000, ad: 0, as: 0.1, armor: 0, mr: 0, range: 1 } }],
+      { record: true }
+    );
+    const u = r.units.find(x => x.champ === 'baron-nashor');
+    const cast = r.frames.some(f => (f.e || []).some(e => e[0] === 'c' && e[1] === 'P0'));
+    return { dealt: u?.dealt || 0, cast, time: r.time };
+  });
+  ok('내셔 남작 전투 스킬 발동 및 피해 기록', baronCheck.cast && baronCheck.dealt > 0, JSON.stringify(baronCheck));
   await p.click('#modalClose').catch(() => {});
   ok('상점 후보 챔피언 존재', await p.evaluate(() => TL.data.champs().some(c => c.cost <= 5 && !c.unlock)));
   const a19 = await p.evaluate(() => ({ total: TL.data.augs().length, slay: !!TL.data.aug('100-chance-of-slay'), star: TL.data.aug('star-power') }));
