@@ -621,21 +621,24 @@
   }
   /* Composer: Mystical Instruments in the shop (one of each rarity) */
   function buildInstrumentShop(shop, owned, chance, random = Math.random) {
-    // Keep only the first valid instance of each rarity. Do not pre-reserve
-    // instruments already in the shop: that used to delete every instrument,
-    // including the first and only one, on the next render.
+    // Preserve existing shop instruments first. The first copy of each rarity
+    // occupies its original slot; duplicate and already-owned rarities disappear.
     const seen = new Set((owned || []).map(Number).filter(k => Number.isInteger(k) && k >= 1 && k <= 5));
-    return (shop || []).map(id => {
+    const existing = new Map();
+    (shop || []).forEach((id, i) => {
+      if (typeof id !== 'string' || !id.startsWith('inst:')) return;
+      const k = Number(id.slice(5));
+      if (Number.isInteger(k) && k >= 1 && k <= 5 && !seen.has(k) && !existing.has(k)) existing.set(k, i);
+    });
+    return (shop || []).map((id, i) => {
       if (!id) return id;
       if (typeof id === 'string' && id.startsWith('inst:')) {
         const k = Number(id.slice(5));
-        if (!Number.isInteger(k) || k < 1 || k > 5 || seen.has(k)) return null;
-        seen.add(k);
-        return id;
+        return Number.isInteger(k) && k >= 1 && k <= 5 && existing.get(k) === i ? id : null;
       }
       const c = TL.data.champ(id);
       const k = c ? Math.min(5, c.cost) : 0;
-      if (k >= 1 && k <= 5 && !seen.has(k) && random() < chance) {
+      if (k >= 1 && k <= 5 && !seen.has(k) && !existing.has(k) && random() < chance) {
         seen.add(k);
         return 'inst:' + k;
       }
