@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.38.0';
+  const APP_VERSION = '2.39.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -204,6 +204,7 @@ window.TL = window.TL || {};
     scout: { opponents: [], activeId: null, myBoard: [], layouts: [], scenario: 'assassin', mode: 'enemy' },
     drill: { answers: {}, idx: 0, gen: null, genHistory: [] },
     records: { games: [] },
+    ranked: { season: 'Set 19 · Prismatic Tour', placementsPlayed: 0, provisionalPoints: 0, rankIndex: 2, lp: 0, mmr: 650, activeMatchId: null, history: [], stats: { games: 0, top4: 0, wins: 0, placeSum: 0 } },
     importLog: [],
   });
   function deepMerge(base, over) {
