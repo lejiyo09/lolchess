@@ -1060,9 +1060,10 @@
     if (s.stage >= 2) { b.gold += diffOf().gold; if (diffOf().xp) botXp(b, diffOf().xp); } if (s.stage >= 2 && diffOf().rolls) b.freeRolls = (b.freeRolls || 0) + diffOf().rolls; // difficulty handicap
     b.st.inc += b.gold - g0; b.lastResult = null;
     const now = s.stage * 10 + s.round;
-    if (E.isAugmentRound(s.stage, s.round) && !(b.augs || []).some(a => a.at === rid())) botAugment(b);
+    // Commit to a likely 19.2b line before the 3-2 augment so its trait/item synergies can be evaluated.
     if (!b.deck && now >= 32) botChooseDeck(b);
     if (b.deck && now === 41) botChooseDeck(b, true); // compare a pivot against the current line; do not reroll the plan randomly
+    if (E.isAugmentRound(s.stage, s.round) && !(b.augs || []).some(a => a.at === rid())) botAugment(b);
     const d = deckOf(b);
     // level up to the deck's real timing (Blitz levelTiming) — buy XP 4g/4xp
     const tgt = botTargetLevel(b); let g = 0; const lv0 = b.level;
