@@ -251,9 +251,20 @@
     const bandIds = new Set(['heartsteel', 'k-da', 'pentakill', 'true-damage']);
     const activeBands = (teamTraits || []).filter(t => bandIds.has(t.id)).length;
     const unlockableChampions = new Set(units.filter(u => !u.monster && TL.data.champ(u.champ)?.unlock).map(u => u.champ)).size;
+    const isolatedPair = new Set();
+    units.filter(u => !u.monster).forEach(u => {
+      const near = units.filter(v => v !== u && !v.monster && dist(u, v) <= 1);
+      if (near.length !== 1) return;
+      const mate = near[0], mateNear = units.filter(v => v !== mate && !v.monster && dist(mate, v) <= 1);
+      if (mateNear.length === 1 && mateNear[0] === u) { isolatedPair.add(u); isolatedPair.add(mate); }
+    });
     units.forEach(u => {
       if (u.monster) return; const row = u.side === 'P' ? u.r - 4 : 3 - u.r; // 0 = front row
-      buffs.forEach(b => { if (b.special) { u.augSpecials = { ...(u.augSpecials || {}), [b.special]: { ...b } }; return; } const c = b.cond || {}; let k = 1;
+      buffs.forEach(b => { if (b.special) {
+        if (b.special === 'madScience') { const huge = Math.random() < 0.5; u.augScienceSize = huge ? 'huge' : 'tiny'; addFx(u, huge ? b.huge : b.tiny); }
+        else u.augSpecials = { ...(u.augSpecials || {}), [b.special]: { ...b } };
+        return;
+      } const c = b.cond || {}; let k = 1;
         if (c.noItems && u.items.length) return; if (c.hasItem && !u.items.length) return;
         if (c.backRow && row !== 3) return; if (c.back2 && row < 2) return;
         if (c.centerFront && !(row === 0 && u.c === 3)) return;
@@ -267,6 +278,7 @@
         if (c.item && !u.items.some(i => (TL.data.item(i)?.name || '').toLowerCase() === c.item.toLowerCase())) return;
         if (c.cost3OrEmblem && !(u.cost === 3 || u.items.some(i => TL.data.item(i)?.type === 'emblem'))) return;
         if (c.minBands && activeBands < c.minBands) return;
+        if (c.isolatedPair && !isolatedPair.has(u)) return;
         if (c.perShared) k = units.filter(v => v !== u && !v.monster && v.traits.some(t => u.traits.includes(t))).length;
         if (c.perFront) k = front;
         if (c.adjacentAura) { const near = nbrs(u.r, u.c); k = units.filter(v => v !== u && !v.monster && near.some(([r, c]) => v.r === r && v.c === c)).length; if (!k) return; }
