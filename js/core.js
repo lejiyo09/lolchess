@@ -999,6 +999,16 @@ window.TL = window.TL || {};
       if (res.coin) { res.grants.push({ k: 'coin', heads: res.coin.heads, tails: res.coin.tails }); res.skipped = res.skipped.filter(x => !/flip a coin/i.test(x)); delete res.coin; }
       const parsed = triggers(res);
       if (aug.id === 'augmented-power') parsed.flags.nextAugTierUp = true;
+      if (aug.id === 'future-focused') {
+        parsed.grants.push({ k: 'hp', n: -20 });
+        parsed.triggers.push({ on: 'pcombat', n: 5, once: true, grants: [{ k: 'randChamp', n: 3, star: 1, cost: 4 }, { k: 'gold', n: 5 }] });
+        parsed.skipped = parsed.skipped.filter(x => !/after 5 player combats/i.test(x));
+      }
+      if (aug.id === 'three-steps-ahead') {
+        parsed.triggers.push({ on: 'loss', times: 3, grants: [{ k: 'randChamp', n: 1, star: 1, cost: 5 }, { k: 'randComp', n: 2 }] });
+        parsed.skipped = parsed.skipped.filter(x => !/next 3 times you lose a player combat/i.test(x));
+      }
+      if (aug.id === 'time-skip') parsed.flags.shopSkipRounds = 3;
       return parsed;
     }
     return { parse, norm, statFx };
