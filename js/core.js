@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.23.1';
+  const APP_VERSION = '2.24.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -36,7 +36,7 @@ window.TL = window.TL || {};
   TL.img = {
     champSplash(id) {
       const file = (window.TFT_ASSETS || {}).championSplashes?.[id];
-      return file ? `https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/${file}` : null;
+      return file ? `https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/${file}` : null;
     },
     champ(id) {
       if (assetHas('champions', id)) return `assets/champions/${id}.webp`;
