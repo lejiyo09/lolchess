@@ -1053,6 +1053,10 @@ window.TL = window.TL || {};
       if (aug.id === 'good-for-something') {
         parsed.buffs.push({ special: 'goodForSomething', chance: 45, gold: 1 });
       }
+      if (aug.id === 'soul-awakening') {
+        parsed.buffs.push({ special: 'soulAwakening', perSecond: 1.5, seconds: 10, trueDamage: 10 });
+        parsed.skipped = parsed.skipped.filter(x => !/combat start: your team gains 1\.5% attack damage and ability power per second for 10 seconds/i.test(x) && !/at max stacks, deal 10% bonus true damage/i.test(x));
+      }
       if (aug.id === 'corrosion') {
         parsed.buffs.push({ special: 'corrosion', armor: 3, mr: 3, every: 2, rows: 2 });
         parsed.skipped = parsed.skipped.filter(x => !/enemies in the first two rows lose 3 armor and magic resist every 2 seconds/i.test(x));
