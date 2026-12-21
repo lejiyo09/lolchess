@@ -70,6 +70,7 @@
     botsFastForward(sc.stage, sc.round, sc.hp);
     botsTick(true);
     s.phase = 'planning'; startPlanning(true); botsTurn();
+    if (E.roundType(s.stage, s.round) === 'pvp') s.nextOpp = pickOpp();
     log(`시나리오 시작: ${rid()} · 체력 ${s.hp} · ${s.gold}G · Lv${s.level} (보드/아이템은 무작위 생성)${encOf() ? ' · 조우자 ' + TL.data.name(encOf()) : ''}`, 'sys');
   }
   function pickPos(c) {
@@ -1051,10 +1052,35 @@
     s.bots.forEach(b => { if (!b.alive || b.mirror) return; if (s.stage === 1) { b.items.push(botComp(b, comps)); b.gold += TL.rand(3); } else { const n = s.stage <= 4 ? 2 : 1; for (let k = 0; k < n; k++) b.items.push(botComp(b, comps)); if (s.stage >= 5) b.items.push(TL.pick(done).id); b.gold += TL.rand(s.stage * 2 + 1); } });
   }
   function botBoard(b) { if (b.mirror) return (b.board || []).map(x => ({ ...x, items: (x.items || []).slice() })); if (!b.board || b.board.length < Math.min(b.level, new Set((b.units || []).map(u => u.champ)).size)) botBoardBuild(b); /* leveled after placing → fill the new slot */ return b.board.map(x => ({ ...x, items: (x.items || []).slice() })); }
+  function pvpAheadThisStage() {
+    const s = S();
+    for (let r = s.round; r <= E.roundsInStage(s.stage); r++) if (E.roundType(s.stage, r) === 'pvp') return true;
+    return false;
+  }
+  function possibleOpponents() {
+    const s = S(); if (!s || !s.bots || s.phase === 'combat' || s.phase === 'over' || !pvpAheadThisStage()) return [];
+    const faced = new Set();
+    (s.history || []).forEach(h => {
+      if (+String(h.r || '').split('-')[0] !== s.stage) return;
+      if (Number.isInteger(h.oppIndex)) faced.add(h.oppIndex);
+      else if (h.vs) s.bots.forEach((b, i) => { if (b.name === h.vs) faced.add(i); });
+    });
+    const alive = s.bots.map((b, i) => ({ b, i })).filter(x => x.b.alive);
+    const unseen = alive.filter(x => !faced.has(x.i)).map(x => x.i);
+    if (unseen.length) return unseen;
+    // In a small lobby, a rematch can become unavoidable even before the stage ends.
+    const recent = new Set((s.lastOpps || []).slice(-Math.min(3, Math.max(0, alive.length - 1))));
+    const fallback = alive.filter(x => !recent.has(x.i)).map(x => x.i);
+    return fallback.length ? fallback : alive.map(x => x.i);
+  }
   function pickOpp() {
-    const s = S(); const alive = s.bots.map((b, i) => ({ b, i })).filter(x => x.b.alive); if (!alive.length) return null;
-    const recent = (s.lastOpps || []).slice(-Math.min(3, alive.length - 1));
-    const pool = alive.filter(x => !recent.includes(x.i)); return TL.pick(pool.length ? pool : alive).i;
+    const candidates = possibleOpponents();
+    if (candidates.length) return TL.pick(candidates);
+    const alive = S().bots.map((b, i) => ({ b, i })).filter(x => x.b.alive);
+    if (!alive.length) return null;
+    const recent = new Set((S().lastOpps || []).slice(-Math.min(3, Math.max(0, alive.length - 1))));
+    const pool = alive.filter(x => !recent.has(x.i));
+    return TL.pick(pool.length ? pool : alive).i;
   }
   function pveBoard() {
     const s = S(); const st = s.stage; const scuttle = effOf().type === 'pve-bonus' && /scuttle/i.test(encOf()?.id || '');
@@ -1149,7 +1175,9 @@
     let dmg = 0;
     if (win) { s.streak = s.streak > 0 ? s.streak + 1 : 1; s.lastResult = 'win'; s.stats.wins++; if (fielding('xayah')) trk().xayahPlayerDmg += E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); }
     else { dmg = E.stageDamage(s.stage) + surv; s.hp -= dmg; s.stats.damage += dmg; s.streak = s.streak < 0 ? s.streak - 1 : -1; s.lastResult = 'loss'; s.stats.losses++; }
-    s.history.push({ r: rid(), type: 'pvp', result: win ? 'win' : 'loss', dmg, me: +(+info.me || 0).toFixed(1), opp: +(+info.opp || 0).toFixed(1), p: +(+info.pWin || 0).toFixed(2), gold: s.gold, level: s.level, hp: s.hp, vs: info.oppName || null, battle: !!info.battle });
+    const oppIndex = Number.isInteger(info.oppIdx) ? info.oppIdx : Number.isInteger(s.nextOpp) ? s.nextOpp : null;
+    const oppName = info.oppName || (oppIndex != null ? s.bots[oppIndex]?.name : null);
+    s.history.push({ r: rid(), type: 'pvp', result: win ? 'win' : 'loss', dmg, me: +(+info.me || 0).toFixed(1), opp: +(+info.opp || 0).toFixed(1), p: +(+info.pWin || 0).toFixed(2), gold: s.gold, level: s.level, hp: s.hp, vs: oppName || null, oppIndex, battle: !!info.battle });
     const vs = info.oppName ? ` vs ${info.oppName}` : '';
     log(win ? `PvP 승리${vs}${info.battle ? '' : ` (추정 승률 ${(info.pWin * 100).toFixed(0)}%)`} · ${s.streak}연승` : `PvP ${info.draw ? '무승부(양측 패배)' : '패배'}${vs} −${dmg} (기본 ${E.stageDamage(s.stage)} + 생존 ${surv}) · ${-s.streak}연패 · 체력 ${s.hp}`, win ? 'win' : 'loss');
     if (info.oppIdx != null && !info.mp) { const ob = s.bots[info.oppIdx]; if (ob) botResult(ob, !win && !info.draw); if (ob && ob.alive && (win || info.draw)) { const d2 = E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); ob.hp -= d2; log(`${ob.name} −${d2}`, 'sys'); if (ob.hp <= 0) botOut(ob); } }
@@ -1583,12 +1611,13 @@
   }
   function lobbyHTML() {
     const s = S(); if (!s.bots) return '';
+    const candidates = new Set(possibleOpponents());
     const rows = [{ me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', hp: Math.max(0, s.hp), alive: s.hp > 0 }, ...s.bots.map((b, i) => ({ ...b, i }))].sort((a, b) => (b.alive - a.alive) || b.hp - a.hp);
-    const type = E.roundType(s.stage, s.round);
-    return `<div class="panel lobby"><h3>로비 <span class="tiny">클릭 = 정찰</span></h3>${rows.map(r => { const d = r.me ? null : deckOf(r); const best = r.me ? null : (r.board || []).slice().sort((x, y) => (y.star * 10 + (TL.data.champ(y.champ)?.cost || 0) + (y.items || []).length * 2) - (x.star * 10 + (TL.data.champ(x.champ)?.cost || 0) + (x.items || []).length * 2))[0]; const car = best && TL.data.champ(best.champ);
-      return `<div class="lb-row ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${!r.me && s.nextOpp === r.i && type === 'pvp' && r.alive ? 'next' : ''}" ${r.me ? '' : `data-scout="${r.i}"`} title="${r.me ? '' : TL.esc(`Lv${r.level || '?'} · ${r.board?.length || 0}명 배치`)}">
-        ${r.me ? '<span class="cp cpf xs">나</span>' : car ? TL.ui.champ(car, 'xs') : '<span class="cp cpf xs">?</span>'}<span class="lb-n">${TL.esc(r.name)}${!r.me && s.nextOpp === r.i && type === 'pvp' && r.alive ? ' <span class="gold-t">⚔</span>' : ''}</span>
-        <span class="lb-hp"><i style="width:${Math.max(0, r.hp)}%"></i></span><b>${r.alive ? r.hp : (r.out || '탈락')}</b></div>`; }).join('')}</div>`;
+    const hint = s.phase === 'combat' ? '전투 진행 중' : candidates.size === 1 ? '다음 상대 후보 1명 — 다음 전투 상대 확정' : candidates.size > 1 ? `다음 상대 후보 ${candidates.size}명` : pvpAheadThisStage() ? '현재 만날 수 있는 상대가 없어' : '다음 스테이지에서 후보 초기화';
+    return `<div class="panel lobby"><h3>로비 <span class="tiny">클릭 = 정찰</span></h3><div class="lobby-matchup-hint"><span class="matchup-sword">⚔</span><span>${hint}</span><small>이번 스테이지에서 아직 만나지 않은 생존자</small></div>${rows.map(r => { const best = r.me ? null : (r.board || []).slice().sort((x, y) => (y.star * 10 + (TL.data.champ(y.champ)?.cost || 0) + (y.items || []).length * 2) - (x.star * 10 + (TL.data.champ(x.champ)?.cost || 0) + (x.items || []).length * 2))[0]; const car = best && TL.data.champ(best.champ); const possible = !r.me && r.alive && candidates.has(r.i);
+      return `<div class="lb-row ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${possible ? 'possible' : ''}" ${r.me ? '' : `data-scout="${r.i}"`} title="${r.me ? '' : TL.esc(`Lv${r.level || '?'} · ${r.board?.length || 0}명 배치${possible ? ' · 다음 전투 후보' : ''}`)}">
+        ${r.me ? '<span class="cp cpf xs">나</span>' : car ? TL.ui.champ(car, 'xs') : '<span class="cp cpf xs">?</span>'}<span class="lb-n">${TL.esc(r.name)}</span>
+        <span class="lb-hp"><i style="width:${Math.max(0, r.hp)}%"></i></span><b>${r.alive ? r.hp : (r.out || '탈락')}</b>${possible ? '<span class="matchup-sword" aria-label="다음 전투 후보" title="다음 전투 후보">⚔</span>' : ''}</div>`; }).join('')}</div>`;
   }
 
   function scoutBench(b, brd) {
