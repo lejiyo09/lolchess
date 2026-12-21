@@ -1,12 +1,12 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
    Strategy: precache everything on install; network-first for navigations/data/code so updates arrive when online,
    cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.23.1';
+const VERSION = '2.24.0';
 const CACHE = 'tft-lab-' + VERSION;
 const ASSETS = [
-  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.23.1', './data/bundle.js?v=2.23.1',
-  './assets/index.js?v=2.23.1', './assets/consumables.js?v=2.23.1', './js/core.js?v=2.23.1', './js/dashboard.js?v=2.23.1', './js/meta.js?v=2.23.1', './js/builder.js?v=2.23.1', './js/abilities.js?v=2.23.1', './js/battle.js?v=2.23.1', './js/vendor/peerjs.min.js?v=2.23.1', './js/mp.js?v=2.23.1', './js/sim.js?v=2.23.1', './js/augments.js?v=2.23.1', './js/scout.js?v=2.23.1',
-  './js/drill.js?v=2.23.1', './js/records.js?v=2.23.1', './js/settings.js?v=2.23.1', './js/app.js?v=2.23.1',
+  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.24.0', './data/bundle.js?v=2.24.0',
+  './assets/index.js?v=2.24.0', './assets/consumables.js?v=2.24.0', './js/core.js?v=2.24.0', './js/dashboard.js?v=2.24.0', './js/meta.js?v=2.24.0', './js/builder.js?v=2.24.0', './js/abilities.js?v=2.24.0', './js/battle.js?v=2.24.0', './js/vendor/peerjs.min.js?v=2.24.0', './js/mp.js?v=2.24.0', './js/sim.js?v=2.24.0', './js/augments.js?v=2.24.0', './js/scout.js?v=2.24.0',
+  './js/drill.js?v=2.24.0', './js/records.js?v=2.24.0', './js/settings.js?v=2.24.0', './js/app.js?v=2.24.0',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   // Official TFT Set 19 splash art: cache it after first online view for offline fallback.
   const isChampionSplash = url.origin === 'https://ddragon.leagueoflegends.com' &&
-    url.pathname.startsWith('/cdn/16.24.1/img/tft-champion/') && url.pathname.endsWith('_Splash.png');
+    url.pathname.startsWith('/cdn/16.23.1/img/tft-champion/') && url.pathname.endsWith('_Splash.png');
   if (isChampionSplash) {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
