@@ -22,11 +22,11 @@ def read(p):
 def main():
     html = read('index.html')
     # head: single-file wording, drop links that need separate files
-    html = html.replace('<title>TFT Lab · Set 19.2</title>', '<title>TFT Tournament Lab · Set 19 (single-file)</title>')
+    html = html.replace('<title>TFT Lab · Set 19.2</title>', '<title>TFT Lab · Set 19.2 (single-file)</title>')
     html = re.sub(r'<meta name="description" content="[^"]*" />',
                   '<meta name="description" content="TFT Set 19.2 게임 연구 도구 — 단일 HTML 포터블 빌드" />', html)
     html = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n', '', html)
-    html = html.replace('게임 연구</small>', '대회 대비 훈련 (single-file)</small>')
+    html = html.replace('게임 연구</small>', '게임 연구 (single-file)</small>')
     css = read('css/app.css')
     html = html.replace('<link rel="stylesheet" href="css/app.css" />', '<style>\n' + css + '\n</style>')
 
