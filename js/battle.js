@@ -339,7 +339,7 @@
       const st = stats[u.side]; st.casts++;
       if (u.isT && trOf(u.side, 'hyperpop') && u.isT(trOf(u.side, 'hyperpop').name)) st.hyperCasts++;
       if (u.frontInc && u.st.casts === 1) { const g = u.maxHp * u.frontInc / (100 + (u.frontBase || 0)); u.maxHp += g; u.hp += g; }
-      if (u.omb && u.st.casts === 1) { const pct = 0.05; foes(u).forEach(v => { const a = v.ad * pct, ap = v.ap * pct, as = v.as * pct, cr = v.crit * pct; v.baseAd *= 1 - pct; setAd(v); v.ap *= 1 - pct; v.baseAs *= 1 - pct; setAs(v); v.crit *= 1 - pct; u.baseAd += a / (1 + u.adp / 100); u.ap += ap; u.baseAs += as / (1 + u.asB / 100); u.crit = Math.min(100, u.crit + cr); }); setAd(u); setAs(u); if (rec) ev.push(['c', u.id, null]); } // One Monster Band: steals 5% AD/AP/AS/crit from every enemy, regardless of star level.
+      if (u.omb && u.st.casts === 1) { const pct = [0, 0.05, 0.05, 0.30][Math.min(3, Math.max(1, u.star || 1))] || 0.05; foes(u).forEach(v => { const a = v.ad * pct, ap = v.ap * pct, as = v.as * pct, cr = v.crit * pct; v.baseAd *= 1 - pct; setAd(v); v.ap *= 1 - pct; v.baseAs *= 1 - pct; setAs(v); v.crit *= 1 - pct; u.baseAd += a / (1 + u.adp / 100); u.ap += ap; u.baseAs += as / (1 + u.asB / 100); u.crit = Math.min(100, u.crit + cr); }); setAd(u); setAs(u); if (rec) ev.push(['c', u.id, null]); } // One Monster Band: steals 5% / 5% / 30% AD, AP, AS, and crit based on Baron star level.
       const dsc = trOf(u.side, 'disco'); if (dsc && u.isT && u.isT(dsc.name) && u.st.casts === 5) { const m = dsc.eff.match(/(\d+)% Attack Speed/); allies(u).forEach(a => temp(a, 'asB', m ? +m[1] : 125, 99)); if (rec) ev.push(['c', u.id, null]); } // Disco Fever
     }
     function traitStart(S) {
