@@ -1522,6 +1522,11 @@
     checkUnlocks(); benchReturns();
     if (s.phase === 'combat' && !s.pendingBattle) s.phase = s.mp && !s.mp.ended && s.pendingBattle == null && E.roundType(s.stage, s.round) === 'pvp' ? 'mpwait' : 'planning';
     const need = xpNeed(s.level); const tr = TRS(s.board); const type = E.roundType(s.stage, s.round);
+    if (scoutTarget != null && !s.bots?.[scoutTarget]) scoutTarget = null;
+    const scoutBot = scoutTarget == null ? null : s.bots[scoutTarget];
+    const scoutBoard = scoutBot ? (scoutBot.alive ? botBoard(scoutBot) : (scoutBot.board || []).map(u => ({ ...u, items: (u.items || []).slice() }))) : s.board;
+    const scoutBoardRound = scoutBot ? (scoutBot.boardRound || (scoutBot.mirror ? rid() : (E.roundType(s.stage, s.round) === 'carousel' ? (s.prevRid || rid()) : rid()))) : null;
+    const viewedTraits = scoutBot ? TRS(scoutBoard) : tr;
     const nextInterest = E.interest(s.gold); const toNextThreshold = s.gold >= 50 ? 0 : 10 - (s.gold % 10);
     const me = power(s.board, tr), typ = typicalOpp(s.stage, s.round);
     // buying during combat re-renders the view: keep the running battle playback (same DOM node) instead of restarting it
@@ -1549,9 +1554,9 @@
     </div>
     <div class="tft-main">
       <aside class="tft-left">
-        <div class="tft-traits">${E.traitsHTML(tr, false)}${traitProgHTML(tr)}</div>
-        ${set19HTML(tr)}
-        <div class="tft-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" title="${TL.esc(TL.data.augLabel(a.name) + ' · ' + a.at + (a.reason ? ' — ' + a.reason : ''))}">✦ ${TL.esc(TL.data.augLabel(a.name))}</span>`).join('') || `<span class="tiny dim">증강 ${(s.augPlan || []).map(t => t ? TL.data.tierKo(t) : '?').join('→') || '2-1 / 3-2 / 4-2'}</span>`}</div>
+        <div class="tft-traits">${E.traitsHTML(viewedTraits, false)}${traitProgHTML(viewedTraits)}</div>
+        ${set19HTML(viewedTraits)}
+        ${scoutBot ? '' : `<div class="tft-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" title="${TL.esc(TL.data.augLabel(a.name) + ' · ' + a.at + (a.reason ? ' — ' + a.reason : ''))}">✦ ${TL.esc(TL.data.augLabel(a.name))}</span>`).join('') || `<span class="tiny dim">증강 ${(s.augPlan || []).map(t => t ? TL.data.tierKo(t) : '?').join('→') || '2-1 / 3-2 / 4-2'}</span>`}</div>`}
       </aside>
       <div class="tft-center">
         ${phaseHTML()}
@@ -1561,8 +1566,11 @@
           <div class="gf-arena"><div class="item-rail" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 선택 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}"><div class="ir-h">아이템 <b>${s.items.length}</b></div>
             <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}">${TL.ui.item(i)}<span class="iname">${TL.esc(TL.data.itn(i))}</span></span>`; }).join('') || '<span class="tiny dim">없음</span>'}</div>
             ${selItem != null ? '<div class="tiny gold-t" style="margin-top:4px">선택됨 → 유닛 클릭</div>' : ''}</div>
-            <div class="gf-board"><div class="board" id="sBoard"></div><div class="bench" id="sBench"></div></div></div>
-          <div class="tft-under">${consHTML()}<span class="tft-code">${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span></div>
+            <div class="gf-board ${scoutBot ? 'is-scouting' : ''}">
+              ${scoutBot ? `<div class="scout-boardbar"><div><b>${TL.esc(scoutBot.name || '상대 플레이어')}</b><span> · Lv${scoutBot.level || 1} · ${scoutBoard.length}명 배치</span><small>${scoutBoardRound === rid() ? '현재 라운드 배치' : '최근 배치 ' + TL.esc(scoutBoardRound)}</small></div><button class="sm" id="sScoutBack">내 전장</button></div>` : ''}
+              <div class="board" id="sBoard"></div><div class="bench" id="sBench"></div>
+            </div></div>
+          <div class="tft-under">${consHTML()}${scoutBot ? `<span class="scout-ownhint">정찰 중 · ${TL.esc(scoutBot.name || '상대 플레이어')}</span>` : `<span class="tft-code">${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</span>`}</div>
           <div id="sSel"></div>
         </div>
       </div>
@@ -1597,7 +1605,6 @@
     ${shopOK() ? `<div class="shop-dock">${shopHTML()}</div>` : ''}`;
     if (keepCombat) { const fresh = el.querySelector('.combat-panel'); if (fresh) fresh.replaceWith(keepCombat); }
     bind(!!keepCombat);
-    refreshScoutModal();
   }
   function combatHTML() {
     const s = S(); const pb = s.pendingBattle || {}; const win = pb.winner === 'P';
@@ -1612,12 +1619,18 @@
   function lobbyHTML() {
     const s = S(); if (!s.bots) return '';
     const candidates = new Set(possibleOpponents());
-    const rows = [{ me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', hp: Math.max(0, s.hp), alive: s.hp > 0 }, ...s.bots.map((b, i) => ({ ...b, i }))].sort((a, b) => (b.alive - a.alive) || b.hp - a.hp);
-    const hint = s.phase === 'combat' ? '전투 진행 중' : candidates.size === 1 ? '다음 상대 후보 1명 — 다음 전투 상대 확정' : candidates.size > 1 ? `다음 상대 후보 ${candidates.size}명` : pvpAheadThisStage() ? '현재 만날 수 있는 상대가 없어' : '다음 스테이지에서 후보 초기화';
-    return `<div class="panel lobby"><h3>로비 <span class="tiny">클릭 = 정찰</span></h3><div class="lobby-matchup-hint"><span class="matchup-sword">⚔</span><span>${hint}</span><small>이번 스테이지에서 아직 만나지 않은 생존자</small></div>${rows.map(r => { const best = r.me ? null : (r.board || []).slice().sort((x, y) => (y.star * 10 + (TL.data.champ(y.champ)?.cost || 0) + (y.items || []).length * 2) - (x.star * 10 + (TL.data.champ(x.champ)?.cost || 0) + (x.items || []).length * 2))[0]; const car = best && TL.data.champ(best.champ); const possible = !r.me && r.alive && candidates.has(r.i);
-      return `<div class="lb-row ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${possible ? 'possible' : ''}" ${r.me ? '' : `data-scout="${r.i}"`} title="${r.me ? '' : TL.esc(`Lv${r.level || '?'} · ${r.board?.length || 0}명 배치${possible ? ' · 다음 전투 후보' : ''}`)}">
-        ${r.me ? '<span class="cp cpf xs">나</span>' : car ? TL.ui.champ(car, 'xs') : '<span class="cp cpf xs">?</span>'}<span class="lb-n">${TL.esc(r.name)}</span>
-        <span class="lb-hp"><i style="width:${Math.max(0, r.hp)}%"></i></span><b>${r.alive ? r.hp : (r.out || '탈락')}</b>${possible ? '<span class="matchup-sword" aria-label="다음 전투 후보" title="다음 전투 후보">⚔</span>' : ''}</div>`; }).join('')}</div>`;
+    const rows = [
+      { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', hp: Math.max(0, s.hp), alive: s.hp > 0 },
+      ...s.bots.map((b, i) => ({ ...b, i }))
+    ].sort((a, b) => (b.alive - a.alive) || b.hp - a.hp);
+    const aliveCount = rows.filter(r => r.alive).length;
+    return `<div class="panel lobby tft-scoreboard"><div class="scoreboard-head"><b>플레이어</b><small>${aliveCount}/8 생존</small></div><div class="scoreboard-list">${rows.map(r => {
+      const possible = !r.me && r.alive && candidates.has(r.i);
+      const selected = r.me ? scoutTarget == null : scoutTarget === r.i;
+      const label = r.me ? '내 전장으로 돌아가기' : (r.name + ' 정찰');
+      const avatarText = r.me ? '나' : String(r.name || 'B').slice(0, 1);
+      return `<button type="button" class="lb-row ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${possible ? 'possible' : ''} ${selected ? 'scouted' : ''}" ${r.me ? 'data-scout-self' : 'data-scout="' + r.i + '"'} title="${TL.esc(label + (possible ? ' · 다음 전투 후보' : ''))}" aria-label="${TL.esc(label)}"><span class="lb-avatar ${r.me ? 'self' : ''}">${TL.esc(avatarText)}</span><span class="lb-info"><span class="lb-n">${TL.esc(r.name)}</span><span class="lb-hp"><i style="width:${Math.max(0, r.hp)}%"></i></span></span><b class="lb-hpval">${r.alive ? r.hp : 0}</b>${possible ? '<span class="matchup-sword" aria-label="다음 상대 후보" title="다음 상대 후보">⚔</span>' : '<span class="matchup-placeholder"></span>'}</button>`;
+    }).join('')}</div></div>`;
   }
 
   function scoutBench(b, brd) {
@@ -1722,10 +1735,7 @@
       TL.esc(abilityDesc) + '</p></section><section><h4>장착 아이템</h4><div class="scout-detail-items">' + items + '</div></section>' +
       '<p class="tiny dim">표시된 수치는 현재 내장된 세트 데이터의 기본 능력치야. 별 등급과 전투 중 효과에 따라 실제 전투 수치는 달라질 수 있어.</p></div>', {
         className: 'scout-detail-modal',
-        buttons: [
-          { label: '← 정찰 화면으로', onClick: () => { scout(i); return false; } },
-          { label: '닫기' }
-        ],
+        buttons: [{ label: '닫기' }],
       });
   }
   function drawScoutBoard(i) {
@@ -1756,31 +1766,9 @@
     return list[(at + delta + list.length) % list.length];
   }
   function scout(i) {
-    if (!S().bots[i]) return;
-    scoutTarget = i;
-    TL.modal('정찰 — ' + S().bots[i].name + ' · ' + rid(), scoutHTML(i), {
-      className: 'scout-modal',
-      buttons: [
-        { label: '← 이전 상대', onClick: () => { scout(scoutNeighbor(i, -1)); return false; } },
-        { label: '다음 상대 →', onClick: () => { scout(scoutNeighbor(i, 1)); return false; } },
-        { label: '닫기' },
-      ],
-    });
-    drawScoutBoard(i);
-    bindScoutBench(i);
-  }
-  function refreshScoutModal() {
-    if (scoutTarget == null) return;
-    const back = TL.$('#modal'), box = TL.$('.modal', back);
-    if (!back || !back.classList.contains('show') || !box || !box.classList.contains('scout-modal')) {
-      scoutTarget = null; return;
-    }
-    const b = S().bots[scoutTarget];
-    if (!b) { scoutTarget = null; return; }
-    TL.$('#modalTitle').textContent = '정찰 — ' + b.name + ' · ' + rid();
-    TL.$('#modalBody').innerHTML = scoutHTML(scoutTarget);
-    drawScoutBoard(scoutTarget);
-    bindScoutBench(scoutTarget);
+    if (i == null || i === 'self') scoutTarget = null;
+    else if (S().bots[i]) scoutTarget = i;
+    render();
   }
   function trackHTML() {
     const s = S(); const out = [];
@@ -1870,6 +1858,8 @@
     q('#mpLocal', () => mpGoLocal('수동 전환')); q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; TL.save(); render(); });
     TL.planner.bind(TL.$('#view-sim') || document);
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
+    TL.$$('[data-scout-self]').forEach(b => b.onclick = () => scout(null));
+    q('#sScoutBack', () => scout(null));
     const arena = TL.$('#sArena');
     if (arena && liveRes && !keptCombat) { const sp = TL.state.settings.battleSpeed || TL.data.rules().timers?.combatSpeed || 4; /* 전투 재생 기본 4배속 (사용자 요청 · 실제 게임보다 빠름) */ livePlayer = TL.battle.play(arena, liveRes, { speed: sp, onEnd: () => { const m = TL.$('#sMeter'); if (m) { m.innerHTML = TL.battle.meterHTML(liveRes); m.hidden = false; } const r = TL.$('#sBattleRes'); if (r) r.hidden = false; } }); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
     q('#sRestart', () => { if (mpOn()) return TL.toast('멀티플레이 중에는 되돌리기를 쓸 수 없어.'); if (!s.roundStart) return TL.toast('되돌릴 시작 상태가 없어.'); TL.confirm('라운드 시작으로 되돌리기', `${s.roundStart.stage}-${s.roundStart.round} 계획 단계 시작 상태로 되돌릴까? (같은 상황 반복 연습용 · 실제 게임엔 없는 기능)`, () => { const keepLog = s.log, keepHist = s.history; const rs = s.roundStart; TL.state.sim = TL.clone(rs); TL.state.sim.log = keepLog; TL.state.sim.history = keepHist; TL.state.sim.roundStart = TL.clone(rs); log('라운드 시작 상태로 되돌림(연습)', 'sys'); TL.save(); render(); }); });
@@ -1894,8 +1884,18 @@
     };
     const drop = (d, t) => { if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return TL.toast('아이템은 유닛 위에 놓아 줘.'); return equipFromBench(+d.idx, t.uid); } };
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
-    TL.board.render(TL.$('#sBoard'), s.board, { selected: sel, onClick: busy ? null : click('board'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
-    TL.board.renderBench(TL.$('#sBench'), s.bench, { selected: sel, onClick: busy ? null : click('bench'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
+    const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench');
+    const viewBot = scoutTarget == null ? null : s.bots[scoutTarget];
+    if (viewBot) {
+      const enemyBoard = viewBot.alive ? botBoard(viewBot) : (viewBot.board || []).map(u => ({ ...u, items: (u.items || []).slice() }));
+      const shown = enemyBoard.map((u, k) => ({ id: 'sc' + scoutTarget + '_' + k, ...u }));
+      TL.board.render(boardEl, shown, { enemy: true, flip: true, readOnly: true, noTilt: true, onInspect: uid => { const unit = shown.find(x => x.id === uid); if (unit) scoutUnitDetail(scoutTarget, unit); } });
+      const enemyBench = [...scoutBench(viewBot, enemyBoard).slice(0, 9), ...Array(9).fill(null)].slice(0, 9);
+      TL.board.renderBench(benchEl, enemyBench, { readOnly: true });
+    } else {
+      TL.board.render(boardEl, s.board, { selected: sel, onClick: busy ? null : click('board'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
+      TL.board.renderBench(benchEl, s.bench, { selected: sel, onClick: busy ? null : click('bench'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
+    }
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
     TL.$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
     TL.$('[data-cons-info]').forEach(b => b.onclick = () => {
@@ -1956,7 +1956,12 @@
       <div class="notice tiny" style="margin-top:8px">체크: ① 50G 이상을 오래 들고 있었는지(초과 골드는 이자 없음) ② 롤다운 전 레벨을 먼저 올렸는지 ③ 체력 40 이하에서 지출을 미루지 않았는지 ④ 판단 포인트 메모와 실제 행동이 일치했는지.</div>`);
   }
   V.hotkey = e => {
-    const s = S(); if (!s) return; const k = e.key.toLowerCase();
+    const s = S(); if (!s) return;
+    if (scoutTarget != null && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) {
+      if (e.key === 'Escape') { e.preventDefault(); return scout(null); }
+      if (e.key === '1' || e.key === '3') { e.preventDefault(); return scout(scoutNeighbor(scoutTarget, e.key === '1' ? -1 : 1)); }
+    }
+    const k = e.key.toLowerCase();
     if (k === 'd') { e.preventDefault(); reroll(); }
     else if (k === 'f') { e.preventDefault(); buyXp(); }
     else if (k === 'e' && sel) { e.preventDefault(); sell(sel); }
