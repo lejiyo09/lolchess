@@ -2,56 +2,550 @@
   "meta": {
     "set": 19,
     "patch": "19.2b",
-    "scope": "Patch 19.2b · Platinum+ · 최근 3일 · OP.GG",
+    "scope": "Patch 19.2b · Diamond+ · TFT Ninja",
     "scopeAllTime": null,
-    "compareLabel": "최근 3일",
+    "compareLabel": "최근 데이터",
     "source": [
-      "OP.GG TFT Meta Comps (19.2b)",
-      "https://op.gg/tft/meta-trends/comps"
+      "TFT Ninja 메타 덱 통계 (19.2b · Diamond+)",
+      "https://tft.ninja/comps"
     ],
     "computedAt": "2026-12-21",
     "updated": "2026-12-21",
     "status": "live-stats",
-    "count": 34,
-    "analyzedBoards": 2286688,
-    "note": "19.2b OP.GG Platinum+ 최근 3일 통계. 평균 등수·픽률·승률·TOP4는 OP.GG 목록에 실제 표시된 값. 게임 수 및 레벨별 통계가 공개 목록에 없는 덱은 임의로 추정하지 않음. S/A/B/C는 앱에서 평균 등수 기준으로 분류한 참고 등급( S≤4.25, A≤4.45, B≤4.70, C>4.70 )이며 OP.GG 공식 티어가 아님.",
+    "count": 22,
+    "totalComps": 34,
+    "visibleComps": 22,
+    "analyzedBoards": 547800,
+    "rank": "DIAMOND+",
+    "note": "TFT Ninja 19.2b 다이아몬드 이상 메타 페이지에서 표시되는 22개 조합. Adj AVP(표본 수 보정 평균 등수) 기준으로 S/A/B/C를 표시하며, AVP·승률·8등률·TOP4·픽률은 페이지에 표시된 값. 페이지 전체 분석 보드 수(약 547.8k)는 개별 덱 표본 수가 아니므로 개별 경기 수는 임의로 계산하지 않음. TFT Ninja 공개 메타 요약은 핵심/유연 유닛의 채용률과 실제 배치 좌표를 제공하지 않아 해당 항목은 생성하지 않음.",
     "gradeRules": {
-      "method": "derived-from-average-placement",
+      "method": "TFT Ninja published Adj AVP thresholds · 19.2b Diamond+",
+      "baseline": 4.32,
       "tiers": [
         {
           "tier": "S",
-          "below": 4.25
+          "below": 3.92
         },
         {
           "tier": "A",
-          "below": 4.45
+          "below": 4.12
         },
         {
           "tier": "B",
-          "below": 4.7
+          "below": 4.42
         },
         {
           "tier": "C",
-          "above": 4.7
+          "from": 4.42
         }
-      ]
-    }
+      ],
+      "reference": "https://tft.ninja/comps/how-we-grade"
+    },
+    "dataLimits": [
+      "22 of 34 comps displayed on the source page when checked",
+      "Per-comp board counts were not exposed in page summary; not inferred from play-rate",
+      "No board positions / core / flex percentages / unit item-table deltas in page summary"
+    ],
+    "sourceUrls": [
+      "https://tft.ninja/comps",
+      "https://tft.ninja/comps/how-we-grade",
+      "https://op.gg/tft/meta-trends/comps",
+      "https://www.metatft.com/pro-comps",
+      "https://lolchess.gg/meta"
+    ]
   },
   "comps": [
     {
-      "slug": "juggernaut-ashe",
-      "name": "Juggernaut Ashe",
+      "slug": "vertical-pentakill",
+      "name": "Vertical Pentakill",
+      "nameKo": "수직 펜타킬",
       "tier": "S",
-      "style": "reroll",
+      "style": "high-roll",
+      "isReroll": false,
+      "hiddenByDefault": false,
+      "games": null,
+      "playRate": 0.016,
+      "adjAvp": 3.45,
+      "avp": 3.43,
+      "top4": 0.699,
+      "win": 0.226,
+      "eighth": 0.04,
+      "winShare": null,
+      "traits": [
+        {
+          "name": "Pentakill",
+          "count": 5,
+          "style": 2
+        },
+        {
+          "name": "Choreographer",
+          "count": 3,
+          "style": 2
+        },
+        {
+          "name": "R&B",
+          "count": 2,
+          "style": 2
+        },
+        {
+          "name": "Juggernaut",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Arcanist",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Mariachi",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Beat Master",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Synthwave",
+          "count": 1,
+          "style": 1
+        }
+      ],
+      "requiredEmblems": [],
+      "units": [
+        {
+          "champ": "mordekaiser",
+          "items": [
+            "guinsoos-rageblade",
+            "edge-of-night",
+            "bloodthirster"
+          ],
+          "star3": false,
+          "priority": 1,
+          "role": "Magic Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "nidalee",
+          "items": [
+            "jeweled-gauntlet",
+            "void-staff",
+            "hand-of-justice"
+          ],
+          "star3": false,
+          "priority": 2,
+          "role": "Magic Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "yorick",
+          "items": [
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "warmogs-armor"
+          ],
+          "star3": false,
+          "priority": 3,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "mel",
+          "items": [
+            "void-staff",
+            "morellonomicon",
+            "red-buff"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "rell",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "garen",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "viego",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "karthus",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "olaf",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        }
+      ],
+      "core": [],
+      "flex": [],
+      "components": [],
+      "boardShapes": [],
+      "variants": [],
+      "pivots": [],
+      "allTime": null,
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
+    },
+    {
+      "slug": "jax-reroll",
+      "name": "Jax Reroll",
+      "nameKo": "잭스 리롤",
+      "tier": "S",
+      "style": "high-roll",
       "isReroll": true,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0026,
-      "avp": 4.17,
-      "adjAvp": 4.17,
-      "top4": 0.5796,
-      "win": 0.097,
-      "eighth": null,
+      "playRate": 0.061,
+      "adjAvp": 3.77,
+      "avp": 3.77,
+      "top4": 0.621,
+      "win": 0.219,
+      "eighth": 0.064,
+      "winShare": null,
+      "traits": [
+        {
+          "name": "Bodyguard",
+          "count": 6,
+          "style": 3
+        },
+        {
+          "name": "EDM",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Indie",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Heartsteel",
+          "count": 1,
+          "style": 1
+        }
+      ],
+      "requiredEmblems": [],
+      "units": [
+        {
+          "champ": "jax",
+          "items": [
+            "titans-resolve",
+            "spear-of-shojin",
+            "bloodthirster"
+          ],
+          "star3": true,
+          "priority": 1,
+          "role": "Magic Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "seraphine",
+          "items": [
+            "morellonomicon",
+            "void-staff",
+            "spear-of-shojin"
+          ],
+          "star3": true,
+          "priority": 2,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "nasus",
+          "items": [
+            "spirit-visage",
+            "warmogs-armor",
+            "crownguard"
+          ],
+          "star3": true,
+          "priority": 3,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "vi",
+          "items": [
+            "steraks-gage",
+            "bloodthirster",
+            "titans-resolve"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Attack Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "leona",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "k-sante",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "kennen",
+          "items": [],
+          "star3": true,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "lillia",
+          "items": [],
+          "star3": true,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        }
+      ],
+      "core": [],
+      "flex": [],
+      "components": [],
+      "boardShapes": [],
+      "variants": [],
+      "pivots": [],
+      "allTime": null,
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
+    },
+    {
+      "slug": "qiyana-reroll",
+      "name": "Qiyana Reroll",
+      "nameKo": "키아나 리롤",
+      "tier": "S",
+      "style": null,
+      "isReroll": true,
+      "hiddenByDefault": false,
+      "games": null,
+      "playRate": 0.056,
+      "adjAvp": 3.77,
+      "avp": 3.77,
+      "top4": 0.641,
+      "win": 0.165,
+      "eighth": 0.052,
+      "winShare": null,
+      "traits": [
+        {
+          "name": "Renegade",
+          "count": 4,
+          "style": 3
+        },
+        {
+          "name": "True Damage",
+          "count": 3,
+          "style": 1
+        },
+        {
+          "name": "Juggernaut",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Bodyguard",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Heartsteel",
+          "count": 1,
+          "style": 1
+        }
+      ],
+      "requiredEmblems": [],
+      "units": [
+        {
+          "champ": "qiyana",
+          "items": [
+            "edge-of-night",
+            "hand-of-justice",
+            "deathblade"
+          ],
+          "star3": true,
+          "priority": 1,
+          "role": "Attack Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "evelynn",
+          "items": [
+            "rabadons-deathcap",
+            "nashors-tooth",
+            "jeweled-gauntlet"
+          ],
+          "star3": true,
+          "priority": 2,
+          "role": "Magic Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "gragas",
+          "items": [
+            "evenshroud",
+            "gargoyle-stoneplate",
+            "sunfire-cape"
+          ],
+          "star3": true,
+          "priority": 3,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "aurora",
+          "items": [
+            "morellonomicon",
+            "red-buff",
+            "void-staff"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "graves",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "ekko",
+          "items": [],
+          "star3": true,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "k-sante",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "kennen",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        }
+      ],
+      "core": [],
+      "flex": [],
+      "components": [],
+      "boardShapes": [],
+      "variants": [],
+      "pivots": [],
+      "allTime": null,
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
+    },
+    {
+      "slug": "ashe-reroll",
+      "name": "Ashe Reroll",
+      "nameKo": "애쉬 리롤",
+      "tier": "S",
+      "style": "consistent",
+      "isReroll": true,
+      "hiddenByDefault": false,
+      "games": null,
+      "playRate": 0.022,
+      "adjAvp": 3.87,
+      "avp": 3.86,
+      "top4": 0.642,
+      "win": 0.095,
+      "eighth": 0.033,
       "winShare": null,
       "traits": [
         {
@@ -90,11 +584,11 @@
         {
           "champ": "ashe",
           "items": [
-            "last-whisper",
             "infinity-edge",
+            "last-whisper",
             "deathblade"
           ],
-          "star3": false,
+          "star3": true,
           "priority": 1,
           "role": "Attack Marksman",
           "damage": null,
@@ -108,7 +602,7 @@
             "crownguard",
             "spirit-visage"
           ],
-          "star3": false,
+          "star3": true,
           "priority": 2,
           "role": "Magic Tank",
           "damage": null,
@@ -122,7 +616,7 @@
             "archangels-staff",
             "blue-buff"
           ],
-          "star3": false,
+          "star3": true,
           "priority": 3,
           "role": "Magic Caster",
           "damage": null,
@@ -130,26 +624,22 @@
           "itemTable": null
         },
         {
-          "champ": "taric",
+          "champ": "zac",
           "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "warmogs-armor"
+            "warmogs-armor",
+            "spirit-visage",
+            "gargoyle-stoneplate"
           ],
           "star3": false,
-          "priority": null,
+          "priority": 4,
           "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "zac",
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ],
+          "champ": "yorick",
+          "items": [],
           "star3": false,
           "priority": null,
           "role": "Magic Tank",
@@ -159,14 +649,20 @@
         },
         {
           "champ": "syndra",
-          "items": [
-            "blue-buff",
-            "spear-of-shojin",
-            "jeweled-gauntlet"
-          ],
+          "items": [],
           "star3": false,
           "priority": null,
           "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "taric",
+          "items": [],
+          "star3": true,
+          "priority": null,
+          "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -174,439 +670,39 @@
         {
           "champ": "ziggs",
           "items": [],
-          "star3": false,
+          "star3": true,
           "priority": null,
           "role": "Magic Marksman",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
-        },
-        {
-          "champ": "yorick",
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "ashe",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "annie",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "lulu",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "pentakill-mordekaiser",
-      "name": "Pentakill Mordekaiser",
-      "tier": "S",
-      "style": "high-roll",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0023,
-      "avp": 4.19,
-      "adjAvp": 4.19,
-      "top4": 0.5502,
-      "win": 0.1455,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Pentakill",
-          "count": 5,
-          "style": 2
-        },
-        {
-          "name": "Choreographer",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "R&B",
-          "count": 2,
-          "style": 2
-        },
-        {
-          "name": "Arcanist",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Juggernaut",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Synthwave",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Mariachi",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Beat Master",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "mordekaiser",
-          "items": [],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "mel",
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "yorick",
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "garen",
-          "items": [
-            "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "olaf",
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "nidalee",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "rell",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "viego",
-          "items": [
-            "infinity-edge",
-            "hand-of-justice",
-            "edge-of-night"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "karthus",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "mordekaiser",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "mel",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "yorick",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "choreographer-yasuo",
-      "name": "Choreographer Yasuo",
-      "tier": "S",
-      "style": "consistent",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0002,
-      "avp": 4.23,
-      "adjAvp": 4.23,
-      "top4": 0.5605,
-      "win": 0.1056,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Choreographer",
-          "count": 4,
-          "style": 3
-        },
-        {
-          "name": "Slayer",
-          "count": 5,
-          "style": 2
-        },
-        {
-          "name": "Heartsteel",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "Synthwave",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Mariachi",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "yasuo",
-          "items": [],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "yone",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "garen",
-          "items": [
-            "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "nidalee",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "ahri",
-          "items": [
-            "blue-buff",
-            "jeweled-gauntlet",
-            "rabadons-deathcap"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "briar",
-          "items": [
-            "titans-resolve",
-            "krakens-fury",
-            "deathblade"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Assassin",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "viego",
-          "items": [
-            "infinity-edge",
-            "hand-of-justice",
-            "edge-of-night"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "kayn",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "k-sante",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "yasuo",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "yone",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "garen",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "illbeats-draven-kaisa",
-      "name": "Illbeats Draven/Kai'Sa",
+      "slug": "draven-reroll",
+      "name": "Draven Reroll",
+      "nameKo": "드레이븐 리롤",
       "tier": "A",
-      "style": "reroll",
+      "style": "high-roll",
       "isReroll": true,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0048,
-      "avp": 4.26,
-      "adjAvp": 4.26,
-      "top4": 0.5345,
-      "win": 0.1644,
-      "eighth": null,
+      "playRate": 0.061,
+      "adjAvp": 3.95,
+      "avp": 3.95,
+      "top4": 0.593,
+      "win": 0.198,
+      "eighth": 0.086,
       "winShare": null,
       "traits": [
         {
@@ -625,12 +721,12 @@
           "style": 1
         },
         {
-          "name": "Juggernaut",
+          "name": "Frontman",
           "count": 2,
           "style": 1
         },
         {
-          "name": "Frontman",
+          "name": "Juggernaut",
           "count": 2,
           "style": 1
         }
@@ -640,9 +736,11 @@
         {
           "champ": "draven",
           "items": [
+            "infinity-edge",
+            "spear-of-shojin",
             "last-whisper"
           ],
-          "star3": false,
+          "star3": true,
           "priority": 1,
           "role": "Attack Caster",
           "damage": null,
@@ -651,8 +749,12 @@
         },
         {
           "champ": "kai-sa",
-          "items": [],
-          "star3": false,
+          "items": [
+            "guinsoos-rageblade",
+            "krakens-fury",
+            "last-whisper"
+          ],
+          "star3": true,
           "priority": 2,
           "role": "Attack Marksman",
           "damage": null,
@@ -660,13 +762,13 @@
           "itemTable": null
         },
         {
-          "champ": "braum",
+          "champ": "swain",
           "items": [
             "gargoyle-stoneplate",
-            "warmogs-armor",
+            "sunfire-cape",
             "spirit-visage"
           ],
-          "star3": false,
+          "star3": true,
           "priority": 3,
           "role": "Magic Tank",
           "damage": null,
@@ -674,25 +776,21 @@
           "itemTable": null
         },
         {
-          "champ": "swain",
+          "champ": "vayne",
           "items": [],
           "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
+          "priority": 4,
+          "role": "Attack Marksman",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "vayne",
-          "items": [
-            "guinsoos-rageblade",
-            "infinity-edge",
-            "krakens-fury"
-          ],
-          "star3": false,
+          "champ": "braum",
+          "items": [],
+          "star3": true,
           "priority": null,
-          "role": "Attack Marksman",
+          "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -709,10 +807,7 @@
         },
         {
           "champ": "olaf",
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ],
+          "items": [],
           "star3": false,
           "priority": null,
           "role": "Attack Tank",
@@ -721,62 +816,37 @@
           "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "draven",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "kai-sa",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "braum",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "classical-jhin",
-      "name": "Classical Jhin",
+      "slug": "seraphine-reroll",
+      "name": "Seraphine Reroll",
+      "nameKo": "세라핀 리롤",
       "tier": "A",
-      "style": "consistent",
-      "isReroll": false,
+      "style": "high-roll",
+      "isReroll": true,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0056,
-      "avp": 4.26,
-      "adjAvp": 4.26,
-      "top4": 0.5415,
-      "win": 0.1499,
-      "eighth": null,
+      "playRate": 0.011,
+      "adjAvp": 4.09,
+      "avp": 4.08,
+      "top4": 0.556,
+      "win": 0.211,
+      "eighth": 0.078,
       "winShare": null,
       "traits": [
         {
-          "name": "Classical",
-          "count": 4,
-          "style": 2
-        },
-        {
-          "name": "Jazz",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "Encore",
-          "count": 2,
-          "style": 1
+          "name": "Hyperpop",
+          "count": 5,
+          "style": 4
         },
         {
           "name": "Frontman",
@@ -789,17 +859,22 @@
           "style": 1
         },
         {
-          "name": "Bodyguard",
+          "name": "Choreographer",
           "count": 2,
           "style": 1
         },
         {
-          "name": "R&B",
+          "name": "Indie",
           "count": 1,
           "style": 1
         },
         {
-          "name": "Heartsteel",
+          "name": "Hype Man",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Synthwave",
           "count": 1,
           "style": 1
         }
@@ -807,27 +882,27 @@
       "requiredEmblems": [],
       "units": [
         {
-          "champ": "jhin",
+          "champ": "seraphine",
           "items": [
-            "deathblade",
-            "infinity-edge",
-            "last-whisper"
+            "void-staff",
+            "morellonomicon",
+            "spear-of-shojin"
           ],
-          "star3": false,
+          "star3": true,
           "priority": 1,
-          "role": "Attack Specialist",
+          "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "thresh",
+          "champ": "kobuko",
           "items": [
             "gargoyle-stoneplate",
-            "protectors-vow",
-            "spirit-visage"
+            "spirit-visage",
+            "warmogs-armor"
           ],
-          "star3": false,
+          "star3": true,
           "priority": 2,
           "role": "Magic Tank",
           "damage": null,
@@ -835,44 +910,35 @@
           "itemTable": null
         },
         {
-          "champ": "vladimir",
+          "champ": "teemo",
           "items": [
-            "blue-buff",
-            "rabadons-deathcap",
-            "jeweled-gauntlet"
+            "jeweled-gauntlet",
+            "spear-of-shojin",
+            "strikers-flail"
           ],
           "star3": false,
           "priority": 3,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "mel",
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ],
-          "star3": false,
-          "priority": null,
           "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "galio",
-          "items": [],
+          "champ": "ziggs",
+          "items": [
+            "guinsoos-rageblade",
+            "jeweled-gauntlet",
+            "strikers-flail"
+          ],
           "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
+          "priority": 4,
+          "role": "Magic Marksman",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "k-sante",
+          "champ": "garen",
           "items": [],
           "star3": false,
           "priority": null,
@@ -882,7 +948,7 @@
           "itemTable": null
         },
         {
-          "champ": "nasus",
+          "champ": "swain",
           "items": [],
           "star3": false,
           "priority": null,
@@ -892,66 +958,51 @@
           "itemTable": null
         },
         {
-          "champ": "lucian",
+          "champ": "lulu",
           "items": [],
-          "star3": false,
+          "star3": true,
+          "priority": null,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "tristana",
+          "items": [],
+          "star3": true,
           "priority": null,
           "role": "Attack Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
-        },
-        {
-          "champ": "smeech",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Specialist",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "jhin",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "thresh",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "vladimir",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
       "slug": "swiftstriker-kayle",
       "name": "Swiftstriker Kayle",
-      "tier": "A",
+      "nameKo": "기동타격대 케일",
+      "tier": "B",
       "style": "consistent",
       "isReroll": false,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0041,
-      "avp": 4.27,
-      "adjAvp": 4.27,
-      "top4": 0.5569,
-      "win": 0.0935,
-      "eighth": null,
+      "playRate": 0.065,
+      "adjAvp": 4.15,
+      "avp": 4.15,
+      "top4": 0.58,
+      "win": 0.102,
+      "eighth": 0.069,
       "winShare": null,
       "traits": [
         {
@@ -1000,8 +1051,8 @@
         {
           "champ": "kayle",
           "items": [
-            "guinsoos-rageblade",
             "jeweled-gauntlet",
+            "guinsoos-rageblade",
             "strikers-flail"
           ],
           "star3": false,
@@ -1014,8 +1065,8 @@
         {
           "champ": "yorick",
           "items": [
-            "crownguard",
             "gargoyle-stoneplate",
+            "spirit-visage",
             "warmogs-armor"
           ],
           "star3": false,
@@ -1026,24 +1077,49 @@
           "itemTable": null
         },
         {
-          "champ": "locke",
-          "items": [],
+          "champ": "mel",
+          "items": [
+            "void-staff",
+            "spear-of-shojin",
+            "morellonomicon"
+          ],
           "star3": false,
           "priority": 3,
-          "role": "Magic Assassin",
+          "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "mel",
+          "champ": "bard",
           "items": [
             "void-staff",
-            "morellonomicon"
+            "morellonomicon",
+            "spear-of-shojin"
           ],
           "star3": false,
+          "priority": 4,
+          "role": "Magic Marksman",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "smeech",
+          "items": [],
+          "star3": false,
           "priority": null,
-          "role": "Magic Caster",
+          "role": "Attack Specialist",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "locke",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Assassin",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -1054,19 +1130,6 @@
           "star3": false,
           "priority": null,
           "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "bard",
-          "items": [
-            "morellonomicon",
-            "void-staff"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Marksman",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -1083,166 +1146,6 @@
         },
         {
           "champ": "olaf",
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "smeech",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Specialist",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "kayle",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "yorick",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "locke",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "renegade-qiyana",
-      "name": "Renegade Qiyana",
-      "tier": "A",
-      "style": "reroll",
-      "isReroll": true,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0044,
-      "avp": 4.28,
-      "adjAvp": 4.28,
-      "top4": 0.5478,
-      "win": 0.1272,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Renegade",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "True Damage",
-          "count": 3,
-          "style": 1
-        },
-        {
-          "name": "Juggernaut",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Bodyguard",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Heartsteel",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "qiyana",
-          "items": [
-            "deathblade",
-            "edge-of-night",
-            "hand-of-justice"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "gragas",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "evelynn",
-          "items": [
-            "rabadons-deathcap",
-            "jeweled-gauntlet",
-            "hand-of-justice"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "graves",
-          "items": [
-            "steraks-gage",
-            "hand-of-justice",
-            "strikers-flail"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "ekko",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "k-sante",
           "items": [],
           "star3": false,
           "priority": null,
@@ -1250,243 +1153,57 @@
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
-        },
-        {
-          "champ": "kennen",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "qiyana",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "gragas",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "evelynn",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "prodigy-malzahar",
-      "name": "Prodigy Malzahar",
-      "tier": "A",
-      "style": "reroll",
-      "isReroll": true,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0017,
-      "avp": 4.34,
-      "adjAvp": 4.34,
-      "top4": 0.5263,
-      "win": 0.1316,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Prodigy",
-          "count": 5,
-          "style": 4
-        },
-        {
-          "name": "Juggernaut",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Composer",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Emo",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Heartsteel",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "malzahar",
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "amumu",
-          "items": [
-            "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "alune",
-          "items": [
-            "blue-buff",
-            "jeweled-gauntlet",
-            "strikers-flail"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "ekko",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "braum",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "lux",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "neeko",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "malzahar",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "amumu",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "alune",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "jazz-jinx",
-      "name": "Jazz Jinx",
-      "tier": "A",
+      "slug": "rock-aurora",
+      "name": "Rock Aurora",
+      "nameKo": "바위 오로라",
+      "tier": "B",
       "style": "consistent",
       "isReroll": false,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0024,
-      "avp": 4.35,
-      "adjAvp": 4.35,
-      "top4": 0.5346,
-      "win": 0.1038,
-      "eighth": null,
+      "playRate": 0.04,
+      "adjAvp": 4.16,
+      "avp": 4.16,
+      "top4": 0.581,
+      "win": 0.119,
+      "eighth": 0.094,
       "winShare": null,
       "traits": [
         {
-          "name": "Jazz",
-          "count": 3,
+          "name": "R&B",
+          "count": 2,
           "style": 2
         },
         {
-          "name": "Ionic Spark",
+          "name": "Rock",
           "count": 3,
           "style": 1
         },
         {
-          "name": "Hitmaker",
+          "name": "Renegade",
           "count": 2,
           "style": 1
         },
         {
-          "name": "Frontman",
+          "name": "Jazz",
           "count": 2,
           "style": 1
         },
         {
-          "name": "Illbeats",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Encore",
+          "name": "Swiftstriker",
           "count": 2,
           "style": 1
         },
@@ -1496,12 +1213,17 @@
           "style": 1
         },
         {
-          "name": "Juggernaut",
+          "name": "Frontman",
           "count": 2,
           "style": 1
         },
         {
-          "name": "R&B",
+          "name": "Country",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Beat Master",
           "count": 1,
           "style": 1
         }
@@ -1509,25 +1231,25 @@
       "requiredEmblems": [],
       "units": [
         {
-          "champ": "jinx",
+          "champ": "aurora",
           "items": [
-            "guinsoos-rageblade",
-            "infinity-edge",
-            "last-whisper"
+            "jeweled-gauntlet",
+            "spear-of-shojin",
+            "strikers-flail"
           ],
           "star3": false,
           "priority": 1,
-          "role": "Attack Marksman",
+          "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "shyvana",
+          "champ": "alistar",
           "items": [
+            "protectors-vow",
             "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
+            "spirit-visage"
           ],
           "star3": false,
           "priority": 2,
@@ -1537,11 +1259,15 @@
           "itemTable": null
         },
         {
-          "champ": "yuumi",
-          "items": [],
+          "champ": "bard",
+          "items": [
+            "void-staff",
+            "morellonomicon",
+            "red-buff"
+          ],
           "star3": false,
           "priority": 3,
-          "role": "Magic Caster",
+          "role": "Magic Marksman",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -1550,21 +1276,42 @@
           "champ": "mel",
           "items": [
             "void-staff",
-            "morellonomicon"
+            "morellonomicon",
+            "red-buff"
           ],
           "star3": false,
-          "priority": null,
+          "priority": 4,
           "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "smeech",
+          "champ": "pyke",
           "items": [],
           "star3": false,
           "priority": null,
-          "role": "Attack Specialist",
+          "role": "Attack Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "rell",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "locke",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Assassin",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -1580,273 +1327,41 @@
           "itemTable": null
         },
         {
-          "champ": "braum",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "lucian",
+          "champ": "swain",
           "items": [],
           "star3": false,
           "priority": null,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "annie",
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
           "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "jinx",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "shyvana",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "yuumi",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "juggernaut-yuumi",
-      "name": "Juggernaut Yuumi",
-      "tier": "A",
-      "style": "consistent",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0001,
-      "avp": 4.37,
-      "adjAvp": 4.37,
-      "top4": 0.5229,
-      "win": 0.1269,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Juggernaut",
-          "count": 6,
-          "style": 3
-        },
-        {
-          "name": "Beach Pop",
-          "count": 3,
-          "style": 1
-        },
-        {
-          "name": "Illbeats",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Encore",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Arcanist",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "R&B",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "yuumi",
-          "items": [],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "zac",
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "taliyah",
-          "items": [],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "yorick",
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "vi",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "mel",
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "braum",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "annie",
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "taric",
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "warmogs-armor"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "yuumi",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "zac",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "taliyah",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "slayer-viego",
-      "name": "Slayer Viego",
-      "tier": "A",
-      "style": "reroll",
+      "slug": "amumu-reroll",
+      "name": "Amumu Reroll",
+      "nameKo": "아무무 리롤",
+      "tier": "B",
+      "style": null,
       "isReroll": true,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0013,
-      "avp": 4.38,
-      "adjAvp": 4.38,
-      "top4": 0.5191,
-      "win": 0.1118,
-      "eighth": null,
+      "playRate": 0.008,
+      "adjAvp": 4.2,
+      "avp": 4.19,
+      "top4": 0.56,
+      "win": 0.13,
+      "eighth": 0.08,
       "winShare": null,
       "traits": [
         {
@@ -1868,29 +1383,29 @@
       "requiredEmblems": [],
       "units": [
         {
+          "champ": "amumu",
+          "items": [
+            "gargoyle-stoneplate",
+            "crownguard",
+            "spirit-visage"
+          ],
+          "star3": true,
+          "priority": 1,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
           "champ": "viego",
           "items": [
             "infinity-edge",
             "hand-of-justice",
             "edge-of-night"
           ],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "amumu",
-          "items": [
-            "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
-          ],
-          "star3": false,
+          "star3": true,
           "priority": 2,
-          "role": "Magic Tank",
+          "role": "Attack Fighter",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -1898,11 +1413,11 @@
         {
           "champ": "briar",
           "items": [
+            "steraks-gage",
             "titans-resolve",
-            "krakens-fury",
-            "deathblade"
+            "bloodthirster"
           ],
-          "star3": false,
+          "star3": true,
           "priority": 3,
           "role": "Attack Assassin",
           "damage": null,
@@ -1910,17 +1425,21 @@
           "itemTable": null
         },
         {
-          "champ": "yasuo",
-          "items": [],
+          "champ": "yone",
+          "items": [
+            "red-buff",
+            "last-whisper",
+            "bloodthirster"
+          ],
           "star3": false,
-          "priority": null,
+          "priority": 4,
           "role": "Attack Fighter",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "yone",
+          "champ": "yasuo",
           "items": [],
           "star3": false,
           "priority": null,
@@ -1950,200 +1469,31 @@
           "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "viego",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "amumu",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "briar",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "bodyguard-jax",
-      "name": "Bodyguard Jax",
-      "tier": "A",
-      "style": "reroll",
-      "isReroll": true,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0047,
-      "avp": 4.4,
-      "adjAvp": 4.4,
-      "top4": 0.5138,
-      "win": 0.1662,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Bodyguard",
-          "count": 6,
-          "style": 3
-        },
-        {
-          "name": "EDM",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Indie",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Heartsteel",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "jax",
-          "items": [],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "seraphine",
-          "items": [
-            "morellonomicon",
-            "void-staff",
-            "spear-of-shojin"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "nasus",
-          "items": [],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "lillia",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "kennen",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "leona",
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "k-sante",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "vi",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "jax",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "seraphine",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "nasus",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
       "slug": "juggernaut-vayne",
       "name": "Juggernaut Vayne",
-      "tier": "A",
+      "nameKo": "저그너트 베인",
+      "tier": "B",
       "style": "consistent",
       "isReroll": false,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0054,
-      "avp": 4.41,
-      "adjAvp": 4.41,
-      "top4": 0.5306,
-      "win": 0.0963,
-      "eighth": null,
+      "playRate": 0.092,
+      "adjAvp": 4.23,
+      "avp": 4.23,
+      "top4": 0.566,
+      "win": 0.108,
+      "eighth": 0.091,
       "winShare": null,
       "traits": [
         {
@@ -2188,8 +1538,8 @@
           "champ": "vayne",
           "items": [
             "guinsoos-rageblade",
-            "infinity-edge",
-            "krakens-fury"
+            "krakens-fury",
+            "last-whisper"
           ],
           "star3": false,
           "priority": 1,
@@ -2199,25 +1549,25 @@
           "itemTable": null
         },
         {
-          "champ": "graves",
+          "champ": "zac",
           "items": [
-            "steraks-gage",
-            "hand-of-justice",
-            "strikers-flail"
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "crownguard"
           ],
           "star3": false,
           "priority": 2,
-          "role": "Attack Fighter",
+          "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "zac",
+          "champ": "yorick",
           "items": [
-            "crownguard",
             "gargoyle-stoneplate",
-            "warmogs-armor"
+            "spirit-visage",
+            "evenshroud"
           ],
           "star3": false,
           "priority": 3,
@@ -2227,15 +1577,15 @@
           "itemTable": null
         },
         {
-          "champ": "yorick",
+          "champ": "twisted-fate",
           "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
+            "guinsoos-rageblade",
+            "jeweled-gauntlet",
+            "giant-slayer"
           ],
           "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
+          "priority": 4,
+          "role": "Magic Marksman",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -2251,11 +1601,11 @@
           "itemTable": null
         },
         {
-          "champ": "twisted-fate",
+          "champ": "graves",
           "items": [],
           "star3": false,
           "priority": null,
-          "role": "Magic Marksman",
+          "role": "Attack Fighter",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -2272,10 +1622,7 @@
         },
         {
           "champ": "olaf",
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ],
+          "items": [],
           "star3": false,
           "priority": null,
           "role": "Attack Tank",
@@ -2285,11 +1632,7 @@
         },
         {
           "champ": "taric",
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "warmogs-armor"
-          ],
+          "items": [],
           "star3": false,
           "priority": null,
           "role": "Magic Tank",
@@ -2298,46 +1641,582 @@
           "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "vayne",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "graves",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "zac",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "bodyguard-ahri",
-      "name": "Bodyguard Ahri",
-      "tier": "A",
-      "style": "consistent",
+      "slug": "classical-jhin",
+      "name": "Classical Jhin",
+      "nameKo": "클래시컬 진",
+      "tier": "B",
+      "style": null,
       "isReroll": false,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0052,
-      "avp": 4.42,
-      "adjAvp": 4.42,
-      "top4": 0.5106,
-      "win": 0.1476,
-      "eighth": null,
+      "playRate": 0.057,
+      "adjAvp": 4.26,
+      "avp": 4.26,
+      "top4": 0.538,
+      "win": 0.158,
+      "eighth": 0.1,
+      "winShare": null,
+      "traits": [
+        {
+          "name": "Classical",
+          "count": 4,
+          "style": 2
+        },
+        {
+          "name": "Jazz",
+          "count": 3,
+          "style": 2
+        },
+        {
+          "name": "Frontman",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Encore",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Arcanist",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Bodyguard",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "R&B",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Heartsteel",
+          "count": 1,
+          "style": 1
+        }
+      ],
+      "requiredEmblems": [],
+      "units": [
+        {
+          "champ": "thresh",
+          "items": [
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "crownguard"
+          ],
+          "star3": false,
+          "priority": 1,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "jhin",
+          "items": [
+            "infinity-edge",
+            "last-whisper",
+            "deathblade"
+          ],
+          "star3": false,
+          "priority": 2,
+          "role": "Attack Specialist",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "vladimir",
+          "items": [
+            "morellonomicon",
+            "blue-buff",
+            "spear-of-shojin"
+          ],
+          "star3": false,
+          "priority": 3,
+          "role": "Magic Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "mel",
+          "items": [
+            "morellonomicon",
+            "void-staff",
+            "red-buff"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "smeech",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Specialist",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "galio",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "k-sante",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "lucian",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "nasus",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        }
+      ],
+      "core": [],
+      "flex": [],
+      "components": [],
+      "boardShapes": [],
+      "variants": [],
+      "pivots": [],
+      "allTime": null,
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
+    },
+    {
+      "slug": "jazz-miss-fortune",
+      "name": "Jazz Miss Fortune",
+      "nameKo": "재즈 미스 포츈",
+      "tier": "B",
+      "style": "high-roll",
+      "isReroll": false,
+      "hiddenByDefault": false,
+      "games": null,
+      "playRate": 0.004,
+      "adjAvp": 4.26,
+      "avp": 4.26,
+      "top4": 0.516,
+      "win": 0.278,
+      "eighth": 0.157,
+      "winShare": null,
+      "traits": [
+        {
+          "name": "Jazz",
+          "count": 3,
+          "style": 2
+        },
+        {
+          "name": "Hitmaker",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Manager",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Frontman",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Bodyguard",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "8-Bit",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Record Mogul",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "R&B",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Beat Master",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Disco",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Heartsteel",
+          "count": 1,
+          "style": 1
+        }
+      ],
+      "requiredEmblems": [],
+      "units": [
+        {
+          "champ": "miss-fortune",
+          "items": [
+            "infinity-edge",
+            "spear-of-shojin",
+            "last-whisper"
+          ],
+          "star3": false,
+          "priority": 1,
+          "role": "Attack Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "dr-mundo",
+          "items": [
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "warmogs-armor"
+          ],
+          "star3": false,
+          "priority": 2,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "smeech",
+          "items": [
+            "steraks-gage",
+            "bloodthirster",
+            "titans-resolve"
+          ],
+          "star3": false,
+          "priority": 3,
+          "role": "Attack Specialist",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "rell",
+          "items": [
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "crownguard"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "nunu-and-willump",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Specialist",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "leona",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "galio",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "k-sante",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "lucian",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        }
+      ],
+      "core": [],
+      "flex": [],
+      "components": [],
+      "boardShapes": [],
+      "variants": [],
+      "pivots": [],
+      "allTime": null,
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
+    },
+    {
+      "slug": "gu-feng-xayah",
+      "name": "Gu Feng Xayah",
+      "nameKo": "고풍 자야",
+      "tier": "B",
+      "style": "high-roll",
+      "isReroll": false,
+      "hiddenByDefault": false,
+      "games": null,
+      "playRate": 0.03,
+      "adjAvp": 4.31,
+      "avp": 4.31,
+      "top4": 0.526,
+      "win": 0.172,
+      "eighth": 0.112,
+      "winShare": null,
+      "traits": [
+        {
+          "name": "Gu Feng",
+          "count": 4,
+          "style": 3
+        },
+        {
+          "name": "Manager",
+          "count": 3,
+          "style": 2
+        },
+        {
+          "name": "Hitmaker",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Prodigy",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Heartsteel",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Bodyguard",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "8-Bit",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Record Mogul",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Windblessed",
+          "count": 1,
+          "style": 1
+        }
+      ],
+      "requiredEmblems": [],
+      "units": [
+        {
+          "champ": "xayah",
+          "items": [
+            "infinity-edge",
+            "spear-of-shojin",
+            "last-whisper"
+          ],
+          "star3": false,
+          "priority": 1,
+          "role": "Attack Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "wukong",
+          "items": [
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "crownguard"
+          ],
+          "star3": false,
+          "priority": 2,
+          "role": "Attack Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "miss-fortune",
+          "items": [
+            "last-whisper",
+            "red-buff",
+            "infinity-edge"
+          ],
+          "star3": false,
+          "priority": 3,
+          "role": "Attack Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "dr-mundo",
+          "items": [
+            "gargoyle-stoneplate",
+            "warmogs-armor",
+            "spirit-visage"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "janna",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "lee-sin",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "alune",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "leona",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "k-sante",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        }
+      ],
+      "core": [],
+      "flex": [],
+      "components": [],
+      "boardShapes": [],
+      "variants": [],
+      "pivots": [],
+      "allTime": null,
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
+    },
+    {
+      "slug": "jazz-ahri",
+      "name": "Jazz Ahri",
+      "nameKo": "재즈 아리",
+      "tier": "B",
+      "style": null,
+      "isReroll": false,
+      "hiddenByDefault": false,
+      "games": null,
+      "playRate": 0.087,
+      "adjAvp": 4.32,
+      "avp": 4.32,
+      "top4": 0.527,
+      "win": 0.153,
+      "eighth": 0.106,
       "winShare": null,
       "traits": [
         {
@@ -2386,9 +2265,9 @@
         {
           "champ": "ahri",
           "items": [
-            "blue-buff",
             "jeweled-gauntlet",
-            "rabadons-deathcap"
+            "spear-of-shojin",
+            "strikers-flail"
           ],
           "star3": false,
           "priority": 1,
@@ -2398,25 +2277,29 @@
           "itemTable": null
         },
         {
-          "champ": "yuumi",
-          "items": [],
+          "champ": "garen",
+          "items": [
+            "gargoyle-stoneplate",
+            "steraks-gage",
+            "crownguard"
+          ],
           "star3": false,
           "priority": 2,
-          "role": "Magic Caster",
+          "role": "Attack Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "garen",
+          "champ": "yuumi",
           "items": [
-            "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
+            "void-staff",
+            "morellonomicon",
+            "jeweled-gauntlet"
           ],
           "star3": false,
           "priority": 3,
-          "role": "Attack Tank",
+          "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -2424,13 +2307,23 @@
         {
           "champ": "leona",
           "items": [
-            "protectors-vow",
             "gargoyle-stoneplate",
-            "spirit-visage"
+            "spirit-visage",
+            "warmogs-armor"
           ],
           "star3": false,
-          "priority": null,
+          "priority": 4,
           "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "smeech",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Specialist",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -2456,16 +2349,6 @@
           "itemTable": null
         },
         {
-          "champ": "lucian",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
           "champ": "illaoi",
           "items": [],
           "star3": false,
@@ -2476,56 +2359,41 @@
           "itemTable": null
         },
         {
-          "champ": "smeech",
+          "champ": "lucian",
           "items": [],
           "star3": false,
           "priority": null,
-          "role": "Attack Specialist",
+          "role": "Attack Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "ahri",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "yuumi",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "garen",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "ionic-spark-jinx",
-      "name": "Ionic Spark Jinx",
-      "tier": "A",
-      "style": "consistent",
+      "slug": "vertical-ionic-spark",
+      "name": "Vertical Ionic Spark",
+      "nameKo": "수직 이온 충격기",
+      "tier": "B",
+      "style": null,
       "isReroll": false,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0039,
-      "avp": 4.44,
-      "adjAvp": 4.44,
-      "top4": 0.4995,
-      "win": 0.1283,
-      "eighth": null,
+      "playRate": 0.042,
+      "adjAvp": 4.33,
+      "avp": 4.33,
+      "top4": 0.522,
+      "win": 0.147,
+      "eighth": 0.095,
       "winShare": null,
       "traits": [
         {
@@ -2591,7 +2459,11 @@
         },
         {
           "champ": "gwen",
-          "items": [],
+          "items": [
+            "jeweled-gauntlet",
+            "morellonomicon",
+            "hand-of-justice"
+          ],
           "star3": false,
           "priority": 3,
           "role": "Magic Fighter",
@@ -2603,11 +2475,11 @@
           "champ": "aurora",
           "items": [
             "spear-of-shojin",
-            "rabadons-deathcap",
+            "morellonomicon",
             "jeweled-gauntlet"
           ],
           "star3": false,
-          "priority": null,
+          "priority": 4,
           "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
@@ -2619,6 +2491,16 @@
           "star3": false,
           "priority": null,
           "role": "Attack Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "leona",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -2635,11 +2517,7 @@
         },
         {
           "champ": "annie",
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "spirit-visage"
-          ],
+          "items": [],
           "star3": false,
           "priority": null,
           "role": "Magic Tank",
@@ -2656,1776 +2534,33 @@
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
-        },
-        {
-          "champ": "leona",
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "jinx",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "shyvana",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "gwen",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "beach-pop-taliyah-graves",
-      "name": "Beach Pop Taliyah/Graves",
-      "tier": "A",
+      "slug": "senna-reroll",
+      "name": "Senna Reroll",
+      "nameKo": "세나 리롤",
+      "tier": "B",
       "style": "high-roll",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0008,
-      "avp": 4.44,
-      "adjAvp": 4.44,
-      "top4": 0.5165,
-      "win": 0.1083,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Beach Pop",
-          "count": 6,
-          "style": 2
-        },
-        {
-          "name": "Encore",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Renegade",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Illbeats",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Juggernaut",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Frontman",
-          "count": 2,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "taliyah",
-          "items": [],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "graves",
-          "items": [
-            "steraks-gage",
-            "hand-of-justice",
-            "strikers-flail"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "yuumi",
-          "items": [],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "zac",
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "pyke",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "syndra",
-          "items": [
-            "blue-buff",
-            "spear-of-shojin",
-            "jeweled-gauntlet"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "renekton",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "illaoi",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "taric",
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "warmogs-armor"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "taliyah",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "graves",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "yuumi",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "trickshot-draven-kaisa",
-      "name": "Trickshot Draven/Kai'Sa",
-      "tier": "B",
-      "style": "reroll",
       "isReroll": true,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0002,
-      "avp": 4.51,
-      "adjAvp": 4.51,
-      "top4": 0.4883,
-      "win": 0.1509,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Trickshot",
-          "count": 4,
-          "style": 3
-        },
-        {
-          "name": "Illbeats",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Juggernaut",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Emo",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "draven",
-          "items": [
-            "last-whisper"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "kai-sa",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Attack Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "amumu",
-          "items": [
-            "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "braum",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "vayne",
-          "items": [
-            "guinsoos-rageblade",
-            "infinity-edge",
-            "krakens-fury"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "gragas",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "gnar",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Hybrid Specialist",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "draven",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "kai-sa",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "amumu",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "juggernaut-draven-kaisa",
-      "name": "Juggernaut Draven/Kai'Sa",
-      "tier": "B",
-      "style": "reroll",
-      "isReroll": true,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0001,
-      "avp": 4.52,
-      "adjAvp": 4.52,
-      "top4": 0.489,
-      "win": 0.1372,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Juggernaut",
-          "count": 4,
-          "style": 2
-        },
-        {
-          "name": "Trickshot",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "Pentakill",
-          "count": 3,
-          "style": 1
-        },
-        {
-          "name": "Illbeats",
-          "count": 2,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "draven",
-          "items": [
-            "last-whisper"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "kai-sa",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Attack Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "braum",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "yorick",
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "gragas",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "gnar",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Hybrid Specialist",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "olaf",
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "draven",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "kai-sa",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "braum",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "prodigy-malzahar-alt",
-      "name": "Prodigy Malzahar Alt",
-      "tier": "B",
-      "style": "reroll",
-      "isReroll": true,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0002,
-      "avp": 4.53,
-      "adjAvp": 4.53,
-      "top4": 0.4939,
-      "win": 0.1292,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Prodigy",
-          "count": 5,
-          "style": 4
-        },
-        {
-          "name": "Juggernaut",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Composer",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Emo",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Heartsteel",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "malzahar",
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "amumu",
-          "items": [
-            "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "alune",
-          "items": [
-            "blue-buff",
-            "jeweled-gauntlet",
-            "strikers-flail"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "ekko",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "lux",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "braum",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "neeko",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "malzahar",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "amumu",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "alune",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "arcanist-aurora",
-      "name": "Arcanist Aurora",
-      "tier": "B",
-      "style": "consistent",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0021,
-      "avp": 4.57,
-      "adjAvp": 4.57,
-      "top4": 0.503,
-      "win": 0.101,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Rock",
-          "count": 3,
-          "style": 1
-        },
-        {
-          "name": "Renegade",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Swiftstriker",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Arcanist",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Jazz",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Frontman",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Country",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "R&B",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "aurora",
-          "items": [
-            "spear-of-shojin",
-            "rabadons-deathcap",
-            "jeweled-gauntlet"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "alistar",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "pyke",
-          "items": [],
-          "star3": false,
-          "priority": 3,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "locke",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Assassin",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "mel",
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "galio",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "bard",
-          "items": [
-            "morellonomicon",
-            "void-staff"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "swain",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "aurora",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "alistar",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "pyke",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "choreographer-ahri",
-      "name": "Choreographer Ahri",
-      "tier": "B",
-      "style": "consistent",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0014,
-      "avp": 4.63,
-      "adjAvp": 4.63,
-      "top4": 0.4767,
-      "win": 0.1029,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Choreographer",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "Heartsteel",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "Manager",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Prodigy",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Bodyguard",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Slayer",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Synthwave",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Composer",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "ahri",
-          "items": [
-            "blue-buff",
-            "jeweled-gauntlet",
-            "rabadons-deathcap"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "garen",
-          "items": [
-            "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "alune",
-          "items": [
-            "blue-buff",
-            "jeweled-gauntlet",
-            "strikers-flail"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "leona",
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "yone",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "malzahar",
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "viego",
-          "items": [
-            "infinity-edge",
-            "hand-of-justice",
-            "edge-of-night"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "k-sante",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "ahri",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "garen",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "alune",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "arcanist-bard",
-      "name": "Arcanist Bard",
-      "tier": "B",
-      "style": "reroll",
-      "isReroll": true,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0004,
-      "avp": 4.63,
-      "adjAvp": 4.63,
-      "top4": 0.4779,
-      "win": 0.1156,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Jazz",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Swiftstriker",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Arcanist",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Frontman",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Bodyguard",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Emo",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "R&B",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Heartsteel",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "bard",
-          "items": [
-            "morellonomicon",
-            "void-staff"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "amumu",
-          "items": [
-            "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "mel",
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "galio",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "swain",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "k-sante",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "jax",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "bard",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "amumu",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "mel",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "hyperpop-seraphine",
-      "name": "Hyperpop Seraphine",
-      "tier": "B",
-      "style": "reroll",
-      "isReroll": true,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0022,
-      "avp": 4.66,
-      "adjAvp": 4.66,
-      "top4": 0.4636,
-      "win": 0.1504,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Hyperpop",
-          "count": 5,
-          "style": 4
-        },
-        {
-          "name": "Arcanist",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Frontman",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Choreographer",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Indie",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Hype Man",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Synthwave",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "seraphine",
-          "items": [
-            "morellonomicon",
-            "void-staff",
-            "spear-of-shojin"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "ziggs",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "kobuko",
-          "items": [],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "teemo",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "lulu",
-          "items": [
-            "spear-of-shojin",
-            "archangels-staff",
-            "blue-buff"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "tristana",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "garen",
-          "items": [
-            "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "swain",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "seraphine",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "ziggs",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "kobuko",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "gu-feng-xayah",
-      "name": "Gu Feng Xayah",
-      "tier": "B",
-      "style": "consistent",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0025,
-      "avp": 4.68,
-      "adjAvp": 4.68,
-      "top4": 0.4525,
-      "win": 0.1451,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Gu Feng",
-          "count": 4,
-          "style": 3
-        },
-        {
-          "name": "Manager",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "Hitmaker",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Prodigy",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Bodyguard",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Heartsteel",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Windblessed",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Record Mogul",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "8-Bit",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "xayah",
-          "items": [],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "wukong",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "janna",
-          "items": [],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "lee-sin",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "dr-mundo",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "miss-fortune",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "leona",
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "alune",
-          "items": [
-            "blue-buff",
-            "jeweled-gauntlet",
-            "strikers-flail"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "k-sante",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "xayah",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "wukong",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "janna",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "pentakill-kayle",
-      "name": "Pentakill Kayle",
-      "tier": "C",
-      "style": "consistent",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0018,
-      "avp": 4.71,
-      "adjAvp": 4.71,
-      "top4": 0.4572,
-      "win": 0.0969,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Pentakill",
-          "count": 7,
-          "style": 3
-        },
-        {
-          "name": "Rock",
-          "count": 3,
-          "style": 1
-        },
-        {
-          "name": "Swiftstriker",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Juggernaut",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Arcanist",
-          "count": 2,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "kayle",
-          "items": [
-            "guinsoos-rageblade",
-            "jeweled-gauntlet",
-            "strikers-flail"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "locke",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Assassin",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "yorick",
-          "items": [
-            "crownguard",
-            "gargoyle-stoneplate",
-            "warmogs-armor"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "mordekaiser",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "viego",
-          "items": [
-            "infinity-edge",
-            "hand-of-justice",
-            "edge-of-night"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "swain",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "karthus",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "olaf",
-          "items": [
-            "bloodthirster",
-            "titans-resolve"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "gnar",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Hybrid Specialist",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "kayle",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "locke",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "yorick",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "true-damage-senna",
-      "name": "True Damage Senna",
-      "tier": "C",
-      "style": "reroll",
-      "isReroll": true,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0013,
-      "avp": 4.74,
-      "adjAvp": 4.74,
-      "top4": 0.4526,
-      "win": 0.1219,
-      "eighth": null,
+      "playRate": 0.019,
+      "adjAvp": 4.33,
+      "avp": 4.33,
+      "top4": 0.531,
+      "win": 0.162,
+      "eighth": 0.124,
       "winShare": null,
       "traits": [
         {
@@ -4449,6 +2584,11 @@
           "style": 1
         },
         {
+          "name": "8-Bit",
+          "count": 1,
+          "style": 1
+        },
+        {
           "name": "Freestyle",
           "count": 1,
           "style": 1
@@ -4463,8 +2603,12 @@
       "units": [
         {
           "champ": "senna",
-          "items": [],
-          "star3": false,
+          "items": [
+            "spear-of-shojin",
+            "infinity-edge",
+            "blue-buff"
+          ],
+          "star3": true,
           "priority": 1,
           "role": "Attack Caster",
           "damage": null,
@@ -4475,11 +2619,39 @@
           "champ": "amumu",
           "items": [
             "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
+            "crownguard",
+            "spirit-visage"
+          ],
+          "star3": true,
+          "priority": 2,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "miss-fortune",
+          "items": [
+            "last-whisper",
+            "red-buff",
+            "spear-of-shojin"
           ],
           "star3": false,
-          "priority": 2,
+          "priority": 3,
+          "role": "Attack Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "ekko",
+          "items": [
+            "gargoyle-stoneplate",
+            "evenshroud",
+            "crownguard"
+          ],
+          "star3": true,
+          "priority": 4,
           "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
@@ -4489,7 +2661,7 @@
           "champ": "akali-true-damage",
           "items": [],
           "star3": false,
-          "priority": 3,
+          "priority": null,
           "role": "Magic Fighter",
           "damage": null,
           "threeStarRate": null,
@@ -4501,16 +2673,6 @@
           "star3": false,
           "priority": null,
           "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "ekko",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
@@ -4534,9 +2696,493 @@
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
+        }
+      ],
+      "core": [],
+      "flex": [],
+      "components": [],
+      "boardShapes": [],
+      "variants": [],
+      "pivots": [],
+      "allTime": null,
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
+    },
+    {
+      "slug": "malzahar-reroll",
+      "name": "Malzahar Reroll",
+      "nameKo": "말자하 리롤",
+      "tier": "B",
+      "style": null,
+      "isReroll": true,
+      "hiddenByDefault": false,
+      "games": null,
+      "playRate": 0.013,
+      "adjAvp": 4.33,
+      "avp": 4.33,
+      "top4": 0.524,
+      "win": 0.155,
+      "eighth": 0.109,
+      "winShare": null,
+      "traits": [
+        {
+          "name": "Prodigy",
+          "count": 5,
+          "style": 4
+        },
+        {
+          "name": "Juggernaut",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Composer",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Emo",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Heartsteel",
+          "count": 1,
+          "style": 1
+        }
+      ],
+      "requiredEmblems": [],
+      "units": [
+        {
+          "champ": "malzahar",
+          "items": [
+            "jeweled-gauntlet",
+            "strikers-flail",
+            "rabadons-deathcap"
+          ],
+          "star3": true,
+          "priority": 1,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "amumu",
+          "items": [
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "warmogs-armor"
+          ],
+          "star3": true,
+          "priority": 2,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "alune",
+          "items": [
+            "morellonomicon",
+            "red-buff",
+            "spear-of-shojin"
+          ],
+          "star3": false,
+          "priority": 3,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "lux",
+          "items": [
+            "jeweled-gauntlet"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "braum",
+          "items": [],
+          "star3": true,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "ekko",
+          "items": [],
+          "star3": true,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "neeko",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        }
+      ],
+      "core": [],
+      "flex": [],
+      "components": [],
+      "boardShapes": [],
+      "variants": [],
+      "pivots": [],
+      "allTime": null,
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
+    },
+    {
+      "slug": "ionic-spark-jinx",
+      "name": "Ionic Spark Jinx",
+      "nameKo": "이온 충격기 징크스",
+      "tier": "B",
+      "style": null,
+      "isReroll": false,
+      "hiddenByDefault": false,
+      "games": null,
+      "playRate": 0.004,
+      "adjAvp": 4.34,
+      "avp": 4.34,
+      "top4": 0.52,
+      "win": 0.103,
+      "eighth": 0.071,
+      "winShare": null,
+      "traits": [
+        {
+          "name": "Gu Feng",
+          "count": 4,
+          "style": 3
+        },
+        {
+          "name": "Ionic Spark",
+          "count": 5,
+          "style": 2
+        },
+        {
+          "name": "Hitmaker",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Frontman",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Prodigy",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Melodic Heart",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Windblessed",
+          "count": 1,
+          "style": 1
+        }
+      ],
+      "requiredEmblems": [],
+      "units": [
+        {
+          "champ": "jinx",
+          "items": [
+            "guinsoos-rageblade",
+            "infinity-edge",
+            "last-whisper"
+          ],
+          "star3": false,
+          "priority": 1,
+          "role": "Attack Marksman",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
         },
         {
           "champ": "xayah",
+          "items": [
+            "infinity-edge",
+            "spear-of-shojin",
+            "last-whisper"
+          ],
+          "star3": false,
+          "priority": 2,
+          "role": "Attack Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "shyvana",
+          "items": [
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "crownguard"
+          ],
+          "star3": false,
+          "priority": 3,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "gwen",
+          "items": [
+            "morellonomicon",
+            "jeweled-gauntlet",
+            "rabadons-deathcap"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Magic Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "janna",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "lee-sin",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "wukong",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "lux",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "elise",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        }
+      ],
+      "core": [],
+      "flex": [],
+      "components": [],
+      "boardShapes": [],
+      "variants": [],
+      "pivots": [],
+      "allTime": null,
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
+    },
+    {
+      "slug": "jazz-jinx",
+      "name": "Jazz Jinx",
+      "nameKo": "재즈 징크스",
+      "tier": "B",
+      "style": null,
+      "isReroll": false,
+      "hiddenByDefault": false,
+      "games": null,
+      "playRate": 0.047,
+      "adjAvp": 4.37,
+      "avp": 4.37,
+      "top4": 0.528,
+      "win": 0.104,
+      "eighth": 0.086,
+      "winShare": null,
+      "traits": [
+        {
+          "name": "Jazz",
+          "count": 3,
+          "style": 2
+        },
+        {
+          "name": "Ionic Spark",
+          "count": 3,
+          "style": 1
+        },
+        {
+          "name": "Hitmaker",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Illbeats",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Encore",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Arcanist",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Juggernaut",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Frontman",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "R&B",
+          "count": 1,
+          "style": 1
+        }
+      ],
+      "requiredEmblems": [],
+      "units": [
+        {
+          "champ": "jinx",
+          "items": [
+            "guinsoos-rageblade",
+            "infinity-edge",
+            "last-whisper"
+          ],
+          "star3": false,
+          "priority": 1,
+          "role": "Attack Marksman",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "yuumi",
+          "items": [
+            "jeweled-gauntlet",
+            "spear-of-shojin",
+            "morellonomicon"
+          ],
+          "star3": false,
+          "priority": 2,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "mel",
+          "items": [
+            "morellonomicon",
+            "void-staff",
+            "spear-of-shojin"
+          ],
+          "star3": false,
+          "priority": 3,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "braum",
+          "items": [
+            "evenshroud",
+            "sunfire-cape",
+            "spirit-visage"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "smeech",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Attack Specialist",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "shyvana",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "galio",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "annie",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "lucian",
           "items": [],
           "star3": false,
           "priority": null,
@@ -4546,91 +3192,85 @@
           "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "senna",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "amumu",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "akali-true-damage",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "heartsteel-aphelios",
-      "name": "Heartsteel Aphelios",
-      "tier": "C",
-      "style": "high-roll",
+      "slug": "vertical-beach-pop-yuumi",
+      "name": "Vertical Beach Pop (Yuumi)",
+      "nameKo": "수직 비치 팝 (유미)",
+      "tier": "B",
+      "style": null,
       "isReroll": false,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0045,
-      "avp": 4.75,
-      "adjAvp": 4.75,
-      "top4": 0.449,
-      "win": 0.1055,
-      "eighth": null,
+      "playRate": 0.008,
+      "adjAvp": 4.4,
+      "avp": 4.4,
+      "top4": 0.527,
+      "win": 0.099,
+      "eighth": 0.098,
       "winShare": null,
       "traits": [
         {
-          "name": "Heartsteel",
-          "count": 7,
-          "style": 4
-        },
-        {
-          "name": "Manager",
-          "count": 3,
+          "name": "Beach Pop",
+          "count": 6,
           "style": 2
         },
         {
-          "name": "Bodyguard",
+          "name": "Illbeats",
           "count": 2,
           "style": 1
         },
         {
-          "name": "Slayer",
+          "name": "Encore",
           "count": 2,
           "style": 1
         },
         {
-          "name": "Record Mogul",
-          "count": 1,
+          "name": "Juggernaut",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Renegade",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Frontman",
+          "count": 2,
           "style": 1
         }
       ],
       "requiredEmblems": [],
       "units": [
         {
-          "champ": "aphelios",
-          "items": [],
+          "champ": "yuumi",
+          "items": [
+            "void-staff",
+            "jeweled-gauntlet",
+            "morellonomicon"
+          ],
           "star3": false,
           "priority": 1,
-          "role": "Attack Marksman",
+          "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "leona",
+          "champ": "zac",
           "items": [
-            "protectors-vow",
             "gargoyle-stoneplate",
+            "warmogs-armor",
             "spirit-visage"
           ],
           "star3": false,
@@ -4641,11 +3281,11 @@
           "itemTable": null
         },
         {
-          "champ": "alune",
+          "champ": "taliyah",
           "items": [
-            "blue-buff",
             "jeweled-gauntlet",
-            "strikers-flail"
+            "spear-of-shojin",
+            "void-staff"
           ],
           "star3": false,
           "priority": 3,
@@ -4655,7 +3295,21 @@
           "itemTable": null
         },
         {
-          "champ": "yone",
+          "champ": "graves",
+          "items": [
+            "steraks-gage",
+            "hand-of-justice",
+            "last-whisper"
+          ],
+          "star3": false,
+          "priority": 4,
+          "role": "Attack Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "pyke",
           "items": [],
           "star3": false,
           "priority": null,
@@ -4665,17 +3319,7 @@
           "itemTable": null
         },
         {
-          "champ": "k-sante",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "dr-mundo",
+          "champ": "illaoi",
           "items": [],
           "star3": false,
           "priority": null,
@@ -4685,17 +3329,7 @@
           "itemTable": null
         },
         {
-          "champ": "ezreal",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "sett",
+          "champ": "renekton",
           "items": [],
           "star3": false,
           "priority": null,
@@ -4705,56 +3339,51 @@
           "itemTable": null
         },
         {
-          "champ": "kayn",
+          "champ": "taric",
           "items": [],
           "star3": false,
           "priority": null,
-          "role": "Attack Fighter",
+          "role": "Magic Tank",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "zoe",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "aphelios",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "leona",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "alune",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "jazz-bard-lucian",
-      "name": "Jazz Bard/Lucian",
-      "tier": "C",
-      "style": "reroll",
+      "slug": "bard-reroll",
+      "name": "Bard Reroll",
+      "nameKo": "바드 리롤",
+      "tier": "B",
+      "style": null,
       "isReroll": true,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0003,
-      "avp": 4.78,
-      "adjAvp": 4.78,
-      "top4": 0.4378,
-      "win": 0.1159,
-      "eighth": null,
+      "playRate": 0.009,
+      "adjAvp": 4.41,
+      "avp": 4.41,
+      "top4": 0.513,
+      "win": 0.125,
+      "eighth": 0.107,
       "winShare": null,
       "traits": [
         {
@@ -4768,17 +3397,17 @@
           "style": 1
         },
         {
+          "name": "Frontman",
+          "count": 2,
+          "style": 1
+        },
+        {
           "name": "Hitmaker",
           "count": 2,
           "style": 1
         },
         {
           "name": "Encore",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Frontman",
           "count": 2,
           "style": 1
         },
@@ -4803,10 +3432,11 @@
         {
           "champ": "bard",
           "items": [
-            "morellonomicon",
-            "void-staff"
+            "jeweled-gauntlet",
+            "spear-of-shojin",
+            "morellonomicon"
           ],
-          "star3": false,
+          "star3": true,
           "priority": 1,
           "role": "Magic Marksman",
           "damage": null,
@@ -4814,30 +3444,42 @@
           "itemTable": null
         },
         {
-          "champ": "lucian",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
           "champ": "galio",
-          "items": [],
-          "star3": false,
-          "priority": 3,
+          "items": [
+            "gargoyle-stoneplate",
+            "spirit-visage",
+            "warmogs-armor"
+          ],
+          "star3": true,
+          "priority": 2,
           "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
+          "champ": "lucian",
+          "items": [
+            "infinity-edge",
+            "spear-of-shojin",
+            "last-whisper"
+          ],
+          "star3": true,
+          "priority": 3,
+          "role": "Attack Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
           "champ": "swain",
-          "items": [],
+          "items": [
+            "gargoyle-stoneplate",
+            "ionic-spark",
+            "warmogs-armor"
+          ],
           "star3": false,
-          "priority": null,
+          "priority": 4,
           "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
@@ -4874,62 +3516,37 @@
           "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "bard",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "lucian",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "galio",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     },
     {
-      "slug": "kda-kaisa-draven",
-      "name": "K/DA Kai'Sa/Draven",
+      "slug": "vertical-beach-pop-taliyah",
+      "name": "Vertical Beach Pop (Taliyah)",
+      "nameKo": "수직 비치 팝 (탈리야)",
       "tier": "C",
-      "style": "reroll",
-      "isReroll": true,
+      "style": null,
+      "isReroll": false,
       "hiddenByDefault": false,
       "games": null,
-      "playRate": 0.0001,
-      "avp": 4.86,
-      "adjAvp": 4.86,
-      "top4": 0.4237,
-      "win": 0.1108,
-      "eighth": null,
+      "playRate": 0.005,
+      "adjAvp": 4.45,
+      "avp": 4.46,
+      "top4": 0.51,
+      "win": 0.103,
+      "eighth": 0.102,
       "winShare": null,
       "traits": [
         {
-          "name": "Trickshot",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "K/DA",
-          "count": 4,
-          "style": 1
-        },
-        {
-          "name": "Illbeats",
-          "count": 2,
-          "style": 1
+          "name": "Beach Pop",
+          "count": 7,
+          "style": 3
         },
         {
           "name": "Juggernaut",
@@ -4937,12 +3554,22 @@
           "style": 1
         },
         {
-          "name": "Bodyguard",
+          "name": "Choreographer",
           "count": 2,
           "style": 1
         },
         {
-          "name": "Tango",
+          "name": "Frontman",
+          "count": 2,
+          "style": 1
+        },
+        {
+          "name": "Mariachi",
+          "count": 1,
+          "style": 1
+        },
+        {
+          "name": "Disco",
           "count": 1,
           "style": 1
         }
@@ -4950,164 +3577,14 @@
       "requiredEmblems": [],
       "units": [
         {
-          "champ": "kai-sa",
-          "items": [],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "draven",
-          "items": [
-            "last-whisper"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "braum",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "leona",
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "gragas",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "lillia",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "twisted-fate",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "kai-sa",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "draven",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "braum",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "beach-pop-graves-taliyah",
-      "name": "Beach Pop Graves/Taliyah",
-      "tier": "C",
-      "style": "consistent",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0003,
-      "avp": 4.89,
-      "adjAvp": 4.89,
-      "top4": 0.4303,
-      "win": 0.0622,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Beach Pop",
-          "count": 8,
-          "style": 3
-        },
-        {
-          "name": "Juggernaut",
-          "count": 2,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "graves",
-          "items": [
-            "steraks-gage",
-            "hand-of-justice",
-            "strikers-flail"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
           "champ": "taliyah",
-          "items": [],
+          "items": [
+            "jeweled-gauntlet",
+            "spear-of-shojin",
+            "morellonomicon"
+          ],
           "star3": false,
-          "priority": 2,
+          "priority": 1,
           "role": "Magic Caster",
           "damage": null,
           "threeStarRate": null,
@@ -5116,24 +3593,66 @@
         {
           "champ": "zac",
           "items": [
-            "crownguard",
             "gargoyle-stoneplate",
+            "spirit-visage",
             "warmogs-armor"
           ],
           "star3": false,
-          "priority": 3,
+          "priority": 2,
           "role": "Magic Tank",
           "damage": null,
           "threeStarRate": null,
           "itemTable": null
         },
         {
-          "champ": "syndra",
+          "champ": "graves",
           "items": [
-            "blue-buff",
-            "spear-of-shojin",
+            "steraks-gage",
+            "hand-of-justice",
+            "last-whisper"
+          ],
+          "star3": false,
+          "priority": 3,
+          "role": "Attack Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "zoe",
+          "items": [
             "jeweled-gauntlet"
           ],
+          "star3": false,
+          "priority": 4,
+          "role": "Magic Caster",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "nidalee",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Fighter",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "nunu-and-willump",
+          "items": [],
+          "star3": false,
+          "priority": null,
+          "role": "Magic Specialist",
+          "damage": null,
+          "threeStarRate": null,
+          "itemTable": null
+        },
+        {
+          "champ": "syndra",
+          "items": [],
           "star3": false,
           "priority": null,
           "role": "Magic Caster",
@@ -5152,36 +3671,8 @@
           "itemTable": null
         },
         {
-          "champ": "ashe",
-          "items": [
-            "last-whisper",
-            "infinity-edge",
-            "deathblade"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Marksman",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "zoe",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
           "champ": "taric",
-          "items": [
-            "gargoyle-stoneplate",
-            "crownguard",
-            "warmogs-armor"
-          ],
+          "items": [],
           "star3": false,
           "priority": null,
           "role": "Magic Tank",
@@ -5190,741 +3681,15 @@
           "itemTable": null
         }
       ],
-      "core": [
-        {
-          "champ": "graves",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "taliyah",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "zac",
-          "share": 1,
-          "delta": null
-        }
-      ],
+      "core": [],
       "flex": [],
       "components": [],
       "boardShapes": [],
       "variants": [],
       "pivots": [],
       "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "rb-sona",
-      "name": "R&B Sona",
-      "tier": "C",
-      "style": "high-roll",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0001,
-      "avp": 4.91,
-      "adjAvp": 4.91,
-      "top4": 0.3973,
-      "win": 0.1699,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "R&B",
-          "count": 2,
-          "style": 2
-        },
-        {
-          "name": "Frontman",
-          "count": 3,
-          "style": 1
-        },
-        {
-          "name": "Heartsteel",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Manager",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Arcanist",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Bodyguard",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Producer",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Beat Master",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Record Mogul",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Disco",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Synthwave",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "sona-heartsteel",
-          "items": [],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Specialist",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "rell",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "dr-mundo",
-          "items": [],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "mel",
-          "items": [
-            "void-staff",
-            "morellonomicon"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "leona",
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "galio",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "swain",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "k-sante",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "nunu-and-willump",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Specialist",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "garen",
-          "items": [
-            "steraks-gage",
-            "steraks-gage",
-            "gargoyle-stoneplate"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "sona-heartsteel",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "rell",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "dr-mundo",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "kda-seraphine",
-      "name": "K/DA Seraphine",
-      "tier": "C",
-      "style": "reroll",
-      "isReroll": true,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0008,
-      "avp": 4.91,
-      "adjAvp": 4.91,
-      "top4": 0.4225,
-      "win": 0.1221,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "K/DA",
-          "count": 5,
-          "style": 2
-        },
-        {
-          "name": "Prodigy",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Juggernaut",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Bodyguard",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Indie",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "seraphine",
-          "items": [
-            "morellonomicon",
-            "void-staff",
-            "spear-of-shojin"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "neeko",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "gragas",
-          "items": [
-            "gargoyle-stoneplate",
-            "warmogs-armor",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "evelynn",
-          "items": [
-            "rabadons-deathcap",
-            "jeweled-gauntlet",
-            "hand-of-justice"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "lillia",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "leona",
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "ekko",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "seraphine",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "neeko",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "gragas",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "encore-xayah",
-      "name": "Encore Xayah",
-      "tier": "C",
-      "style": "consistent",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0002,
-      "avp": 4.96,
-      "adjAvp": 4.96,
-      "top4": 0.4095,
-      "win": 0.0923,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Jazz",
-          "count": 3,
-          "style": 2
-        },
-        {
-          "name": "Gu Feng",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Hitmaker",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Illbeats",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Encore",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Slayer",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "Frontman",
-          "count": 2,
-          "style": 1
-        },
-        {
-          "name": "R&B",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Beat Master",
-          "count": 1,
-          "style": 1
-        },
-        {
-          "name": "Heartsteel",
-          "count": 1,
-          "style": 1
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "xayah",
-          "items": [],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "wukong",
-          "items": [],
-          "star3": false,
-          "priority": 2,
-          "role": "Attack Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "yuumi",
-          "items": [],
-          "star3": false,
-          "priority": 3,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "rell",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "yone",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "galio",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "lucian",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "illaoi",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "smeech",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Specialist",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "xayah",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "wukong",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "yuumi",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
-    },
-    {
-      "slug": "renegade-graves",
-      "name": "Renegade Graves",
-      "tier": "C",
-      "style": "consistent",
-      "isReroll": false,
-      "hiddenByDefault": false,
-      "games": null,
-      "playRate": 0.0002,
-      "avp": 4.99,
-      "adjAvp": 4.99,
-      "top4": 0.402,
-      "win": 0.0905,
-      "eighth": null,
-      "winShare": null,
-      "traits": [
-        {
-          "name": "Renegade",
-          "count": 6,
-          "style": 4
-        }
-      ],
-      "requiredEmblems": [],
-      "units": [
-        {
-          "champ": "graves",
-          "items": [
-            "steraks-gage",
-            "hand-of-justice",
-            "strikers-flail"
-          ],
-          "star3": false,
-          "priority": 1,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "aurora",
-          "items": [
-            "spear-of-shojin",
-            "rabadons-deathcap",
-            "jeweled-gauntlet"
-          ],
-          "star3": false,
-          "priority": 2,
-          "role": "Magic Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "pyke",
-          "items": [],
-          "star3": false,
-          "priority": 3,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "evelynn",
-          "items": [
-            "rabadons-deathcap",
-            "jeweled-gauntlet",
-            "hand-of-justice"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "qiyana",
-          "items": [
-            "deathblade",
-            "edge-of-night",
-            "hand-of-justice"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Fighter",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "leona",
-          "items": [
-            "protectors-vow",
-            "gargoyle-stoneplate",
-            "spirit-visage"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "shyvana",
-          "items": [
-            "gargoyle-stoneplate",
-            "spirit-visage",
-            "crownguard"
-          ],
-          "star3": false,
-          "priority": null,
-          "role": "Magic Tank",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        },
-        {
-          "champ": "samira",
-          "items": [],
-          "star3": false,
-          "priority": null,
-          "role": "Attack Caster",
-          "damage": null,
-          "threeStarRate": null,
-          "itemTable": null
-        }
-      ],
-      "core": [
-        {
-          "champ": "graves",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "aurora",
-          "share": 1,
-          "delta": null
-        },
-        {
-          "champ": "pyke",
-          "share": 1,
-          "delta": null
-        }
-      ],
-      "flex": [],
-      "components": [],
-      "boardShapes": [],
-      "variants": [],
-      "pivots": [],
-      "allTime": null,
-      "source": "OP.GG 19.2b",
-      "sourceUrl": "https://op.gg/tft/meta-trends/comps"
+      "source": "TFT Ninja 19.2b · Diamond+",
+      "sourceUrl": "https://tft.ninja/comps"
     }
   ]
 }
