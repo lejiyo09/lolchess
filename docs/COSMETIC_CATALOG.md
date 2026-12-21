@@ -29,6 +29,8 @@ Unknown source fields may be retained. Runtime code depends only on `id`, `name`
 
 Champion data remains in `data/champions.json`. Existing champion-card portrait rendering is unchanged. `TL.img.champIcon()` resolves official square icons; `TL.img.champSplash()` resolves splash art. Form variants use their base champion's `apiName`.
 
+For full arena board scenes, keep the background resource separate from the small Data Dragon catalogue icon. Populate the optional `background` object with `assetPath`, `url`, or `file`; the runtime exposes `TL.img.arenaBackground(id)` to resolve it.
+
 ## Build and import
 Run `python3 tools/build_bundle.py` after changing catalog JSON. It includes the optional catalogs in `data/bundle.js`, emits `data/cosmetics.js` for older bundles and `file://` support, and indexes the new art folders.
 
