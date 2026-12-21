@@ -259,6 +259,7 @@ window.TL = window.TL || {};
         if (v.errors.length) { console.warn('override invalid; using built-in', v.errors); TL._overrideInvalid = v.errors; D.bundle = TL.clone(D.base); }
         else { D.bundle = ov; D.overridden = true; }
       } else D.bundle = TL.clone(D.base);
+      OPTIONAL_FILES.forEach(f => { if (!D.bundle[f] && D.base[f]) D.bundle[f] = TL.clone(D.base[f]); });
       this.reindex();
     },
     reindex() {
@@ -267,8 +268,8 @@ window.TL = window.TL || {};
       b.traits.traits.forEach(t => { idx.trait[t.name] = t; });
       b.items.items.forEach(i => { idx.item[i.id] = i; idx.itemName[i.name.toLowerCase()] = i; if (i.nameKo) idx.itemName[i.nameKo] = i; if (i.recipe && i.recipe.length === 2) idx.recipe[[...i.recipe].sort().join('+')] = i; });
       b.augments.augments.forEach(a => { idx.aug[a.id] = a; });
-      (b.arenas?.arenas || []).forEach(a => { idx.arena[String(a.id)] = a; });
-      (b.tacticians?.tacticians || []).forEach(t => { idx.tactician[String(t.id)] = t; });
+      (b.arenas?.arenas || D.base.arenas?.arenas || []).forEach(a => { idx.arena[String(a.id)] = a; });
+      (b.tacticians?.tacticians || D.base.tacticians?.tacticians || []).forEach(t => { idx.tactician[String(t.id)] = t; });
       D.idx = idx; D._lbl = null; D._txt = null;
     },
     bundle: () => D.bundle, base: () => D.base, isOverridden: () => D.overridden,
@@ -469,7 +470,7 @@ window.TL = window.TL || {};
     },
     diffSummary(d) {
       const parts = [];
-      const p = (label, x) => { const n = (x.added || []).length + (x.removed || []).length + (x.changed || []).length; if (n) parts.push(`${label} +${(x.added || []).length}/-${(x.removed || []).length}${x.changed ? '/Δ' + x.changed.length : ''}`); };
+      const p = (label, x) => { if (!x) return; const n = (x.added || []).length + (x.removed || []).length + (x.changed || []).length; if (n) parts.push(`${label} +${(x.added || []).length}/-${(x.removed || []).length}${x.changed ? '/Δ' + x.changed.length : ''}`); };
       p('챔피언', d.champions); p('특성', d.traits); p('아이템', d.items); p('증강', d.augments); p('아레나', d.arenas); p('전략가', d.tacticians);
       if (d.odds.length) parts.push(`상점확률 Δ${d.odds.length}`); if (d.rules.length) parts.push(`규칙 Δ${d.rules.join(',')}`);
       return parts.join(' · ') || '변경 없음';
