@@ -1,18 +1,19 @@
 {
   "meta": {
     "set": 19,
-    "patch": "19.2 (Live; includes 2026-12-18 mid-patch)",
+    "patch": "19.2",
     "source": [
-      "Live 19.1d game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
-      "https://blitz.gg/tft/comps",
-      "Korean names/text: ko_kr game text embedded in https://blitz.gg/ko/tft/comps",
-      "Riot 19.2 patch notes + Dec 18 mid-patch"
+      "Riot Games 공식 TFT 19.2 패치 노트 (2026-12-15, 12-18 중간 조정)",
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2/",
+      "TFT Flow: 100% Chance of Slay (3-2)",
+      "https://tftflow.com/augments/set19/100-chance-of-slay"
     ],
-    "updated": "2026-12-20",
-    "status": "live",
-    "count": 367,
-    "note": "categories = Riot 태그 + 설명 키워드. rounds = Riot RoundVariant(Early 2-1 / Mid 3-2 / Late 4-2) 19.2 official patch-note overrides applied.",
-    "koText": "official ko_kr client text (nameKo / *Ko fields)"
+    "updated": "2026-12-21",
+    "status": "partial-live",
+    "count": 368,
+    "note": "19.2 공식 노트 기반으로 신규 증강, 일시 비활성화, 퀘스트·증강 밸런스 변경을 반영. 일부 효과는 데이터 설명과 별개로 시뮬레이터 구현 검증이 남아 있음.",
+    "koText": "official ko_kr client text (nameKo / *Ko fields)",
+    "availableCount": 367
   },
   "augments": [
     {
@@ -532,7 +533,11 @@
         "items"
       ],
       "relatedTraits": [],
-      "rounds": [],
+      "rounds": [
+        "2-1",
+        "3-2",
+        "4-2"
+      ],
       "riotTags": [
         "Augment.Category.GrantsItems"
       ],
@@ -651,7 +656,7 @@
       "status": "live",
       "apiName": "DA_Dummify",
       "nameKo": "훈련 봇 변환",
-      "descriptionKo": "전장 및 대기석에 있는 모든 챔피언을 잃습니다. 잃은 챔피언 체력 총합의 75%를 지닌 훈련 봇을 획득합니다. 훈련 봇은 스테이지마다 체력을 1150 얻습니다. 무작위 2단계 2성 비탱커 챔피언 1명을 획득합니다."
+      "descriptionKo": "전장 및 대기석에 있는 모든 챔피언을 잃습니다. 잃은 챔피언 체력 총합의 60%를 지닌 훈련 봇을 획득합니다. 훈련 봇은 스테이지마다 체력을 1150 얻습니다. 무작위 2단계 2성 비탱커 챔피언 1명을 획득합니다."
     },
     {
       "id": "electrocharge",
@@ -677,7 +682,7 @@
       "id": "bite-marks",
       "name": "Bite Marks",
       "tier": "Silver",
-      "description": "Gain an Elise. Your strongest Elise becomes a Magic Assassin with a bite that she recasts on low Health enemies on kill.",
+      "description": "Gain an Elise. Your strongest Elise becomes a Magic Assassin with a bite that she recasts on low Health enemies on kill. 19.2: Tank damage multiplier is 40%.",
       "kind": "hero",
       "categories": [
         "combat"
@@ -693,8 +698,7 @@
       "status": "live",
       "apiName": "DA_Elise19_HeroAugment",
       "nameKo": "물린 자국",
-      "descriptionKo": "엘리스를 획득합니다. 가장 강한 아군 엘리스가 주문력 암살자로 변하며 적 처치 시 체력이 낮은 적에게 다시 사용하는 깨물기 스킬을 얻습니다.",
-      "tankDamageMultiplier": 40
+      "descriptionKo": "엘리스를 획득합니다. 가장 강한 아군 엘리스가 주문력 암살자로 변하며 적 처치 시 체력이 낮은 적에게 다시 사용하는 깨물기 스킬을 얻습니다."
     },
     {
       "id": "expedition",
@@ -1365,7 +1369,7 @@
       "id": "axe-crescendo",
       "name": "Axe Crescendo",
       "tier": "Silver",
-      "description": "Gain an Olaf. Your strongest Olaf becomes a ranged Attack Marksman with a single target Ability that gets stronger with each cast.",
+      "description": "Gain an Olaf. Your strongest Olaf becomes a ranged Attack Marksman with a single target Ability that gets stronger with each cast. 19.2 ability damage: 165/250/400/680.",
       "kind": "hero",
       "categories": [],
       "relatedTraits": [],
@@ -1379,13 +1383,7 @@
       "status": "live",
       "apiName": "DA_Olaf19_HeroAugment",
       "nameKo": "도끼 크레센도",
-      "descriptionKo": "올라프를 획득합니다. 가장 강한 아군 올라프가 공격력 원거리 딜러로 변하며 사용할 때마다 강화되는 단일 대상 스킬을 얻습니다.",
-      "abilityDamage": [
-        165,
-        250,
-        400,
-        680
-      ]
+      "descriptionKo": "올라프를 획득합니다. 가장 강한 아군 올라프가 공격력 원거리 딜러로 변하며 사용할 때마다 강화되는 단일 대상 스킬을 얻습니다."
     },
     {
       "id": "one-two-five",
@@ -2085,7 +2083,7 @@
       "id": "fourcing",
       "name": "FOURcing",
       "tier": "Gold",
-      "description": "Gain a random 4-cost champion. For each item equipped to that champion, your team gains 120 health.",
+      "description": "Gain a random 4-cost champion. For each item equipped to that champion, your team gains 100 health.",
       "kind": "general",
       "categories": [
         "combat",
@@ -2101,7 +2099,7 @@
       "status": "live",
       "apiName": "DA_18_FOURcing",
       "nameKo": "4단계 집중",
-      "descriptionKo": "무작위 4단계 챔피언 1명을 획득합니다. 해당 챔피언이 장착한 아이템 하나당 아군이 체력을 120 얻습니다."
+      "descriptionKo": "무작위 4단계 챔피언 1명을 획득합니다. 해당 챔피언이 장착한 아이템 하나당 아군이 체력을 100 얻습니다."
     },
     {
       "id": "weight-the-worth",
@@ -2124,17 +2122,13 @@
       "status": "live",
       "apiName": "DA_18_WeightTheWorth",
       "nameKo": "미학의 기다림",
-      "descriptionKo": "챔피언을 처음 3성으로 업그레이드하면 게임이 끝날 때까지 라운드마다 해당 유닛의 복사본을 획득합니다. 동일한 챔피언을 다시 3성으로 업그레이드하면 추가 복사본을 획득합니다. 하급 챔피언 복제기 1개를 획득합니다.",
-      "exclusiveWith": [
-        "star-power",
-        "double-trouble"
-      ]
+      "descriptionKo": "챔피언을 처음 3성으로 업그레이드하면 게임이 끝날 때까지 라운드마다 해당 유닛의 복사본을 획득합니다. 동일한 챔피언을 다시 3성으로 업그레이드하면 추가 복사본을 획득합니다. 하급 챔피언 복제기 1개를 획득합니다."
     },
     {
       "id": "aim-high",
       "name": "Aim High",
       "tier": "Gold",
-      "description": "The first 2 times you purchase a unique unlockable 5-cost champion, gain a recommended item for them. Gain 7 gold when you purchase the unlocked champion.",
+      "description": "The first 2 times you purchase a unique unlockable 5-cost champion, gain a recommended item for them. Also gain 7 gold when purchasing the unlocked champion.",
       "kind": "general",
       "categories": [
         "items",
@@ -2149,7 +2143,7 @@
       "status": "live",
       "apiName": "DA_19_AimHigh",
       "nameKo": "높은 곳을 향해",
-      "descriptionKo": "고유 5단계 해금 챔피언을 최초 2회 구매할 때, 해당 챔피언의 추천 아이템 1개를 획득합니다. 해금 챔피언을 구매하면 7골드를 획득합니다."
+      "descriptionKo": "고유 5단계 해금 챔피언을 최초 2회 구매할 때, 해당 챔피언의 추천 아이템 1개를 획득합니다. 해금된 챔피언을 구매하면 7골드를 추가로 획득합니다."
     },
     {
       "id": "rare-collection",
@@ -2414,7 +2408,7 @@
       "status": "live",
       "apiName": "DA_Augment19_Heartsteel_SmallSquad",
       "nameKo": "소규모 팀",
-      "descriptionKo": "3명 이하의 HEARTSTEEL 챔피언을 배치하면 해당 챔피언의 추가 효과가 140% 증가합니다. 세트와 이즈리얼을 획득합니다."
+      "descriptionKo": "3명 이하의 HEARTSTEEL 챔피언을 배치하면 해당 챔피언의 추가 효과가 125% 증가합니다. 세트와 이즈리얼을 획득합니다."
     },
     {
       "id": "stakeholder-management",
@@ -3116,7 +3110,7 @@
       "status": "live",
       "apiName": "DA_CognitiveOverload",
       "nameKo": "인지 과부하",
-      "descriptionKo": "11골드, 1단계 2성 챔피언 1명, 2단계 챔피언 1명, 3단계 챔피언 2명을 획득하고 경험치 1, 상점 새로고침 1회를 얻습니다."
+      "descriptionKo": "7골드, 1단계 2성 챔피언 1명, 2단계 챔피언 1명, 3단계 챔피언 2명을 획득하고 경험치 1, 상점 새로고침 1회를 얻습니다."
     },
     {
       "id": "construct-a-companion",
@@ -3310,10 +3304,7 @@
       "status": "live",
       "apiName": "DA_DoubleTrouble",
       "nameKo": "문제가 두 배",
-      "descriptionKo": "전장에 똑같은 챔피언이 정확히 2명 있다면 각각 공격력 및 주문력을 30%, 방어력 및 마법 저항력을 30 얻습니다. 챔피언을 3성으로 업그레이드하면 동일한 2성 챔피언을 1명 획득합니다.",
-      "exclusiveWith": [
-        "weight-the-worth"
-      ]
+      "descriptionKo": "전장에 똑같은 챔피언이 정확히 2명 있다면 각각 공격력 및 주문력을 30%, 방어력 및 마법 저항력을 30 얻습니다. 챔피언을 3성으로 업그레이드하면 동일한 2성 챔피언을 1명 획득합니다."
     },
     {
       "id": "duo-queue",
@@ -4100,7 +4091,7 @@
       "status": "live",
       "apiName": "DA_Jazz19_DigOnThis",
       "nameKo": "이거나 들어봐",
-      "descriptionKo": "아군 재즈 챔피언이 재즈 특성으로부터 체력 및 피해 증폭을 220% 더 얻습니다. 루시안과 갈리오를 획득합니다."
+      "descriptionKo": "아군 재즈 챔피언이 재즈 특성으로부터 체력 및 피해 증폭을 150% 더 얻습니다. 루시안과 갈리오를 획득합니다."
     },
     {
       "id": "jeweled-lotus",
@@ -4164,9 +4155,7 @@
       "relatedTraits": [
         "K/DA"
       ],
-      "rounds": [
-        "2-1"
-      ],
+      "rounds": [],
       "riotTags": [
         "Augment.Category.Trait"
       ],
@@ -4175,9 +4164,8 @@
       "apiName": "DA_KDA19_StarPower",
       "nameKo": "별의 힘",
       "descriptionKo": "K/DA 챔피언을 2성으로 업그레이드하면 K/DA 챔피언 1명을 무료로 획득합니다. 릴리아와 니코를 획득합니다.",
-      "disabledReason": "Temporarily disabled in 19.2; planned rework in 19.3.",
-      "exclusiveWith": [
-        "weight-the-worth"
+      "notes": [
+        "19.2: 밸런스 조정을 위해 일시 비활성화. 19.3 재작업 예정."
       ]
     },
     {
@@ -4190,7 +4178,11 @@
         "combat"
       ],
       "relatedTraits": [],
-      "rounds": [],
+      "rounds": [
+        "2-1",
+        "3-2",
+        "4-2"
+      ],
       "riotTags": [],
       "numbers": "in-description",
       "status": "live",
@@ -4293,7 +4285,7 @@
       "id": "makeshift-armor-ii",
       "name": "Makeshift Armor II",
       "tier": "Gold",
-      "description": "Champions without items equipped gain 55 Armor and Magic Resist.",
+      "description": "Champions without items equipped gain 55 Armor and Magic Resist. Applies to non-champion allies in 19.2.",
       "kind": "general",
       "categories": [
         "combat",
@@ -4309,7 +4301,7 @@
       "status": "live",
       "apiName": "DA_MakeshiftArmorII",
       "nameKo": "임시변통 방어구 II",
-      "descriptionKo": "아이템이 없는 챔피언이 방어력과 마법 저항력을 55 얻습니다."
+      "descriptionKo": "아이템이 없는 챔피언이 방어력과 마법 저항력을 50 얻습니다. 19.2부터 챔피언이 아닌 아군에게도 적용됩니다."
     },
     {
       "id": "malicious-monetization",
@@ -4677,7 +4669,7 @@
       "status": "live",
       "apiName": "DA_PromisedProtection",
       "nameKo": "약속된 보호",
-      "descriptionKo": "수호자의 맹세를 1개 획득합니다. 수호자의 맹세를 장착한 유닛이 모든 요소로부터 얻는 마나가 15% 증가하고 최대 체력을 175 얻습니다."
+      "descriptionKo": "수호자의 맹세를 1개 획득합니다. 수호자의 맹세를 장착한 유닛이 모든 요소로부터 얻는 마나가 20% 증가하고 최대 체력을 175 얻습니다."
     },
     {
       "id": "randuin-s-omen",
@@ -5139,13 +5131,13 @@
       "status": "live",
       "apiName": "DA_SubmitToThePit",
       "nameKo": "구덩이에 굴복하라",
-      "descriptionKo": "나와 상대의 전방 가로 2열이 구덩이가 됩니다. 아군이 구덩이에 있는 동안 매초 공격력 및 주문력을 2.5% 얻습니다."
+      "descriptionKo": "나와 상대의 전방 가로 2열이 구덩이가 됩니다. 아군이 구덩이에 있는 동안 매초 공격력 및 주문력을 3% 얻습니다."
     },
     {
       "id": "death-by-a-thousand-cuts",
       "name": "Death by a Thousand Cuts",
       "tier": "Gold",
-      "description": "After 250 and 1000 Swiftstriker attacks, gain a Completed Item Anvil and 7 Gold. Gain a Ziggs and a Yunara.",
+      "description": "After 250 and 1000 Swiftstriker attacks, gain a Completed Item Anvil and 12 Gold. Gain a Ziggs and a Yunara.",
       "kind": "trait",
       "categories": [
         "econ",
@@ -5165,7 +5157,7 @@
       "status": "live",
       "apiName": "DA_Swiftstriker19_DeathByAThousandCuts",
       "nameKo": "난도질",
-      "descriptionKo": "신속타격대 기본 공격 250회 및 1000회 이후 완성 아이템 모루 1개와 7골드를 획득합니다. 직스와 유나라를 획득합니다."
+      "descriptionKo": "신속타격대 기본 공격 250회 및 1000회 이후 완성 아이템 모루 1개와 12골드를 획득합니다. 직스와 유나라를 획득합니다."
     },
     {
       "id": "swordsmith-ii",
@@ -5512,7 +5504,7 @@
       "id": "arcanist-circlet",
       "name": "Arcanist Circlet",
       "tier": "Prismatic",
-      "description": "Gain an Arcanist Emblem, a Tear of the Goddess, a Swain, and a Karthus.",
+      "description": "Gain an Arcanist Emblem, a Tear of the Goddess, and a Swain.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -5532,13 +5524,13 @@
       "status": "live",
       "apiName": "DA_19_ArcanistCirclet",
       "nameKo": "비전 마법사 머리띠",
-      "descriptionKo": "비전 마법사 상징, 여신의 눈물, 스웨인과 카서스를 획득합니다."
+      "descriptionKo": "비전 마법사 상징, 여신의 눈물, 스웨인을 획득합니다."
     },
     {
       "id": "arcanist-crown",
       "name": "Arcanist Crown",
       "tier": "Prismatic",
-      "description": "Gain an Arcanist Emblem, a Jeweled Gauntlet, a Swain, and a Ziggs.",
+      "description": "Gain an Arcanist Emblem, a Jeweled Gauntlet, and a Swain.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -5557,7 +5549,7 @@
       "status": "live",
       "apiName": "DA_19_ArcanistCrown",
       "nameKo": "비전 마법사 왕관",
-      "descriptionKo": "비전 마법사 상징, 보석 건틀릿, 스웨인과 직스를 획득합니다."
+      "descriptionKo": "비전 마법사 상징, 보석 건틀릿, 스웨인을 획득합니다."
     },
     {
       "id": "choreographer-circlet",
@@ -5665,7 +5657,7 @@
       "id": "heartsteel-circlet",
       "name": "Heartsteel Circlet",
       "tier": "Prismatic",
-      "description": "Gain a Heartsteel Emblem, Sparring Gloves, a K'Sante, and an Ezreal.",
+      "description": "Gain a Heartsteel Emblem, a Sparring Gloves, and a K'Sante.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -5685,13 +5677,13 @@
       "status": "live",
       "apiName": "DA_19_HeartsteelCirclet",
       "nameKo": "HEARTSTEEL 머리띠",
-      "descriptionKo": "HEARTSTEEL 상징, 연습용 장갑, 크산테와 이즈리얼을 획득합니다."
+      "descriptionKo": "HEARTSTEEL 상징, 연습용 장갑, 크산테를 획득합니다."
     },
     {
       "id": "heartsteel-crown",
       "name": "Heartsteel Crown",
       "tier": "Prismatic",
-      "description": "Gain a Heartsteel Emblem, a Steadfast Heart, a K'Sante, and a Kayn.",
+      "description": "Gain a Heartsteel Emblem, a Steadfast Heart, and a K'Sante.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -5710,7 +5702,7 @@
       "status": "live",
       "apiName": "DA_19_HeartsteelCrown",
       "nameKo": "HEARTSTEEL 왕관",
-      "descriptionKo": "HEARTSTEEL 상징, 굳건한 심장, 크산테와 케인을 획득합니다."
+      "descriptionKo": "HEARTSTEEL 상징, 굳건한 심장, 크산테를 획득합니다."
     },
     {
       "id": "heartsteel-prismatic-tour",
@@ -5773,7 +5765,7 @@
       "id": "hitmaker-circlet",
       "name": "Hitmaker Circlet",
       "tier": "Prismatic",
-      "description": "Gain a Hitmaker Emblem, a B.F. Sword, a Senna, and a Lucian.",
+      "description": "Gain a Hitmaker Emblem, a B.F. Sword, and a Senna.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -5793,13 +5785,13 @@
       "status": "live",
       "apiName": "DA_19_HitmakerCirclet",
       "nameKo": "스타 제조기 머리띠",
-      "descriptionKo": "스타 제조기 상징, B.F. 대검, 세나와 루시안을 획득합니다."
+      "descriptionKo": "스타 제조기 상징, B.F. 대검, 세나를 획득합니다."
     },
     {
       "id": "hitmaker-crown",
       "name": "Hitmaker Crown",
       "tier": "Prismatic",
-      "description": "Gain a Hitmaker Emblem, an Infinity Edge, a Senna, and a Lucian.",
+      "description": "Gain a Hitmaker Emblem, an Infinity Edge, and a Senna.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -5818,7 +5810,7 @@
       "status": "live",
       "apiName": "DA_19_HitmakerCrown",
       "nameKo": "스타 제조기 왕관",
-      "descriptionKo": "스타 제조기 상징, 무한의 대검, 세나와 루시안을 획득합니다."
+      "descriptionKo": "스타 제조기 상징, 무한의 대검, 세나를 획득합니다."
     },
     {
       "id": "illbeats-circlet",
@@ -5850,7 +5842,7 @@
       "id": "illbeats-crown",
       "name": "Illbeats Crown",
       "tier": "Prismatic",
-      "description": "Gain an Illbeats Emblem, a B.F. Sword, and a Draven.",
+      "description": "Gain an Illbeats Emblem, a Spear of Shojin, and a Draven.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -5869,7 +5861,7 @@
       "status": "live",
       "apiName": "DA_19_IllBeatsCrown",
       "nameKo": "일류 비트 왕관",
-      "descriptionKo": "일류 비트 상징, B.F. 대검, 드레이븐을 획득합니다."
+      "descriptionKo": "일류 비트 상징, 쇼진의 창, 드레이븐을 획득합니다."
     },
     {
       "id": "ionic-spark-circlet",
@@ -5901,7 +5893,7 @@
       "id": "ionic-spark-crown",
       "name": "Ionic Spark Crown",
       "tier": "Prismatic",
-      "description": "Gain an Ionic Spark Emblem, a Negatron Cloak, an Elise, and an Annie.",
+      "description": "Gain an Ionic Spark Emblem, a Negatron Cloak, and an Elise.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -5920,13 +5912,13 @@
       "status": "live",
       "apiName": "DA_19_IonicSparkCrown",
       "nameKo": "Ionic Spark 왕관",
-      "descriptionKo": "Ionic Spark 상징, 음전자 망토, 엘리스와 애니를 획득합니다."
+      "descriptionKo": "Ionic Spark 상징, 음전자 망토, 엘리스를 획득합니다."
     },
     {
       "id": "ionic-spark-prismatic-tour",
       "name": "Ionic Spark Prismatic Tour",
       "tier": "Prismatic",
-      "description": "Gain the Ionic Spark Prismatic Quest, 3 Ionic Spark champions, a Lucky Item Chest, and 7 gold. With 7 Ionic Spark active, collect album signatures over 10 rounds, then field 10 Ionic Spark!",
+      "description": "Gain the Ionic Spark Prismatic Quest, 3 Ionic Spark champions, a Lucky Item Chest, and 7 gold. With 7 Ionic Spark active, collect album signatures over 10 rounds, then field 10 Ionic Spark! 19.2: Fansign hex requires a 2-star champion; Prismatic fan wave damage is 700.",
       "kind": "trait",
       "categories": [
         "econ",
@@ -5947,11 +5939,7 @@
       "status": "live",
       "apiName": "DA_19_IonicSparkPrismaticTour",
       "nameKo": "Ionic Spark 프리즘 투어",
-      "descriptionKo": "Ionic Spark 프리즘 퀘스트, Ionic Spark 챔피언 3명, 행운의 아이템 상자 1개, 7골드를 획득합니다. (7) Ionic Spark를 활성화하고 10라운드 동안 앨범 사인을 수집한 후 (10) Ionic Spark를 배치하세요!",
-      "questRules": {
-        "fansignRequiresTwoStar": true,
-        "waveDamage": 700
-      }
+      "descriptionKo": "Ionic Spark 프리즘 퀘스트, Ionic Spark 챔피언 3명, 행운의 아이템 상자 1개, 7골드를 획득합니다. (7) Ionic Spark를 활성화하고 10라운드 동안 앨범 사인을 수집한 후 (10) Ionic Spark를 배치하세요! 19.2: 팬 사인 칸은 2성 챔피언만 사용할 수 있으며 프리즘 팬 파동 피해량은 700입니다."
     },
     {
       "id": "ionic-spark-prismatic-tour-2",
@@ -5985,7 +5973,7 @@
       "id": "jazz-circlet",
       "name": "Jazz Circlet",
       "tier": "Prismatic",
-      "description": "Gain a Jazz Emblem, a Recurve Bow, a Bard, and a 2-star Lucian.",
+      "description": "Gain a Jazz Emblem, a Recurve Bow, and a Bard.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6005,13 +5993,13 @@
       "status": "live",
       "apiName": "DA_19_JazzCirclet",
       "nameKo": "재즈 머리띠",
-      "descriptionKo": "재즈 상징, 곡궁, 바드와 2성 루시안을 획득합니다."
+      "descriptionKo": "재즈 상징, 곡궁, 바드를 획득합니다."
     },
     {
       "id": "jazz-crown",
       "name": "Jazz Crown",
       "tier": "Prismatic",
-      "description": "Gain a Jazz Emblem, a Spirit Visage, a Galio, and a Lucian.",
+      "description": "Gain a Jazz Emblem, a Spirit Visage, and a Galio.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6030,7 +6018,7 @@
       "status": "live",
       "apiName": "DA_19_JazzCrown",
       "nameKo": "재즈 왕관",
-      "descriptionKo": "재즈 상징, 정령의 형상, 갈리오와 루시안을 획득합니다."
+      "descriptionKo": "재즈 상징, 정령의 형상, 갈리오를 획득합니다."
     },
     {
       "id": "k-da-circlet",
@@ -6062,7 +6050,7 @@
       "id": "k-da-crown",
       "name": "K/DA Crown",
       "tier": "Prismatic",
-      "description": "Gain a K/DA Emblem, a Needlessly Large Rod, a Neeko, and a Gragas.",
+      "description": "Gain a K/DA Emblem, a Needlessly Large Rod, and a Neeko.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6081,7 +6069,7 @@
       "status": "live",
       "apiName": "DA_19_KDACrown",
       "nameKo": "K/DA 왕관",
-      "descriptionKo": "K/DA 상징, 쓸데없이 큰 지팡이, 니코와 그라가스를 획득합니다."
+      "descriptionKo": "K/DA 상징, 쓸데없이 큰 지팡이, 니코를 획득합니다."
     },
     {
       "id": "k-da-prismatic-tour",
@@ -6113,7 +6101,7 @@
       "id": "k-da-prismatic-tour-2",
       "name": "K/DA Prismatic Tour+",
       "tier": "Prismatic",
-      "description": "Gain the K/DA Prismatic Quest, 3 K/DA champions, 1 Lesser Champion Duplicator, and 8 free rerolls. Reach 21 star levels of K/DA champions!",
+      "description": "Gain the K/DA Prismatic Quest, 3 K/DA champions, and 8 free rerolls. Reach 21 star levels of K/DA champions!",
       "kind": "trait",
       "categories": [
         "trait",
@@ -6132,7 +6120,7 @@
       "status": "live",
       "apiName": "DA_19_KDAPrismaticTourPlus",
       "nameKo": "K/DA 프리즘 투어+",
-      "descriptionKo": "K/DA 프리즘 퀘스트, K/DA 챔피언 3명, 하급 챔피언 복제기 1개, 무료 새로고침 8회를 획득합니다. K/DA 챔피언 별 레벨 총합 21 달성!"
+      "descriptionKo": "K/DA 프리즘 퀘스트와 K/DA 챔피언 3명, 무료 새로고침 8회를 획득합니다. K/DA 챔피언 별 레벨 합계 21을 달성하세요."
     },
     {
       "id": "slayer-circlet",
@@ -6189,7 +6177,7 @@
       "id": "beach-pop-circlet",
       "name": "Beach Pop Circlet",
       "tier": "Prismatic",
-      "description": "Gain a Beach Pop Emblem, Sparring Gloves, and a Renekton.",
+      "description": "Gain a Beach Pop Emblem, a Sparring Gloves, and a Syndra.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6209,13 +6197,13 @@
       "status": "live",
       "apiName": "DA_19_OceanSongCirclet",
       "nameKo": "비치 팝 머리띠",
-      "descriptionKo": "비치 팝 상징, 연습용 장갑, 레넥톤을 획득합니다."
+      "descriptionKo": "비치 팝 상징, 연습용 장갑, 신드라를 획득합니다."
     },
     {
       "id": "beach-pop-crown",
       "name": "Beach Pop Crown",
       "tier": "Prismatic",
-      "description": "Gain a Beach Pop Emblem, a Tear of the Goddess, and a Syndra.",
+      "description": "Gain a Beach Pop Emblem, a Blue Buff, and a Syndra.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6234,13 +6222,13 @@
       "status": "live",
       "apiName": "DA_19_OceanSongCrown",
       "nameKo": "비치 팝 왕관",
-      "descriptionKo": "비치 팝 상징과 여신의 눈물, 신드라를 획득합니다."
+      "descriptionKo": "비치 팝 상징, 푸른 파수꾼, 신드라를 획득합니다."
     },
     {
       "id": "pentakill-circlet",
       "name": "Pentakill Circlet",
       "tier": "Prismatic",
-      "description": "Gain a Pentakill Emblem, a Negatron Cloak, and a Karthus.",
+      "description": "Gain a Pentakill Emblem, a Negatron Cloak, and a Viego.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6260,7 +6248,7 @@
       "status": "live",
       "apiName": "DA_19_PentakillCirclet",
       "nameKo": "펜타킬 머리띠",
-      "descriptionKo": "펜타킬 상징, 음전자 망토, 카서스를 획득합니다."
+      "descriptionKo": "펜타킬 상징, 음전자 망토, 비에고를 획득합니다."
     },
     {
       "id": "pentakill-crown",
@@ -6291,7 +6279,7 @@
       "id": "pentakill-prismatic-tour",
       "name": "Pentakill Prismatic Tour",
       "tier": "Prismatic",
-      "description": "Gain the Pentakill Prismatic Quest, 3 Pentakill champions, a Lucky Item Chest, and 7 gold. With 7 Pentakill active, have the Lightbringer get kills and reach level 10!",
+      "description": "Gain the Pentakill Prismatic Quest, 3 Pentakill champions, a Lucky Item Chest, and 7 gold. With 7 Pentakill active, have the Lightbringer get kills (Ghoul damage: 12% max Health) and reach level 10!",
       "kind": "trait",
       "categories": [
         "econ",
@@ -6312,10 +6300,7 @@
       "status": "live",
       "apiName": "DA_19_PentakillPrismaticTour",
       "nameKo": "펜타킬 프리즘 투어",
-      "descriptionKo": "펜타킬 프리즘 퀘스트, 펜타킬 챔피언 3명, 행운의 아이템 상자 1개, 7골드를 획득합니다. (7) 펜타킬이 활성화된 상태에서 빛의 인도자로 적을 처치하고 10레벨에 도달하세요!",
-      "questRules": {
-        "ghoulDamageMaxHpPct": 12
-      }
+      "descriptionKo": "펜타킬 프리즘 퀘스트, 펜타킬 챔피언 3명, 행운의 아이템 상자 1개, 7골드를 획득합니다. (7) 펜타킬이 활성화된 상태에서 빛의 인도자로 적을 처치하고 10레벨에 도달하세요! 구울 피해량은 최대 체력의 12%입니다."
     },
     {
       "id": "pentakill-prismatic-tour-2",
@@ -6366,7 +6351,7 @@
       "status": "live",
       "apiName": "DA_19_PyramidScheme",
       "nameKo": "피라미드 사기",
-      "descriptionKo": "피라미드 사기 상태가 아닌 상대와 전투를 치른 후, 상대로부터 1골드를 훔치고 이 증강의 약화된 버전을 부여합니다. 라운드 시작: 사기 상태인 플레이어 하나당 1골드를 획득하거나, 모든 플레이어가 사기 상태라면 10골드를 획득합니다."
+      "descriptionKo": "피라미드 사기 상태가 아닌 상대와 전투를 치른 후, 상대로부터 3골드를 훔치고 이 증강의 약화된 버전을 부여합니다. 라운드 시작: 사기 상태인 플레이어 하나당 1골드를 획득하거나, 모든 플레이어가 사기 상태라면 10골드를 획득합니다."
     },
     {
       "id": "renegade-circlet",
@@ -6398,7 +6383,7 @@
       "id": "renegade-crown",
       "name": "Renegade Crown",
       "tier": "Prismatic",
-      "description": "Gain a Renegade Emblem, a Hand of Justice, and 2 Qiyanas.",
+      "description": "Gain a Renegade Emblem, a Hand of Justice, and a Qiyana.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6417,13 +6402,13 @@
       "status": "live",
       "apiName": "DA_19_RenegadeCrown",
       "nameKo": "무법자 왕관",
-      "descriptionKo": "무법자 상징, 정의의 손길, 키아나 2명을 획득합니다."
+      "descriptionKo": "무법자 상징, 정의의 손길, 키아나를 획득합니다."
     },
     {
       "id": "swiftstriker-circlet",
       "name": "Swiftstriker Circlet",
       "tier": "Prismatic",
-      "description": "Gain a Swiftstriker Emblem, a Recurve Bow, a Bard, and a 2-star Yunara.",
+      "description": "Gain a Swiftstriker Emblem, a Recurve Bow, and a Bard.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6443,13 +6428,13 @@
       "status": "live",
       "apiName": "DA_19_SwiftstrikerCirclet",
       "nameKo": "신속타격대 머리띠",
-      "descriptionKo": "신속타격대 상징, 곡궁, 바드와 2성 유나라를 획득합니다."
+      "descriptionKo": "신속타격대 상징, 곡궁, 바드를 획득합니다."
     },
     {
       "id": "swiftstriker-crown",
       "name": "Swiftstriker Crown",
       "tier": "Prismatic",
-      "description": "Gain a Swiftstriker Emblem, a Rabadon's Deathcap, a Bard, and a Jax.",
+      "description": "Gain a Swiftstriker Emblem, a Rabadon's Deathcap, and a Bard.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6468,13 +6453,13 @@
       "status": "live",
       "apiName": "DA_19_SwiftstrikerCrown",
       "nameKo": "신속타격대 왕관",
-      "descriptionKo": "신속타격대 상징, 라바돈의 죽음모자, 바드와 잭스를 획득합니다."
+      "descriptionKo": "신속타격대 상징, 라바돈의 죽음모자, 바드를 획득합니다."
     },
     {
       "id": "true-damage-circlet",
       "name": "True Damage Circlet",
       "tier": "Prismatic",
-      "description": "Gain a True Damage Emblem, a Giant's Belt, an Ekko, and a Qiyana.",
+      "description": "Gain a True Damage Emblem, a Giant's Belt, and an Ekko.",
       "kind": "emblem",
       "categories": [
         "items",
@@ -6494,7 +6479,7 @@
       "status": "live",
       "apiName": "DA_19_TrueDamageCirclet",
       "nameKo": "True Damage 머리띠",
-      "descriptionKo": "True Damage 상징, 거인의 허리띠, 에코와 키아나를 획득합니다."
+      "descriptionKo": "True Damage 상징, 거인의 허리띠, 에코를 획득합니다."
     },
     {
       "id": "true-damage-crown",
@@ -6525,7 +6510,7 @@
       "id": "true-damage-prismatic-tour",
       "name": "True Damage Prismatic Tour",
       "tier": "Prismatic",
-      "description": "Gain the True Damage Prismatic Quest, 3 True Damage champions, 3 components, and 2 gold. Hit the right sequence of wins and losses with 5 True Damage active!",
+      "description": "Gain the True Damage Prismatic Quest, 3 True Damage champions, 3 components, and 2 gold. The 4-loss pattern was removed in 19.2; the minimum Health threshold to be offered is now 40.",
       "kind": "trait",
       "categories": [
         "econ",
@@ -6546,12 +6531,7 @@
       "status": "live",
       "apiName": "DA_19_TrueDamagePrismaticTour",
       "nameKo": "True Damage 프리즘 투어",
-      "descriptionKo": "True Damage 프리즘 퀘스트, True Damage 챔피언 3명, 조합 아이템 3개, 2골드를 획득합니다. (5) True Damage가 활성화된 상태에서 올바른 순서로 승리와 패배를 달성하세요!",
-      "minHpToOffer": 40,
-      "questRules": {
-        "removedFourLossPattern": true,
-        "minPlayerHp": 40
-      }
+      "descriptionKo": "True Damage 프리즘 퀘스트, True Damage 챔피언 3명, 조합 아이템 3개, 2골드를 획득합니다. 19.2에서 4연패 패턴 조건이 제거됐으며, 등장 최소 체력 기준이 40으로 낮아졌습니다."
     },
     {
       "id": "classical-circlet",
@@ -6658,7 +6638,7 @@
       "status": "live",
       "apiName": "DA_Augment19_Manager_ManagementTrackPlus",
       "nameKo": "매니지먼트의 길+",
-      "descriptionKo": "매니저 상징과 레오나를 획득합니다. 챔피언이 매니저로부터 추가 효과를 얻으면 50% 확률로 1골드를 획득합니다. 매니저 특성으로 20골드를 모으면 문도 박사와 워모그의 갑옷을 획득합니다."
+      "descriptionKo": "매니저 상징과 레오나를 획득합니다. 챔피언이 매니저로부터 추가 효과를 얻으면 50% 확률로 1골드를 획득합니다. 매니저 특성으로 25골드를 모으면 문도 박사와 워모그의 갑옷을 획득합니다."
     },
     {
       "id": "band-of-thieves-ii",
@@ -6943,7 +6923,7 @@
       "id": "cloning",
       "name": "Cloning",
       "tier": "Prismatic",
-      "description": "After each player combat, gain a copy of a random champion on your board. If you have fewer than 3 unique champions, you may instead gain gold.",
+      "description": "After each player combat, gain a copy of a random champion on your board. If you have fewer than 3 unique champions, you may instead gain gold. 19.2: higher-cost champions are slightly more likely to be cloned.",
       "kind": "general",
       "categories": [
         "econ",
@@ -7141,7 +7121,11 @@
         "items"
       ],
       "relatedTraits": [],
-      "rounds": [],
+      "rounds": [
+        "2-1",
+        "3-2",
+        "4-2"
+      ],
       "riotTags": [],
       "numbers": "in-description",
       "status": "live",
@@ -7495,7 +7479,7 @@
       "id": "level-up",
       "name": "Level Up!",
       "tier": "Prismatic",
-      "description": "When you buy XP, gain an additional 2. Gain 8 immediately.",
+      "description": "When you buy XP, gain an additional 2. Gain 10 immediately.",
       "kind": "general",
       "categories": [
         "econ"
@@ -7512,7 +7496,7 @@
       "status": "live",
       "apiName": "DA_LevelUp",
       "nameKo": "레벨 업!",
-      "descriptionKo": "경험치를 구매하면 2의 추가 경험치를 얻습니다. 즉시 8 얻습니다."
+      "descriptionKo": "경험치를 구매하면 2의 추가 경험치를 얻습니다. 즉시 10 얻습니다."
     },
     {
       "id": "living-forge",
@@ -7610,7 +7594,7 @@
       "id": "mad-science",
       "name": "Mad Science",
       "tier": "Prismatic",
-      "description": "Each ally randomly becomes huge or tiny. Huge units gain 12% max Health and 16% Attack Damage and Ability Power. Tiny units gain 11% Durability and 16% Attack Speed",
+      "description": "Each ally randomly becomes huge or tiny. Huge units gain 12% max Health and 16% Attack Damage and Ability Power. Tiny units gain 11% Durability and 20% Attack Speed",
       "kind": "general",
       "categories": [
         "combat"
@@ -7625,7 +7609,7 @@
       "status": "live",
       "apiName": "DA_MadScience",
       "nameKo": "미친 과학",
-      "descriptionKo": "각 아군이 무작위로 커지거나 작아집니다. 커진 유닛은 최대 체력을 12%, 공격력 및 주문력을 16% 얻습니다. 작아진 유닛은 내구력을 11%, 공격 속도를 16% 얻습니다."
+      "descriptionKo": "각 아군이 무작위로 커지거나 작아집니다. 커진 유닛은 최대 체력을 12%, 공격력 및 주문력을 20% 얻습니다. 작아진 유닛은 내구력을 11%, 공격 속도를 20% 얻습니다."
     },
     {
       "id": "min-max",
@@ -7788,8 +7772,11 @@
       "numbers": "in-description",
       "status": "live",
       "apiName": "DA_PandorasBox",
-      "nameKo": "슈퍼컴보뷸레이터",
-      "descriptionKo": "전장의 챔피언들이 1단계 더 높은 무작위 챔피언으로 영구히 바뀝니다. (최대 5단계) 이후 모든 아이템을 재조합하고, 무작위 골드 증강과 무작위 완성 아이템 1개를 획득합니다."
+      "nameKo": "슈퍼콤보볼레이터",
+      "descriptionKo": "전장의 챔피언들이 1단계 더 높은 무작위 챔피언으로 영구히 바뀝니다. (최대 5단계) 이후 모든 아이템을 재조합하고, 무작위 골드 증강을 얻고, 무작위 완성 아이템 1개를 획득합니다.",
+      "notes": [
+        "19.2: Pandora's Box renamed to Supercombobulator."
+      ]
     },
     {
       "id": "pandora-s-items-iii",
@@ -8318,8 +8305,7 @@
       "status": "live",
       "apiName": "DA_TrueDamage19_PainIntoPassion",
       "nameKo": "고통을 열정으로",
-      "descriptionKo": "A면에서는 True Damage 챔피언이 수집한 반짝이 30개마다 공격 속도를 1%, 체력을 10 얻습니다. B면에서는 전투 패배 후 다음 계획 단계에 3골드를 획득합니다. 케넨, 키아나, 세나를 획득합니다.",
-      "patchTiming": "following-planning-phase"
+      "descriptionKo": "A면에서는 True Damage 챔피언이 수집한 반짝이 30개마다 공격 속도를 1%, 체력을 10 얻습니다. B면에서는 전투 패배 다음 계획 단계에 3골드를 획득합니다. 케넨, 키아나, 세나를 획득합니다."
     },
     {
       "id": "upward-mobility",
@@ -8461,28 +8447,24 @@
       "descriptionKo": "무작위 2단계 챔피언 복사본 2명을 획득합니다. 게임이 끝날 때까지 해당 유닛의 복사본을 각 라운드 시작 시 획득합니다."
     },
     {
-      "id": "hundred-percent-chance-of-slay",
+      "id": "100-chance-of-slay",
       "name": "Hundred Percent Chance Of Slay",
-      "nameKo": "처형 확률 100%",
-      "tier": "Silver",
+      "nameKo": "100% 처치 확률",
+      "tier": "Gold",
       "description": "Gain a Kai'Sa and an Evelynn. When your strongest Kai'Sa attacks, she and your strongest Evelynn gain 3% Critical Strike Chance. When Evelynn reaches 100% Critical Strike Chance, she executes enemies below 12% Health.",
-      "descriptionKo": "카이사와 이블린을 획득합니다. 가장 강한 아군 카이사가 공격할 때마다 해당 카이사와 가장 강한 아군 이블린이 치명타 확률을 3% 얻습니다. 이블린이 치명타 확률 100%에 도달하면 체력이 12% 미만인 적을 처형합니다.",
-      "kind": "hero",
+      "descriptionKo": "카이사와 이블린을 획득합니다. 가장 강한 카이사가 공격하면 해당 카이사와 가장 강한 이블린이 치명타 확률을 3% 얻습니다. 이블린의 치명타 확률이 100%에 도달하면 체력이 12% 미만인 적을 처형합니다.",
+      "kind": "general",
       "categories": [
         "combat",
         "units"
       ],
       "relatedTraits": [],
       "rounds": [
-        "2-1"
+        "3-2"
       ],
-      "riotTags": [
-        "Augment.Category.Hero"
-      ],
+      "riotTags": [],
       "numbers": "in-description",
-      "status": "live",
-      "apiName": "DA_HundredPercentChanceOfSlay",
-      "patch": "19.2"
+      "status": "live"
     }
   ]
 }
