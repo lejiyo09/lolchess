@@ -519,7 +519,7 @@
   function battleTrack(res, side) { // pull the player's side counters out of a battle result
     if (!res || !res.stats) return null; const st = res.stats[side] || {}; const mine = res.units.filter(u => u.side === side && !u.monster && !u.clone);
     return { hyperCasts: st.hyperCasts || 0, hyperKills: st.hyperKills || 0, captSec: st.captSec || 0, cheers: st.cheers || 0, dmg: TL.sum(mine.map(u => u.dealt)), mgrGold: st.mgrGold || 0, beachCosts: st.beachCosts || [], captJoin: st.captJoin || [],
-      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken })) };
+      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, augGold: st.augGold || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken })) };
   }
   function applyTrack(pb, win, playerCombat) {
     const s = S(); const T = trk(); const b = pb && pb.trk; if (!b) return;
@@ -527,6 +527,7 @@
     if (fielding('xayah')) T.xayahDmg += b.dmg;
     if (new Set(b.beachCosts).size >= 5) T.beachAll = true;
     if (b.mgrGold) { s.gold += b.mgrGold; log(`매니저: 스포트라이트 골드 +${b.mgrGold}G`, 'gold'); }
+    if (b.augGold) { s.gold += b.augGold; log(`증강 Good For Something: +${b.augGold}G`, 'gold'); }
     b.captJoin.forEach(id => { const f = benchFree(); if (f >= 0 && TL.data.champ(id) && TL.data.champ(id).cost <= 5) { s.bench[f] = { id: TL.uid('u'), champ: id, star: 1, items: [] }; log(`클래식: 매혹된 ${TL.data.name(TL.data.champ(id))}이(가) 대기석에 합류 (15%)`, 'buy'); } });
     if (s.level >= 7 && s.gold >= 85) T.pyke = true;
     set19AfterCombat(b, win, playerCombat);
