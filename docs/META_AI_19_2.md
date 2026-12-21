@@ -10,7 +10,7 @@
 | 기존 메뉴 | 데이터 | 출처와 지표 |
 |---|---|---|
 | 티어덱 | 16개 조합 | BunnyMuffins 메타 가이드·MetaTFT Pro·LoLCHESS.GG의 공개 조합 및 운영 제안. 동일 조합의 OP.GG 19.2b 성적이 확인되는 경우에만 수치를 보완 |
-| 통계 덱 | 34개 조합 | OP.GG 19.2b Platinum+ 최근 3일 평균 등수, TOP4, 승률, 픽률 |
+| 통계 덱 | **48개 조합** | TFT Ninja Diamond+에서 표시된 22개 + OP.GG Platinum+ 최근 3일 42개를 통합하고 중복 16개를 정리. Adj AVP/AVP, TOP4, 1등률, 픽률 등 출처별 지표 유지 |
 
 출처:
 - OP.GG: https://op.gg/tft/meta-trends/comps
@@ -18,7 +18,7 @@
 - LoLCHESS.GG: https://lolchess.gg/meta
 - BunnyMuffins 메타 가이드: https://bunnymuffins.lol/meta/
 
-OP.GG 페이지에 표시된 전체 분석 보드 수는 페이지 전체 분석 규모이며 개별 조합의 게임 수가 아니다. 개별 덱 표본 수가 공개 목록에서 제공되지 않으면 게임 수를 임의로 채우지 않는다. 통계덱의 S/A/B/C 라벨은 앱에서 평균 등수로 산출한 정렬용 등급이며 OP.GG 공식 등급이 아니다.
+통계덱은 S 5개, A 5개, B 21개, C 5개, D 12개다. 저픽률 덱도 기본 화면에서 모두 표시한다. TFT Ninja의 공개 페이지에서 표시되는 22개와 OP.GG 목록 42개를 합쳤으며, 동일 챔피언 조합 16개는 중복 카드 없이 하나로 묶었다. 1개 말자하 변형 샘플은 별도 변형 참고로 보존했다. TFT Ninja Diamond+의 Adj AVP와 OP.GG Platinum+의 일반 AVP는 랭크 구간과 계산 방식이 달라 하나의 수치로 평균내지 않고 출처별로 유지한다. TFT Ninja에서 숨겨진 나머지 12개 조합의 이름은 정적 페이지 텍스트에서 확인되지 않아 임의로 만들어 넣지 않았다. OP.GG 페이지에 표시된 전체 분석 보드 수는 페이지 전체 분석 규모이며 개별 조합의 게임 수가 아니다. 개별 덱 표본 수가 공개 목록에서 제공되지 않으면 게임 수를 임의로 채우지 않는다. TFT Ninja 조합은 사이트가 공개한 Adj AVP 티어를 유지한다. OP.GG 전용 조합은 앱의 일반 평균 등수 참고 구간(S/A/B/C/D)으로 표시하며 OP.GG 공식 등급이 아니다. D급과 0.3% 미만 픽률 등도 숨기지 않는다.
 
 ## 레벨별 배치·운영 정보의 한계
 
@@ -40,7 +40,7 @@ OP.GG 페이지에 표시된 전체 분석 보드 수는 페이지 전체 분석
 ## 런타임 파일
 
 - `data/tier-decks.json`: 19.2b 티어덱 및 운영 추천
-- `data/meta-comps.json`: 19.2b OP.GG 통계덱
+- `data/meta-comps.json`: 19.2b TFT Ninja + OP.GG 통합 통계덱 48개
 - `data/bundle.js`: 로컬·오프라인 실행용 데이터 번들
 - `js/meta.js`: 기존 티어덱·통계덱 화면
 - `js/sim.js`: 기존 티어덱 데이터를 사용하는 봇 의사결정
