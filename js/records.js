@@ -4,8 +4,6 @@
   const V = {};
   let filt = { event: 'all', patch: 'all' }, editId = null;
   const R = () => TL.state.records;
-  const preset = () => { const s = TL.state.settings; return s.scorePresets.find(p => p.id === s.activePreset) || s.scorePresets[0]; };
-  const pts = place => { const m = preset().map; return Number(m[place - 1] ?? 0); };
   const me = () => TL.state.settings.playerName || '나';
 
   function games() { return R().games.filter(g => (filt.event === 'all' || g.event === filt.event) && (filt.patch === 'all' || g.patch === filt.patch)); }
@@ -13,14 +11,13 @@
   function agg(list) {
     const n = list.length; if (!n) return { n: 0 };
     const pl = list.map(g => +g.myPlace);
-    return { n, avg: TL.sum(pl) / n, wins: pl.filter(p => p === 1).length, top4: pl.filter(p => p <= 4).length / n, pts: TL.sum(pl.map(pts)) };
+    return { n, avg: TL.sum(pl) / n, wins: pl.filter(p => p === 1).length, top4: pl.filter(p => p <= 4).length / n };
   }
   function groupBy(list, key) { const m = {}; list.forEach(g => { const k = (typeof key === 'function' ? key(g) : g[key]) || '(미기록)'; (m[k] = m[k] || []).push(g); }); return Object.entries(m).map(([k, v]) => ({ k, ...agg(v) })).sort((a, b) => a.avg - b.avg); }
   function standings(list) {
     const m = {};
-    list.forEach(g => (g.lobby || []).forEach(p => { if (!p.name || !p.place) return; const x = m[p.name] = m[p.name] || { name: p.name, games: 0, pts: 0, wins: 0, top4: 0, places: [] }; x.games++; x.pts += pts(+p.place); if (+p.place === 1) x.wins++; if (+p.place <= 4) x.top4++; x.places.push(+p.place); }));
-    // Tiebreak (common TFT event practice, editable notice): points → 1st places → top4 → best recent placement
-    return Object.values(m).sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.top4 - a.top4 || a.places.at(-1) - b.places.at(-1));
+    list.forEach(g => (g.lobby || []).forEach(p => { if (!p.name || !p.place) return; const x = m[p.name] = m[p.name] || { name: p.name, games: 0, wins: 0, top4: 0, places: [] }; x.games++; if (+p.place === 1) x.wins++; if (+p.place <= 4) x.top4++; x.places.push(+p.place); }));
+    return Object.values(m).sort((a, b) => TL.sum(a.places) / a.places.length - TL.sum(b.places) / b.places.length || b.wins - a.wins || b.top4 - a.top4);
   }
   function trendSVG(list) {
     const pts2 = list.slice(0, 20).reverse(); if (pts2.length < 2) return '<div class="tiny">경기가 2개 이상이면 추세가 표시돼.</div>';
@@ -60,18 +57,18 @@
     const st = standings(list);
     el.innerHTML = `<div class="view-head"><div><h2>매치 기록 <span class="muted small">Match History</span></h2><p>매치 결과와 조합·증강·아이템을 기록하고 플레이 흐름을 비교해.</p></div>
       <div class="row"><select id="fEvent"><option value="all">전체 모드</option>${events.map(e => `<option ${filt.event === e ? 'selected' : ''}>${TL.esc(e)}</option>`).join('')}</select><select id="fPatch"><option value="all">전체 패치</option>${patches.map(p => `<option ${filt.patch === p ? 'selected' : ''}>${TL.esc(p)}</option>`).join('')}</select><button class="sm" id="rCsv">CSV</button></div></div>
-    <div class="kpis" style="margin-bottom:12px"><div class="kpi"><span>총 경기</span><b>${a.n || 0}</b></div><div class="kpi"><span>평균 순위</span><b class="gold-t">${a.n ? a.avg.toFixed(2) : '-'}</b></div><div class="kpi"><span>1등</span><b>${a.n ? a.wins : 0}</b><small>${a.n ? Math.round(a.wins / a.n * 100) + '%' : ''}</small></div><div class="kpi"><span>TOP 4 비율</span><b>${a.n ? Math.round(a.top4 * 100) + '%' : '-'}</b></div><div class="kpi"><span>순위 점수</span><b>${a.n ? a.pts : 0}</b><small>${a.n ? '경기당 ' + (a.pts / a.n).toFixed(2) : ''}</small></div><div class="kpi"><span>최근 5경기 평균</span><b>${mine.length ? (TL.sum(mine.slice(0, 5).map(g => +g.myPlace)) / Math.min(5, mine.length)).toFixed(2) : '-'}</b></div></div>
+    <div class="kpis" style="margin-bottom:12px"><div class="kpi"><span>총 경기</span><b>${a.n || 0}</b></div><div class="kpi"><span>평균 순위</span><b class="gold-t">${a.n ? a.avg.toFixed(2) : '-'}</b></div><div class="kpi"><span>1등</span><b>${a.n ? a.wins : 0}</b><small>${a.n ? Math.round(a.wins / a.n * 100) + '%' : ''}</small></div><div class="kpi"><span>TOP 4 비율</span><b>${a.n ? Math.round(a.top4 * 100) + '%' : '-'}</b></div><div class="kpi"><span>최근 5경기 평균</span><b>${mine.length ? (TL.sum(mine.slice(0, 5).map(g => +g.myPlace)) / Math.min(5, mine.length)).toFixed(2) : '-'}</b></div></div>
     <div class="split">
       <div class="col" style="gap:12px">
         <div class="panel"><h3>${editing ? '경기 수정' : '경기 결과 입력'} ${editing ? '<button class="xs" id="rCancel">수정 취소</button>' : ''}</h3>${formHTML(editing)}<div class="row" style="margin-top:8px"><button class="primary" id="rSave">${editing ? '수정 저장' : '결과 저장'}</button></div></div>
-        <div class="panel"><h3>경기 히스토리 <span class="pill">${list.length}</span></h3><div class="scroll" style="max-height:460px">${list.length ? `<table class="table"><thead><tr><th>날짜</th><th>모드 / 구분</th><th>패치</th><th>순위</th><th>점수</th><th>조합</th><th>증강</th><th>메모</th><th></th></tr></thead><tbody>${list.map(g => `<tr><td>${TL.esc(g.date)}</td><td>${TL.esc(g.event)} ${TL.esc(g.gameNo || '')}</td><td>${TL.esc(g.patch)}</td><td><b class="${+g.myPlace <= 4 ? 'green-t' : 'red-t'}">${g.myPlace}위</b></td><td>${pts(+g.myPlace)}</td><td>${TL.esc(g.comp || '')}</td><td class="tiny">${TL.esc((g.augments || []).join(', '))}</td><td class="tiny">${TL.esc((g.note || '').slice(0, 60))}</td><td><button class="xs" data-redit="${g.id}">수정</button><button class="xs danger" data-rdel="${g.id}">✕</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 기록이 없어.</div>'}</div></div>
+        <div class="panel"><h3>경기 히스토리 <span class="pill">${list.length}</span></h3><div class="scroll" style="max-height:460px">${list.length ? `<table class="table"><thead><tr><th>날짜</th><th>모드 / 구분</th><th>패치</th><th>순위</th><th>조합</th><th>증강</th><th>메모</th><th></th></tr></thead><tbody>${list.map(g => `<tr><td>${TL.esc(g.date)}</td><td>${TL.esc(g.event)} ${TL.esc(g.gameNo || '')}</td><td>${TL.esc(g.patch)}</td><td><b class="${+g.myPlace <= 4 ? 'green-t' : 'red-t'}">${g.myPlace}위</b></td><td>${TL.esc(g.comp || '')}</td><td class="tiny">${TL.esc((g.augments || []).join(', '))}</td><td class="tiny">${TL.esc((g.note || '').slice(0, 60))}</td><td><button class="xs" data-redit="${g.id}">수정</button><button class="xs danger" data-rdel="${g.id}">✕</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 기록이 없어.</div>'}</div></div>
       </div>
       <div class="col" style="gap:12px">
         <div class="panel"><h3>최근 경기 추세 (내 순위)</h3>${trendSVG(mine)}</div>
         <div class="panel"><h3>조합별 성적</h3>${statTable(groupBy(mine, 'comp'))}</div>
         <div class="panel"><h3>패치별 성적</h3>${statTable(groupBy(mine, 'patch'))}</div>
         <div class="panel"><h3>증강별 성적</h3>${statTable(groupBy(mine.flatMap(g => (g.augments || []).map(x => ({ ...g, _aug: x }))), '_aug').slice(0, 10))}</div>
-        <div class="panel"><h3>플레이어별 기록 요약 (${filt.event === 'all' ? '전체' : TL.esc(filt.event)})</h3>${st.length ? `<table class="table"><thead><tr><th>#</th><th>참가자</th><th>점수</th><th>경기</th><th>1등</th><th>TOP4</th><th>평균</th></tr></thead><tbody>${st.map((x, i) => `<tr${x.name === me() ? ' style="background:#2a2112"' : ''}><td>${i + 1}</td><td>${TL.esc(x.name)}</td><td><b class="gold-t">${x.pts}</b></td><td>${x.games}</td><td>${x.wins}</td><td>${x.top4}</td><td>${(TL.sum(x.places) / x.places.length).toFixed(2)}</td></tr>`).join('')}</tbody></table><div class="tiny">동점 처리: 점수 → 1등 횟수 → TOP4 횟수 → 마지막 경기 순위. 점수는 앱의 기본 순위 점수 기준으로 계산돼.</div>` : '<div class="tiny">참가자와 순위를 입력하면 플레이어별 기록이 집계돼.</div>'}</div>
+        <div class="panel"><h3>플레이어별 기록 요약 (${filt.event === 'all' ? '전체' : TL.esc(filt.event)})</h3>${st.length ? `<table class="table"><thead><tr><th>#</th><th>플레이어</th><th>경기</th><th>1등</th><th>TOP4</th><th>평균</th></tr></thead><tbody>${st.map((x, i) => `<tr${x.name === me() ? ' style="background:#2a2112"' : ''}><td>${i + 1}</td><td>${TL.esc(x.name)}</td><td>${x.games}</td><td>${x.wins}</td><td>${x.top4}</td><td>${(TL.sum(x.places) / x.places.length).toFixed(2)}</td></tr>`).join('')}</tbody></table><div class="tiny">평균 순위가 좋은 순서로 정렬하며, 동률이면 1등 횟수와 TOP4 횟수로 비교해.</div>` : '<div class="tiny">참가자와 순위를 입력하면 플레이어별 기록이 집계돼.</div>'}</div>
       </div>
     </div>`;
     bind();
@@ -83,15 +80,15 @@
     TL.$('#rSave').onclick = () => {
       let g; try { g = readForm(); } catch (err) { return TL.toast(err.message, 'err'); }
       if (editId) { const x = R().games.find(y => y.id === editId); Object.assign(x, g); editId = null; TL.toast('수정 저장', 'ok'); }
-      else { R().games.unshift({ id: TL.uid('g'), created: new Date().toISOString(), ...g }); TL.toast(`${g.myPlace}위 기록 저장 (+${pts(g.myPlace)}점)`, 'ok'); }
+      else { R().games.unshift({ id: TL.uid('g'), created: new Date().toISOString(), ...g }); TL.toast(`${g.myPlace}위 매치 기록 저장`, 'ok'); }
       R().games.sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.created || '').localeCompare(String(a.created || '')));
       TL.save(); render();
     };
     const c = TL.$('#rCancel'); if (c) c.onclick = () => { editId = null; render(); };
     TL.$$('[data-redit]').forEach(b => b.onclick = () => { editId = b.dataset.redit; render(); window.scrollTo(0, 0); });
     TL.$$('[data-rdel]').forEach(b => b.onclick = () => TL.confirm('경기 삭제', '이 경기 기록을 삭제할까?', () => { R().games = R().games.filter(g => g.id !== b.dataset.rdel); TL.save(); render(); }, '삭제', 'danger'));
-    TL.$('#rCsv').onclick = () => { const rows = [['date', 'event', 'game', 'patch', 'my_place', 'points', 'comp', 'augments', 'items', 'lobby', 'note']].concat(games().map(g => [g.date, g.event, g.gameNo, g.patch, g.myPlace, pts(+g.myPlace), g.comp, (g.augments || []).join(' / '), g.items, (g.lobby || []).map(p => `${p.name}:${p.place}`).join(' / '), g.note])); TL.download('tft19-records.csv', '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv'); };
+    TL.$('#rCsv').onclick = () => { const rows = [['date', 'mode', 'game', 'patch', 'my_place', 'comp', 'augments', 'items', 'lobby', 'note']].concat(games().map(g => [g.date, g.event, g.gameNo, g.patch, g.myPlace, g.comp, (g.augments || []).join(' / '), g.items, (g.lobby || []).map(p => `${p.name}:${p.place}`).join(' / '), g.note])); TL.download('tft19-records.csv', '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv'); };
   }
-  V.render = render; V.agg = agg; V.standings = standings; V.pts = pts;
+  V.render = render; V.agg = agg; V.standings = standings;
   TL.views.records = V;
 })(window.TL);
