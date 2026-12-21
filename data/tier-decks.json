@@ -5030,7 +5030,9 @@
           "tier": 1
         }
       ],
-      "augments": [],
+      "augments": [
+        "level-up"
+      ],
       "carousel": [],
       "levelTiming": {
         "2": "1.3",
