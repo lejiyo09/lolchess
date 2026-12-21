@@ -100,6 +100,17 @@
     if (free < 0) { log(`대기석이 가득 차서 ${TL.data.name(c)} 지급을 건너뜀`, 'sys'); return null; }
     const u = { id: TL.uid('u'), champ: cid, star, items: [], ...extra }; s.bench[free] = u; s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - E.copies(star)); return u;
   }
+  function grantAugmentChampion(cid, star, why, extra = {}) {
+    const u = grantChamp(cid, star, extra); if (u) return u;
+    const name = TL.data.aug(why?.id)?.name || '';
+    if (!/(?:Crest|Crown)$/i.test(name)) return null;
+    const s = S(), c = TL.data.champ(cid); if (!c || s.board.length >= 28) return null;
+    const pos = pickPos(c); if (s.board.some(x => x.pos === pos)) return null;
+    const boardUnit = { id: TL.uid('u'), champ: cid, star, items: [], pos, ...extra };
+    s.board.push(boardUnit); s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - E.copies(star));
+    log(`증강 ${name}: 대기석이 가득 차 보상 챔피언 ${TL.data.name(c)}을(를) 보드에 배치`, 'item');
+    return boardUnit;
+  }
   const randChamp = (cost, filter = () => true) => { const s = S(); const l = TL.data.champs().filter(c => c.cost === cost && !c.unlock && (s.pool[c.id] || 0) > 0 && filter(c)); return l.length ? TL.pick(l) : null; };
   function grantItems(list, why) {
     const s = S(); const got = [];
@@ -316,7 +327,7 @@
           else if (t === 'grayOrb') { const id = TL.pick(itemPool('component')).id; s.items.push(id); got.push(`회색 전리품 구 → ${TL.data.itn(id)} (근사)`); }
         }
       }
-      else if (g.k === 'champ') { for (let i = 0; i < n; i++) if (grantChamp(g.id, g.star || 1)) { lastChamp = g.id; s._lastChamp = s._lastChamp || g.id; got.push(`${TL.data.name(TL.data.champ(g.id))}${g.star > 1 ? ' ' + g.star + '★' : ''}`); } }
+      else if (g.k === 'champ') { for (let i = 0; i < n; i++) if (grantAugmentChampion(g.id, g.star || 1, why)) { lastChamp = g.id; s._lastChamp = s._lastChamp || g.id; got.push(`${TL.data.name(TL.data.champ(g.id))}${g.star > 1 ? ' ' + g.star + '★' : ''}`); } }
       else if (g.k === 'randChamp') {
         const f = c => !g.tank || (g.tank === 'tank') === /Tank/.test(c.role || '');
         const fixed = g.same ? randChamp(g.cost, f) : null;
