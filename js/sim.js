@@ -317,6 +317,7 @@
       else if (g.k === 'xp') { addXp(n); got.push(`XP +${n}`); }
       else if (g.k === 'reroll') { const k = g.perLevel ? s.level + 1 : n; s.freeRerolls = (s.freeRerolls || 0) + k; got.push(`무료 새로고침 ${k}회`); }
       else if (g.k === 'sameChamp') { const cid = why.champ; if (cid && grantChamp(cid, 1)) got.push(TL.data.name(TL.data.champ(cid))); }
+      else if (g.k === 'copyChamp') { const cid = why.champ; if (cid && grantChamp(cid, g.star || 2)) got.push(`${TL.data.name(TL.data.champ(cid))} ${g.star || 2}★`); }
       else if (g.k === 'hp') { s.hp += n; got.push(`체력 +${n}`); }
       else if (g.k === 'item') { for (let i = 0; i < n; i++) s.items.push(g.id); got.push(TL.data.itn(g.id) + (n > 1 ? ' ×' + n : '')); }
       else if (g.k === 'randComp') { const first = TL.pick(itemPool('component')).id; for (let i = 0; i < n; i++) { const id = g.same ? first : TL.pick(itemPool('component')).id; s.items.push(id); got.push(TL.data.itn(id)); } }
@@ -367,10 +368,11 @@
       else if (on === 'atRound') { go = rid() === t.r; if (go) t.done = true; }
       else if (on === 'elim') { go = s.bots.filter(b => !b.alive).length >= t.n; if (go) t.done = true; }
       else if (on === 'hpBelow') { go = s.hp < t.n; if (go) t.done = true; }
+      else if (on === 'threeStar') go = !!ctx.champ;
       else go = true;
       if (go && t.cond) { const bench = s.bench.filter(Boolean); go = t.cond === 'benchEmpty' ? !bench.length : t.cond === 'benchFull' ? bench.length >= s.bench.length : t.cond === 'noBenchItems' ? !s.items.length : t.cond === 'noBuy' ? s.boughtRound !== ctx.prevRound : true; }
       if (!go) return; t.fired++; if (t.times && t.fired >= t.times) t.done = true;
-      applyGrants(t.grants, { id: t.aid, champ: t.champ, label: `효과(${ON_KO[on] || on})` });
+      applyGrants(t.grants, { id: t.aid, champ: t.contextChamp ? ctx.champ : t.champ, label: `효과(${ON_KO[on] || on})` });
     });
   }
   function registerAugmentEffects(a, pr) {
@@ -667,6 +669,7 @@
   /* Indie: 3-star → Rising Star (+ subscriber reward), 4 → Superstar */
   function setSeraphine(id) { units().forEach(u => { if (/^seraphine/.test(u.champ)) u.champ = id; }); }
   function onThreeStar(cid) {
+    fireAug('threeStar', { champ: cid });
     const T = trk(); if (!units().some(u => /^seraphine/.test(u.champ))) return; T.threeStars++;
     if (T.threeStars === 1) { setSeraphine('seraphine-rising-star'); const g = grantItems([['completed', 1]], '인디 구독자 보상 (보상 내용 미공개 · 완성 아이템 모델)'); log(`인디: 세라핀이 떠오르는 별이 됨! ${g.join(', ')}`, 'star'); }
     if (T.threeStars === 4) { setSeraphine('seraphine-superstar'); log('인디: 3성 4회 → 세라핀 슈퍼스타!', 'star'); }
