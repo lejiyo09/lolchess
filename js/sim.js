@@ -1629,7 +1629,7 @@
       const possible = !r.me && r.alive && candidates.has(r.i);
       const selected = r.me ? scoutTarget == null : scoutTarget === r.i;
       const label = r.me ? '내 전장으로 돌아가기' : (r.name + ' 정찰');
-      const avatarText = r.me ? '나' : String(r.name || 'B').slice(0, 1);
+      const avatarText = r.me ? '나' : (String(r.name || 'B').replace(/^Bot\s*/i, '').slice(0, 1) || 'B');
       return `<button type="button" class="lb-row ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${possible ? 'possible' : ''} ${selected ? 'scouted' : ''}" ${r.me ? 'data-scout-self' : 'data-scout="' + r.i + '"'} title="${TL.esc(label + (possible ? ' · 다음 전투 후보' : ''))}" aria-label="${TL.esc(label)}"><span class="lb-avatar ${r.me ? 'self' : ''}">${TL.esc(avatarText)}</span><span class="lb-info"><span class="lb-n">${TL.esc(r.name)}</span><span class="lb-hp"><i style="width:${Math.max(0, r.hp)}%"></i></span></span><b class="lb-hpval">${r.alive ? r.hp : 0}</b>${possible ? '<span class="matchup-sword" aria-label="다음 상대 후보" title="다음 상대 후보">⚔</span>' : '<span class="matchup-placeholder"></span>'}</button>`;
     }).join('')}</div></div>`;
   }
