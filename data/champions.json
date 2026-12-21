@@ -11,7 +11,7 @@
     "updated": "2026-12-21",
     "status": "partial-live",
     "count": 101,
-    "note": "Riot 19.2 공식 패치와 12월 18일 중간 조정의 챔피언·스킬 변경값 반영. 게임 엔진이 직접 처리하지 않는 툴팁/특수 보상 세부는 notes로 표기.",
+    "note": "Riot 19.2 공식 패치와 12월 18일 중간 조정의 챔피언·스킬 변경값 반영. 게임 엔진이 직접 처리하지 않는 툴팁/특수 보상과 일부 4성 계수는 notes로 표기.",
     "koText": "official ko_kr client text (nameKo / *Ko fields)",
     "plannerSet": "TFTSet19"
   },
@@ -1344,7 +1344,7 @@
       },
       "ability": {
         "name": "Head Banger",
-        "desc": "Throw bombs at 3 nearby enemies and detonate them, each dealing AD AP 140/210/315 physical damage. The final blast deals AD AP 280/420/630 damage instead.",
+        "desc": "Throw bombs at 3 nearby enemies and detonate them, each dealing AD AP 140/210/315 physical damage. The final blast deals AD AP 300/450/680 damage instead.",
         "manaStart": 0,
         "manaCost": 55,
         "nameKo": "헤드뱅어",
@@ -1354,7 +1354,7 @@
       "unlockConditionKo": "하이퍼팝이 활성화된 상태로 5킬 달성",
       "plannerCode": 1076,
       "notes": [
-        "19.2: 스킬 공격력 계수 135/205/310/530→140/210/315/535."
+        "19.2: 스킬 대상 피해 135/205/310/530→140/210/315/535. 기존 툴팁 필드에는 4성 계수가 3개 값으로만 저장돼 별도 확인 메모."
       ]
     },
     {
@@ -1684,7 +1684,10 @@
         "descKo": "4초 동안 주문력 600/700/850의 보호막을 얻습니다. 대상에게 돌진하여 밀어내고, 대상 및 대상과 충돌한 다른 적을 1.25초 동안 기절시킵니다. 이후 대상을 찍어 공격력 150/225/360의 물리 피해를 입힙니다. 돌진 후 주변 적을 도발합니다. HEARTSTEEL 업그레이드: 방어력 및 마법 저항력을 2525 얻고 기본 공격 시 방어력 마법 저항력 50/75/120 방어력 마법 저항력 50/75/120의 추가 물리 피해를 입힙니다."
       },
       "roleKo": "공격력 탱커",
-      "plannerCode": 1041
+      "plannerCode": 1041,
+      "notes": [
+        "19.2: 보호막 550/650/800/950→600/700/850/1000. 툴팁의 기본 3개 계수는 반영, 4성 계수는 메모로 보존."
+      ]
     },
     {
       "id": "kai-sa",
