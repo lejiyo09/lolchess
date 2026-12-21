@@ -12,6 +12,7 @@
   const E = TL.engine;
   const S = () => TL.state.sim;
   let sel = null, selItem = null, calcTarget = null, liveRes = null, livePlayer = null, toolsOpen = false, scoutTarget = null;
+  let shopMergeNotice = null, shopMergeNoticeTimer = null;
   // 게임 화면 모드: 시뮬레이터에서 앱 헤더를 숨기고 사이드 메뉴를 아이콘 레일로 접어 실제 인게임처럼 넓게 쓴다 (기본 켜짐)
   const simImm = () => TL.state.settings.simImm !== false;
   const BOT_NAMES = ['Bot A', 'Bot B', 'Bot C', 'Bot D', 'Bot E', 'Bot F', 'Bot G'];
@@ -385,13 +386,24 @@
     const oneStars = (boardLocked() ? s.bench.filter(Boolean) : units()).filter(u => u.champ === cid && u.star === 1).length;
     const free = benchFree();
     if (free < 0 && oneStars < 2) return TL.toast('대기석이 가득 찼어 (3장째로 합성되는 경우만 구매 가능).', 'err');
+    if (shopMergeNoticeTimer) clearTimeout(shopMergeNoticeTimer);
+    shopMergeNotice = null; shopMergeNoticeTimer = null;
     s.gold -= c.cost; s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - 1); s.shop[slot] = null; s.stats.buys++; s.boughtRound = rid();
     const u = { id: TL.uid('u'), champ: cid, star: 1, items: [] };
     if (free >= 0) s.bench[free] = u; else { s.bench.push(u); }
-    log(`${TL.data.name(c)} 구매 −${c.cost}G`, 'buy'); merge(); s.bench = s.bench.slice(0, TL.data.rules().benchSize || 9); while (s.bench.length < (TL.data.rules().benchSize || 9)) s.bench.push(null);
+    const mergeEvents = [];
+    log(`${TL.data.name(c)} 구매 −${c.cost}G`, 'buy'); merge(mergeEvents); s.bench = s.bench.slice(0, TL.data.rules().benchSize || 9); while (s.bench.length < (TL.data.rules().benchSize || 9)) s.bench.push(null);
+    const rankUp = mergeEvents.filter(e => e.champ === cid).sort((a, b) => b.star - a.star)[0];
+    if (rankUp) {
+      shopMergeNotice = { slot, champ: cid, star: rankUp.star };
+      shopMergeNoticeTimer = setTimeout(() => {
+        shopMergeNotice = null; shopMergeNoticeTimer = null;
+        if (S()) render();
+      }, 2100);
+    }
     TL.save(); render();
   }
-  function merge() {
+  function merge(events = null) {
     const s = S(); let changed = true;
     while (changed) {
       changed = false;
@@ -403,6 +415,7 @@
           const host = three[0]; const items = three.flatMap(u => u.items || []);
           three.slice(1).forEach(u => { const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null; });
           host.star = star + 1; host.items = [];
+          if (events) events.push({ champ: cid, star: host.star });
           items.forEach(i => { const r = TL.itemsUI.equip(host, i, 3); if (r.ok) host.items = r.items; else s.items.push(i); });
           if (host.star === 3) onThreeStar(cid);
           log(`★ ${TL.data.name(TL.data.champ(cid))} ${host.star}성 완성!`, 'star'); TL.toast(`${TL.data.name(TL.data.champ(cid))} ${host.star}성!`, 'ok'); changed = true;
@@ -1854,7 +1867,7 @@
             <span class="ts-ic"><img class="ts-ic-img" src="https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/reroll_default.png" alt="" draggable="false"></span><span class="ts-copy"><span class="ts-t">새로고침</span><small>${s2.freeRerolls > 0 ? '<b class="ts-free">무료 새로고침</b>' : TL.ui.coin(rollCost) + ' · D'}</small></span>
           </button>
         </div>
-        <div class="shop">${s2.shop.map((id, i) => { if (!id) return '<div class="card empty"></div>'; if (String(id).startsWith('inst:')) { const k = +id.split(':')[1]; return `<button class="card cost-${k} inst" data-buy="${i}" title="신비로운 악기 — 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금. 등장 확률·가격은 모델"><span class="cd-inst">🎼</span><span class="cd-bot"><span class="nm">신비로운 악기 ${k}등급</span>${TL.ui.coin(k)}</span></button>`; } const c = TL.data.champ(id); const own = ownedCopies(id); return shopCard(c, { attr: `data-buy="${i}" ${s2.gold < c.cost ? 'data-poor="1"' : ''}`, cls: own ? 'owned' : '', extra: `${own ? `<span class="own" title="보유 ${own}장">${own >= 2 ? '★' : ''}보유 ${own}</span>` : ''}<span class="pool" title="풀 남은 수">풀 ${s2.pool[id]}</span>` }); }).join('')}</div>
+        <div class="shop">${s2.shop.map((id, i) => { if (!id) { if (shopMergeNotice && shopMergeNotice.slot === i) { const mc = TL.data.champ(shopMergeNotice.champ); return mc ? shopCard(mc, { cls: 'shop-merge-result', attr: 'disabled aria-disabled="true"', noCoin: true, extra: `<span class="shop-merge-star"><span class="stars">${'★'.repeat(shopMergeNotice.star)}</span><b>${shopMergeNotice.star}성!</b></span>` }) : '<div class="card empty"></div>'; } return '<div class="card empty"></div>'; } if (String(id).startsWith('inst:')) { const k = +id.split(':')[1]; return `<button class="card cost-${k} inst" data-buy="${i}" title="신비로운 악기 — 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금. 등장 확률·가격은 모델"><span class="cd-inst">🎼</span><span class="cd-bot"><span class="nm">신비로운 악기 ${k}등급</span>${TL.ui.coin(k)}</span></button>`; } const c = TL.data.champ(id); const own = ownedCopies(id); return shopCard(c, { attr: `data-buy="${i}" ${s2.gold < c.cost ? 'data-poor="1"' : ''}`, cls: own ? 'owned' : '', extra: `${own ? `<span class="own" title="보유 ${own}장">${own >= 2 ? '★' : ''}보유 ${own}</span>` : ''}<span class="pool" title="풀 남은 수">풀 ${s2.pool[id]}</span>` }); }).join('')}</div>
       </div></div>`;
   }
   function encounterHTML(full) {
