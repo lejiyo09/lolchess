@@ -32,16 +32,40 @@ window.TL = window.TL || {};
 
   /* ---------------- game art (bundled assets; graceful text fallback) ---------------- */
   const ASSET_SETS = {};
+  const TFT_DDRAGON_VERSION = '16.23.1';
   const assetHas = (kind, id) => { const A = window.TFT_ASSETS || {}; if (!ASSET_SETS[kind]) ASSET_SETS[kind] = new Set(A[kind] || []); return ASSET_SETS[kind].has(id); };
   TL.img = {
     champSplash(id) {
-      const file = (window.TFT_ASSETS || {}).championSplashes?.[id];
-      return file ? `https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/${file}` : null;
+      const c = TL.data && TL.data.champ && TL.data.champ(id);
+      const base = c && c.formOf ? TL.data.champByName(c.formOf) : c;
+      const file = (window.TFT_ASSETS || {}).championSplashes?.[id] || (base?.apiName ? base.apiName + '_Splash.png' : null);
+      return file ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-champion/${encodeURIComponent(file)}` : null;
+    },
+    champIcon(id) {
+      const c = TL.data && TL.data.champ && TL.data.champ(id);
+      const base = c && c.formOf ? TL.data.champByName(c.formOf) : c;
+      const indexed = (window.TFT_ASSETS || {}).championIcons?.[id];
+      const file = indexed || (base?.apiName ? base.apiName + '.png' : null);
+      return file ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-champion/${encodeURIComponent(file)}` : TL.img.champ(id);
     },
     champ(id) {
       if (assetHas('champions', id)) return `assets/champions/${id}.webp`;
       const c = TL.data && TL.data.champ && TL.data.champ(id); const base = c && c.formOf && TL.data.champByName(c.formOf); // transformation forms use the base portrait
       return base && assetHas('champions', base.id) ? `assets/champions/${base.id}.webp` : null;
+    },
+    arena(id) {
+      const a = TL.data && TL.data.arena && TL.data.arena(id); if (!a) return null;
+      if (a.assetPath) return a.assetPath;
+      if (assetHas('arenas', String(a.id))) return `assets/arenas/${a.id}.webp`;
+      const image = a.image || {};
+      return image.url || (image.full ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-arena/${encodeURIComponent(image.full)}` : null);
+    },
+    tactician(id) {
+      const t = TL.data && TL.data.tactician && TL.data.tactician(id); if (!t) return null;
+      if (t.assetPath) return t.assetPath;
+      if (assetHas('tacticians', String(t.id))) return `assets/tacticians/${t.id}.webp`;
+      const image = t.image || {};
+      return image.url || (image.full ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-tactician/${encodeURIComponent(image.full)}` : null);
     },
     traitByName(name) { const t = TL.data.trait(name); return t && assetHas('traits', t.id) ? `assets/traits/${t.id}.svg` : null; },
     item(id) {
@@ -217,13 +241,17 @@ window.TL = window.TL || {};
 
   /* ---------------- data manager ---------------- */
   const FILES = ['patch-info', 'champions', 'traits', 'items', 'augments', 'shop-odds', 'game-rules'];
+  const OPTIONAL_FILES = ['arenas', 'tacticians'];
   TL.DATA_FILES = FILES;
+  TL.OPTIONAL_DATA_FILES = OPTIONAL_FILES;
   const D = { bundle: null, base: null, idx: null, overridden: false };
   TL.data = {
     FILES,
     async init() {
       D.base = window.TFT_DATA_BUNDLE;
       if (!D.base) throw new Error('data/bundle.js를 불러오지 못했어.');
+      const cosmeticSeed = window.TFT_COSMETIC_DATA || {};
+      OPTIONAL_FILES.forEach(f => { if (!D.base[f] && cosmeticSeed[f]) D.base[f] = TL.clone(cosmeticSeed[f]); });
       let ov = null;
       try { ov = await TL.idb.get('dataset'); } catch (e) { console.warn(e); }
       if (ov) {
@@ -234,11 +262,13 @@ window.TL = window.TL || {};
       this.reindex();
     },
     reindex() {
-      const b = D.bundle; const idx = { champ: {}, champName: {}, trait: {}, item: {}, itemName: {}, aug: {}, recipe: {} };
+      const b = D.bundle; const idx = { champ: {}, champName: {}, trait: {}, item: {}, itemName: {}, aug: {}, recipe: {}, arena: {}, tactician: {} };
       b.champions.champions.forEach(c => { idx.champ[c.id] = c; idx.champName[c.name.toLowerCase()] = c; });
       b.traits.traits.forEach(t => { idx.trait[t.name] = t; });
       b.items.items.forEach(i => { idx.item[i.id] = i; idx.itemName[i.name.toLowerCase()] = i; if (i.nameKo) idx.itemName[i.nameKo] = i; if (i.recipe && i.recipe.length === 2) idx.recipe[[...i.recipe].sort().join('+')] = i; });
       b.augments.augments.forEach(a => { idx.aug[a.id] = a; });
+      (b.arenas?.arenas || []).forEach(a => { idx.arena[String(a.id)] = a; });
+      (b.tacticians?.tacticians || []).forEach(t => { idx.tactician[String(t.id)] = t; });
       D.idx = idx; D._lbl = null; D._txt = null;
     },
     bundle: () => D.bundle, base: () => D.base, isOverridden: () => D.overridden,
@@ -246,6 +276,12 @@ window.TL = window.TL || {};
     tierDecks: () => (D.bundle && D.bundle['tier-decks']) || (D.base && D.base['tier-decks']) || null,
     encounters: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || { encounters: [] }).encounters,
     encountersMeta: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || {}).meta || null,
+    arenas: () => ((D.bundle && D.bundle.arenas) || (D.base && D.base.arenas) || { arenas: [] }).arenas || [],
+    arena: id => D.idx.arena[String(id)],
+    arenasMeta: () => ((D.bundle && D.bundle.arenas) || (D.base && D.base.arenas) || {}).meta || null,
+    tacticians: () => ((D.bundle && D.bundle.tacticians) || (D.base && D.base.tacticians) || { tacticians: [] }).tacticians || [],
+    tactician: id => D.idx.tactician[String(id)],
+    tacticiansMeta: () => ((D.bundle && D.bundle.tacticians) || (D.base && D.base.tacticians) || {}).meta || null,
     patch: () => D.bundle['patch-info'],
     statusLegend: () => (D.bundle ? D.bundle['patch-info'].statusLegend : {}) || {},
     champs: () => D.bundle.champions.champions,
@@ -301,10 +337,12 @@ window.TL = window.TL || {};
     async apply(bundle, label, kind = 'import') {
       const v = this.validate(bundle); if (v.errors.length) throw new Error(v.errors.join('\n'));
       await TL.data.backupCurrent('auto: before ' + label);
-      const diff = this.diff(D.bundle, bundle);
-      await TL.idb.set('dataset', bundle);
-      D.bundle = bundle; D.overridden = true; this.reindex();
-      TL.state.importLog.unshift({ id: TL.uid('i'), date: new Date().toISOString(), label, kind, version: bundle['patch-info']?.dataVersion, patch: bundle['patch-info']?.currentDataPatch, diff, warnings: v.warnings.slice(0, 30) });
+      const next = TL.clone(bundle);
+      OPTIONAL_FILES.forEach(f => { if (!next[f] && D.base[f]) next[f] = TL.clone(D.base[f]); });
+      const diff = this.diff(D.bundle, next);
+      await TL.idb.set('dataset', next);
+      D.bundle = next; D.overridden = true; this.reindex();
+      TL.state.importLog.unshift({ id: TL.uid('i'), date: new Date().toISOString(), label, kind, version: next['patch-info']?.dataVersion, patch: next['patch-info']?.currentDataPatch, diff, warnings: v.warnings.slice(0, 30) });
       TL.state.importLog = TL.state.importLog.slice(0, 50); TL.save();
       return { diff, warnings: v.warnings };
     },
@@ -330,6 +368,18 @@ window.TL = window.TL || {};
       if (!Array.isArray(it)) errors.push('items.items 배열 아님');
       if (!Array.isArray(au)) errors.push('augments.augments 배열 아님');
       if (errors.length) return { errors, warnings };
+      OPTIONAL_FILES.forEach(f => {
+        const catalog = b[f]; if (!catalog) return;
+        const rows = catalog[f];
+        if (!Array.isArray(rows)) { errors.push(`${f}.${f} 배열 아님`); return; }
+        const seen = new Set();
+        rows.forEach((row, i) => {
+          if (!row || row.id == null || !row.name) errors.push(`${f}[${i}] id/name 없음`);
+          else { const id = String(row.id); if (seen.has(id)) errors.push(`${f} 중복 id: ${id}`); seen.add(id); }
+          if (row && !row.image && !row.assetPath) warnings.push(`${f}[${i}] ${row.name || row.id}: 이미지 연결 없음`);
+        });
+        if (catalog.meta && catalog.meta.status === undefined) warnings.push(`${f}.meta.status 없음`);
+      });
       const tn = new Set(), ids = new Set();
       tr.forEach((t, i) => {
         if (!t.name) errors.push(`traits[${i}] name 없음`); if (tn.has(t.name)) warnings.push(`중복 특성: ${t.name}`); tn.add(t.name);
@@ -362,6 +412,11 @@ window.TL = window.TL || {};
       const base = D.base;
       for (const f of FILES) if (!fixed[f]) { fixed[f] = TL.clone(base[f]); log.push(`${f}: 누락 → 내장 데이터로 복구`); }
       ['champions', 'traits', 'items', 'augments'].forEach(f => { const k = f; if (!Array.isArray(fixed[f][k])) { fixed[f][k] = TL.clone(base[f][k]); log.push(`${f}.${k}: 배열 아님 → 내장 데이터로 복구`); } });
+      OPTIONAL_FILES.forEach(f => {
+        if (!fixed[f]) { fixed[f] = TL.clone(base[f]); log.push(`${f}: 누락 → 내장 카탈로그로 복구`); }
+        else if (!Array.isArray(fixed[f][f])) { fixed[f] = TL.clone(base[f]); log.push(`${f}.${f}: 배열 아님 → 내장 카탈로그로 복구`); }
+        else { const before = fixed[f][f].length; fixed[f][f] = fixed[f][f].filter(x => x && x.id != null && x.name); if (before !== fixed[f][f].length) log.push(`${f}: 잘못된 항목 ${before-fixed[f][f].length}개 제거`); }
+      });
       const tnames = new Set(fixed.traits.traits.filter(t => t && t.name && Array.isArray(t.tiers) && t.tiers.length).map(t => t.name));
       const bt = fixed.traits.traits.length; fixed.traits.traits = fixed.traits.traits.filter(t => t && t.name && Array.isArray(t.tiers) && t.tiers.length);
       if (bt !== fixed.traits.traits.length) log.push(`잘못된 특성 ${bt - fixed.traits.traits.length}개 제거`);
@@ -385,7 +440,7 @@ window.TL = window.TL || {};
       return { fixed, log };
     },
     diff(a, b) {
-      const out = { champions: { added: [], removed: [], changed: [] }, traits: { added: [], removed: [], changed: [] }, items: { added: [], removed: [] }, augments: { added: [], removed: [] }, odds: [], rules: [] };
+      const out = { champions: { added: [], removed: [], changed: [] }, traits: { added: [], removed: [], changed: [] }, items: { added: [], removed: [] }, augments: { added: [], removed: [] }, arenas: { added: [], removed: [], changed: [] }, tacticians: { added: [], removed: [], changed: [] }, odds: [], rules: [] };
       const m = (arr, k = 'id') => Object.fromEntries((arr || []).map(x => [x[k], x]));
       const ca = m(a.champions.champions), cb = m(b.champions.champions);
       Object.keys(cb).forEach(id => { if (!ca[id]) out.champions.added.push(cb[id].name); else { const x = ca[id], y = cb[id]; const ch = []; if (x.cost !== y.cost) ch.push(`코스트 ${x.cost}→${y.cost}`); if ((x.traits || []).join() !== (y.traits || []).join()) ch.push(`특성 ${x.traits.join('/')}→${y.traits.join('/')}`); if (!!x.unlock !== !!y.unlock) ch.push(`해금 ${x.unlock}→${y.unlock}`); if (x.status !== y.status) ch.push(`상태 ${x.status}→${y.status}`); if (ch.length) out.champions.changed.push(`${y.name}: ${ch.join(', ')}`); } });
@@ -397,6 +452,15 @@ window.TL = window.TL || {};
       Object.keys(ib).forEach(id => { if (!ia[id]) out.items.added.push(ib[id].name); }); Object.keys(ia).forEach(id => { if (!ib[id]) out.items.removed.push(ia[id].name); });
       const aa = m(a.augments.augments), ab = m(b.augments.augments);
       Object.keys(ab).forEach(id => { if (!aa[id]) out.augments.added.push(ab[id].name); }); Object.keys(aa).forEach(id => { if (!ab[id]) out.augments.removed.push(aa[id].name); });
+      const catalogDiff = (key) => {
+        const before = m(a[key]?.[key] || []), after = m(b[key]?.[key] || []);
+        Object.keys(after).forEach(id => { if (!before[id]) out[key].added.push(after[id].name); else {
+          const x = before[id], y = after[id];
+          if (x.name !== y.name || JSON.stringify(x.image) !== JSON.stringify(y.image) || x.tier !== y.tier) out[key].changed.push(y.name);
+        }});
+        Object.keys(before).forEach(id => { if (!after[id]) out[key].removed.push(before[id].name); });
+      };
+      catalogDiff('arenas'); catalogDiff('tacticians');
       const oa = a['shop-odds'].odds, ob = b['shop-odds'].odds;
       Object.keys({ ...oa, ...ob }).forEach(lv => { if ((oa[lv] || []).join() !== (ob[lv] || []).join()) out.odds.push(`Lv${lv}: ${(oa[lv] || []).join('/')} → ${(ob[lv] || []).join('/')}`); });
       const ra = a['game-rules'], rb = b['game-rules'];
@@ -406,7 +470,7 @@ window.TL = window.TL || {};
     diffSummary(d) {
       const parts = [];
       const p = (label, x) => { const n = (x.added || []).length + (x.removed || []).length + (x.changed || []).length; if (n) parts.push(`${label} +${(x.added || []).length}/-${(x.removed || []).length}${x.changed ? '/Δ' + x.changed.length : ''}`); };
-      p('챔피언', d.champions); p('특성', d.traits); p('아이템', d.items); p('증강', d.augments);
+      p('챔피언', d.champions); p('특성', d.traits); p('아이템', d.items); p('증강', d.augments); p('아레나', d.arenas); p('전략가', d.tacticians);
       if (d.odds.length) parts.push(`상점확률 Δ${d.odds.length}`); if (d.rules.length) parts.push(`규칙 Δ${d.rules.join(',')}`);
       return parts.join(' · ') || '변경 없음';
     },
