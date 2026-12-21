@@ -136,11 +136,11 @@
       <div class="td-board-col">
         <div class="td-tabs">${keys.map(k => `<button class="xs ${k === cur ? 'gold' : ''}" data-tdlv="${TL.esc(d.id)}|${k}">${lab(k)}</button>`).join('')}</div>
         <div class="board td-board" data-tdboard="${TL.esc(d.id)}|${cur}"></div>
-        <div class="tiny" style="margin-top:4px">${L ? `${lab(cur)}추천 배치 · ${(L.games || 0).toLocaleString()}판 · 평균 ${L.avgPlace}등` : '최종 보드(완성형) · 아이템 = 유닛별 추천'} · 위쪽 줄 = 최전방</div>
+        <div class="tiny" style="margin-top:4px">${d.boardSource === 'generated-guide' ? `${lab(cur)} 추천 전환 예시 · 역할 기반 배치(실제 매치 좌표 통계 아님)` : L ? `${lab(cur)} 추천 배치 · ${L.games != null ? L.games.toLocaleString() + '판' : '표본 수 비공개'}${L.avgPlace != null ? ' · 평균 ' + L.avgPlace + '등' : ''}` : '최종 보드(완성형) · 아이템 = 유닛별 추천'} · 위쪽 줄 = 최전방</div>
         ${L?.alts?.length ? `<div class="tiny dim">대안: ${L.alts.map(a => a.units.map(nm).join('·') + ` (${a.avgPlace}등)`).join(' / ')}</div>` : ''}
         <div class="row" style="margin-top:6px"><button class="sm gold" data-tdload="${TL.esc(d.id)}|${cur}">이 배치로 팀 빌더에 불러오기</button>${TL.planner.chipHTML(boardUnits(d, cur).map(u => u.champ), lab(cur) + ' 팀 코드')}</div>
         <h4>운영</h4>
-        <div class="tiny"><b>${TL.esc(d.styleKo || d.style || '')}</b>${d.rollRounds.length ? ` · 주요 리롤 라운드 ${d.rollRounds.map(r => r.replace('.', '-')).join(', ')}` : ''}</div>
+        <div class="tiny"><b>${TL.esc(d.styleKo || d.style || '')}</b>${(d.rollRounds || []).length ? ` · 주요 리롤 라운드 ${d.rollRounds.map(r => r.replace('.', '-')).join(', ')}` : ''}</div>
         ${lt ? `<div class="td-lts">${lt}</div><div class="tiny dim">공개 가이드 권장 레벨링 패턴</div>` : ''}
         ${pd.length ? `<h4>등수 분포</h4><div class="td-pd">${pd.map(([k, v]) => `<span title="${k}등 ${(v * 100).toFixed(1)}%"><i style="height:${Math.max(4, v * 160)}px" class="${+k <= 4 ? 'top' : ''}"></i><em>${k}</em></span>`).join('')}</div>` : ''}
       </div>
@@ -148,8 +148,8 @@
         <h4>유닛별 추천 아이템 <span class="tiny">(가이드 추천 아이템 · 실제 통계 조합과 구분)</span></h4>
         ${stats.map(([cid, us]) => { const c = TL.data.champ(cid); if (!c || !us.trios.length) return ''; return `<div class="td-items"><div class="row nw" style="gap:6px;min-width:120px">${TL.ui.champ(c, 'xs')}<b class="small">${TL.esc(TL.data.name(c))}</b>${d.carries.includes(cid) ? '<span class="tag reroll">캐리</span>' : ''}</div>
           <div class="col" style="gap:2px">${us.trios.slice(0, 3).map((t, i) => `<div class="row nw small" style="gap:3px">${t.items.map(itemIcon).join('')}<span class="tiny ${i === 0 ? 'gold-t' : ''}">${t.guide ? '가이드 추천' : t.avgPlace != null ? t.avgPlace + '등 · ' + pct(t.pick) : '통계 미제공'}</span></div>`).join('')}</div></div>`; }).join('') || '<div class="tiny">-</div>'}
-        <h4>추천 증강</h4><div class="col" style="gap:3px">${d.augments.map(id => { const a = TL.data.aug(id); return a ? `<div class="small" title="${TL.esc(TL.data.desc(a))}"><b class="tier-${a.tier}">${TL.esc(TL.data.name(a))}</b> <span class="tiny">${TL.data.tierKo(a.tier)}</span></div>` : ''; }).join('') || '<div class="tiny">-</div>'}</div>
-        <h4>회전초밥 우선순위</h4><div class="row">${d.carousel.map((i, k) => `<span class="row nw" style="gap:3px;margin-right:6px">${k + 1}. ${itemIcon(i)}<span class="tiny">${TL.esc(itemName(i))}</span></span>`).join('') || '<span class="tiny">-</span>'}</div>
+        <h4>추천 증강</h4><div class="col" style="gap:3px">${(d.augments || []).map(id => { const a = TL.data.aug(id); return a ? `<div class="small" title="${TL.esc(TL.data.desc(a))}"><b class="tier-${a.tier}">${TL.esc(TL.data.name(a))}</b> <span class="tiny">${TL.data.tierKo(a.tier)}</span></div>` : ''; }).join('') || '<div class="tiny">-</div>'}</div>
+        <h4>회전초밥 우선순위</h4><div class="row">${(d.carousel || []).map((i, k) => `<span class="row nw" style="gap:3px;margin-right:6px">${k + 1}. ${itemIcon(i)}<span class="tiny">${TL.esc(itemName(i))}</span></span>`).join('') || '<span class="tiny">-</span>'}</div>
       </div>
     </div>`;
   }
@@ -182,7 +182,7 @@
         <select id="tdRank">${(m.ranks || ['ALL']).slice().sort((a, b) => ['ALL', 'PLATINUM+', 'DIAMOND+', 'MASTER+', 'CHALLENGER'].indexOf(a) - ['ALL', 'PLATINUM+', 'DIAMOND+', 'MASTER+', 'CHALLENGER'].indexOf(b)).map(r => `<option value="${r}" ${tf.rank === r ? 'selected' : ''}>${TL.esc(RANK_KO[r] || r)} (${T.decks.filter(d => d.byRank?.[r]).length})</option>`).join('')}</select>
         <select id="tdStyle"><option value="all">전체 운영</option><option value="reroll" ${tf.style === 'reroll' ? 'selected' : ''}>리롤</option><option value="fast" ${tf.style === 'fast' ? 'selected' : ''}>빠른 레벨업</option><option value="standard" ${tf.style === 'standard' ? 'selected' : ''}>표준</option></select><span class="pill">${L.length}</span><button class="sm" id="tdTPAll" title="지금 목록에 보이는 덱의 팀 코드를 모두 내보내기">📋 코드 일괄 내보내기</button></div></div>
       ${TIERS.map(t => { const ds = L.filter(d => (rs(d)?.tier || d.metaTier || d.tier) === t).sort((a, b) => (rs(a)?.avgPlace ?? 9) - (rs(b)?.avgPlace ?? 9) || (a.tierRank || 99) - (b.tierRank || 99)); return ds.length ? `<div class="td-tier"><div class="td-tier-h"><span class="mc-tier ${t}">${t}</span><b>${t} 티어</b><span class="tiny">${ds.length}개 · 19.2b 가이드/통계 종합</span></div>${ds.map(tdCard).join('')}</div>` : ''; }).join('')}
-      ${(() => { const ns = L.filter(d => !rs(d)); return ns.length ? `<div class="td-tier"><div class="td-tier-h"><span class="mc-tier D">?</span><b>${TL.esc(RANK_KO[tf.rank] || tf.rank)} 표본 없음</b><span class="tiny">${ns.length}개 · 다른 랭크에서만 집계된 덱 (배치·아이템은 그대로 볼 수 있어)</span></div>${ns.map(tdCard).join('')}</div>` : ''; })() || ''}
+
       ${L.length ? '' : '<div class="empty">조건에 맞는 덱이 없어.</div>'}`;
   }
   function bindTier(el) {
