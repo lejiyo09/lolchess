@@ -1033,7 +1033,6 @@ body.sim-imm main{padding:8px 10px 0}
   filter:drop-shadow(0 1px 2px #0009);
 }
 .ts-btn .ts-ic{display:grid;place-items:center;width:27px;height:27px}
-.shop-dock .ts-btn{background-image:var(--tft-hud-atlas);background-size:1000px 512px;background-repeat:no-repeat}
 .shop-dock .ts-btn:hover:not(:disabled){filter:brightness(1.15)}
 /* The shop-card borders are cropped from the game's own HUD texture atlas.
    Source sprites: 110x78 tiles, in the lower-left card-frame strip. */
