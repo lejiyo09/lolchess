@@ -2124,7 +2124,7 @@
       "id": "aim-high",
       "name": "Aim High",
       "tier": "Gold",
-      "description": "When you purchase the unlocked champion, gain 7 gold.",
+      "description": "When you purchase the unlocked champion, gain 7 gold. Also gain 7 gold when purchasing the unlocked champion.",
       "kind": "general",
       "categories": [
         "items",
@@ -2139,7 +2139,7 @@
       "status": "live",
       "apiName": "DA_19_AimHigh",
       "nameKo": "높은 곳을 향해",
-      "descriptionKo": "해금된 챔피언을 구매하면 7골드를 획득합니다."
+      "descriptionKo": "해금된 챔피언을 구매하면 7골드를 획득합니다. 해금된 챔피언을 구매하면 7골드를 추가로 획득합니다."
     },
     {
       "id": "rare-collection",
