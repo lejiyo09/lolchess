@@ -1064,7 +1064,7 @@ body.sim-imm main{padding:8px 10px 0}
 }
 #sShopPanel .card.tft-unit-card .cd-traits{
   position:absolute!important;
-  top:43%!important;
+  top:auto!important;
   right:7px!important;
   bottom:27px!important;
   left:8px!important;
@@ -1075,7 +1075,7 @@ body.sim-imm main{padding:8px 10px 0}
   justify-content:flex-end!important;
   gap:4px!important;
   height:auto!important;
-  max-height:72px!important;
+  max-height:80px!important;
   margin:0!important;
   padding:0!important;
   overflow:hidden!important;
@@ -1209,7 +1209,7 @@ body.sim-imm main{padding:8px 10px 0}
 }
 #view-sim .carousel-shop .card.tft-unit-card .cd-traits{
   position:absolute!important;
-  top:42%!important;
+  top:auto!important;
   right:5px!important;
   bottom:26px!important;
   left:5px!important;
