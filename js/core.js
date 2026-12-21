@@ -1018,6 +1018,17 @@ window.TL = window.TL || {};
         parsed.skipped = parsed.skipped.filter(x => !/after each player combat, gain a copy of a random champion on your board/i.test(x));
       }
       if (aug.id === 'giant-and-mighty') parsed.buffs.push({ cond: {}, fx: { hp: 225, hpPct: 10 } });
+      if (aug.id === 'capital-gains') {
+        parsed.triggers.push({ on: 'atRound', r: '3-3', once: true, grants: [{ k: 'goldStoredPct', n: 100 }] });
+        parsed.skipped = parsed.skipped.filter(x => !/on 3-3, gain gold equal to 100% of the stored gold/i.test(x));
+      }
+      if (aug.id === 'strange-duet') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 3, amp: 5 } });
+      if (aug.id === 'strange-duet-ii') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 5, amp: 8 } });
+      if (aug.id === 'strange-duet-iii') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 8, amp: 14 } });
+      if (aug.id === 'mad-science') {
+        parsed.buffs.push({ special: 'madScience', huge: { hpPct: 12, adap: 16 }, tiny: { dr: 11, as: 20 } });
+        parsed.skipped = parsed.skipped.filter(x => !/huge units gain|tiny units gain/i.test(x));
+      }
       if (aug.id === 'battle-of-the-bands') {
         parsed.buffs.push({ cond: { minBands: 2 }, fx: { ad: 18, ap: 18 } });
         parsed.skipped = parsed.skipped.filter(x => !/if you have 2 or more active bands/i.test(x));
