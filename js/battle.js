@@ -845,7 +845,7 @@
     const hpf = side => { const l = all.filter(u => u.side === side); return TL.sum(l.filter(u => u.alive).map(u => u.hp)) / Math.max(1, TL.sum(l.map(u => u.maxHp))); };
     const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : !pa.length && !ea.length ? (Math.random() < 0.5 ? 'P' : 'E') : hpf('P') >= hpf('E') ? 'P' : 'E';
     if (rec) snap(t);
-    return { winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), role: u.role })), frames, stats };
+    return { winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
   }
 
 
