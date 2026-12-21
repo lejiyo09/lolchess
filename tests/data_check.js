@@ -126,21 +126,30 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('하트스틸 3→2명 감소 및 벤치 이동 시 최애 전투 효과 제거', biasClear.cleared && biasClear.capacity === 0 && !biasClear.battleHasBias, JSON.stringify(biasClear));
   ok('Composer 악기: 중복 등급 1개만 유지, 보유 등급 재등장 차단, 상점 첫 악기 유지', specialMechanics.instruments.generated === 1 && specialMechanics.instruments.duplicates === 1 && specialMechanics.instruments.ownedDuplicate === 0 && specialMechanics.instruments.sanitizeKeepsFirst, JSON.stringify(specialMechanics.instruments));
   const baronCheck = await p.evaluate(() => {
-    const r = TL.battle.run(
-      [{ champ: 'baron-nashor', star: 3, pos: 10, items: [] }],
-      [{ pos: 0, monster: { name: '훈련용 허수아비', hp: 5000000, ad: 100, as: 0.1, armor: 0, mr: 0, range: 1 } }],
-      { record: true }
-    );
-    const u = r.units.find(x => x.champ === 'baron-nashor');
-    const dummy = r.units.find(x => x.side === 'E' && x.monster);
-    const cast = r.frames.some(f => (f.e || []).some(e => e[0] === 'c' && e[1] === 'P0'));
-    return {
-      dealt: u?.dealt || 0, cast, time: r.time,
-      steal: { ad: 1 - (dummy?.baseAd || 0) / 100, ap: 1 - (dummy?.ap || 0) / 100, as: 1 - (dummy?.baseAs || 0) / 0.1 }
-    };
+    const results = [1,2,3].map(star => {
+      const r = TL.battle.run(
+        [{ champ: 'baron-nashor', star, pos: 10, items: [] }],
+        [{ pos: 0, monster: { name: '훈련용 허수아비', hp: 5000000, ad: 100, as: 0.1, armor: 0, mr: 0, range: 1 } }],
+        { record: true }
+      );
+      const u = r.units.find(x => x.champ === 'baron-nashor');
+      const dummy = r.units.find(x => x.side === 'E' && x.monster);
+      const cast = r.frames.some(f => (f.e || []).some(e => e[0] === 'c' && e[1] === 'P0'));
+      return {
+        star, dealt: u?.dealt || 0, cast, time: r.time,
+        steal: {
+          ad: 1 - (dummy?.baseAd || 0) / 100,
+          ap: 1 - (dummy?.ap || 0) / 100,
+          as: 1 - (dummy?.baseAs || 0) / 0.1,
+          crit: 1 - (dummy?.crit || 0) / 25
+        }
+      };
+    });
+    return results;
   });
-  const stealOK = ['ad','ap','as'].every(k => Math.abs(baronCheck.steal[k] - 0.05) < 0.001);
-  ok('내셔 남작 3성: 첫 스킬 후 모든 적에게 능력치 5% 강탈', baronCheck.cast && baronCheck.dealt > 0 && stealOK, JSON.stringify(baronCheck));
+  const baronExpected = [0.05, 0.05, 0.30];
+  const baronStealOK = baronCheck.every((r, i) => r.cast && r.dealt > 0 && ['ad','ap','as','crit'].every(k => Math.abs(r.steal[k] - baronExpected[i]) < 0.002));
+  ok('내셔 남작: 1·2성 5%, 3성 30%의 첫 스킬 능력치 강탈', baronStealOK, JSON.stringify(baronCheck));
   await p.click('#modalClose').catch(() => {});
   ok('상점 후보 챔피언 존재', await p.evaluate(() => TL.data.champs().some(c => c.cost <= 5 && !c.unlock)));
   const a19 = await p.evaluate(() => ({ total: TL.data.augs().length, slay: !!TL.data.aug('100-chance-of-slay'), star: TL.data.aug('star-power') }));
