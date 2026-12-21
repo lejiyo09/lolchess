@@ -70,6 +70,11 @@ const { chromium } = require('playwright'); const path = require('path');
   for (const id of ids) await p.click(`#bRoster [data-champ="${id}"]`);
   ok('팀 빌더 배치 + 특성 집계', await p.evaluate(() => TL.state.builder.board.length > 0 && TL.engine.traits(TL.state.builder.board).length > 0));
   ok('모든 아이템 조합법 해석 가능', await p.evaluate(() => TL.data.items().filter(i => i.recipe && i.recipe.length === 2).every(i => TL.data.combine(i.recipe[0], i.recipe[1]))));
+  const artifactSpecs = await p.evaluate(() => {
+    const rows = TL.data.items().filter(i => i.type === 'artifact');
+    return { count: rows.length, missingStats: rows.filter(i => !String(i.stats || '').trim()).map(i => i.id), missingDescriptions: rows.filter(i => !String(TL.data.desc(i) || '').trim()).map(i => i.id) };
+  });
+  ok('33개 유물 모두 기본 능력치 스펙과 효과 설명 표시 데이터 보유', artifactSpecs.count === 33 && !artifactSpecs.missingStats.length && !artifactSpecs.missingDescriptions.length, JSON.stringify(artifactSpecs));
   await p.evaluate(() => TL.go('sim')); await p.uncheck('#ngTimer'); await p.click('#ngStart');
   for (let i = 0; i < 80; i++) {
     const ph = await p.evaluate(() => TL.state.sim.phase); if (ph === 'over') break;
@@ -129,7 +134,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const results = [1,2,3].map(star => {
       const r = TL.battle.run(
         [{ champ: 'baron-nashor', star, pos: 10, items: [] }],
-        [{ pos: 0, monster: { name: '훈련용 허수아비', hp: 5000000, ad: 100, as: 0.1, armor: 0, mr: 0, range: 1 } }],
+        [{ pos: 0, monster: { name: '훈련용 허수아비', hp: 5000000, ad: 100, ap: 100, as: 0.1, crit: 25, armor: 0, mr: 0, range: 1 } }],
         { record: true }
       );
       const u = r.units.find(x => x.champ === 'baron-nashor');
