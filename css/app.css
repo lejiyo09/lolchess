@@ -1798,3 +1798,17 @@ body.sim-imm main{padding:8px 10px 0}
   .tc-detail{grid-template-columns:1fr}
   .tc-detail-art{width:min(100%,230px);margin:0 auto}
 }
+
+
+/* Khada model embeds — isolated collection-only styles. */
+.tc-khada-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin-top:8px}
+.tc-khada-heading{grid-column:1/-1;color:#b8c5e8;font-size:10px;padding:4px 0}
+.tc-khada-option{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:8px;border:1px solid #39477f;border-radius:7px;background:#0b122b;color:#e7ecff;text-align:left;cursor:pointer}
+.tc-khada-option:hover,.tc-khada-option.active{border-color:#d5ad59;background:#202a49}
+.tc-khada-option span{font-size:11px;font-weight:800;overflow-wrap:anywhere}
+.tc-khada-option small{font-size:9px;color:#9aa9d4;overflow-wrap:anywhere}
+.tc-khada-empty{grid-column:1/-1;padding:10px;border:1px dashed #394675;border-radius:7px;color:#bac6e8;font-size:10px}
+.tc-khada-frame{display:block;width:100%;height:420px;max-width:100%;margin-top:10px;border:1px solid #39477b;border-radius:8px;background:#080d20}
+.tc-khada-credit{font-size:9px!important;color:#9aa9d4!important}
+.tc-khada-link{display:inline-block;margin-top:5px;color:#d8bc7d;font-size:10px;text-decoration:underline}
+@media(max-width:620px){.tc-khada-frame{height:350px}.tc-khada-results{grid-template-columns:1fr}}
