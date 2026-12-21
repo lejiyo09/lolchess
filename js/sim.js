@@ -1829,8 +1829,11 @@
       ${full ? `<div class="tiny" style="margin-top:8px">${TL.esc(meta?.note || '')}</div>${mpOn() ? '<div class="tiny" style="margin-top:8px">타이머가 끝나면 1-2로 넘어가.</div>' : '<div class="row" style="margin-top:8px"><button class="primary" id="sEncGo">1-2로 진행 ▶</button></div>'}` : ''}</div>`;
   }
   function shopCard(c, o = {}) {
-    const art = TL.img.champ(c.id);
-    return `<button class="card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${art ? `<img class="cd-art" src="${art}" alt="" draggable="false">` : ''}<span class="cd-traits">${c.traits.map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}${TL.esc(TL.data.tn(t))}</span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span></button>`;
+    const art = TL.img.champSplash(c.id), fallback = TL.img.champ(c.id);
+    const artHTML = art
+      ? `<span class="cd-art-frame"><img class="cd-art" src="${art}" data-fallback="${TL.esc(fallback || '')}" alt="" draggable="false" loading="lazy" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.remove();}"></span>`
+      : fallback ? `<span class="cd-art-frame"><img class="cd-art" src="${fallback}" alt="" draggable="false" loading="lazy"></span>` : '<span class="cd-art-frame cd-art-missing"></span>';
+    return `<button class="card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${artHTML}<span class="cd-traits">${c.traits.map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}${TL.esc(TL.data.tn(t))}</span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span></button>`;
   }
   function calcHTML() {
     const s = S(); const opts = TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && (!c.unlock || s.unlocked[c.id]));
