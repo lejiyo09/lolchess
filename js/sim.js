@@ -318,6 +318,7 @@
       else if (g.k === 'reroll') { const k = g.perLevel ? s.level + 1 : n; s.freeRerolls = (s.freeRerolls || 0) + k; got.push(`무료 새로고침 ${k}회`); }
       else if (g.k === 'sameChamp') { const cid = why.champ; if (cid && grantChamp(cid, 1)) got.push(TL.data.name(TL.data.champ(cid))); }
       else if (g.k === 'copyChamp') { const cid = why.champ; if (cid && grantChamp(cid, g.star || 2)) got.push(`${TL.data.name(TL.data.champ(cid))} ${g.star || 2}★`); }
+      else if (g.k === 'cloneRandomBoard') { const unique = new Set(s.board.map(u => u.champ)).size; if (unique >= 3 && s.board.length) { const target = TL.pick(s.board); if (grantChamp(target.champ, 1)) got.push(`${TL.data.name(TL.data.champ(target.champ))} 복제`); } else log('복제: 보드 고유 챔피언 3명 미만 — 대체 골드 보상은 미구현', 'sys'); }
       else if (g.k === 'hp') { s.hp += n; got.push(`체력 +${n}`); }
       else if (g.k === 'item') { for (let i = 0; i < n; i++) s.items.push(g.id); got.push(TL.data.itn(g.id) + (n > 1 ? ' ×' + n : '')); }
       else if (g.k === 'randComp') { const first = TL.pick(itemPool('component')).id; for (let i = 0; i < n; i++) { const id = g.same ? first : TL.pick(itemPool('component')).id; s.items.push(id); got.push(TL.data.itn(id)); } }
@@ -468,12 +469,12 @@
     const s = S(); const u = findU(uid); const id = s.items[itemIdx]; if (!u || !id) return;
     const late = boardLocked() && s.board.includes(u); // items may be equipped during combat; the fight is already simulated, so it counts from the next round
     const r = TL.itemsUI.equip(u, id, TL.data.rules().maxItemsPerUnit || 3); if (!r.ok) return TL.toast(r.msg, 'err');
-    u.items = r.items; s.items.splice(itemIdx, 1); log(`${TL.data.itn(id)} → ${TL.data.name(TL.data.champ(u.champ))}${r.combined ? ` (${TL.data.name(r.combined)} 완성)` : ''}${late ? ' · 전투 중 장착 (이번 전투엔 미반영, 다음 라운드부터)' : ''}`, 'item'); selItem = null; TL.save(); render();
+    u.items = r.items; s.items.splice(itemIdx, 1); if (r.combined) fireAug('craft', { item: r.combined }); log(`${TL.data.itn(id)} → ${TL.data.name(TL.data.champ(u.champ))}${r.combined ? ` (${TL.data.name(r.combined)} 완성)` : ''}${late ? ' · 전투 중 장착 (이번 전투엔 미반영, 다음 라운드부터)' : ''}`, 'item'); selItem = null; TL.save(); render();
     if (late) TL.toast('전투 중 장착 — 이번 전투 결과에는 반영되지 않고 다음 라운드부터 적용돼.');
   }
   function combineOnBench(i, j) {
     const s = S(); const a = s.items[i], b = s.items[j]; const r = TL.data.combine(a, b); if (!r) return TL.toast('조합법이 없는 재료 조합이야.', 'err');
-    s.items = s.items.filter((_, k) => k !== i && k !== j); s.items.push(r.id); log(`아이템 조합: ${TL.data.name(r)} (훈련 편의 기능 — 실제 게임은 유닛에 장착해 조합)`, 'item'); TL.save(); render();
+    s.items = s.items.filter((_, k) => k !== i && k !== j); s.items.push(r.id); fireAug('craft', { item: r.id }); log(`아이템 조합: ${TL.data.name(r)} (훈련 편의 기능 — 실제 게임은 유닛에 장착해 조합)`, 'item'); TL.save(); render();
   }
 
 
