@@ -333,7 +333,7 @@
        Disco Fever duration (rest of combat). Since v2.12 also simulated: Pentakill ghouls / Iron Maiden, Rock's Infernal Idol, Illbeats mixer,
        EDM upgrades, Heartsteel Bias, Boy Band clones, One Monster Band, Collab inspiration, Record Contract, Gu Feng scrolls. Stats without a
        published value come from data/game-rules.json set19Model (status training-model). 8-Bit prizes and Hype rewards are paid in js/sim.js. */
-    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0 });
+    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, augGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0 });
     const M19 = TL.data.rules().set19Model || {};
     let zc = 0; // summoned units (Infernal Idol, ghouls, Rakan's clones)
     function freeNear(r0, c0, S) { const oc = occ(); const rows = S === 'P' ? [4, 5, 6, 7] : [0, 1, 2, 3]; let best = null, bd = 99;
@@ -353,6 +353,8 @@
     function isCapt(v) { return v && v.capt && v.capt.until > t; }
     function captivate(src, v, dur) { if (!v || !v.alive || v.side === src.side) return; if (!isCapt(v) || v.capt.until < t + dur) v.capt = { until: t + dur, side: src.side }; }
     function onDeath(u, src) {
+      const good = SIDE[u.side].units.find(a => a.augSpecials?.goodForSomething)?.augSpecials?.goodForSomething;
+      if (u.champ && !u.monster && !(u.items || []).length && good && Math.random() < (good.chance || 45) / 100) stats[u.side].augGold += good.gold || 1;
       if (u.champ === 'annie') { const mates = SIDE[u.side].units; const strongest = !mates.some(x => x !== u && x.champ === 'annie' && x.alive && x.star > u.star);
         if (strongest) mates.filter(x => x.alive && x.champ === 'tibbers' && x.atList).forEach(x => x.atList.forEach(a => { if (!a.done) { a.done = true; exec(x, a.ops, x.target); } })); }
       if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) stats[src.side].mogulHp += 25; // contracted kills grant Dr. Mundo 25 permanent Health
@@ -790,6 +792,8 @@
     function second(sec) { // effects that tick every second
       ['P', 'E'].forEach(S => {
         const X = SIDE[S], fx = X.units.find(u => u.augSpecials?.theDrop)?.augSpecials?.theDrop;
+        const arcane = X.units.find(u => u.augSpecials?.arcaneViktor)?.augSpecials?.arcaneViktor;
+        if (arcane && arcane.at.includes(sec)) SIDE[S === 'P' ? 'E' : 'P'].units.filter(v => v.alive && !unstoppable(v)).forEach(v => { v.stun = Math.max(v.stun, arcane.stun * otCut()); if (rec) ev.push(['s', v.id]); });
         if (fx && !X.theDropDone && sec >= fx.after) {
           X.theDropDone = true;
           const team = X.units.filter(u => u.alive && !u.monster), source = team[0];
