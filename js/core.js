@@ -1009,9 +1009,32 @@ window.TL = window.TL || {};
         parsed.skipped = parsed.skipped.filter(x => !/next 3 times you lose a player combat/i.test(x));
       }
       if (aug.id === 'time-skip') parsed.flags.shopSkipRounds = 3;
-      if (aug.id === 'crafted-crafting') parsed.triggers.push({ on: 'craft', every: true, grants: [{ k: 'reroll', n: 2 }] });
-      if (aug.id === 'cloning') parsed.triggers.push({ on: 'pcombat', n: 1, every: true, grants: [{ k: 'cloneRandomBoard' }] });
+      if (aug.id === 'crafted-crafting') {
+        parsed.triggers.push({ on: 'craft', every: true, grants: [{ k: 'reroll', n: 2 }] });
+        parsed.skipped = parsed.skipped.filter(x => !/whenever you craft a completed item/i.test(x));
+      }
+      if (aug.id === 'cloning') {
+        parsed.triggers.push({ on: 'pcombat', n: 1, every: true, grants: [{ k: 'cloneRandomBoard' }] });
+        parsed.skipped = parsed.skipped.filter(x => !/after each player combat, gain a copy of a random champion on your board/i.test(x));
+      }
       if (aug.id === 'giant-and-mighty') parsed.buffs.push({ cond: {}, fx: { hp: 225, hpPct: 10 } });
+      if (aug.id === 'battle-of-the-bands') {
+        parsed.buffs.push({ cond: { minBands: 2 }, fx: { ad: 18, ap: 18 } });
+        parsed.skipped = parsed.skipped.filter(x => !/if you have 2 or more active bands/i.test(x));
+      }
+      if (aug.id === 'the-drop') {
+        parsed.buffs.push({ special: 'theDrop', after: 12, healPct: 12, enemyPct: 8 });
+        parsed.skipped = parsed.skipped.filter(x => !/after 12 seconds of combat/i.test(x));
+      }
+      if (aug.id === 'the-drop-ii') {
+        parsed.buffs.push({ special: 'theDrop', after: 12, healPct: 16, enemyPct: 12 });
+        parsed.skipped = parsed.skipped.filter(x => !/after 12 seconds of combat/i.test(x));
+      }
+      if (aug.id === 'challenger-s-grace') {
+        parsed.buffs.push({ special: 'challengerGrace', as: 30, duration: 4 });
+        parsed.skipped = parsed.skipped.filter(x => !/at the start of combat, allies gain 30% attack speed/i.test(x) && !/on takedown, allies dash to their next target and gain this bonus again/i.test(x));
+      }
+      if (aug.id === 'time-skip') parsed.skipped = parsed.skipped.filter(x => !/then gain 32 XP/i.test(x));
       return parsed;
     }
     return { parse, norm, statFx };
