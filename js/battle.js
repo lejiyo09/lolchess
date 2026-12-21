@@ -221,7 +221,8 @@
     const hsT = (tfx || []).find(t => t.id === 'heartsteel'); // Heartsteel Emblem: "Bias Effect: Gain 125% of every Heartsteel bonus"
     if (hsT && F.bias && items.includes('heartsteel-emblem')) { const e = {}; Object.keys(hsT.team || {}).forEach(k => { e[k] = hsT.team[k] * 1.25; }); addStats(x, e, acc); }
     // items with "from all sources" multipliers and role-based effects (item text)
-    if (hasIt(x, 'adaptive-helm')) { if (role === 'Tank' || role === 'Fighter') { x.armor += 35; x.mr += 35; } else { acc.adp += 10; x.ap += 10; } x.manaMult = 1.15; }
+    if (hasIt(x, 'radiant-adaptive-helm')) { if (role === 'Tank' || role === 'Fighter') { x.armor += 85; x.mr += 85; } else { acc.adp += 35; x.ap += 35; } x.manaMult = 1.3; }
+    else if (hasIt(x, 'adaptive-helm')) { if (role === 'Tank' || role === 'Fighter') { x.armor += 35; x.mr += 35; } else { acc.adp += 10; x.ap += 10; } x.manaMult = 1.15; }
     if (hasIt(x, 'hand-of-justice')) x.flags.hoj = true;
     if (hasIt(x, 'steadfast-heart')) x.flags.steadfast = true;
     if (hasIt(x, 'deathblade')) acc.adp *= 1.15;
