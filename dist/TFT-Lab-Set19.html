@@ -1140,7 +1140,7 @@ window.TL = window.TL || {};
   };
   TL.save = TL.debounce(TL.saveNow, 120);
   window.addEventListener('beforeunload', () => TL.saveNow());
-  TL.replaceState = (st) => { TL.state = deepMerge(TL.defaultState(), st); TL.saveNow(); };
+  TL.replaceState = (st) => { TL.state = deepMerge(TL.defaultState(), st); TL.state.settings.eventName = '일반 게임'; TL.state.settings.eventDate = ''; TL.state.checklist = []; delete TL.state.settings.scorePresets; delete TL.state.settings.activePreset; (TL.state.records?.games || []).forEach(g => { if (/대회|스크림|tournament/i.test(g.event || '')) g.event = '일반 게임'; }); TL.saveNow(); };
   TL.validateState = (obj) => {
     const errs = [];
     if (!obj || typeof obj !== 'object') return ['JSON 객체가 아님'];
