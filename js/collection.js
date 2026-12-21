@@ -15,12 +15,16 @@
     if (kind === 'tacticians') return TL.img.tactician(x.id);
     return TL.img.champSplash(x.id) || TL.img.champ(x.id);
   };
-  const modelKind = kind => kind;
+  const modelKind = kind => ({ arenas: 'arena', tacticians: 'tactician', champions: 'champion' })[kind];
   const modelPath = (kind, x) => {
-    const found = TL.models && TL.models[modelKind(kind)] ? TL.models[modelKind(kind)](x.id) : null;
+    const fn = modelKind(kind);
+    const found = TL.models && TL.models[fn] ? TL.models[fn](x.id) : null;
     return found || TL.models.expected(kind, x.id);
   };
-  const hasModel = (kind, x) => !!(TL.models && TL.models[modelKind(kind)] && TL.models[modelKind(kind)](x.id));
+  const hasModel = (kind, x) => {
+    const fn = modelKind(kind);
+    return !!(TL.models && TL.models[fn] && TL.models[fn](x.id));
+  };
   function getAll() {
     let rows = tabs[S.tab].get();
     const q = S.query.trim().toLocaleLowerCase();
