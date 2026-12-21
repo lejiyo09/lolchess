@@ -1863,14 +1863,16 @@
           const c = TL.data.champ(id);
           const own = ownedCopies(id);
           const upgradeStar = shopUpgradePreview(id);
-          const upgradeBadge = upgradeStar
-            ? `<span class="shop-upgrade-preview" title="구매하면 ${upgradeStar}성 완성" aria-label="구매 시 ${upgradeStar}성 완성"><img src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-tft/global/default/tft-piece-star-${upgradeStar}.png" alt="" draggable="false"></span>`
-            : '';
+          const upgradeIndicator = upgradeStar === 2
+            ? `<span class="shop-upgrade-preview" title="구매하면 2성 완성" aria-label="구매 시 2성 완성"><img src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-tft/global/default/tft-piece-star-2.png" alt="" draggable="false"></span>`
+            : upgradeStar === 3
+              ? '<span class="shop-upgrade-glow" title="구매하면 3성 완성" aria-label="구매 시 3성 완성"></span>'
+              : '';
           const cls = [own ? 'owned' : '', upgradeStar ? `upgrade-ready upgrade-${upgradeStar}` : ''].filter(Boolean).join(' ');
           return shopCard(c, {
             attr: `data-buy="${i}" ${s2.gold < c.cost ? 'data-poor="1"' : ''}`,
             cls,
-            extra: `${upgradeBadge}${own ? `<span class="own" title="보유 ${own}장">${own >= 2 ? '★' : ''}보유 ${own}</span>` : ''}<span class="pool" title="풀 남은 수">풀 ${s2.pool[id]}</span>`
+            extra: `${upgradeIndicator}${own ? `<span class="own" title="보유 ${own}장">${own >= 2 ? '★' : ''}보유 ${own}</span>` : ''}<span class="pool" title="풀 남은 수">풀 ${s2.pool[id]}</span>`
           });
         }).join('')}</div>
       </div></div>`;
