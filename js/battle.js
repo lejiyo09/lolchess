@@ -241,16 +241,23 @@
   function addFx(x, f, k = 1) {
     x.hp += (f.hp || 0) * k; x.maxHp += (f.hp || 0) * k; if (f.hpPct) { x.hp *= 1 + f.hpPct * k / 100; x.maxHp *= 1 + f.hpPct * k / 100; }
     x.armor += (f.armor || 0) * k; x.mr += (f.mr || 0) * k; x.asB += (f.as || 0) * k; x.as = x.baseAs * (1 + x.asB / 100); x.amp += (f.amp || 0) * k; x.drBase0 = (x.drBase0 || 0) + (f.dr || 0) * k;
-    x.adp += ((f.ad || 0) + (f.adap || 0)) * k; x.ad = x.baseAd * (1 + x.adp / 100); x.ap += ((f.ap || 0) + (f.adap || 0)) * k; x.crit = Math.min(100, x.crit + (f.crit || 0) * k); x.vamp += (f.vamp || 0) * k;
+    x.adp += ((f.ad || 0) + (f.adap || 0)) * k; x.ad = x.baseAd * (1 + x.adp / 100); x.ap += ((f.ap || 0) + (f.adap || 0)) * k; x.crit = Math.min(100, x.crit + (f.crit || 0) * k); x.critDmg += (f.critDmg || 0) * k; x.vamp += (f.vamp || 0) * k;
+    x.mana = Math.min(x.maxMana || Infinity, x.mana + (f.mana || 0) * k); x.manaRegen += (f.manaRegen || 0) * k; if (f.precision) x.precision = true;
   }
-  function applyBuffs(units, board, buffs, level) {
+  function applyBuffs(units, board, buffs, level, teamTraits) {
     if (!buffs || !buffs.length) return;
     const has5 = units.some(u => u.cost === 5); const front = units.filter(u => (u.side === 'P' ? u.r === 4 : u.r === 3)).length;
+    const activeTraits = (teamTraits || []).filter(t => t.trait && t.trait.type !== 'unique').length;
+    const unlockableChampions = new Set(units.filter(u => !u.monster && TL.data.champ(u.champ)?.unlock).map(u => u.champ)).size;
     units.forEach(u => {
       if (u.monster) return; const row = u.side === 'P' ? u.r - 4 : 3 - u.r; // 0 = front row
       buffs.forEach(b => { const c = b.cond || {}; let k = 1;
         if (c.noItems && u.items.length) return; if (c.hasItem && !u.items.length) return;
         if (c.backRow && row !== 3) return; if (c.back2 && row < 2) return;
+        if (c.centerFront && !(row === 0 && u.c === 3)) return;
+        if (c.frontOnly && row !== 0) return;
+        if (c.frontCountExact && front !== c.frontCountExact) return;
+        if (c.doubleCopies && units.filter(v => !v.monster && v.champ === u.champ).length !== 2) return;
         if (c.cost && u.cost !== c.cost) return; if (c.maxCost && u.cost > c.maxCost) return; if (c.if5 && !has5) return;
         if (c.roles && !c.roles.includes(u.role)) return;
         if (c.traits && !c.traits.some(t => u.traits.some(x => x.toLowerCase() === t.toLowerCase()))) return;
@@ -259,6 +266,8 @@
         if (c.cost3OrEmblem && !(u.cost === 3 || u.items.some(i => TL.data.item(i)?.type === 'emblem'))) return;
         if (c.perShared) k = units.filter(v => v !== u && !v.monster && v.traits.some(t => u.traits.includes(t))).length;
         if (c.perFront) k = front;
+        if (c.perTrait) k = activeTraits;
+        if (c.perUnlockable) k = unlockableChampions;
         if (c.after) { (u.timed = u.timed || []).push({ after: c.after, fx: b.fx }); return; }
         if (c.precision) u.precision = true;
         addFx(u, b.fx, k); if (c.perLevel) addFx(u, { armor: c.perLevel * (level || 1), mr: c.perLevel * (level || 1) });
@@ -296,7 +305,7 @@
     const Eb = enemyBoard.map((u, k) => makeUnit(u, 'E', k, eT, CL)).filter(Boolean);
     [[P, pT], [Eb, eT]].forEach(([side, tf]) => { const hm = tf.find(t => t.id === 'hitmaker'); if (!hm) return; // Big Shots = Hitmakers with the most items
       side.filter(u => u.traits.includes(hm.name)).sort((a, b) => b.items.length - a.items.length).slice(0, hm.special.bigShots).forEach(u => { u.adp += hm.special.ad; u.bigShot = true; }); });
-    applyBuffs(P, playerBoard, opts.pBuffs, opts.pLevel); applyBuffs(Eb, enemyBoard, opts.eBuffs, opts.eLevel);
+    applyBuffs(P, playerBoard, opts.pBuffs, opts.pLevel, pT); applyBuffs(Eb, enemyBoard, opts.eBuffs, opts.eLevel, eT);
     teamExtras(P, pT, opts.pTr || {}); teamExtras(Eb, eT, opts.eTr || {});
     const all = [...P, ...Eb]; const frames = [], ev = []; const rec = opts.record !== false;
     all.forEach(u => { if (u.ab.everyN) u.maxMana = 0; u.ad = u.baseAd * (1 + u.adp / 100); u.as = u.baseAs * (1 + u.asB / 100); u.armor0 = u.armor; u.mr0 = u.mr; });
