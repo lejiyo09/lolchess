@@ -150,6 +150,8 @@ const { chromium } = require('playwright'); const path = require('path');
   const baronExpected = [0.05, 0.05, 0.30];
   const baronStealOK = baronCheck.every((r, i) => r.cast && r.dealt > 0 && ['ad','ap','as','crit'].every(k => Math.abs(r.steal[k] - baronExpected[i]) < 0.002));
   ok('내셔 남작: 1·2성 5%, 3성 30%의 첫 스킬 능력치 강탈', baronStealOK, JSON.stringify(baronCheck));
+  const baronTraitText = TL.data.eff(TL.data.trait('One Monster Band')?.tiers?.[0] || TL.data.trait('one-monster-band')?.tiers?.[0] || TL.data.trait('ONE MONSTER BAND')?.tiers?.[0]);
+  ok('내셔 남작 원 몬스터 밴드 설명에 성급별 5%/5%/30% 표기', /5%\/5%\/30%/.test(baronTraitText));
   await p.click('#modalClose').catch(() => {});
   ok('상점 후보 챔피언 존재', await p.evaluate(() => TL.data.champs().some(c => c.cost <= 5 && !c.unlock)));
   const a19 = await p.evaluate(() => ({ total: TL.data.augs().length, slay: !!TL.data.aug('100-chance-of-slay'), star: TL.data.aug('star-power') }));
