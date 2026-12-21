@@ -17,7 +17,7 @@
       && (f.style === 'all' || (f.style === 'reroll' ? c.isReroll : c.style === f.style))
       && (!q || c.name.toLowerCase().includes(q) || c.units.some(u => { const ch = TL.data.champ(u.champ); return ch && (ch.name.toLowerCase().includes(q) || (ch.nameKo || '').includes(q)); })
         || TL.data.koLabel(c.name).includes(q) || c.traits.some(t => t.name.toLowerCase().includes(q) || TL.data.tn(t.name).includes(q)) || c.units.some(u => u.items.some(i => { const it = TL.data.item(i); return it && ((it.nameKo || '').includes(q) || it.name.toLowerCase().includes(q)); }))))
-      .sort((a, b) => f.sort === 'playRate' ? b.playRate - a.playRate : f.sort === 'top4' ? b.top4 - a.top4 : f.sort === 'win' ? b.win - a.win : (a.adjAvp || 9) - (b.adjAvp || 9));
+      .sort((a, b) => f.sort === 'playRate' ? b.playRate - a.playRate : f.sort === 'top4' ? b.top4 - a.top4 : f.sort === 'win' ? b.win - a.win : (a.adjAvp ?? a.avp ?? 9) - (b.adjAvp ?? b.avp ?? 9));
   }
   function unitHTML(u) {
     const c = TL.data.champ(u.champ); if (!c) return '';
@@ -44,10 +44,10 @@
   }
   function shapeHTML(c) {
     const sb = shapeBoard(c);
-    return `<h4>레벨별 배치 <span class="tiny">(인원 수 = 레벨)</span></h4>
+    return `<h4>레벨별 배치 <span class="tiny">(인원 수 = 레벨, 참고용)</span></h4>
       <div class="td-tabs">${c.boardShapes.map((b, i) => `<button class="xs ${sb.k === i ? 'gold' : ''}" data-shape="${TL.esc(c.slug)}|${i}" title="평균 ${b.avp ?? '-'}등 · ${pct(b.share)}">${b.count}명</button>`).join('')}<button class="xs ${sb.k === 'full' ? 'gold' : ''}" data-shape="${TL.esc(c.slug)}|full">덱 전체</button></div>
       <div class="board td-board" data-msboard="${TL.esc(c.slug)}"></div>
-      <div class="tiny" style="margin-top:4px">${sb.src ? `위치: Blitz 티어덱 "<b>${TL.esc(sb.src.title)}</b>"의 실제 배치에서 ${sb.src.hit}/${sb.n}명 차용` : '비슷한 Blitz 티어덱 없음'}${sb.src && sb.src.hit < sb.n ? ' · 나머지는 역할 기반 자동 배치' : ''} · tft.ninja 자체에는 칸 위치 데이터가 없음 · 위쪽 줄 = 최전방</div>
+      <div class="tiny" style="margin-top:4px">${sb.src ? `위치: 현재 패치 티어덱 "<b>${TL.esc(sb.src.title)}</b>"의 실제 배치에서 ${sb.src.hit}/${sb.n}명 차용` : '비슷한 현재 패치 티어덱 없음'}${sb.src && sb.src.hit < sb.n ? ' · 나머지는 역할 기반 자동 배치' : ''} · 원본 통계에는 실제 배치 좌표가 없어 참고용 자동 배치 · 위쪽 줄 = 최전방</div>
       <div class="row" style="margin-top:6px"><button class="sm gold" data-shapeload="${TL.esc(c.slug)}">이 배치로 팀 빌더에 불러오기</button>${TL.planner.chipHTML(sb.units.map(u => u.champ), (sb.k === 'full' ? '덱 전체' : sb.n + '명') + ' 팀 코드')}</div>`;
   }
   function detailHTML(c) {
@@ -71,8 +71,10 @@
   function compHTML(c) {
     const at = c.allTime;
     return `<div class="mc" id="mc-${TL.esc(c.slug)}">
-      <div class="mc-head"><span class="mc-tier ${TL.esc(c.tier || 'C')}">${TL.esc(c.tier || '-')}</span><div><div class="mc-name" title="${TL.esc(c.name)}">${TL.esc(TL.data.koLabel(c.name))}</div><div class="row" style="gap:4px;margin-top:2px">${c.isReroll ? '<span class="tag reroll">리롤</span>' : ''}${c.style ? `<span class="tag ${TL.esc(c.style)}">${STYLE[c.style] || TL.esc(c.style)}</span>` : ''}${c.hiddenByDefault ? '<span class="tag">저표본</span>' : ''}</div></div>
-        <div class="mc-stats"><div><b class="gold-t">${c.adjAvp ?? '-'}</b><span>평균 등수(보정)</span></div><div><b>${pct(c.top4)}</b><span>TOP 4</span></div><div><b>${pct(c.win)}</b><span>1등</span></div><div><b>${pct(c.playRate)}</b><span>픽률 · ${(c.games || 0).toLocaleString()}판</span></div>${at ? `<div title="${TL.esc(TL.data.meta()?.meta?.scopeAllTime || '')}"><b class="muted">${at.avp ?? '-'}</b><span>${TL.esc(TL.data.meta()?.meta?.compareLabel || '전체기간')} 평균 (${at.tier || '-'})</span></div>` : ''}</div></div>
+      <div class="mc-head"><span class="mc-tier ${TL.esc(c.tier || 'C')}">${TL.esc(c.tier || '-')}</span><div><div class="mc-name" title="${TL.esc(c.name)}">${TL.esc(TL.data.koLabel(c.name))}</div><div class="row" style="gap:4px;margin-top:2px">${c.isReroll ? '<span class="tag reroll">리롤</span>' : ''}${c.style ? `<span class="tag ${TL.esc(c.style)}">${STYLE[c.style] || TL.esc(c.style)}</span>` : ''}${c.lowPick ? '<span class="tag">저픽률</span>' : ''}${c.tier === 'D' ? '<span class="tag">성적 하위</span>' : ''}${c.sourceLabel ? '<span class="tag">' + TL.esc(c.sourceLabel) + '</span>' : ''}</div></div>
+        <div class="mc-stats"><div><b class="gold-t">${c.adjAvp ?? c.avp ?? '-'}</b><span>${c.metricType === 'avp' ? '평균 등수' : '평균 등수(보정)'}</span></div><div><b>${pct(c.top4)}</b><span>TOP 4</span></div><div><b>${pct(c.win)}</b><span>1등</span></div><div><b>${pct(c.playRate)}</b><span>픽률 · ${c.games != null ? c.games.toLocaleString() + '판' : '개별 판 수 미제공'}</span></div>${at ? `<div title="${TL.esc(TL.data.meta()?.meta?.scopeAllTime || '')}"><b class="muted">${at.avp ?? '-'}</b><span>${TL.esc(TL.data.meta()?.meta?.compareLabel || '전체기간')} 평균 (${at.tier || '-'})</span></div>` : ''}</div></div>
+      ${c.opggMetrics ? '<div class="tiny" style="margin:4px 0">OP.GG Platinum+ · AVP ' + c.opggMetrics.avgPlace.toFixed(2) + ' · TOP4 ' + pct(c.opggMetrics.top4) + ' · 1등 ' + pct(c.opggMetrics.win) + ' · 픽률 ' + pct(c.opggMetrics.playRate) + '</div>' : ''}
+      ${(c.opggVariants || []).map(v => '<div class="tiny" style="margin:4px 0">OP.GG 변형 ' + TL.esc(v.name) + ' · AVP ' + v.metrics.avgPlace.toFixed(2) + ' · TOP4 ' + pct(v.metrics.top4) + '</div>').join('')}
       <div class="mc-traits">${c.traits.map(t => `<span class="mt">${TL.ui.trait(t.name, ['none', 'bronze', 'silver', 'gold', 'prism'][t.style] || 'bronze', 'xs')}${t.count} ${TL.esc(TL.data.tn(t.name))}</span>`).join('')}</div>
       <div class="mc-units">${c.units.map(unitHTML).join('')}</div>
       <div class="row" style="margin-top:8px"><button class="sm gold" data-load="${TL.esc(c.slug)}">팀 빌더로 불러오기</button>${TL.planner.chipHTML(c.units.map(u => u.champ))}<button class="sm" data-open="${TL.esc(c.slug)}">${open[c.slug] ? '상세 닫기' : '상세 보기'}</button></div>
@@ -199,7 +201,7 @@
   }
   function tabsHTML() {
     const T = TL.data.tierDecks(), M = TL.data.meta();
-    return `<div class="td-maintabs"><button class="${tab === 'tier' ? 'gold' : ''}" data-mtab="tier">티어덱 <span class="tiny">19.2b · 프로 가이드·추천 조합${T ? ' · ' + T.decks.length + '개' : ''}</span></button><button class="${tab === 'stats' ? 'gold' : ''}" data-mtab="stats">통계 덱 <span class="tiny">19.2b · OP.GG 최근 3일${M ? ' · ' + M.comps.length + '개' : ''}</span></button></div>`;
+    return `<div class="td-maintabs"><button class="${tab === 'tier' ? 'gold' : ''}" data-mtab="tier">티어덱 <span class="tiny">19.2b · 프로 가이드·추천 조합${T ? ' · ' + T.decks.length + '개' : ''}</span></button><button class="${tab === 'stats' ? 'gold' : ''}" data-mtab="stats">통계 덱 <span class="tiny">19.2b · TFT Ninja + OP.GG${M ? ' · ' + M.comps.length + '개' : ''}</span></button></div>`;
   }
   function bindTabs(el) { TL.$$('[data-mtab]', el).forEach(b => b.onclick = () => { tab = b.dataset.mtab; render(); }); }
   function render() {
@@ -213,12 +215,12 @@
     if (!M) { el.innerHTML = `<div class="view-head"><div><h2>메타 덱</h2></div></div>${tabsHTML()}<div class="notice">메타 덱 데이터(meta-comps.json)가 없어. Data &amp; Settings에서 가져와 줘.</div>`; bindTabs(el); return; }
     const L = list(M); const m = M.meta;
     el.innerHTML = `<div class="view-head"><div><h2>메타 덱 <span class="muted small">${m.status === 'historical-stats' ? '이전 패치 ' + TL.esc(TL.data.patchLabel(m.patch || '')) : m.status === 'live-stats' ? '라이브 ' + TL.esc(TL.data.patchLabel(m.patch || '')) : 'PBE'} 통계 덱</span></h2><p>${TL.esc(m.scope || '')} · 집계 ${TL.esc(m.computedAt || '')} · 출처 <a href="${TL.esc(m.source?.[1] || '#')}" target="_blank" rel="noopener">${TL.esc(m.source?.[0] || '')}</a></p></div><div class="row">${TL.statusPill(m.status === 'historical-stats' ? 'historical-stats' : m.status === 'live-stats' ? 'live' : 'pbe')}<span class="tiny">${M.comps.length}개 조합</span></div></div>${tabsHTML()}
-      <div class="notice tiny" style="margin-bottom:10px">${TL.esc(m.note || '')} 등급 기준: 조정 평균 등수 ${m.gradeRules?.tiers?.map(t => `${t.tier} &lt; ${t.below}`).join(' · ') || ''}. OP.GG 19.2b Platinum+ 최근 3일 통계이며, LoLCHESS.GG·MetaTFT는 조합 목록과 프로 추천을 교차 확인하는 데 사용했어.</div>
+      <div class="notice tiny" style="margin-bottom:10px">${TL.esc(m.note || '')} TFT Ninja 등급은 원본 보정 평균 등수 기준이야. OP.GG 전용 덱의 S/A/B/C/D는 일반 평균 등수로 나눈 참고 등급이고 공식 티어가 아니야. 랭크 구간이 다른 출처의 수치는 평균내지 않고 따로 표시해.</div>
       <div class="panel" style="margin-bottom:12px"><div class="row"><input id="mQ" placeholder="챔피언·특성·아이템 검색 (한/영)" value="${TL.esc(f.q)}" style="flex:1;min-width:180px"/>
-        <select id="mTier"><option value="all">전체 등급</option>${['S', 'A', 'B'].map(t => `<option ${f.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <select id="mTier"><option value="all">전체 등급</option>${['S', 'A', 'B', 'C', 'D'].map(t => `<option ${f.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <select id="mStyle"><option value="all">전체 유형</option><option value="reroll" ${f.style === 'reroll' ? 'selected' : ''}>리롤</option><option value="high-roll" ${f.style === 'high-roll' ? 'selected' : ''}>하이롤</option><option value="consistent" ${f.style === 'consistent' ? 'selected' : ''}>안정형</option></select>
         <select id="mSort"><option value="adjAvp" ${f.sort === 'adjAvp' ? 'selected' : ''}>평균 등수순</option><option value="playRate" ${f.sort === 'playRate' ? 'selected' : ''}>픽률순</option><option value="top4" ${f.sort === 'top4' ? 'selected' : ''}>TOP4순</option><option value="win" ${f.sort === 'win' ? 'selected' : ''}>1등률순</option></select>
-        <label class="row tiny" title="tft.ninja가 기본으로 숨기는 덱(픽률 낮음·표본 적음·평균 등수 낮음)"><input type="checkbox" id="mHidden" ${f.showHidden ? 'checked' : ''}/> 저표본·숨김 덱 포함 (${M.comps.filter(c => c.hiddenByDefault).length})</label><span class="pill">${L.length}</span></div></div>
+        <label class="row tiny" title="저픽률·하위권 조합도 포함해 표시"><input type="checkbox" id="mHidden" ${f.showHidden ? 'checked' : ''}/> 저픽률·하위권 덱 포함 (${M.comps.filter(c => c.hiddenByDefault).length})</label><span class="pill">${L.length}</span></div></div>
       <div id="mList">${L.map(compHTML).join('') || '<div class="empty">조건에 맞는 조합이 없어.</div>'}</div>`;
     const re = () => { f = { ...f, q: TL.$('#mQ').value, tier: TL.$('#mTier').value, style: TL.$('#mStyle').value, sort: TL.$('#mSort').value, showHidden: TL.$('#mHidden').checked }; render(); };
     TL.$('#mQ').oninput = TL.debounce(() => { re(); const i = TL.$('#mQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
