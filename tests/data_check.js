@@ -14,7 +14,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
   ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
   console.log('INFO', JSON.stringify(v));
-  for (const view of ['dashboard', 'builder', 'collection', 'sim', 'augments', 'scout', 'drill', 'records', 'settings']) { await p.evaluate(x => TL.go(x), view); await p.waitForTimeout(80); ok(`메뉴 렌더: ${view}`, !(await p.isVisible('.notice.red:has-text("화면을 그리는 중 오류")'))); }
+  for (const view of ['dashboard', 'builder', 'collection', 'sim', 'ranked', 'augments', 'scout', 'drill', 'records', 'settings']) { await p.evaluate(x => TL.go(x), view); await p.waitForTimeout(80); ok(`메뉴 렌더: ${view}`, !(await p.isVisible('.notice.red:has-text("화면을 그리는 중 오류")'))); }
   await p.evaluate(() => TL.go('collection')); await p.waitForTimeout(100);
   const catalogUI = await p.evaluate(() => ({ tabs: document.querySelectorAll('[data-tc-tab]').length, entries: document.querySelectorAll('.tc-entry').length, count: document.querySelector('#tcCount')?.textContent }));
   ok('콘텐츠 도감 초기 렌더 (3개 분류 · 페이지 단위)', catalogUI.tabs === 3 && catalogUI.entries === 60 && catalogUI.count.includes('139'), JSON.stringify(catalogUI));
@@ -29,6 +29,11 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('챔피언 스킬·능력치 상세', /능력치|특성/.test(await p.innerText('#modalBody')) && /assets\/models\/champions\//.test(await p.innerText('#modalBody')));
   await p.click('#modalClose');
 
+  await p.evaluate(() => TL.go('ranked')); await p.waitForTimeout(80);
+  const ranked0 = await p.evaluate(() => ({ ready: !!TL.views.ranked, index: TL.state.ranked.rankIndex, played: TL.state.ranked.placementsPlayed, queue: !!document.querySelector('#rankQueue'), emblem: document.querySelector('.rank-hero-art img')?.getAttribute('src') || '' }));
+  ok('랭크 기본 화면과 TFT Regalia 문양', ranked0.ready && ranked0.index === 2 && ranked0.played === 0 && ranked0.queue && ranked0.emblem.includes('tft-regalia/TFT_Regalia_Iron.png'), JSON.stringify(ranked0));
+  const lpRules = await p.evaluate(() => { const A = TL.views.ranked._api; const p = { rankIndex: 2, lp: 90 }; A.applyLP(p, 25); return p.rankIndex === 3 && p.lp === 15; });
+  ok('100 LP 자동 승급과 잔여 LP 이월', lpRules);
   await p.evaluate(() => TL.go('builder'));
   const ids = await p.$$eval('#bRoster [data-champ]', e => e.slice(0, 6).map(x => x.dataset.champ));
   for (const id of ids) await p.click(`#bRoster [data-champ="${id}"]`);
