@@ -11,7 +11,7 @@
     "updated": "2026-12-21",
     "status": "partial-live",
     "count": 145,
-    "note": "19.2에서 변경된 완성 아이템·유물의 공식 수치를 반영. 일부 유물 원본 설명은 게임 파일에 값이 공개되지 않아 patch note 내용으로 교정.",
+    "note": "19.2 공식 패치노트에 명시된 아이템·유물 밸런스 수치 반영. 상점 아이템 카탈로그는 기존 구성 유지.",
     "koText": "official ko_kr client text (nameKo / *Ko fields)"
   },
   "items": [
@@ -148,7 +148,7 @@
       "stats": "마법 저항력 +20",
       "description": "Gain an additional 15% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 35 Armor and Magic Resistance. Other Roles: Gain 10% Attack Damage and Ability Power.",
       "status": "live",
-      "descriptionKo": "모든 요소로부터 얻는 마나 15% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 30 획득 기타 역할군: 공격력 및 주문력 10% 획득"
+      "descriptionKo": "모든 요소로부터 얻는 마나 15% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 35 획득 기타 역할군: 공격력 및 주문력 10% 획득"
     },
     {
       "id": "arcanist-emblem",
@@ -314,7 +314,7 @@
       "stats": "마법 저항력 +60",
       "description": "Gain 9% max Health. Every 2 seconds, heal 2.5% max Health.",
       "status": "live",
-      "descriptionKo": "최대 체력 6% 획득. 2초마다 최대 체력의 2.5%만큼 체력 회복"
+      "descriptionKo": "최대 체력 9% 획득. 2초마다 최대 체력의 2.5%만큼 체력 회복"
     },
     {
       "id": "edge-of-night",
@@ -1112,7 +1112,7 @@
       "stats": "",
       "description": "Dealing magic damage reduces the target’s Magic Resist by 2. If their Magic Resist is 0, grant the holder 2 Mana instead. Damage over time effects can only trigger on each enemy once every 0.5 seconds.",
       "status": "live",
-      "descriptionKo": "마법 피해를 입히면 대상의 마법 저항력 3 감소. 대상의 마법 저항력이 0이면 대신 장착 유닛이 마나 2 획득 지속 피해 효과는 적 하나당 0.5초마다 한 번만 발동됩니다."
+      "descriptionKo": "마법 피해를 입히면 대상의 마법 저항력 2 감소. 대상의 마법 저항력이 0이면 대신 장착 유닛이 마나 2 획득 지속 피해 효과는 적 하나당 0.5초마다 한 번만 발동됩니다."
     },
     {
       "id": "cappa-juice",
@@ -1184,7 +1184,7 @@
       "stats": "",
       "description": "Shields have 50% of their value converted to max Health instead.",
       "status": "live",
-      "descriptionKo": "보호막 흡수량의 40%가 최대 체력으로 전환됩니다."
+      "descriptionKo": "보호막 흡수량의 50%가 최대 체력으로 전환됩니다."
     },
     {
       "id": "gamblers-blade",
