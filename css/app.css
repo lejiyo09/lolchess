@@ -1021,7 +1021,7 @@ body.sim-imm main{padding:8px 10px 0}
   min-width:0!important;
   min-height:0!important;
   height:auto!important;
-  aspect-ratio:1.60 / 1!important;
+  aspect-ratio:1.42 / 1!important;
   margin:0!important;
   padding:0!important;
   overflow:hidden!important;
@@ -1033,7 +1033,7 @@ body.sim-imm main{padding:8px 10px 0}
 }
 #sShopPanel .card.tft-unit-card .cd-art-frame{
   position:absolute!important;
-  inset:0 0 26px 0!important;
+  inset:0 0 34px 0!important;
   display:block!important;
   width:100%!important;
   height:auto!important;
@@ -1057,7 +1057,7 @@ body.sim-imm main{padding:8px 10px 0}
 #sShopPanel .card.tft-unit-card::after{
   content:""!important;
   position:absolute!important;
-  inset:0 0 26px 0!important;
+  inset:0 0 34px 0!important;
   z-index:1!important;
   background:linear-gradient(90deg,#0008 0%,#0003 38%,transparent 75%),linear-gradient(180deg,transparent 48%,#0005 72%,#000b 100%)!important;
   pointer-events:none!important;
@@ -1066,7 +1066,7 @@ body.sim-imm main{padding:8px 10px 0}
   position:absolute!important;
   top:auto!important;
   right:7px!important;
-  bottom:27px!important;
+  bottom:34px!important;
   left:8px!important;
   z-index:4!important;
   display:flex!important;
@@ -1130,9 +1130,9 @@ body.sim-imm main{padding:8px 10px 0}
   justify-content:space-between!important;
   gap:6px!important;
   width:100%!important;
-  height:26px!important;
-  min-height:26px!important;
-  max-height:26px!important;
+  height:34px!important;
+  min-height:34px!important;
+  max-height:34px!important;
   box-sizing:border-box!important;
   margin:0!important;
   padding:2px 8px!important;
@@ -1169,7 +1169,7 @@ body.sim-imm main{padding:8px 10px 0}
 #sShopPanel .card.tft-unit-card[data-poor]{filter:grayscale(.72) brightness(.66)!important}
 #sShopPanel .card.tft-unit-card.empty{
   display:block!important;
-  aspect-ratio:1.60 / 1!important;
+  aspect-ratio:1.42 / 1!important;
   border:1px solid #313642!important;
   background:linear-gradient(135deg,#111722,#080b10)!important;
 }
@@ -1182,7 +1182,7 @@ body.sim-imm main{padding:8px 10px 0}
 #view-sim .carousel-shop .card.tft-unit-card{
   position:relative!important;
   width:100%!important;
-  aspect-ratio:1.60 / 1!important;
+  aspect-ratio:1.42 / 1!important;
   min-width:0!important;
   min-height:0!important;
   height:auto!important;
@@ -1193,7 +1193,7 @@ body.sim-imm main{padding:8px 10px 0}
 }
 #view-sim .carousel-shop .card.tft-unit-card .cd-art-frame{
   position:absolute!important;
-  inset:0 0 25px 0!important;
+  inset:0 0 34px 0!important;
   display:block!important;
   width:100%!important;
   height:auto!important;
@@ -1211,7 +1211,7 @@ body.sim-imm main{padding:8px 10px 0}
   position:absolute!important;
   top:auto!important;
   right:5px!important;
-  bottom:26px!important;
+  bottom:34px!important;
   left:5px!important;
   z-index:4!important;
   display:flex!important;
@@ -1262,7 +1262,7 @@ body.sim-imm main{padding:8px 10px 0}
   #sShopPanel .ts-gold{min-height:42px!important;font-size:17px!important}
   #sShopPanel .ts-lock{width:42px!important;height:40px!important}
   .shop-dock .tft-shop .shop{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
-  #sShopPanel .card.tft-unit-card .cd-traits{top:38%!important;left:5px!important;bottom:27px!important;max-height:68px!important}
+  #sShopPanel .card.tft-unit-card .cd-traits{top:38%!important;left:5px!important;bottom:34px!important;max-height:68px!important}
   #sShopPanel .card.tft-unit-card .cd-traits span.tl{font-size:10px!important;height:18px!important;min-height:18px!important;flex-basis:18px!important}
   #sShopPanel .card.tft-unit-card .cd-traits .ti{width:16px!important;height:16px!important;flex-basis:16px!important}
   #sShopPanel .card.tft-unit-card .cd-bot .nm{font-size:12px!important}
