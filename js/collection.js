@@ -1,0 +1,150 @@
+/* TFT Lab — arena / tactician / champion catalog */
+'use strict';
+(function (TL) {
+  const PAGE_SIZE = 60;
+  const S = { tab: 'arenas', query: '', filter: 'all', page: 0 };
+  const tabs = {
+    arenas: { label: '아레나', desc: '전장 외형', get: () => TL.data.arenas().filter(x => !x.hidden) },
+    tacticians: { label: '전략가', desc: '꼬마 전설이 · 꼬마 챔피언', get: () => TL.data.tacticians() },
+    champions: { label: '챔피언', desc: '초상화 · 스킬 · 기본 능력치', get: () => TL.data.champs() },
+  };
+  const esc = x => TL.esc(x == null ? '' : x);
+  const name = x => TL.data.name(x);
+  const image = (kind, x) => {
+    if (kind === 'arenas') return TL.img.arena(x.id);
+    if (kind === 'tacticians') return TL.img.tactician(x.id);
+    return TL.img.champSplash(x.id) || TL.img.champ(x.id);
+  };
+  const modelKind = kind => kind;
+  const modelPath = (kind, x) => {
+    const found = TL.models && TL.models[modelKind(kind)] ? TL.models[modelKind(kind)](x.id) : null;
+    return found || TL.models.expected(kind, x.id);
+  };
+  const hasModel = (kind, x) => !!(TL.models && TL.models[modelKind(kind)] && TL.models[modelKind(kind)](x.id));
+  function getAll() {
+    let rows = tabs[S.tab].get();
+    const q = S.query.trim().toLocaleLowerCase();
+    if (S.tab === 'tacticians' && S.filter !== 'all') rows = rows.filter(x => String(x.tier) === S.filter);
+    if (S.tab === 'champions' && S.filter !== 'all') rows = rows.filter(x => String(x.cost) === S.filter);
+    if (q) rows = rows.filter(x => {
+      const fields = [x.name, x.nameKo, x.id, x.riotId, x.sourceKey];
+      if (S.tab === 'champions') fields.push(x.role, x.roleKo, ...(x.traits || []));
+      return fields.some(v => String(v || '').toLocaleLowerCase().includes(q));
+    });
+    rows = rows.slice().sort((a, b) => name(a).localeCompare(name(b), 'ko') || String(a.id).localeCompare(String(b.id), 'en', { numeric: true }));
+    return rows;
+  }
+  function cardHTML(kind, x) {
+    const src = image(kind, x);
+    const nm = name(x);
+    const meta = kind === 'arenas' ? '아레나 · ID ' + (x.riotId || x.id)
+      : kind === 'tacticians' ? '전략가 · 티어 ' + (x.tier || '?') + ' · ID ' + x.id
+      : String(x.cost) + '코스트 · ' + esc(TL.data.role(x));
+    const model = hasModel(kind, x);
+    const thumbClass = kind === 'champions' ? 'tc-thumb tc-champ-thumb' : 'tc-thumb';
+    return '<button type="button" class="tc-entry" data-tc-kind="' + kind + '" data-tc-id="' + esc(x.id) + '">' +
+      '<span class="' + thumbClass + '">' + (src ? '<img loading="lazy" src="' + esc(src) + '" alt="' + esc(nm) + '" draggable="false">' : '<span class="tc-noart">IMAGE<br>READY</span>') + '</span>' +
+      '<span class="tc-entry-name">' + esc(nm) + '</span>' +
+      '<span class="tc-entry-meta">' + meta + '</span>' +
+      '<span class="tc-entry-model ' + (model ? 'is-ready' : '') + '">' + (model ? '3D 모델 연결됨' : '3D 모델 대기') + '</span>' +
+      '</button>';
+  }
+  function renderGrid() {
+    const grid = TL.$('#tcGrid');
+    if (!grid) return;
+    const rows = getAll();
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    S.page = Math.max(0, Math.min(S.page, pages - 1));
+    const shown = rows.slice(S.page * PAGE_SIZE, (S.page + 1) * PAGE_SIZE);
+    grid.innerHTML = shown.length ? shown.map(x => cardHTML(S.tab, x)).join('') :
+      '<div class="tc-empty">검색 결과가 없어. 검색어 또는 필터를 바꿔 봐.</div>';
+    TL.$('#tcCount').textContent = rows.length.toLocaleString('ko-KR') + '개 항목';
+    TL.$('#tcPage').textContent = (S.page + 1) + ' / ' + pages;
+    TL.$('#tcPrev').disabled = S.page === 0;
+    TL.$('#tcNext').disabled = S.page >= pages - 1;
+    TL.$$('[data-tc-kind]', grid).forEach(btn => {
+      btn.onclick = () => {
+        const x = rows.find(row => String(row.id) === btn.dataset.tcId);
+        if (x) detail(S.tab, x);
+      };
+    });
+    TL.$$('img', grid).forEach(img => img.onerror = () => { img.style.opacity = '.15'; img.alt = '이미지 로드 실패'; });
+  }
+  function detail(kind, x) {
+    const src = image(kind, x);
+    const path = modelPath(kind, x);
+    const ready = hasModel(kind, x);
+    let facts = '';
+    if (kind === 'arenas') {
+      facts = '<div class="tc-fact"><span>Riot ID</span><b>' + esc(x.riotId) + '</b></div>' +
+        '<div class="tc-fact"><span>Data Dragon 키</span><b>' + esc(x.sourceKey) + '</b></div>';
+    } else if (kind === 'tacticians') {
+      facts = '<div class="tc-fact"><span>티어</span><b>' + esc(x.tier) + '</b></div>' +
+        '<div class="tc-fact"><span>Riot ID</span><b>' + esc(x.riotId) + '</b></div>';
+    } else {
+      const st = x.stats || {};
+      const ab = TL.data.abil(x);
+      facts = '<div class="tc-fact"><span>코스트</span><b>' + esc(x.cost) + '</b></div>' +
+        '<div class="tc-fact"><span>역할</span><b>' + esc(TL.data.role(x) || '-') + '</b></div>' +
+        '<div class="tc-fact"><span>능력치</span><b>체력 ' + esc(st.hp || '-') + ' · 공격력 ' + esc(st.ad || '-') + ' · 공격 속도 ' + esc(st.as || '-') + ' · 사거리 ' + esc(st.range || '-') + '</b></div>' +
+        '<div class="tc-fact"><span>특성</span><b>' + esc((x.traits || []).map(t => TL.data.tn(t)).join(' · ')) + '</b></div>' +
+        (ab ? '<div class="tc-ability"><b>' + esc(ab.name) + '</b><p>' + esc(ab.desc) + '</p></div>' : '');
+    }
+    const html = '<div class="tc-detail">' +
+      '<div class="tc-detail-art">' + (src ? '<img src="' + esc(src) + '" alt="' + esc(name(x)) + '">' : '') + '</div>' +
+      '<div class="tc-detail-info"><div class="tc-detail-title">' + esc(name(x)) + '</div>' +
+      (x.nameKo ? '<div class="tc-detail-en">' + esc(x.name) + '</div>' : '') +
+      facts +
+      '<div class="tc-model-box"><div class="tc-model-state ' + (ready ? 'is-ready' : '') + '">' + (ready ? '3D 모델 파일 확인됨' : '3D 모델 파일 대기 중') + '</div>' +
+      '<p>네가 준비한 GLB 모델은 아래 경로와 파일명으로 추가하면 돼.</p>' +
+      '<code>' + esc(path) + '</code>' +
+      '<button id="tcCopyModel" class="sm" type="button" data-path="' + esc(path) + '">모델 경로 복사</button></div></div></div>';
+    TL.modal('콘텐츠 상세', html);
+    const copy = TL.$('#tcCopyModel');
+    if (copy) copy.onclick = async () => {
+      const value = copy.dataset.path;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(value);
+          TL.toast('모델 경로를 복사했어.', 'ok');
+        } else {
+          TL.modal('모델 경로', '<input class="tc-path-input" readonly value="' + esc(value) + '" onclick="this.select()"/>');
+        }
+      } catch (e) {
+        TL.modal('모델 경로', '<input class="tc-path-input" readonly value="' + esc(value) + '" onclick="this.select()"/>');
+      }
+    };
+    const art = TL.$('.tc-detail-art img');
+    if (art) art.onerror = () => { art.style.opacity = '.12'; };
+  }
+  function render() {
+    const el = TL.$('#view-collection');
+    const arenaN = TL.data.arenas().filter(x => !x.hidden).length;
+    const tactN = TL.data.tacticians().length;
+    const champN = TL.data.champs().length;
+    el.innerHTML = '<div class="view-head"><div><h2>콘텐츠 도감 <span class="muted small">Collection</span></h2>' +
+      '<p>19.2 공식 명칭과 이미지 자료 · 3D 모델은 별도 파일로 연결</p></div>' +
+      '<div class="row"><span class="pill">' + arenaN.toLocaleString('ko-KR') + ' 아레나</span><span class="pill">' + tactN.toLocaleString('ko-KR') + ' 전략가</span><span class="pill">' + champN.toLocaleString('ko-KR') + ' 챔피언</span></div></div>' +
+      '<div class="tc-panel"><div class="tc-tabs">' +
+      Object.keys(tabs).map(k => '<button type="button" data-tc-tab="' + k + '" class="' + (S.tab === k ? 'active' : '') + '">' + tabs[k].label + '<small>' + tabs[k].desc + '</small></button>').join('') +
+      '</div><div class="tc-toolbar"><input id="tcSearch" type="search" value="' + esc(S.query) + '" placeholder="이름, 영문명, ID 검색"/>' +
+      '<select id="tcFilter" aria-label="목록 필터">' +
+      (S.tab === 'tacticians' ? '<option value="all">전체 티어</option><option value="1">티어 1</option><option value="2">티어 2</option><option value="3">티어 3</option>'
+        : S.tab === 'champions' ? '<option value="all">전체 코스트</option>' + [1,2,3,4,5,7].map(n => '<option value="' + n + '">' + n + '코스트</option>').join('')
+        : '<option value="all">전체 아레나</option>') +
+      '</select><span id="tcCount" class="tc-count"></span></div>' +
+      '<div id="tcGrid" class="tc-grid"></div>' +
+      '<div class="tc-pagination"><button id="tcPrev" class="sm" type="button">이전</button><span id="tcPage"></span><button id="tcNext" class="sm" type="button">다음</button></div></div>' +
+      '<div class="notice blue tc-model-note"><b>3D 모델 파일 규칙</b> · 모델은 GLB를 기본으로 사용해. 상세 화면에 표시되는 경로에 파일을 추가하면 되고, 파일 이름은 항목 ID와 동일하게 맞춰 줘. 모델 파일은 용량 때문에 자동 사전 다운로드하지 않아.</div>';
+    TL.$$('[data-tc-tab]', el).forEach(btn => btn.onclick = () => {
+      S.tab = btn.dataset.tcTab; S.query = ''; S.filter = 'all'; S.page = 0; render();
+    });
+    TL.$('#tcSearch').oninput = e => { S.query = e.target.value; S.page = 0; renderGrid(); };
+    TL.$('#tcFilter').value = S.filter;
+    TL.$('#tcFilter').onchange = e => { S.filter = e.target.value; S.page = 0; renderGrid(); };
+    TL.$('#tcPrev').onclick = () => { S.page--; renderGrid(); };
+    TL.$('#tcNext').onclick = () => { S.page++; renderGrid(); };
+    renderGrid();
+  }
+  TL.views.collection = { render };
+})(window.TL);
