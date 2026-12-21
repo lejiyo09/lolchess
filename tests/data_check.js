@@ -99,7 +99,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('통계덱 챔피언·아이템·특성 ID 전체 일치', !currentMeta.badUnits.length && !currentMeta.badItems.length && !currentMeta.badTraits.length, JSON.stringify({units:currentMeta.badUnits.slice(0,4),items:currentMeta.badItems.slice(0,4),traits:currentMeta.badTraits.slice(0,4)}));
   await p.evaluate(() => { TL.views.meta.setTab('tier'); TL.go('meta'); }); await p.waitForTimeout(150);
   ok('기존 메타 화면은 티어덱/통계덱 두 탭만 표시', (await p.$('[data-mtab]')).length === 2);
-  await p.evaluate(() => TL.views.meta.setTab('stats')); await p.waitForTimeout(150);
+  await p.evaluate(() => { TL.views.meta.setTab('stats'); TL.go('meta'); }); await p.waitForTimeout(150);
   ok('기존 통계덱 화면에 48개 조합 및 D급 표시', (await p.$('#mList .mc')).length === 48 && (await p.innerText('#mList')).includes('성적 하위'));
   // tier decks (Blitz): ids, positions, UI, load at level
   const td = await p.evaluate(() => { const T = TL.data.tierDecks(); if (!T) return null; const bad = []; let lv = 0, dup = 0;
