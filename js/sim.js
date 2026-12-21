@@ -314,6 +314,7 @@
       const n = g.n || 1;
       if (g.k === 'gold') { s.gold = Math.max(0, s.gold + n); got.push(`${n > 0 ? '+' : ''}${n}G`); }
       else if (g.k === 'dieGold') { const value = 1 + TL.rand(Math.max(2, g.sides || 6)); s.gold += value; got.push(`주사위 ${value}G`); }
+      else if (g.k === 'goldStoredPct') { const value = Math.floor(s.gold * (Math.max(0, g.n || 0) / 100)); s.gold += value; got.push(`보유 골드 ${g.n}% → +${value}G`); }
       else if (g.k === 'xp') { addXp(n); got.push(`XP +${n}`); }
       else if (g.k === 'reroll') { const k = g.perLevel ? s.level + 1 : n; s.freeRerolls = (s.freeRerolls || 0) + k; got.push(`무료 새로고침 ${k}회`); }
       else if (g.k === 'sameChamp') { const cid = why.champ; if (cid && grantChamp(cid, 1)) got.push(TL.data.name(TL.data.champ(cid))); }
