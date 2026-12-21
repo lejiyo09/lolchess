@@ -29,6 +29,17 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('시뮬레이터 1게임 완주', sim.ph === 'over' && sim.pl >= 1, JSON.stringify(sim));
   await p.click('#modalClose').catch(() => {});
   ok('상점 후보 챔피언 존재', await p.evaluate(() => TL.data.champs().some(c => c.cost <= 5 && !c.unlock)));
+  // Riot's Set 19 Data Dragon provides a 256x152 splash per champion, separate from 128x128 square icons.
+  const splashMap = await p.evaluate(() => ({ total: TL.data.champs().length, mapped: TL.data.champs().filter(c => TL.img.champSplash(c.id)?.includes('/img/tft-champion/')).length }));
+  ok('공식 Set 19 가로 스플래시 매핑 (챔피언 전체)', splashMap.mapped === splashMap.total && splashMap.total >= 90, JSON.stringify(splashMap));
+  await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 30, level: 5, xp: 0, streak: 0 } }); TL.go('sim'); });
+  await p.waitForTimeout(100);
+  const shopArt = await p.evaluate(() => { const frame = document.querySelector('.tft-shop .card .cd-art-frame'); const img = frame?.querySelector('.cd-art'); const r = frame?.getBoundingClientRect(); return { frame: !!frame, splash: img?.getAttribute('src')?.includes('/img/tft-champion/'), ratio: r && r.width / r.height }; });
+  ok('상점 챔피언 카드: 공식 스플래시 + 256:152 비율', shopArt.frame && shopArt.splash && Math.abs(shopArt.ratio - 256 / 152) < 0.02, JSON.stringify(shopArt));
+  await p.evaluate(() => { const s = TL.state.sim; const c = TL.data.champs().find(x => x.cost <= 5 && !x.formOf); s.phase = 'carousel'; s.carousel = [{ champ: c.id, item: TL.data.items()[0].id }, { champ: c.id, item: TL.data.items()[1].id }, { champ: c.id, item: TL.data.items()[2].id }]; s.carouselOrder = null; TL.views.sim.render(); });
+  await p.waitForTimeout(100);
+  const carouselArt = await p.evaluate(() => { const frame = document.querySelector('.tft-center .shop .card .cd-art-frame'); const img = frame?.querySelector('.cd-art'); const r = frame?.getBoundingClientRect(); return { frame: !!frame, splash: img?.getAttribute('src')?.includes('/img/tft-champion/'), ratio: r && r.width / r.height }; });
+  ok('회전초밥 챔피언 카드: 상점과 동일한 스플래시 비율', carouselArt.frame && carouselArt.splash && Math.abs(carouselArt.ratio - 256 / 152) < 0.02, JSON.stringify(carouselArt));
   await p.evaluate(() => TL.go('augments')); await p.click('#aRoll'); ok('증강 선택지 생성', (await p.$$('[data-pickaug]')).length === 3);
   await p.evaluate(() => TL.go('drill')); await p.click('[data-mode="gen"]'); await p.waitForTimeout(300); ok('상황 생성기 동작', (await p.$$('[data-gans]')).length >= 3);
   // meta comps (optional data file)
