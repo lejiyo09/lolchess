@@ -111,9 +111,11 @@ const { chromium } = require('playwright'); const path = require('path');
     const generated = A.buildInstrumentShop(two, [], 1, () => 0);
     const duplicates = A.buildInstrumentShop(['inst:2', 'inst:2', two[0]], [], 0, () => 1).filter(x => x === 'inst:2').length;
     const ownedDuplicate = A.buildInstrumentShop(['inst:2', two[0]], [2], 1, () => 0).filter(x => x === 'inst:2').length;
+    const preserveSlot = A.buildInstrumentShop([two[0], 'inst:2'], [], 1, () => 0);
+    const keepsExistingSlot = preserveSlot[0] === two[0] && preserveSlot[1] === 'inst:2';
     s.trk.instruments = []; s.shop = ['inst:2', two[0], null, null, null]; A.sanitizeInstrumentShop();
     const sanitizeKeepsFirst = s.shop[0] === 'inst:2';
-    return { crown: crownResult, bias: { available, targetId }, instruments: { generated: generated.filter(x => x === 'inst:2').length, duplicates, ownedDuplicate, sanitizeKeepsFirst } };
+    return { crown: crownResult, bias: { available, targetId }, instruments: { generated: generated.filter(x => x === 'inst:2').length, duplicates, ownedDuplicate, keepsExistingSlot, sanitizeKeepsFirst } };
   });
   ok('저주받은 왕관 선택 경로: 슬롯 +2 및 PvP 패배 피해 2배, 남작 2칸', specialMechanics.crown.selected && specialMechanics.crown.slots === 7 && specialMechanics.crown.loss === 18 && specialMechanics.crown.usedSlots === 3, JSON.stringify(specialMechanics.crown));
   await p.click('[data-cons="bias"]');
@@ -129,7 +131,7 @@ const { chromium } = require('playwright'); const path = require('path');
     return { cleared: bench?.bias === false, capacity: s.cons.bias, battleHasBias: TL.views.sim._api.battleBoard(s.board).some(u => u.fx?.bias) };
   });
   ok('하트스틸 3→2명 감소 및 벤치 이동 시 최애 전투 효과 제거', biasClear.cleared && biasClear.capacity === 0 && !biasClear.battleHasBias, JSON.stringify(biasClear));
-  ok('Composer 악기: 중복 등급 1개만 유지, 보유 등급 재등장 차단, 상점 첫 악기 유지', specialMechanics.instruments.generated === 1 && specialMechanics.instruments.duplicates === 1 && specialMechanics.instruments.ownedDuplicate === 0 && specialMechanics.instruments.sanitizeKeepsFirst, JSON.stringify(specialMechanics.instruments));
+  ok('Composer 악기: 중복 등급 1개만 유지, 보유 등급 재등장 차단, 상점 첫 악기 유지', specialMechanics.instruments.generated === 1 && specialMechanics.instruments.duplicates === 1 && specialMechanics.instruments.ownedDuplicate === 0 && specialMechanics.instruments.keepsExistingSlot && specialMechanics.instruments.sanitizeKeepsFirst, JSON.stringify(specialMechanics.instruments));
   const baronCheck = await p.evaluate(() => {
     const results = [1,2,3].map(star => {
       const r = TL.battle.run(
