@@ -1023,10 +1023,10 @@ body.sim-imm main{padding:8px 10px 0}
 
 /* Use original TFT HUD atlas sprites instead of CSS-drawn shop trim. */
 :root{
-  --tft-hud-atlas:url("https://explore.communitydragon.org/lol/latest/game/assets/ux/tft/tft_hud_texture_atlas.png");
-  --tft-buyxp-atlas:url("https://explore.communitydragon.org/lol/latest/game/assets/ux/tft/tft_hud_buyxp_icon_atlas.png");
-  --tft-shop-boost:url("https://explore.communitydragon.org/lol/latest/game/assets/ux/tft/shopbuttonicons/boost_default.png");
-  --tft-shop-reroll:url("https://explore.communitydragon.org/lol/latest/game/assets/ux/tft/shopbuttonicons/reroll_default.png");
+  --tft-hud-atlas:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/tft_hud_texture_atlas.png");
+  --tft-buyxp-atlas:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/tft_hud_buyxp_icon_atlas.png");
+  --tft-shop-boost:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/boost_default.png");
+  --tft-shop-reroll:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/reroll_default.png");
 }
 .coin i{
   width:14px;height:14px;flex:none;border-radius:0;
@@ -1103,3 +1103,97 @@ body.sim-imm main{padding:8px 10px 0}
 .shop-dock #sRoll:disabled{background-position:69.2% 21.78%}
 .shop-dock .ts-btn:disabled{opacity:1;filter:brightness(.78)}
 .shop-dock .ts-btn:hover:not(:disabled){filter:brightness(1.12)}
+
+
+/* Final reference alignment: keep Riot 256x152 splash, put trait lines at card bottom. */
+.shop-dock .tft-shop .card,
+#view-sim .carousel-shop .card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+}
+.shop-dock .tft-shop .card .cd-art-frame,
+#view-sim .carousel-shop .card .cd-art-frame{
+  position:relative;
+  display:block;
+  width:100%;
+  flex:none;
+  aspect-ratio:256 / 152;
+  overflow:hidden;
+}
+.shop-dock .tft-shop .card .cd-art,
+#view-sim .carousel-shop .card .cd-art{
+  object-fit:cover;
+  object-position:50% 50%;
+}
+.shop-dock .tft-shop .card .cd-traits,
+#view-sim .carousel-shop .card .cd-traits{
+  position:absolute !important;
+  top:auto !important;
+  bottom:32px !important;
+  left:8px !important;
+  right:8px !important;
+  z-index:5 !important;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-end;
+  gap:3px;
+  min-height:38px;
+  padding:5px 5px 3px;
+  background:linear-gradient(180deg,transparent 0%,#03060bc9 45%,#03060bee 100%);
+  box-sizing:border-box;
+  pointer-events:none;
+}
+.shop-dock .tft-shop .card .cd-traits span.tl,
+#view-sim .carousel-shop .card .cd-traits span.tl{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  width:100%;
+  max-width:100%;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  color:#f4f5f8;
+  font-size:clamp(9px,.75vw,11px);
+  line-height:1.15;
+  font-weight:700;
+  text-shadow:0 1px 3px #000,0 0 5px #000;
+}
+.shop-dock .tft-shop .card .cd-traits .ti,
+#view-sim .carousel-shop .card .cd-traits .ti{
+  width:14px;
+  height:16px;
+  flex:none;
+}
+.shop-dock .tft-shop .card .cd-bot,
+#view-sim .carousel-shop .card .cd-bot{
+  position:relative;
+  z-index:6;
+  flex:none;
+  height:28px;
+  min-height:28px;
+  padding:3px 7px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 58%,#080b12),#05070d);
+  border-top:1px solid color-mix(in srgb,var(--cc) 75%,#fff);
+}
+@media(max-width:560px){
+  .shop-dock .tft-shop .card .cd-traits,
+  #view-sim .carousel-shop .card .cd-traits{
+    bottom:25px !important;
+    left:3px !important;
+    right:3px !important;
+    min-height:32px;
+    padding:3px 3px 2px;
+    gap:2px;
+  }
+  .shop-dock .tft-shop .card .cd-traits span.tl,
+  #view-sim .carousel-shop .card .cd-traits span.tl{font-size:8px}
+  .shop-dock .tft-shop .card .cd-bot,
+  #view-sim .carousel-shop .card .cd-bot{height:23px;min-height:23px;padding:2px 4px}
+}
