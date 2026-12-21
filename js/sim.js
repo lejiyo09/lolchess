@@ -1850,7 +1850,7 @@
           <button class="ts-btn" id="sXp" ${xpDisabled ? 'disabled' : ''} title="XP ${R2.xpPerBuy ?? 4} 구매 (F)">
             <span class="ts-ic"><img class="ts-ic-img" src="https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/boost_default.png" alt="" draggable="false"></span><span class="ts-copy"><span class="ts-t">XP 구매</span><small>${TL.ui.coin(xpCost)} · F</small></span>
           </button>
-          <button class="ts-btn" id="sRoll" ${!plan ? 'disabled' : ''} title="새로고침 (D)">
+          <button class="ts-btn ${s2.freeRerolls > 0 ? 'free-reroll' : ''}" id="sRoll" ${!plan ? 'disabled' : ''} title="새로고침 (D)">
             <span class="ts-ic"><img class="ts-ic-img" src="https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/reroll_default.png" alt="" draggable="false"></span><span class="ts-copy"><span class="ts-t">새로고침</span><small>${s2.freeRerolls > 0 ? '<b class="ts-free">무료 새로고침</b>' : TL.ui.coin(rollCost) + ' · D'}</small></span>
           </button>
         </div>
