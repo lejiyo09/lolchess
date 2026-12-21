@@ -70,7 +70,7 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
     let reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) return; reloading = true; location.reload(); });
-    navigator.serviceWorker.register('sw.js').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=2.21.2').then(reg => {
       const offer = w => TL.modal && TL.modal('새 버전이 준비됐어', '<p class="small">앱(또는 데이터) 새 버전을 받았어. 지금 새로고침하면 적용돼. 기록은 그대로 유지돼.</p>', { buttons: [{ label: '나중에' }, { label: '지금 적용', cls: 'primary', onClick: () => w.postMessage('SKIP_WAITING') }] });
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
       reg.addEventListener('updatefound', () => { const w = reg.installing; if (!w) return; w.addEventListener('statechange', () => { if (w.state === 'installed') { if (navigator.serviceWorker.controller) offer(w); else w.postMessage('SKIP_WAITING'); } }); });
