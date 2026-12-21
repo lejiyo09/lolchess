@@ -860,9 +860,10 @@ window.TL = window.TL || {};
       else if ((m = s.match(/^Allies that start combat in the back row begin combat at (\d+)% Health but gain (.+)$/i))) { cond.backRow = true; cond.startHp = +m[1]; gain = m[2]; }
       else if ((m = s.match(/^If you field at least one 5-cost champion, your 1 to 4-cost champions gain (.+)$/i))) { cond.if5 = true; cond.maxCost = 4; gain = m[1]; }
       else if ((m = s.match(/^Allies in your back 2 rows gain (.+?) for each ally that starts combat in your front row$/i))) { cond.back2 = true; cond.perFront = true; gain = m[1]; }
-      else if ((m = s.match(/^(?:Your team|Allies) gain (.+?) for each ally that starts combat in your front row$/i))) { cond.perFront = true; gain = m[1]; }
+      else if ((m = s.match(/^(?:Your team|Allies) gains? (.+?) for each ally that starts combat in your front row$/i))) { cond.perFront = true; gain = m[1]; }
       else if ((m = s.match(/^Your team gains (.+?) for each active non-unique trait$/i))) { cond.perTrait = true; gain = m[1]; }
-      else if ((m = s.match(/^Your team gains (.+?) for each unique unlockable champion fielded$/i))) { cond.perUnlockable = true; gain = m[1]; }
+      else if ((m = s.match(/^Your team gains (.+?) (?:for each|per) unique unlockable champion fielded$/i))) { cond.perUnlockable = true; gain = m[1]; }
+      else if ((m = s.match(/^Combat start: Allies grant other adjacent allies (.+)$/i))) { cond.adjacentAura = true; gain = m[1]; }
       else if ((m = s.match(/^Champions gain (.+?) for each ally that shares a trait with them$/i))) { cond.perShared = true; gain = m[1]; }
       else if ((m = s.match(/^Allies gain (.+?), increased by (\d+) per player level$/i))) { cond.perLevel = +m[2]; gain = m[1]; }
       else if ((m = s.match(/^Champions without items equipped gain (.+)$/i))) { cond.noItems = true; gain = m[1]; }
@@ -974,7 +975,7 @@ window.TL = window.TL || {};
         }
         const die = s.match(/^roll a die and gain gold equal to the number rolled$/i);
         if (die) { res.grants.push({ k: 'dieGold', sides: 6 }); return; }
-        const flip = s.match(/^then flip a coin and gain (\\d+) gold if you flip heads$/i);
+        const flip = s.match(/^then flip a coin and gain (\d+) gold if you flip heads$/i);
         if (flip) { res.grants.push({ k: 'coin', heads: [{ k: 'gold', n: +flip[1] }], tails: [] }); return; }
         const coin = s.match(/^if (heads|tails),? gain (.+)$/i);
         if (coin) { const tmp = []; if (coin[2].split(/,\s*(?:and\s+)?|\s+and\s+/).every(p => part(p.replace(/^(\d+) more gold$/i, '$1 gold'), tmp, {}))) { res.coin = res.coin || { heads: [], tails: [] }; res.coin[coin[1].toLowerCase()].push(...tmp); return; } }
