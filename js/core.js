@@ -28,7 +28,7 @@ window.TL = window.TL || {};
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
   TL.readFile = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); });
-  TL.statusPill = st => `<span class="pill st st-${TL.esc(st)}" title="${TL.esc(st + ' — ' + ((TL.data && TL.data.statusLegend()[st]) || st))}">${TL.esc(({ live: '라이브', pbe: 'PBE', preview: '미리보기', carryover: '이전 세트 값', unverified: '미확인', 'training-model': '훈련 모델', 'live-stats': '라이브 통계', 'historical-stats': '이전 패치 통계', 'partial-live': '19.2 일부 반영', verified: '확인됨', model: '모델' })[st] || st)}</span>`;
+  TL.statusPill = st => `<span class="pill st st-${TL.esc(st)}" title="${TL.esc(st + ' — ' + ((TL.data && TL.data.statusLegend()[st]) || st))}">${TL.esc(({ live: '라이브', pbe: 'PBE', preview: '미리보기', carryover: '이전 패치 유지', unverified: '미확인', 'training-model': '훈련 모델', 'live-stats': '라이브 통계', 'historical-stats': '이전 패치 통계', 'partial-live': '19.2 일부 반영', verified: '확인됨', model: '모델' })[st] || st)}</span>`;
 
   /* ---------------- game art (bundled assets; graceful text fallback) ---------------- */
   const ASSET_SETS = {};
