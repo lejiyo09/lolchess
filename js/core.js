@@ -76,6 +76,7 @@ window.TL = window.TL || {};
   TL.modal = (title, html, opts = {}) => {
     TL.$('#modalTitle').textContent = title; TL.$('#modalBody').innerHTML = html;
     const back = TL.$('#modal'); const modalBox = TL.$('.modal', back); if (modalBox) modalBox.classList.toggle('scout-modal', opts.className === 'scout-modal'); back.classList.add('show');
+    if (modalBox) modalBox.classList.toggle('scout-detail-modal', opts.className === 'scout-detail-modal');
     const foot = TL.$('#modalFoot'); foot.innerHTML = '';
     (opts.buttons || []).forEach(b => {
       const btn = document.createElement('button'); btn.textContent = b.label; if (b.cls) btn.className = b.cls;
@@ -536,8 +537,15 @@ window.TL = window.TL || {};
       el.innerHTML = html;
       el.classList.toggle('enemy', !!opts.enemy);
       el.classList.toggle('tilt', !opts.mini && !opts.noTilt && TL.state?.settings?.board3d !== false);
-      if (opts.mini || opts.readOnly) return;
-      TL.$$('.hex', el).forEach(h => {
+      if (opts.mini) return;
+      if (opts.readOnly) {
+        if (opts.onInspect) TL.$('.hex.occ', el).forEach(h => {
+          h.onclick = () => opts.onInspect(h.dataset.uid);
+          h.oncontextmenu = e => { e.preventDefault(); opts.onInspect(h.dataset.uid); };
+        });
+        return;
+      }
+      TL.$('.hex', el).forEach(h => {
         const pos = +h.dataset.pos;
         h.onclick = () => opts.onClick && opts.onClick(pos, h.dataset.uid || null);
         h.oncontextmenu = e => { e.preventDefault(); if (h.dataset.uid && opts.onRemove) opts.onRemove(h.dataset.uid); };
