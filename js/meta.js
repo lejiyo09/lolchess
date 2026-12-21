@@ -47,7 +47,7 @@
     return `<h4>레벨별 배치 <span class="tiny">(인원 수 = 레벨, 참고용)</span></h4>
       <div class="td-tabs">${c.boardShapes.map((b, i) => `<button class="xs ${sb.k === i ? 'gold' : ''}" data-shape="${TL.esc(c.slug)}|${i}" title="평균 ${b.avp ?? '-'}등 · ${pct(b.share)}">${b.count}명</button>`).join('')}<button class="xs ${sb.k === 'full' ? 'gold' : ''}" data-shape="${TL.esc(c.slug)}|full">덱 전체</button></div>
       <div class="board td-board" data-msboard="${TL.esc(c.slug)}"></div>
-      <div class="tiny" style="margin-top:4px">${sb.src ? `위치: 현재 패치 티어덱 "<b>${TL.esc(sb.src.title)}</b>"의 실제 배치에서 ${sb.src.hit}/${sb.n}명 차용` : '비슷한 현재 패치 티어덱 없음'}${sb.src && sb.src.hit < sb.n ? ' · 나머지는 역할 기반 자동 배치' : ''} · 원본 통계에는 실제 배치 좌표가 없어 참고용 자동 배치 · 위쪽 줄 = 최전방</div>
+      <div class="tiny" style="margin-top:4px">${sb.src ? `위치: 현재 패치 티어덱 "<b>${TL.esc(sb.src.title)}</b>"의 가이드 배치 예시에서 ${sb.src.hit}/${sb.n}명 참고` : '비슷한 현재 패치 티어덱 없음'}${sb.src && sb.src.hit < sb.n ? ' · 나머지는 역할 기반 자동 배치' : ''} · 원본 통계는 실제 칸 좌표를 제공하지 않아 가이드 예시와 역할 기반 자동 배치를 사용 · 위쪽 줄 = 최전방</div>
       <div class="row" style="margin-top:6px"><button class="sm gold" data-shapeload="${TL.esc(c.slug)}">이 배치로 팀 빌더에 불러오기</button>${TL.planner.chipHTML(sb.units.map(u => u.champ), (sb.k === 'full' ? '덱 전체' : sb.n + '명') + ' 팀 코드')}</div>`;
   }
   function detailHTML(c) {
