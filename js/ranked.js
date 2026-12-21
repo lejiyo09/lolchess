@@ -200,6 +200,7 @@
       id: sim.id, date: new Date().toISOString(), patch: TL.data.patch().currentDataPatch || '19.2',
       place: place, result: resultName(place), provisional: provisional, lpDelta: delta,
       beforeIndex: beforeIndex, afterIndex: afterIndex, beforeLP: beforeLP, afterLP: p.lp,
+      provisionalScoreDelta: provisional ? PLACEMENT_SCORE[place - 1] : 0,
       botRanks: (sim.rankedSession.botSkills || []).map(b => b.rankIndex)
     };
     p.history.unshift(entry);
@@ -209,7 +210,9 @@
     p.activeMatchId = null;
     TL.state.ranked = p;
     TL.save();
-    const lpText = provisional ? (delta ? '+' + delta + ' 배치 점수' : '배치 점수 변동 없음') : (delta > 0 ? '+' : '') + delta + ' LP';
+    const lpText = provisional
+      ? `배치 점수 +${PLACEMENT_SCORE[place - 1]} · LP ${delta > 0 ? '+' + delta : '변동 없음'}`
+      : (delta > 0 ? '+' : '') + delta + ' LP';
     const promoted = afterIndex > beforeIndex;
     const demoted = afterIndex < beforeIndex;
     TL.toast(place + '위 · ' + lpText + (promoted ? ' · 승급!' : demoted ? ' · 강등' : ''), promoted ? 'ok' : place <= 4 ? 'ok' : 'err');
@@ -231,10 +234,11 @@
     if (!p.history.length) return '<div class="empty">랭크 게임 기록이 아직 없어.</div>';
     return '<div class="rank-history">' + p.history.slice(0, 10).map(h => {
       const r = rankAt(h.afterIndex);
-      const delta = h.provisional ? (h.lpDelta ? '+' + h.lpDelta + '점' : '변동 없음') : (h.lpDelta > 0 ? '+' : '') + h.lpDelta + ' LP';
+      const scoreDelta = h.provisional ? (h.provisionalScoreDelta ?? h.lpDelta ?? 0) : 0;
+      const delta = h.provisional ? (scoreDelta ? '+' + scoreDelta + '점' : '변동 없음') : (h.lpDelta > 0 ? '+' : '') + h.lpDelta + ' LP';
       return '<div class="rank-history-row"><div class="rank-history-icon">' + iconHTML(r.tier, 34, r.ko) + '</div>' +
         '<div class="rank-history-main"><b>' + h.place + '위 · ' + resultName(h.place) + '</b><small>' + TL.esc(new Date(h.date).toLocaleDateString('ko-KR')) + ' · ' + (h.provisional ? '배치고사' : rankLabel(h.beforeIndex) + ' → ' + rankLabel(h.afterIndex)) + '</small></div>' +
-        '<strong class="' + (h.provisional ? (h.lpDelta ? 'positive' : '') : h.lpDelta > 0 ? 'positive' : h.lpDelta < 0 ? 'negative' : '') + '">' + delta + '</strong></div>';
+        '<strong class="' + (h.provisional ? (scoreDelta ? 'positive' : '') : h.lpDelta > 0 ? 'positive' : h.lpDelta < 0 ? 'negative' : '') + '">' + delta + '</strong></div>';
     }).join('') + '</div>';
   }
   function activeMatch() {
