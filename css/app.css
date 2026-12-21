@@ -1365,3 +1365,16 @@ body.sim-imm main{padding:8px 10px 0}
   background-repeat:no-repeat!important;background-size:100% 100%!important;
   background-position:center!important;
 }
+
+
+/* Highest-specificity override: discard legacy item-icon frames for all unit costs. */
+.card.tft-unit-card.cost-1 .cd-cost-frame,
+.card.tft-unit-card.cost-2 .cd-cost-frame,
+.card.tft-unit-card.cost-3 .cd-cost-frame,
+.card.tft-unit-card.cost-4 .cd-cost-frame,
+.card.tft-unit-card.cost-5 .cd-cost-frame{
+  background-image:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/tft_hud_texture_atlas.tft_set19.png")!important;
+  background-size:124.5vw auto!important;
+  background-repeat:repeat!important;
+  z-index:2!important;
+}
