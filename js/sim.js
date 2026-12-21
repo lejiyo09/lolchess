@@ -202,17 +202,18 @@
     if (s.guaranteed.length) { const g = s.guaranteed.shift(); if ((s.pool[g] || 0) > 0) { s.shop[TL.rand(5)] = g; log(`해금 보장: ${TL.data.name(TL.data.champ(g))} 상점 등장`, 'sys'); } }
     instrumentShop();
   }
+  function ticketRerollBonus(s) { if (s.augFlags?.prismaticTicket && Math.random() < 0.45) { s.freeRerolls = (s.freeRerolls || 0) + 1; log('프리즘 티켓: 무료 새로고침 +1', 'aug'); } }
   function reroll() {
     const s = S(); if (!shopOK()) return;
     if (s.stage < 2 || (s.stage === 2 && s.round < 4)) trk().preRolls++; // Seraphine: rerolls before the Stage 2 carousel (2-4)
     const cost = TL.data.rules().rerollCost ?? 2;
-    if (s.freeRerolls > 0) { s.freeRerolls--; s.stats.rolls++; s.locked = false; refreshShop(); log(`무료 새로고침 (남은 ${s.freeRerolls})`, 'roll'); TL.save(); render(); return; }
+    if (s.freeRerolls > 0) { s.freeRerolls--; s.stats.rolls++; s.locked = false; refreshShop(); ticketRerollBonus(s); log(`무료 새로고침 (남은 ${s.freeRerolls})`, 'roll'); TL.save(); render(); return; }
     if (s.gold < cost) return TL.toast(`골드 부족 (새로고침 ${cost}G)`, 'err');
-    s.gold -= cost; s.stats.rollGold += cost; s.stats.rolls++; s.locked = false; refreshShop(); log(`새로고침 −${cost}G`, 'roll'); TL.save(); render();
+    s.gold -= cost; s.stats.rollGold += cost; s.stats.rolls++; s.locked = false; refreshShop(); ticketRerollBonus(s); log(`새로고침 −${cost}G`, 'roll'); TL.save(); render();
   }
   function buyXp() {
     const s = S(); if (!shopOK()) return;
-    const R = TL.data.rules(); const cost = R.xpBuyCost ?? 4;
+    const R = TL.data.rules(); const cost = Math.max(0, (R.xpBuyCost ?? 4) - Math.max(0, Number(s.augFlags?.xpCostReduction) || 0));
     if (s.level >= (R.maxLevelByXp || 10) + (trk().beast ? 1 : 0)) return TL.toast('XP로 올릴 수 있는 최대 레벨이야.', 'err');
     if (s.gold < cost) return TL.toast(`골드 부족 (XP 구매 ${cost}G)`, 'err');
     s.gold -= cost; s.stats.xpGold += cost; s.stats.xpBuys++; addXp((R.xpPerBuy ?? 4) + ((s.augFlags || {}).xpBonus || 0)); log(`XP 구매 +${R.xpPerBuy ?? 4} −${cost}G → Lv${s.level} (${s.xp}/${xpNeed(s.level) ?? '-'})`, 'xp'); TL.save(); render();
@@ -312,6 +313,7 @@
     list.forEach(g => {
       const n = g.n || 1;
       if (g.k === 'gold') { s.gold = Math.max(0, s.gold + n); got.push(`${n > 0 ? '+' : ''}${n}G`); }
+      else if (g.k === 'dieGold') { const value = 1 + TL.rand(Math.max(2, g.sides || 6)); s.gold += value; got.push(`주사위 ${value}G`); }
       else if (g.k === 'xp') { addXp(n); got.push(`XP +${n}`); }
       else if (g.k === 'reroll') { const k = g.perLevel ? s.level + 1 : n; s.freeRerolls = (s.freeRerolls || 0) + k; got.push(`무료 새로고침 ${k}회`); }
       else if (g.k === 'sameChamp') { const cid = why.champ; if (cid && grantChamp(cid, 1)) got.push(TL.data.name(TL.data.champ(cid))); }
@@ -373,6 +375,10 @@
   }
   function registerAugmentEffects(a, pr) {
     const s = S(); if (!s || !a || !pr) return;
+    if (a.id === 'augmented-power') pr.flags = { ...(pr.flags || {}), nextAugTierUp: true };
+    if (a.id === 'invested-plus' || a.id === 'invested-plus-plus') pr.flags = { ...(pr.flags || {}), investedRerolls: true };
+    if (a.id === 'prismatic-ticket') pr.flags = { ...(pr.flags || {}), prismaticTicket: true };
+    if (a.id === 'upward-mobility') pr.flags = { ...(pr.flags || {}), xpCostReduction: 1 };
     if (a.id === 'cursed-crown') {
       pr.flags = { ...(pr.flags || {}), teamSize: 2, playerDamageMult: 2 };
       pr.skipped = (pr.skipped || []).filter(x => !/max team size|double player damage/i.test(x));
@@ -761,6 +767,7 @@
   function startPlanning(skipIncome) {
     const s = S(); s.phase = 'planning'; merge(); // merges that involved board units wait until combat is over
     if (!skipIncome) income();
+    if (!skipIncome && s.augFlags?.investedRerolls) { const capped = Math.min(80, Math.max(0, s.gold)); const extra = Math.floor(Math.max(0, capped - 50) / 10); if (extra) { s.freeRerolls = (s.freeRerolls || 0) + extra; log(`투자+: 보유 골드 ${capped}G → 무료 새로고침 +${extra}`, 'aug'); } }
     if (!skipIncome && s.round === 1 && s.stage >= 2) stageStartEffects();
     if (!skipIncome) { roundEffects(); set19Round(); }
     if (!skipIncome) botsTurn();
@@ -1650,7 +1657,8 @@
     const s = S(), r = rid(), rounds = TL.data.rules().augmentRounds || [];
     const idx = rounds.indexOf(r);
     if (idx < 0) { s.augTier = null; s.augOffer = []; return; }
-    const t = tier || (s.augPlan || [])[idx] || TL.pick(['Silver', 'Gold', 'Prismatic']);
+    let t = tier || (s.augPlan || [])[idx] || TL.pick(['Silver', 'Gold', 'Prismatic']);
+    if (s.augFlags?.nextAugTierUp) { const order = ['Silver', 'Gold', 'Prismatic']; t = order[Math.min(order.length - 1, Math.max(0, order.indexOf(t)) + 1)]; s.augFlags.nextAugTierUp = false; log(`증강 강화: 다음 후보 등급 → ${TL.data.tierKo(t)}`, 'aug'); }
     const owned = new Set(s.augments.map(a => a.id));
     // Only offer live augments whose Riot RoundVariant includes this exact round.
     const pool = TL.data.augs().filter(a =>
