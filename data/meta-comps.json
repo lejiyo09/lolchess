@@ -15,7 +15,7 @@
     "count": 48,
     "totalComps": 34,
     "visibleComps": 22,
-    "analyzedBoards": 547800,
+    "analyzedBoards": 563300,
     "rank": "DIAMOND+",
     "note": "TFT Ninja 19.2b Diamond+에 기본 표시되는 조합 22개와 OP.GG 19.2b Platinum+ 최근 3일 조합 42개를 통합. 동일 챔피언 보드 조합은 하나의 카드로 합치고 출처별 통계는 별도로 표시함. TFT Ninja 기본 목록에서 숨기는 저픽률(0.3% 미만)·하위 성적 덱도 OP.GG 목록에 있는 조합은 포함하며, 앱에서 모두 표시하는 것이 기본값. OP.GG의 2,369,168 분석 보드는 전체 페이지 집계이지 개별 덱 게임 수가 아니므로 개별 판 수는 표시하지 않음. 19.2b 통계는 Diamond+와 Platinum+의 랭크 구간이 다르므로 수치를 평균내지 않고 출처별로 분리. OP.GG 전용 카드의 S/A/B/C/D는 앱에서 평균 등수로 분류한 참고 등급이며 OP.GG 공식 등급이 아님.",
     "gradeRules": {
@@ -71,7 +71,8 @@
       "B": 21,
       "C": 5,
       "D": 12
-    }
+    },
+    "tftNinjaBoardsLabel": "563.3k boards (page-level aggregate; not per-comp games)"
   },
   "comps": [
     {
