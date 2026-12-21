@@ -1012,3 +1012,75 @@ body.sim-imm main{padding:8px 10px 0}
   .shop-dock .tft-shop .card .cd-bot .nm{font-size:10px}
   #view-sim .carousel-shop{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 }
+
+
+/* Use original TFT HUD atlas sprites instead of CSS-drawn shop trim. */
+:root{
+  --tft-hud-atlas:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/tft_hud_texture_atlas.png");
+  --tft-buyxp-atlas:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/tft_hud_buyxp_icon_atlas.png");
+  --tft-shop-boost:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/boost_default.png");
+  --tft-shop-reroll:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/reroll_default.png");
+}
+.coin i{
+  width:14px;height:14px;flex:none;border-radius:0;
+  background-image:var(--tft-buyxp-atlas);
+  background-repeat:no-repeat;background-size:56px 14px;
+  background-position:-8px 0;
+  box-shadow:none;
+}
+.ts-btn .ts-ic-img{
+  display:block;width:25px;height:25px;object-fit:contain;
+  filter:drop-shadow(0 1px 2px #0009);
+}
+.ts-btn .ts-ic{display:grid;place-items:center;width:27px;height:27px}
+.shop-dock .ts-btn{background-image:var(--tft-hud-atlas);background-size:1000px 512px;background-repeat:no-repeat}
+.shop-dock .ts-btn:hover:not(:disabled){filter:brightness(1.15)}
+/* The shop-card borders are cropped from the game's own HUD texture atlas.
+   Source sprites: 110x78 tiles, in the lower-left card-frame strip. */
+.shop-dock .tft-shop .card,
+#view-sim .carousel-shop .card{
+  border:0;
+  outline:0;
+  box-shadow:none;
+  isolation:isolate;
+}
+.shop-dock .tft-shop .card::after,
+#view-sim .carousel-shop .card::after{
+  z-index:1;
+}
+.shop-dock .tft-shop .card::before,
+#view-sim .carousel-shop .card::before{
+  content:"";
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background-image:var(--tft-hud-atlas);
+  background-repeat:no-repeat;
+  background-size:909.09% 656.41%;
+  background-position:var(--shop-frame-x,0%) var(--shop-frame-y,48.62%);
+  image-rendering:auto;
+}
+.shop-dock .tft-shop .card.cost-1,
+#view-sim .carousel-shop .card.cost-1{--shop-frame-x:0%;--shop-frame-y:48.62%}
+.shop-dock .tft-shop .card.cost-2,
+#view-sim .carousel-shop .card.cost-2{--shop-frame-x:25.28%;--shop-frame-y:48.62%}
+.shop-dock .tft-shop .card.cost-3,
+#view-sim .carousel-shop .card.cost-3{--shop-frame-x:0%;--shop-frame-y:67.97%}
+.shop-dock .tft-shop .card.cost-4,
+#view-sim .carousel-shop .card.cost-4{--shop-frame-x:25.28%;--shop-frame-y:67.97%}
+.shop-dock .tft-shop .card.cost-5,
+.shop-dock .tft-shop .card.cost-7,
+#view-sim .carousel-shop .card.cost-5,
+#view-sim .carousel-shop .card.cost-7{--shop-frame-x:0%;--shop-frame-y:87.33%}
+.shop-dock .tft-shop .card .cd-art-frame,
+#view-sim .carousel-shop .card .cd-art-frame{z-index:0}
+.shop-dock .tft-shop .card .cd-traits,
+#view-sim .carousel-shop .card .cd-traits{z-index:3}
+.shop-dock .tft-shop .card .cd-bot,
+#view-sim .carousel-shop .card .cd-bot{z-index:3}
+.shop-dock .tft-shop .card .own,
+.shop-dock .tft-shop .card .pool,
+#view-sim .carousel-shop .card .own,
+#view-sim .carousel-shop .card .pool{z-index:4}
+.shop-dock .tft-shop .card.owned,
+#view-sim .carousel-shop .card.owned{outline:1px solid #ffd889;outline-offset:-3px}
+.shop-dock .tft-shop .card.empty::before,
+#view-sim .carousel-shop .card.empty::before{display:none}
