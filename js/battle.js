@@ -137,7 +137,12 @@
       const split = eff.match(/^(.*?),\s*(.*?)\s+for\s+\w+$/);
       if (split) { o.team = traitFx(split[1]); o.member = traitFx(split[2]); }
       else if (TEAM[id]) { o.team = TEAM[id]; o.member = traitFx(eff); if (id === 'frontman') { const m = eff.match(/Health (\d+)%, increased to Health (\d+)%/); if (m) o.special = { frontInc: +m[2] - +m[1], frontBase: +m[1] }; } }
-      else if (id === 'jazz') { const f = traitFx(eff); o.team = { hpPct: (f.hpPct || 0) * nonUnique, amp: (f.amp || 0) * nonUnique }; }
+      else if (id === 'jazz') {
+        const base = t.active >= 2 ? (tr.tiers[t.active - 1]?.effect || '') : eff;
+        const f = traitFx(base);
+        o.team = { hpPct: (f.hpPct || 0) * nonUnique, amp: (f.amp || 0) * nonUnique };
+        if (t.active >= 2) o.special = { jazzChampionBonus: 0.5 };
+      }
       else if (id === 'gu-feng') { const L = level || 1; o.member = { adap: 2 * L, armor: 2 * L, mr: 2 * L, hpPct: t.active >= 1 ? 2 * L : 0 }; }
       else if (id === 'pentakill') { const m = eff.match(/(\d+)% AD AP/); o.member = { adap: m ? +m[1] : 0 }; }
       else if (id === 'hitmaker') { const m = eff.match(/(\d+) Big Shots?, AD (\d+)%/); o.member = { adp: 12 }; o.special = { bigShots: m ? +m[1] : 1, ad: m ? +m[2] : 0 }; }
@@ -146,10 +151,10 @@
       else if (id === 'true-damage') { const m = eff.match(/(\d+)% (?:bonus )?true damage/); o.special = { trueDmg: m ? +m[1] : 0 }; }
       else if (id === 'r-and-b') { const m = eff.match(/(\d+)% less damage from Abilities/); o.special = { abilityDr: m ? +m[1] : 0 }; o.team = {}; }
       else if (id === 'disco') { const m = eff.match(/heals for ([\d.]+)% max Health per second/); o.special = { regen: m ? +m[1] : 0 }; o.team = {}; }
-      else if (id === 'heartsteel') { // trait text: each Heartsteel member on the board grants the team its bonus; 7: members gain an additional 120%
+      else if (id === 'heartsteel') { // trait text: each Heartsteel member on the board grants the team its bonus; 7: members gain an additional 140%
         const names = new Set(board.filter(x => !x.monster).map(x => TL.data.champ(x.champ)).filter(c => c && c.traits.includes(tr.name)).map(c => c.name.replace(/\s*\(.*\)$/, '')));
         const team = {}; String(tr.description || '').split(/\s(?=[A-Z][\w']+:)/).forEach(seg => { const m = seg.match(/^([\w' ]+):\s*(.+)$/); if (!m || !names.has(m[1].trim())) return; const f = traitFx(m[2].replace(/(\d+)% increased.*/, '')); Object.keys(f).forEach(k => { team[k] = (team[k] || 0) + f[k]; }); });
-        o.team = team; if (t.active >= 3) { o.member = {}; Object.keys(team).forEach(k => { o.member[k] = team[k] * 2.2; }); }
+        o.team = team; if (t.active >= 3) { o.member = {}; Object.keys(team).forEach(k => { o.member[k] = team[k] * 2.4; }); }
       }
       else if (NOSTAT.has(id)) { o.member = {}; } // condition / threshold text, simulated as mechanics below — the numbers in it are not flat stats
       else if (id === 'collab') { const m = eff.match(/(\d+)%/); o.member = {}; o.special = { inspire: m ? +m[1] : 0 }; } // gained on inspiration
@@ -203,6 +208,7 @@
       if (t.id === 'swiftstriker') { addStats(x, t.team, acc); if (mem) x.swiftPer = t.member.as || 0; }
       else if (t.team) addStats(x, mem && Object.keys(t.member).length ? t.member : t.team, acc); else if (mem) addStats(x, t.member, acc);
       if (t.special) {
+        if (mem && t.special.jazzChampionBonus) addStats(x, { hpPct: (t.team?.hpPct || 0) * t.special.jazzChampionBonus, amp: (t.team?.amp || 0) * t.special.jazzChampionBonus }, acc);
         if (t.special.abilityDr) x.abilityDr = (x.abilityDr || 0) + t.special.abilityDr;
         if (t.special.regen) x.regen = (x.regen || 0) + t.special.regen;
         if (mem && t.special.ricochet) x.ricochet = t.special.ricochet;
@@ -215,7 +221,7 @@
     const hsT = (tfx || []).find(t => t.id === 'heartsteel'); // Heartsteel Emblem: "Bias Effect: Gain 125% of every Heartsteel bonus"
     if (hsT && F.bias && items.includes('heartsteel-emblem')) { const e = {}; Object.keys(hsT.team || {}).forEach(k => { e[k] = hsT.team[k] * 1.25; }); addStats(x, e, acc); }
     // items with "from all sources" multipliers and role-based effects (item text)
-    if (hasIt(x, 'adaptive-helm')) { if (role === 'Tank' || role === 'Fighter') { x.armor += 30; x.mr += 30; } else { acc.adp += 10; x.ap += 10; } x.manaMult = 1.15; }
+    if (hasIt(x, 'adaptive-helm')) { if (role === 'Tank' || role === 'Fighter') { x.armor += 35; x.mr += 35; } else { acc.adp += 10; x.ap += 10; } x.manaMult = 1.15; }
     if (hasIt(x, 'hand-of-justice')) x.flags.hoj = true;
     if (hasIt(x, 'steadfast-heart')) x.flags.steadfast = true;
     if (hasIt(x, 'deathblade')) acc.adp *= 1.15;
@@ -333,7 +339,7 @@
       if (u.isT && trOf(u.side, 'hyperpop') && u.isT(trOf(u.side, 'hyperpop').name)) st.hyperCasts++;
       if (u.frontInc && u.st.casts === 1) { const g = u.maxHp * u.frontInc / (100 + (u.frontBase || 0)); u.maxHp += g; u.hp += g; }
       if (u.omb && u.st.casts === 1) { foes(u).forEach(v => { const a = v.ad * 0.05, as = v.asB * 0.05 + 5, cr = v.crit * 0.05; v.baseAd *= 0.95; setAd(v); v.ap -= 5; v.asB -= as; setAs(v); v.crit -= cr; u.baseAd += a / (1 + u.adp / 100); u.ap += 5; u.asB += as; u.crit += cr; }); setAd(u); setAs(u); if (rec) ev.push(['c', u.id, null]); } // One Monster Band: steal 5% AD / AP / AS / crit from all enemies (AP and AS as 5 points — model)
-      const dsc = trOf(u.side, 'disco'); if (dsc && u.isT && u.isT(dsc.name) && u.st.casts === 6) { const m = dsc.eff.match(/(\d+)% Attack Speed/); allies(u).forEach(a => temp(a, 'asB', m ? +m[1] : 125, 99)); if (rec) ev.push(['c', u.id, null]); } // Disco Fever
+      const dsc = trOf(u.side, 'disco'); if (dsc && u.isT && u.isT(dsc.name) && u.st.casts === 5) { const m = dsc.eff.match(/(\d+)% Attack Speed/); allies(u).forEach(a => temp(a, 'asB', m ? +m[1] : 125, 99)); if (rec) ev.push(['c', u.id, null]); } // Disco Fever
     }
     function traitStart(S) {
       const X = SIDE[S], U = X.units.filter(u => !u.monster), mem = n => U.filter(u => u.isT(n)), best = n => mem(n).sort((a, b) => b.star - a.star || b.items.length - a.items.length)[0];
