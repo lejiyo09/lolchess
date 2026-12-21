@@ -381,6 +381,7 @@
     if (a.id === 'invested-plus' || a.id === 'invested-plus-plus') pr.flags = { ...(pr.flags || {}), investedRerolls: true };
     if (a.id === 'prismatic-ticket') pr.flags = { ...(pr.flags || {}), prismaticTicket: true };
     if (a.id === 'upward-mobility') pr.flags = { ...(pr.flags || {}), xpCostReduction: 1 };
+    if (a.id === 'time-skip') { pr.flags = { ...(pr.flags || {}), shopDisabledUntil: roundSerial(s) + 3, shopDisabledXp: 32 }; pr.grants = (pr.grants || []).filter(g => !(g.k === 'xp' && g.n === 32)); pr.skipped = (pr.skipped || []).filter(x => !/gain 32 XP/i.test(x)); }
     if (a.id === 'cursed-crown') {
       pr.flags = { ...(pr.flags || {}), teamSize: 2, playerDamageMult: 2 };
       pr.skipped = (pr.skipped || []).filter(x => !/max team size|double player damage/i.test(x));
@@ -403,7 +404,8 @@
   function benchFree() { return S().bench.findIndex(x => !x); }
   // 실제 게임: 전투 중에도 상점·새로고침·XP 구매·대기석 정리·대기석 유닛 아이템은 가능, 보드 유닛은 전투가 끝날 때까지 고정
   const SHOP_PH = ['planning', 'combat', 'mpwait', 'mpnext'];
-  const shopOK = () => SHOP_PH.includes(S().phase);
+  const roundSerial = s => (Number(s?.stage) || 0) * 10 + (Number(s?.round) || 0);
+  const shopOK = () => { const s = S(); return SHOP_PH.includes(s.phase) && !(Number.isFinite(s.augFlags?.shopDisabledUntil) && roundSerial(s) <= s.augFlags.shopDisabledUntil); };
   const boardLocked = () => ['combat', 'mpwait', 'mpnext'].includes(S().phase);
   const lockMsg = () => TL.toast('전투 중에는 보드 유닛을 바꿀 수 없어 (대기석·상점은 사용 가능).', 'err');
   function buy(slot) {
@@ -769,6 +771,11 @@
   }
   function startPlanning(skipIncome) {
     const s = S(); s.phase = 'planning'; merge(); // merges that involved board units wait until combat is over
+    if (Number.isFinite(s.augFlags?.shopDisabledUntil) && roundSerial(s) > s.augFlags.shopDisabledUntil) {
+      const delayedXp = Math.max(0, Number(s.augFlags.shopDisabledXp) || 0);
+      delete s.augFlags.shopDisabledUntil; delete s.augFlags.shopDisabledXp;
+      if (delayedXp) { addXp(delayedXp); log(`시간 건너뛰기 종료: XP +${delayedXp}`, 'aug'); }
+    }
     if (!skipIncome) income();
     if (!skipIncome && s.augFlags?.investedRerolls) { const capped = Math.min(80, Math.max(0, s.gold)); const extra = Math.floor(Math.max(0, capped - 50) / 10); if (extra) { s.freeRerolls = (s.freeRerolls || 0) + extra; log(`투자+: 보유 골드 ${capped}G → 무료 새로고침 +${extra}`, 'aug'); } }
     if (!skipIncome && s.round === 1 && s.stage >= 2) stageStartEffects();
@@ -2203,6 +2210,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug };
   TL.views.sim = V;
 })(window.TL);
