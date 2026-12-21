@@ -1838,3 +1838,6 @@ body.sim-imm main{padding:8px 10px 0}
 .ai-meta-timing{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
 .ai-meta-timing span{padding:3px 5px;border-radius:4px;background:#1b2848;color:#c5d2f2;font-size:9px}
 @media(max-width:620px){.ai-meta-grid{grid-template-columns:1fr}.ai-meta-card{padding:9px}.ai-meta-metrics b{font-size:12px}}
+
+.ai-meta-sources{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 12px;font-size:10px}
+.ai-meta-sources a{color:#e4c77f;text-decoration:underline;text-underline-offset:2px}
