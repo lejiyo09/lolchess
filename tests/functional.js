@@ -44,6 +44,18 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   ok('모든 데이터 파일 meta(set/patch/source/updated/status)', val.metaOk);
   const dataFacts = await S(() => ({ kda: TL.data.trait('K/DA').countMode, td: TL.data.trait('True Damage').tiers.map(t => t.min), collab: TL.data.trait('Collab').type, odds8: TL.data.odds().odds['8'].join('/'), xp8: TL.data.rules().xpToNext['8'], ie: TL.data.combine('b-f-sword', 'sparring-gloves')?.name, kr: TL.data.combine('recurve-bow', 'negatron-cloak')?.name }));
   ok('데이터 고증 포인트 (K/DA 별합, True Damage 3/5, Collab 순환, Lv8 확률, XP, 조합법)', dataFacts.kda === 'stars' && dataFacts.td.join() === '3,5' && dataFacts.collab === 'rotating' && dataFacts.odds8 === '15/20/32/30/3' && dataFacts.xp8 === 68 && dataFacts.ie === 'Infinity Edge' && dataFacts.kr === "Kraken's Fury", JSON.stringify(dataFacts));
+  const superData = await S(() => { const e = TL.data.encounters().find(x => x.id === 'superstar'); return { every: e?.effect?.every, desc: e?.descriptionKo }; });
+  ok('19.2 슈퍼스타 조우자 데이터 (3전투마다)', superData.every === 3 && superData.desc.includes('3회마다'), JSON.stringify(superData));
+  const superTicks = await S(() => {
+    const A = TL.views.sim._api;
+    A.newGame({ combatMode: 'manual', encounter: 'superstar', scenario: { stage: 3, round: 1, hp: 80, gold: 30, level: 4, xp: 0, streak: 0 } });
+    const s = TL.state.sim; s.enc.startingChamp = 'ziggs'; s.enc.combats = 0;
+    s.bench = Array(9).fill(null); s.board = []; s.pool.ziggs = 100;
+    const copies = () => s.bench.filter(u => u && u.champ === 'ziggs').length + s.board.filter(u => u && u.champ === 'ziggs').length;
+    A.combatTick(); const after1 = copies(); A.combatTick(); const after2 = copies(); A.combatTick(); const after3 = copies();
+    return { after1, after2, after3, combats: s.enc.combats };
+  });
+  ok('슈퍼스타 보상은 모든 전투를 세어 3회째 지급', superTicks.after1 === 0 && superTicks.after2 === 0 && superTicks.after3 === 1 && superTicks.combats === 3, JSON.stringify(superTicks));
 
   /* ---------- 2. Team Builder ---------- */
   await go('builder');
@@ -171,6 +183,23 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await page.click('#sEncGo'); await page.waitForTimeout(100);
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, g: TL.state.sim.gold, bench: TL.state.sim.bench.filter(Boolean).length, board: TL.state.sim.board.length, items: TL.state.sim.items.length, lv: TL.state.sim.level }));
   ok('1-1 → 1-2, 기본 수입 2G (규칙) · 시작 유닛 자동 배치', sm.r === '1-2' && sm.g === 2 && sm.bench === 0 && sm.board === 1 && sm.items === 0 && sm.lv === 1, JSON.stringify(sm));
+  const consOriginal = await S(() => TL.clone(TL.state.sim.cons || {}));
+  await S(() => {
+    const keys = ['remover','golden','reforger','dup','lesser','tiny','contract','bias','scrollBeast','scrollPrayer','is_ad','is_ap','is_as','is_crit','is_hp','isL_ap','isL_as','isL_crit','isL_hp','is_cookie'];
+    TL.state.sim.cons = Object.fromEntries(keys.map(k => [k, 1])); TL.views.sim.render();
+  });
+  const consUI = await S(() => ({
+    items: document.querySelectorAll('[data-cons]').length,
+    details: document.querySelectorAll('[data-cons-info]').length,
+    icons: document.querySelectorAll('.cons-icon').length,
+    missing: [...document.querySelectorAll('.cons-icon')].filter(x => !x.getAttribute('src')).length
+  }));
+  ok('소모품 20종 아이콘·효과 버튼 표시', consUI.items === 20 && consUI.details === 20 && consUI.icons === 20 && consUI.missing === 0, JSON.stringify(consUI));
+  await page.click('[data-cons-info="remover"]');
+  const removerInfo = await page.innerText('#modalBody');
+  ok('소모품 효과 정보 창 (자석 제거기)', removerInfo.includes('아이템을 모두 해제') && removerInfo.includes('보유'));
+  await closeModal();
+  await S(saved => { TL.state.sim.cons = saved; TL.views.sim.render(); }, consOriginal);
   // round progression through stage 1 (PvE)
   for (let i = 0; i < 3; i++) { await page.click('#sFight'); await page.waitForTimeout(80); if (await page.$('#sBattleDone')) { await page.click('#sBattleDone'); await page.waitForTimeout(60); } }
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, lv: TL.state.sim.level, xp: TL.state.sim.xp, ph: TL.state.sim.phase, items: TL.state.sim.items.length }));
@@ -226,6 +255,8 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await dnd('#sItems [data-idx="0"]', '#sBoard .hex[data-pos="21"]');
   sm = await S(() => ({ items: TL.state.sim.board.find(u => u.pos === 21).items, left: TL.state.sim.items.length }));
   ok('시뮬레이터 아이템 조합 (지팡이+지팡이 = 라바돈)', sm.items[0] === 'rabadons-deathcap' && sm.left === 0, JSON.stringify(sm));
+  const streaks = await S(() => [1, 2, 3, 4, 5, 6, -2, -5, -6].map(x => TL.engine.streakGold(x)));
+  ok('연승·연패 보너스 (2~4회 +1, 5회 +2, 6회 이상 +3)', streaks.join() === '0,1,1,1,2,3,1,2,3', JSON.stringify(streaks));
   // income math: interest + streak + passive + win
   const inc = await S(() => { const s = TL.state.sim; s.stage = 3; s.round = 1; s.gold = 47; s.streak = 5; s.phase = 'planning'; const before = s.gold; TL.views.sim._api.resolvePvp(true, 0, { me: 1, opp: 1, pWin: .5 }); return { before, after: TL.state.sim.gold, r: TL.state.sim.stage + '-' + TL.state.sim.round, streak: TL.state.sim.streak, last: TL.state.sim.log.find(l => l.type === 'gold').t }; });
   // 3-1 win: streak 6 → +3, interest 4 (47G), passive 5 (3-2), win +1 = 13
