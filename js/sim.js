@@ -35,6 +35,7 @@
 
   /* ---------- new game ---------- */
   function newGame(opts = {}) {
+    scoutTarget = null;
     const R = TL.data.rules();
     const pool = {}; TL.data.champs().forEach(c => { const p = E.poolSize(c.cost); pool[c.id] = p == null ? 0 : p; });
     TL.state.sim = {
