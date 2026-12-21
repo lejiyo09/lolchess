@@ -1154,3 +1154,21 @@ body.sim-imm main{padding:8px 10px 0}
   #sShopPanel .card.tft-unit-card .cd-traits{bottom:25px!important;left:4px!important}
   #sShopPanel .card.tft-unit-card .cd-traits span.tl{font-size:8px!important;height:14px!important;min-height:14px!important;flex-basis:14px!important;line-height:14px!important}
 }
+
+
+/* Free reroll uses the actual TFT HUD button outline from CommunityDragon. */
+#sShopPanel .ts-btn.free-reroll{position:relative!important;outline:0!important}
+#sShopPanel .ts-btn.free-reroll::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/hud/shopcard_reroll/freereroll_button_outline.png") center/100% 100% no-repeat;
+  opacity:.9;
+}
+#view-sim .carousel-shop .card.tft-unit-card{
+  border:3px solid transparent!important;border-radius:0!important;
+  border-image-slice:6 fill!important;border-image-width:3px!important;border-image-repeat:stretch!important;
+}
+#view-sim .carousel-shop .card.tft-unit-card.cost-1{border-image-source:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/item_ui_border_grey.png")!important}
+#view-sim .carousel-shop .card.tft-unit-card.cost-2{border-image-source:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/green_ui_border.png")!important}
+#view-sim .carousel-shop .card.tft-unit-card.cost-3{border-image-source:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/lightblue_ui_border.png")!important}
+#view-sim .carousel-shop .card.tft-unit-card.cost-4{border-image-source:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/purple_ui_border.png")!important}
+#view-sim .carousel-shop .card.tft-unit-card.cost-5{border-image-source:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/orange_ui_border.png")!important}
