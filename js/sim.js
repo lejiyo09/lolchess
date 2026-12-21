@@ -1060,6 +1060,8 @@
     if (s.stage >= 2) { b.gold += diffOf().gold; if (diffOf().xp) botXp(b, diffOf().xp); } if (s.stage >= 2 && diffOf().rolls) b.freeRolls = (b.freeRolls || 0) + diffOf().rolls; // difficulty handicap
     b.st.inc += b.gold - g0; b.lastResult = null;
     const now = s.stage * 10 + s.round;
+    // Re-select from current meta if a saved game still has a retired 19.1 deck id.
+    if (b.deck && !deckOf(b)) b.deck = null;
     // Commit to a likely 19.2b line before the 3-2 augment so its trait/item synergies can be evaluated.
     if (!b.deck && now >= 32) botChooseDeck(b);
     if (b.deck && now === 41) botChooseDeck(b, true); // compare a pivot against the current line; do not reroll the plan randomly
@@ -1100,9 +1102,11 @@
     const behind = s.stage >= 4 && b.hp < 55 && myP < typ.p * 0.85 && b.gold >= 20; // hurt and behind → stabilize; healthy players econ for the next level instead // board clearly weaker than this stage's standard → spend (people roll to stabilize)
     const rd4 = !m && !b.rd4 && s.stage === 4 && s.round <= 2 && b.level >= 7 && (b.level >= 8 || s.round === 2 || b.hp < 60); // standard Lv8 (or Lv7 when hurt) roll-down
     if (rd4) b.rd4 = 1;
-    const rollNow = stabilize || rd4 || behind || (d && (d.rollRounds || []).includes(roundKey)) || (m && b.level >= +m[1] && s.stage >= 3 && b.gold > 50) || (b.hp < 40 && s.stage >= 3) || spike || (!m && d && b.level >= mainLv && s.stage >= 4 && b.gold > 55);
+    const rerollHard = !!m && !hitCarry && (b.hp < 45 || s.stage >= 5);
+    const rerollSlow = !!m && !hitCarry && !rerollHard && b.level >= +m[1] && s.stage >= 3 && b.gold > 50;
+    const rollNow = stabilize || rd4 || behind || (d && (d.rollRounds || []).includes(roundKey)) || rerollSlow || rerollHard || (b.hp < 40 && s.stage >= 3) || spike || (!m && d && b.level >= mainLv && s.stage >= 4 && b.gold > 55);
     const keepInt = Math.min(50, Math.floor(b.gold / 10) * 10); // don't break an interest bracket for a non-essential buy
-    const floor = stabilize && !(d && (d.rollRounds || []).includes(roundKey)) ? (s.stage === 2 ? Math.max(10, b.gold - 8) : b.hp < 60 ? 10 : 20) : rollNow ? (b.hp < 25 ? 0 : rd4 ? (b.hp < 50 ? 0 : 10) : behind && !rd4 ? Math.max(10, Math.min(30, b.gold - 24)) : 10) : (s.stage <= 2 ? (b.style === 'tempo' ? Math.min(10, keepInt) : keepInt) : keepInt);
+    const floor = stabilize && !(d && (d.rollRounds || []).includes(roundKey)) ? (s.stage === 2 ? Math.max(10, b.gold - 8) : b.hp < 60 ? 10 : 20) : rerollSlow ? 50 : rollNow ? (b.hp < 25 ? 0 : rd4 ? (b.hp < 50 ? 0 : 10) : behind && !rd4 ? Math.max(10, Math.min(30, b.gold - 24)) : 10) : (s.stage <= 2 ? (b.style === 'tempo' ? Math.min(10, keepInt) : keepInt) : keepInt);
     const floorBuy = rollNow ? floor : Math.max(floor, Math.min(60, Math.ceil(reserve)));
     const shop = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, shop, floorBuy, !rollNow && reserve > 0);
     while ((b.freeRolls || 0) > 0) { b.freeRolls--; const sh = Array.from({ length: 5 }, () => botDraw(b, b.level)); botShopBuy(b, sh, floor); }
