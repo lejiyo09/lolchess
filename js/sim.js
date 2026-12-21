@@ -1789,7 +1789,7 @@
     if (!host || !b) return;
     const brd = b.alive ? botBoard(b) : (b.board || []).map(u => ({ ...u, items: (u.items || []).slice() }));
     const bench = scoutBench(b, brd);
-    TL.$('[data-scout-bench]', host).forEach(el => el.onclick = () => {
+    TL.$$('[data-scout-bench]', host).forEach(el => el.onclick = () => {
       const u = bench[+el.dataset.scoutBench]; if (u) scoutUnitDetail(i, u);
     });
   }
@@ -1936,8 +1936,8 @@
       TL.board.renderBench(benchEl, s.bench, { selected: sel, onClick: busy ? null : click('bench'), onDrop: busy ? null : drop, onRemove: busy ? null : sell });
     }
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
-    TL.$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
-    TL.$('[data-cons-info]').forEach(b => b.onclick = () => {
+    TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
+    TL.$$('[data-cons-info]').forEach(b => b.onclick = () => {
       const key = b.dataset.consInfo; if (!CONS_KO[key]) return;
       TL.modal(`${CONS_KO[key]} 효과`, consInfoHTML(key), { buttons: [{ label: '닫기' }] });
     });
