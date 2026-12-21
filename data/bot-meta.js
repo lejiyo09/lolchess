@@ -894,11 +894,6 @@ window.TFT_BOT_META = {
           "champ": "kennen",
           "star": 2,
           "items": []
-        },
-        {
-          "champ": "pyke",
-          "star": 2,
-          "items": []
         }
       ],
       "final": [
@@ -938,10 +933,6 @@ window.TFT_BOT_META = {
         },
         {
           "champ": "kennen",
-          "items": []
-        },
-        {
-          "champ": "pyke",
           "items": []
         }
       ],
@@ -1904,7 +1895,7 @@ window.TFT_BOT_META = {
           "items": []
         },
         {
-          "champ": "galio",
+          "champ": "tibbers",
           "star": 2,
           "items": []
         }
@@ -1955,7 +1946,7 @@ window.TFT_BOT_META = {
           "items": []
         },
         {
-          "champ": "galio",
+          "champ": "tibbers",
           "items": []
         }
       ],
