@@ -60,6 +60,15 @@ window.TL = window.TL || {};
       const image = a.image || {};
       return image.url || (image.full ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-arena/${encodeURIComponent(image.full)}` : null);
     },
+    arenaBackground(id) {
+      const a = TL.data && TL.data.arena && TL.data.arena(id); if (!a) return null;
+      const bg = a.background || {};
+      if (bg.assetPath) return bg.assetPath;
+      if (bg.url) return bg.url;
+      if (bg.file) return `assets/arenas/${bg.file}`;
+      if (a.backgroundPath) return a.backgroundPath;
+      return null;
+    },
     tactician(id) {
       const t = TL.data && TL.data.tactician && TL.data.tactician(id); if (!t) return null;
       if (t.assetPath) return t.assetPath;
