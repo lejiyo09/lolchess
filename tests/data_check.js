@@ -163,6 +163,29 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('상점 후보 챔피언 존재', await p.evaluate(() => TL.data.champs().some(c => c.cost <= 5 && !c.unlock)));
   const a19 = await p.evaluate(() => ({ total: TL.data.augs().length, slay: !!TL.data.aug('100-chance-of-slay'), star: TL.data.aug('star-power') }));
   ok('19.2 신규 증강 및 비활성 증강', a19.slay && a19.star?.status === 'disabled' && !(a19.star.rounds || []).length && a19.total === 368, JSON.stringify(a19));
+  const augmentAudit = await p.evaluate(() => {
+    const all = TL.data.augs(), active = all.filter(a => a.status !== 'disabled');
+    const parse = id => TL.augGrant.parse(active.find(a => a.id === id));
+    const ids = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','cloning','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice'];
+    const parsed = Object.fromEntries(ids.map(id => { const p = parse(id); return [id, { grants:p.grants.length, triggers:p.triggers.length, buffs:p.buffs.length, flags:Object.keys(p.flags).length, skipped:p.skipped.length }]; }));
+    const okIds = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice'];
+    return { total:all.length, active:active.length, parserNoThrow:active.every(a => { try { TL.augGrant.parse(a); return true; } catch (_) { return false; } }), supported:parsed, knownSupported:okIds.every(id => parsed[id] && parsed[id].grants+parsed[id].triggers+parsed[id].buffs+parsed[id].flags > 0 && parsed[id].skipped === 0) };
+  });
+  ok('증강 전체 파서 전수 실행: 367개 예외 없음', augmentAudit.parserNoThrow && augmentAudit.active === 367 && augmentAudit.total === 368);
+  ok('주요 증강 27종: 효과 정의 및 미해석 문장 0', augmentAudit.knownSupported, JSON.stringify(augmentAudit.supported));
+  const augmentBattleAudit = await p.evaluate(() => {
+    const arcane = TL.augGrant.parse(TL.data.aug('arcane-viktor-y'));
+    const good = TL.augGrant.parse(TL.data.aug('good-for-something'));
+    const enemy = { pos: 0, monster: { name:'대형 훈련용 허수아비', hp:50000000, ad:10000000, ap:0, as:5, armor:0, mr:0, range:1 } };
+    const a = TL.battle.run([{ champ:'taric', star:1, pos:10, items:[] }], [enemy], { pBuffs:arcane.buffs, record:true });
+    const stunAt = sec => a.frames.some(f => Math.abs(f.t-sec)<0.01 && (f.e||[]).some(e => e[0] === 's'));
+    const original = Math.random; let g;
+    try { Math.random = () => 0; g = TL.battle.run([{ champ:'taric', star:1, pos:10, items:[] }], [enemy], { pBuffs:good.buffs, record:false }); }
+    finally { Math.random = original; }
+    return { arcane8:stunAt(8), arcane18:stunAt(18), goodGold:g?.stats?.P?.augGold, goodUnit:g?.units?.find(u=>u.side==='P'&&u.champ==='taric')?.alive };
+  });
+  ok('Arcane Viktor-y: 8초·18초 적 팀 기절 이벤트', augmentBattleAudit.arcane8 && augmentBattleAudit.arcane18, JSON.stringify(augmentBattleAudit));
+  ok('Good For Something: 아이템 없는 아군 사망 시 45% 확률 골드 집계', augmentBattleAudit.goodGold === 1 && !augmentBattleAudit.goodUnit, JSON.stringify(augmentBattleAudit));
   await p.evaluate(() => TL.go('augments')); await p.waitForTimeout(80);
   ok('비활성 증강 표시', await p.isVisible('.pill.red:has-text("19.2 일시 비활성화")'));
   ok('대회 전용 UI 제거', await p.evaluate(() => !/D-\d+|대회 대비|점수표/.test(document.body.innerText)));
