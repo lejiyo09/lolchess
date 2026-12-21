@@ -200,6 +200,7 @@
   function botMetaDeckHTML(d) {
     const nm = id => { const c = TL.data.champ(id); return c ? TL.data.name(c) : id; };
     const pct = n => Number.isFinite(n) ? (n * 100).toFixed(1) + '%' : '-';
+    const pickPct = n => Number.isFinite(n) ? (n * 100).toFixed(2) + '%' : '-';
     const carries = (d.carries || []).map(id => `<span class="ai-meta-carry">${TL.esc(nm(id))}</span>`).join('');
     const units = (d.units || []).map(u => {
       const c = TL.data.champ(u.champ);
@@ -221,7 +222,7 @@
         <span><b>${Number(d.avgPlace).toFixed(2)}</b><small>평균 등수</small></span>
         <span><b>${pct(d.top4)}</b><small>TOP4</small></span>
         <span><b>${pct(d.win)}</b><small>1등률</small></span>
-        <span><b>${pct(d.pick)}</b><small>픽률</small></span>
+        <span><b>${pickPct(d.pick)}</b><small>픽률</small></span>
       </div>
       <div class="ai-meta-carries">${carries}</div>
       <div class="ai-meta-units">${units}</div>
@@ -241,6 +242,7 @@
       <p>2026-12-18 중간 조정 이후 · ${M.decks.length}개 조합 · 2026-12-21 정리</p></div>
       <div class="row"><span class="pill">19.2b</span><span class="pill">${M.opgg.analyzedBoards.toLocaleString('ko-KR')}개 분석 보드</span></div></div>
       <div class="notice blue ai-meta-note">OP.GG 최근 3일 Platinum+ 통계로 성적을 평가하고, MetaTFT Pro 조합·아이템과 LoLCHESS 메타 목록을 교차 참고했어. 아래 평균 등수·TOP4·1등률·픽률은 OP.GG, MetaTFT 등급은 전문가 큐레이션이야. 서로 다른 지표를 합쳐 하나의 공식 순위로 간주하지 않아.</div>
+      <div class="ai-meta-sources"><a href="${TL.esc(M.opgg.url)}" target="_blank" rel="noopener noreferrer">OP.GG 최근 3일 통계</a><a href="${TL.esc(M.metaTft.url)}" target="_blank" rel="noopener noreferrer">MetaTFT Pro Comps</a><a href="${TL.esc(M.lolchess.url)}" target="_blank" rel="noopener noreferrer">LoLCHESS.GG 메타</a></div>
       <div class="ai-meta-grid">${L.map(botMetaDeckHTML).join('')}</div>
       <div class="notice tiny ai-meta-disclaimer">수치는 OP.GG 페이지 전체 분석 보드 수를 개별 덱 표본 수로 오해하지 않도록 개별 경기 수는 표시하지 않았어. 전체 원본 매치 데이터의 복제나 신경망 학습은 아니고, 공개 페이지에서 확인 가능한 메타 정보를 봇의 규칙 기반 의사결정에 연결한 데이터야.</div>`;
     TL.$('[data-ai-open]', el).forEach(btn => btn.onclick = () => { const k = 'ai:' + btn.dataset.aiOpen; open[k] = !open[k]; render(); });
