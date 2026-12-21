@@ -955,7 +955,6 @@ window.TL = window.TL || {};
         res.flags.xpCostReduction = 1;
         res.skipped = res.skipped.filter(x => !/buying xp costs 1 less/i.test(x));
       }
-      if (aug.id === 'augmented-power') res.flags.nextAugTierUp = true;
       return res;
     }
     function parse(aug) {
@@ -993,7 +992,9 @@ window.TL = window.TL || {};
         res.grants.push(...tmp); if (bad.length) res.skipped.push(tmp.length ? bad.join(', ') : s0);
       });
       if (res.coin) { res.grants.push({ k: 'coin', heads: res.coin.heads, tails: res.coin.tails }); res.skipped = res.skipped.filter(x => !/flip a coin/i.test(x)); delete res.coin; }
-      return triggers(res);
+      const parsed = triggers(res);
+      if (aug.id === 'augmented-power') parsed.flags.nextAugTierUp = true;
+      return parsed;
     }
     return { parse, norm, statFx };
   })();
