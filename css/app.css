@@ -830,3 +830,29 @@ body.sim-imm main{padding:8px 10px 0}
   .scout-boardbar{align-items:flex-start}
   .scout-boardbar>div{flex-direction:column;gap:1px}
 }
+
+/* TFT Set 19 official champion splash cards: native 256x152 image ratio.
+   The same card markup is used by both the 5-slot shop and carousel. */
+.card{display:flex;flex-direction:column;justify-content:flex-end;min-height:0;height:auto;aspect-ratio:auto}
+.card .cd-art-frame{position:relative;display:block;flex:none;width:100%;aspect-ratio:256 / 152;overflow:hidden;background:#090d20}
+.card .cd-art{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:.98;transition:transform .15s}
+.card:hover .cd-art{transform:scale(1.035)}
+.card .cd-art-frame.cd-art-missing{background:linear-gradient(135deg,#151d3b,#080c1b)}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 38%,#0003 62%,#000d 100%);pointer-events:none}
+.card .cd-traits{z-index:2;top:4px;bottom:auto;left:4px;right:4px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.card .cd-bot{position:relative;left:auto;right:auto;bottom:auto;z-index:2;display:flex;flex:none;align-items:center;justify-content:space-between;gap:4px;min-height:24px;height:auto;padding:3px 6px;background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 55%,#000),#000d)}
+.card .cd-bot .nm{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;line-height:1.15}
+.card .cd-bot .coin{align-self:center;flex:none;margin:0}
+.tft-shop .card{display:flex;flex-direction:column;min-height:0;height:auto;aspect-ratio:auto}
+.tft-shop .card .cd-art-frame{width:100%;aspect-ratio:256 / 152}
+.tft-shop .card .cd-bot{position:relative;left:auto;right:auto;bottom:auto;height:24px;min-height:24px;flex:none;align-items:center;flex-direction:row;padding:2px 5px}
+.tft-shop .card .cd-bot .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;line-height:1.1;letter-spacing:0}
+.tft-shop .card .cd-bot .coin{align-self:center;margin:0;flex:none;font-size:11px}
+.tft-shop .card .cd-traits{top:4px;bottom:auto;left:4px;right:4px;gap:1px}
+.tft-shop .card .cd-traits span.tl{font-size:9px;max-width:100%}
+.tft-shop .card.empty{display:block;aspect-ratio:256 / 152;min-height:0;background:#05060f;border:1px solid #1d2350}
+@media(max-width:560px){
+  .tft-shop .card .cd-bot{height:22px;min-height:22px;flex-direction:row;align-items:center;padding:2px 4px}
+  .tft-shop .card .cd-bot .nm{font-size:10px;max-width:100%}
+  .tft-shop .card .cd-bot .coin{align-self:center;font-size:10px}
+}
