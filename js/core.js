@@ -1034,6 +1034,18 @@ window.TL = window.TL || {};
         parsed.buffs.push({ special: 'challengerGrace', as: 30, duration: 4 });
         parsed.skipped = parsed.skipped.filter(x => !/at the start of combat, allies gain 30% attack speed/i.test(x) && !/on takedown, allies dash to their next target and gain this bonus again/i.test(x));
       }
+      if (aug.id === 'corrosion') {
+        parsed.buffs.push({ special: 'corrosion', armor: 3, mr: 3, every: 2, rows: 2 });
+        parsed.skipped = parsed.skipped.filter(x => !/enemies in the first two rows lose 3 armor and magic resist every 2 seconds/i.test(x));
+      }
+      if (aug.id === 'healing-orbs') {
+        parsed.buffs.push({ special: 'healingOrbs', heal: 250 });
+        parsed.skipped = parsed.skipped.filter(x => !/when an enemy dies, a nearby ally is healed for 250 health/i.test(x));
+      }
+      if (aug.id === 'healing-orbs-ii') {
+        parsed.buffs.push({ special: 'healingOrbs', heal: 575 });
+        parsed.skipped = parsed.skipped.filter(x => !/when an enemy dies, a nearby ally is healed for 575 health/i.test(x));
+      }
       if (aug.id === 'time-skip') parsed.skipped = parsed.skipped.filter(x => !/then gain 32 XP/i.test(x));
       return parsed;
     }
