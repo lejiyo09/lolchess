@@ -1837,7 +1837,7 @@
     const stk = s2.streak || 0;
     return `<div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
       <div class="ts-top">
-        <div class="ts-lv"><b>레벨 ${s2.level}</b><span class="ts-xp"><i style="width:${need ? Math.min(100, s2.xp / need * 100) : 100}%"></i></span><small>${need ? s2.xp + '/' + need : 'MAX'}</small></div>
+        <div class="ts-lv"><b>${s2.level} 레벨</b><span class="ts-xp"><i style="width:${need ? Math.min(100, s2.xp / need * 100) : 100}%"></i></span><small>${need ? s2.xp + '/' + need : 'MAX'}</small></div>
         <div class="ts-odds" title="Lv${s2.level} 상점 확률 (1~5코스트)">${E.oddsRow(s2.level).map((p, i) => `<span class="cost-${i + 1}"><i></i>${p}%</span>`).join('')}</div>
         <div class="ts-gold" title="보유 골드">${TL.ui.coin(s2.gold)}</div>
         <div class="ts-streak ${stk > 0 ? 'win' : stk < 0 ? 'loss' : ''}" title="${stk > 0 ? stk + '연승' : stk < 0 ? -stk + '연패' : '연속 없음'} · 보너스 ${E.streakGold(stk)}G">${stk > 0 ? '🔥' : stk < 0 ? '❄' : '·'}<b>${Math.abs(stk) || ''}</b></div>
