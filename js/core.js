@@ -798,9 +798,9 @@ window.TL = window.TL || {};
       if ((m = low.match(/^gold of champions that all share a trait$/))) return out.push({ k: 'goldChamps', n, shareTrait: true }), true;
       if (/^xp$/.test(low)) return out.push({ k: 'xp', n }), true;
       if (/^(free )?(shop )?rerolls?$/.test(low)) return out.push({ k: 'reroll', n }), true;
-      if (/^player health$/.test(low)) return out.push({ k: 'hp', n }), true;
+      if (/^(?:player |tactician )?health$/.test(low)) return out.push({ k: 'hp', n }), true;
       t = t.replace(/\s+item$/i, ''); const nn = norm(t);
-      if ((m = low.match(/^copy of each (\d)-cost champion$/))) return out.push({ k: 'eachCost', cost: +m[1] }), true;
+      if ((m = low.match(/^copy of each (\d)-cost champions?$/))) return out.push({ k: 'eachCost', cost: +m[1] }), true;
       for (const [re, type] of CONS) if (re.test(nn)) return out.push({ k: 'cons', type, n }), true;
       if ((m = low.match(/^copies of a random (item )?component$/))) return out.push({ k: 'randComp', n, same: true }), true;
       if (/^random (item )?components?$/.test(low) || /^(item )?components?$/.test(low)) return out.push({ k: 'randComp', n }), true;
@@ -846,16 +846,23 @@ window.TL = window.TL || {};
       if ((m = t.match(/(\d+(?:\.\d+)?)% (?:max )?Health/i))) fx.hpPct = +m[1]; else if ((m = t.match(/(\d+) Health/i))) fx.hp = +m[1];
       if ((m = t.match(/(\d+(?:\.\d+)?)% Omnivamp/i))) fx.vamp = +m[1];
       if ((m = t.match(/(\d+(?:\.\d+)?)% Critical Strike Chance/i))) fx.crit = +m[1];
+      if ((m = t.match(/(\d+(?:\.\d+)?)% Critical Strike Damage/i))) fx.critDmg = +m[1];
+      if ((m = t.match(/(\d+(?:\.\d+)?) Mana Regen/i))) fx.manaRegen = +m[1];
+      else if ((m = t.match(/(\d+(?:\.\d+)?) Mana\b/i))) fx.mana = +m[1];
+      if (/\bPrecision\b/i.test(t)) fx.precision = true;
       return fx;
     }
     const traitWord = w => { const x = String(w).trim().replace(/s$/i, ''); const tr = traitByName(x) || traitByName(w.trim()); return tr ? tr.name : null; };
     function buffOf(s) {
-      if (/permanent|for every \d+|whenever|every time|for \d+ seconds|isolated|in their row|alone|The Pit|Manager|Heartsteel|Jazz trait|Infernal|team slot|items gain|Huge|Tiny|that trait|move faster and gain (?!\d)/i.test(s)) return null;
       let m, cond = {}, trait = null, gain;
-      if ((m = s.match(/^After (\d+) seconds of combat, your (?:units|champions|allies) gain (.+)$/i))) { cond.after = +m[1]; gain = m[2]; }
+      // Static and condition-based bonuses. Unsupported event mechanics stay explicitly manual.
+      if ((m = s.match(/^After (\d+) seconds of combat, your (?:units|champions|allies|team) gain (.+)$/i))) { cond.after = +m[1]; gain = m[2]; }
       else if ((m = s.match(/^Allies that start combat in the back row begin combat at (\d+)% Health but gain (.+)$/i))) { cond.backRow = true; cond.startHp = +m[1]; gain = m[2]; }
       else if ((m = s.match(/^If you field at least one 5-cost champion, your 1 to 4-cost champions gain (.+)$/i))) { cond.if5 = true; cond.maxCost = 4; gain = m[1]; }
       else if ((m = s.match(/^Allies in your back 2 rows gain (.+?) for each ally that starts combat in your front row$/i))) { cond.back2 = true; cond.perFront = true; gain = m[1]; }
+      else if ((m = s.match(/^(?:Your team|Allies) gain (.+?) for each ally that starts combat in your front row$/i))) { cond.perFront = true; gain = m[1]; }
+      else if ((m = s.match(/^Your team gains (.+?) for each active non-unique trait$/i))) { cond.perTrait = true; gain = m[1]; }
+      else if ((m = s.match(/^Your team gains (.+?) for each unique unlockable champion fielded$/i))) { cond.perUnlockable = true; gain = m[1]; }
       else if ((m = s.match(/^Champions gain (.+?) for each ally that shares a trait with them$/i))) { cond.perShared = true; gain = m[1]; }
       else if ((m = s.match(/^Allies gain (.+?), increased by (\d+) per player level$/i))) { cond.perLevel = +m[2]; gain = m[1]; }
       else if ((m = s.match(/^Champions without items equipped gain (.+)$/i))) { cond.noItems = true; gain = m[1]; }
@@ -863,11 +870,21 @@ window.TL = window.TL || {};
       else if ((m = s.match(/^Your (\d)-cost champions gain (.+)$/i))) { cond.cost = +m[1]; gain = m[2]; }
       else if ((m = s.match(/^Your 3-cost champions and all allies equipped with an Emblem gain (.+)$/i))) { cond.cost3OrEmblem = true; gain = m[1]; }
       else if ((m = s.match(/^Allies equipped with (.+?) gain Precision and (.+)$/i))) { cond.item = m[1]; cond.precision = true; gain = m[2]; }
-      else if ((m = s.match(/^Your ([A-Z][\w']+)(?: and ([A-Z][\w']+))? (?:move faster and )?gain (.+)$/))) { const ws = [m[1], m[2]].filter(Boolean); const ROLE = { fighters: 'Fighter', assassins: 'Assassin', tanks: 'Tank', casters: 'Caster', marksmen: 'Marksman', specialists: 'Specialist' };
-        if (ws.every(w => ROLE[w.toLowerCase()])) cond.roles = ws.map(w => ROLE[w.toLowerCase()]); else { const ts = ws.map(traitWord); if (!ts.every(Boolean)) return null; cond.traits = ts; } gain = m[3]; }
+      else if ((m = s.match(/^Your champion that starts combat in the center of the front row gains (.+)$/i))) { cond.centerFront = true; gain = m[1]; }
+      else if ((m = s.match(/^If you have exactly (\d+) allies in your first row, grant them (.+)$/i))) { cond.frontCountExact = +m[1]; cond.frontOnly = true; gain = m[2]; }
+      else if ((m = s.match(/^When you field exactly 2 copies of a champion, they both gain (.+)$/i))) { cond.doubleCopies = true; gain = m[1]; }
+      else if ((m = s.match(/^Your ([A-Z][\w']+)(?: and ([A-Z][\w']+))? (?:move faster and )?gain (.+)$/))) {
+        const ws = [m[1], m[2]].filter(Boolean);
+        const ROLE = { fighters: 'Fighter', assassins: 'Assassin', tanks: 'Tank', casters: 'Caster', marksmen: 'Marksman', specialists: 'Specialist' };
+        if (ws.every(w => ROLE[w.toLowerCase()])) cond.roles = ws.map(w => ROLE[w.toLowerCase()]);
+        else { const ts = ws.map(traitWord); if (!ts.every(Boolean)) return null; cond.traits = ts; }
+        gain = m[3];
+      }
       else if ((m = s.match(/^([A-Z][\w'/ ]+?) champions gain (.+)$/))) { trait = traitWord(m[1]); if (!trait) return null; gain = m[2]; }
+      else if ((m = s.match(/^(?:Your team|Allies|Champions|Your champions|Your allies) gains? (.+)$/i))) { gain = m[1]; }
       else return null;
       const fx = statFx(gain); if (!Object.keys(fx).length) return null;
+      if (cond.precision) fx.precision = true;
       return trait ? { trait, fx } : { cond, fx };
     }
     function triggers(res) {
@@ -921,6 +938,23 @@ window.TL = window.TL || {};
       });
       res.triggers = res.triggers.filter(x => x.grants && x.grants.length);
       res.skipped = left;
+      if (/^gain another copy of them at the start of each round for the rest of the game$/i.test(res.skipped.join(' '))) {
+        res.triggers.push({ on: 'round', grants: [{ k: 'sameChamp', n: 1 }], every: true });
+        res.skipped = res.skipped.filter(x => !/^gain another copy of them at the start of each round for the rest of the game$/i.test(x));
+      }
+      if (/at the start of each round, gain 1 shop reroll for every 10 gold above 50 \(max 80 gold\)/i.test(res.text)) {
+        res.flags.investedRerolls = true;
+        res.skipped = res.skipped.filter(x => !/at the start of each round, gain 1 shop reroll for every 10 gold above 50/i.test(x));
+      }
+      if (/each time your shop is rerolled you have a 45% chance to gain a free reroll/i.test(res.text)) {
+        res.flags.prismaticTicket = true;
+        res.skipped = res.skipped.filter(x => !/each time your shop is rerolled/i.test(x));
+      }
+      if (/buying xp costs 1 less/i.test(res.text)) {
+        res.flags.xpCostReduction = 1;
+        res.skipped = res.skipped.filter(x => !/buying xp costs 1 less/i.test(x));
+      }
+      if (aug.id === 'augmented-power') res.flags.nextAugTierUp = true;
       return res;
     }
     function parse(aug) {
@@ -938,9 +972,13 @@ window.TL = window.TL || {};
           if (kind) { res.grants.push({ k: 'choice', pool: kind, n: 1, of: choose[3] ? (+choose[2] || NUM[choose[2].toLowerCase()] || 3) : 3, gold: /gold-generating/.test(pool) }); return; }
           res.skipped.push(s0); return;
         }
+        const die = s.match(/^roll a die and gain gold equal to the number rolled$/i);
+        if (die) { res.grants.push({ k: 'dieGold', sides: 6 }); return; }
+        const flip = s.match(/^then flip a coin and gain (\\d+) gold if you flip heads$/i);
+        if (flip) { res.grants.push({ k: 'coin', heads: [{ k: 'gold', n: +flip[1] }], tails: [] }); return; }
         const coin = s.match(/^if (heads|tails),? gain (.+)$/i);
         if (coin) { const tmp = []; if (coin[2].split(/,\s*(?:and\s+)?|\s+and\s+/).every(p => part(p.replace(/^(\d+) more gold$/i, '$1 gold'), tmp, {}))) { res.coin = res.coin || { heads: [], tails: [] }; res.coin[coin[1].toLowerCase()].push(...tmp); return; } }
-        if (!/^gain\b/i.test(s)) { if (/\bgain\b/i.test(s)) res.skipped.push(s0); return; }
+        if (!/^gain\b/i.test(s)) { if (/\b(?:gain|gains|grant|grants|heal|heals|deal|deals)\b/i.test(s)) res.skipped.push(s0); return; }
         let body = s.replace(/^gain\s+/i, '');
         for (const m of body.matchAll(/(?:\s+now)?,?\s+(?:and|then)\s+/gi)) { const rest = body.slice(m.index + m[0].length); if (/\b(after|every|each|at the start|another|more|flip|rest of the game)\b/i.test(rest)) { res.skipped.push(rest); body = body.slice(0, m.index); break; } }
         const later = body.match(/,?\s*(?:and\s+)?([^,]*\bin \d+ rounds?)$/i) || body.match(/\s+now (and another in \d+ rounds?)$/i);
