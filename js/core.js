@@ -155,7 +155,7 @@ window.TL = window.TL || {};
   const KEY = 'tftLab19.v2', LEGACY_KEY = 'tftLab19';
   TL.defaultState = () => ({
     version: 2,
-    settings: { board3d: true, eventDate: '', eventName: '일반 게임', playerName: '나', showKo: true, scorePresets: [{ id: 'std', name: '기본 8-1', map: [8, 7, 6, 5, 4, 3, 2, 1] }], activePreset: 'std', defaultPatch: '19.2', lastAutoBackup: null, koText: 1 },
+    settings: { board3d: true, eventDate: '', eventName: '일반 게임', playerName: '나', showKo: true, defaultPatch: '19.2', lastAutoBackup: null, koText: 1 },
     checklist: [],
     builder: { board: [], bench: Array(9).fill(null), level: 8, selected: null, unlocked: {}, collab: [], snapshot: null, compare: [], filters: { q: '', cost: 'all', trait: 'all', unlock: 'all' } },
     comps: [],
@@ -189,14 +189,13 @@ window.TL = window.TL || {};
     if (old.enemy && (old.enemy.board || []).length) s.scout.opponents.push({ id: TL.uid('o'), name: old.enemy.name || '이전 정찰', comp: '', notes: old.counterNote || '', board: old.enemy.board.map(conv).filter(Boolean) });
     if (Array.isArray(old.checklist)) old.checklist.forEach((v, i) => { if (s.checklist[i]) s.checklist[i].d = !!v; });
     if (old.eventDate) s.settings.eventDate = old.eventDate;
-    if (Array.isArray(old.scoreMap) && old.scoreMap.length === 8) s.settings.scorePresets[0].map = old.scoreMap.map(Number);
     s.migratedFrom = '0.1.0';
     return s;
   };
   TL.loadState = () => {
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
-    if (raw) { try { const st = deepMerge(TL.defaultState(), JSON.parse(raw)); st.settings.eventName = '일반 게임'; st.settings.eventDate = ''; st.checklist = []; (st.records?.games || []).forEach(g => { if (/대회|스크림|tournament/i.test(g.event || '')) g.event = '일반 게임'; }); if (!st.settings.koText) { st.settings.showKo = true; st.settings.koText = 1; } return st; } catch (e) { console.warn('state parse failed', e); TL._stateCorrupt = raw; } } // koText: v2.5 official Korean text → turn Korean display on once
+    if (raw) { try { const st = deepMerge(TL.defaultState(), JSON.parse(raw)); st.settings.eventName = '일반 게임'; st.settings.eventDate = ''; st.checklist = []; delete st.settings.scorePresets; delete st.settings.activePreset; (st.records?.games || []).forEach(g => { if (/대회|스크림|tournament/i.test(g.event || '')) g.event = '일반 게임'; }); if (!st.settings.koText) { st.settings.showKo = true; st.settings.koText = 1; } return st; } catch (e) { console.warn('state parse failed', e); TL._stateCorrupt = raw; } } // koText: v2.5 official Korean text → turn Korean display on once
     try { const old = localStorage.getItem(LEGACY_KEY); if (old) { const st = TL.migrateLegacy(JSON.parse(old)); TL._migrated = true; return st; } } catch (e) { console.warn('legacy migrate failed', e); }
     return TL.defaultState();
   };
