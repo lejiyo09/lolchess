@@ -1812,3 +1812,46 @@ body.sim-imm main{padding:8px 10px 0}
 .tc-khada-credit{font-size:9px!important;color:#9aa9d4!important}
 .tc-khada-link{display:inline-block;margin-top:5px;color:#d8bc7d;font-size:10px;text-decoration:underline}
 @media(max-width:620px){.tc-khada-frame{height:350px}.tc-khada-results{grid-template-columns:1fr}}
+
+
+/* Ranked ladder — TFT Regalia emblems and LP panel */
+.rank-hero{display:grid;grid-template-columns:170px minmax(0,1fr) minmax(190px,230px);align-items:center;gap:18px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 18% 48%,rgba(103,83,174,.2),transparent 45%),linear-gradient(120deg,#111a3a,#0c1229 66%,#17152e)}
+.rank-hero-art{display:grid;place-items:center;min-height:170px}
+.rank-crest{width:var(--rank-crest-size,92px);height:var(--rank-crest-size,92px);display:inline-grid;place-items:center;position:relative;flex:none}
+.rank-crest img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.42))}
+.rank-crest-fallback{display:none;position:absolute;inset:12%;place-items:center;border:1px solid #8b82b7;border-radius:42%;font:700 32px Georgia,serif;color:#ead9ff;background:linear-gradient(145deg,#34305d,#171b39)}
+.rank-hero-info{min-width:0}
+.rank-eyebrow{font-size:10px;letter-spacing:1.3px;font-weight:800;color:#a8a5d1}
+.rank-hero-info h2{font-size:clamp(24px,3vw,34px);margin:4px 0 2px;color:#f4f1ff}
+.rank-lp-line{display:flex;align-items:center;gap:8px;color:#d5d7e9;margin:4px 0 12px}
+.rank-lp-line strong{font-size:25px;color:#f4d18b;font-variant-numeric:tabular-nums}
+.rank-lp-token{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 5px;border:1px solid #a9864b;border-radius:50%;color:#f1ce82;font-size:9px;font-weight:900;box-shadow:inset 0 0 8px #80602d66}
+.rank-progress{margin-top:8px}
+.rank-progress-head,.rank-progress-foot{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#c2c7e2}
+.rank-progress-head b{color:#f1d28b}
+.rank-progress-track{height:8px;border-radius:20px;background:#070d21;border:1px solid #30365d;overflow:hidden;margin:6px 0}
+.rank-progress-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#7961ba,#dfbc72);box-shadow:0 0 12px #aa8ee855}
+.rank-progress-foot{color:#8891b9;font-size:10px}
+.rank-note{display:block;margin-top:9px;color:#9da6cc}
+.rank-hero-action{display:flex;flex-direction:column;align-items:center;gap:9px}
+.rank-queue{width:100%;min-height:46px;font-size:14px;font-weight:800;box-shadow:0 5px 20px #0005}
+.rank-hero-action small{font-size:10px;color:#a6acd0;text-align:center}
+.rank-stats{margin-top:12px}
+.rank-bottom{margin-top:12px;align-items:start}
+.rank-history{display:flex;flex-direction:column;gap:0;margin-top:6px}
+.rank-history-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #222d54}
+.rank-history-icon{display:grid;place-items:center}
+.rank-history-main{min-width:0;display:flex;flex-direction:column;gap:3px}
+.rank-history-main b{font-size:12px;color:#e4e7f7}
+.rank-history-main small{font-size:10px;color:#8994bd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-history-row>strong{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#c0c6df}
+.rank-history-row>strong.positive{color:#82e2b2}
+.rank-history-row>strong.negative{color:#ff9eaa}
+.rank-rules{display:flex;flex-direction:column;gap:0;margin-top:5px}
+.rank-rules>div{display:grid;grid-template-columns:105px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid #222d54;font-size:11px}
+.rank-rules b{color:#e7d4a7}
+.rank-rules span{color:#abb3d2;line-height:1.5}
+.rank-name{font-weight:800}
+.rank-iron{color:#bfc9d9}.rank-bronze{color:#cf956a}.rank-silver{color:#dbe3ed}.rank-gold{color:#f0d078}.rank-platinum{color:#75d5c1}.rank-emerald{color:#63d89b}.rank-diamond{color:#a7a0ff}.rank-master{color:#d4a3ff}.rank-grandmaster{color:#ff8c96}.rank-challenger{color:#91d8ff}
+@media(max-width:900px){.rank-hero{grid-template-columns:120px minmax(0,1fr);gap:10px}.rank-hero-art{min-height:130px}.rank-hero-action{grid-column:1/-1;align-items:stretch}.rank-hero-action small{text-align:center}}
+@media(max-width:560px){.rank-hero{grid-template-columns:82px minmax(0,1fr);padding:12px}.rank-hero-art{min-height:90px}.rank-hero-art .rank-crest{--rank-crest-size:82px!important}.rank-hero-info h2{font-size:23px}.rank-rules>div{grid-template-columns:84px minmax(0,1fr)}.rank-history-row{grid-template-columns:38px minmax(0,1fr) auto}.rank-history-icon .rank-crest{--rank-crest-size:30px!important}}
