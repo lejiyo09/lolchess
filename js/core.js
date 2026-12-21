@@ -539,7 +539,7 @@ window.TL = window.TL || {};
       el.classList.toggle('tilt', !opts.mini && !opts.noTilt && TL.state?.settings?.board3d !== false);
       if (opts.mini) return;
       if (opts.readOnly) {
-        if (opts.onInspect) TL.$('.hex.occ', el).forEach(h => {
+        if (opts.onInspect) TL.$$('.hex.occ', el).forEach(h => {
           h.onclick = () => opts.onInspect(h.dataset.uid);
           h.oncontextmenu = e => { e.preventDefault(); opts.onInspect(h.dataset.uid); };
         });
