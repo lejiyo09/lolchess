@@ -3,15 +3,2542 @@
     "schemaVersion": 1,
     "set": 19,
     "patch": "19.2",
+    "dataDragonVersion": "16.24.1",
     "source": [
-      "Riot Games Data Dragon 16.23.1 — TFT Arena catalog",
-      "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/en_US/tft-arena.json"
+      "Riot Games Data Dragon 16.24.1 — TFT Static Data",
+      "https://developer.riotgames.com/docs/tft#static-data",
+      "Snapshot mirror (official Data Dragon files, commit 7fa0ca2cc8b88f59c99a9af95244910e3197995f)",
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/tft-arena.json",
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/ko_KR/tft-arena.json"
     ],
-    "imageBase": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-arena/",
     "updated": "2026-12-21",
-    "status": "unverified",
-    "count": 0,
-    "note": "카탈로그 스키마 준비 단계. 빈 배열은 아레나가 없다는 뜻이 아니며 공식 Data Dragon 인벤토리 대조 후 항목을 채운다."
+    "sourceSnapshot": "2026-12-16",
+    "status": "live",
+    "count": 140,
+    "visibleCount": 139,
+    "hiddenCount": 1,
+    "note": "Riot Data Dragon 전체 목록. BaselineTest는 테스트용 항목이며 Default Arena와 riotId가 중복되어 도감에서 숨김."
   },
-  "arenas": []
+  "arenas": [
+    {
+      "id": "a-purrfect-plan",
+      "riotId": "87",
+      "sourceKey": "A Purrfect Plan",
+      "name": "A Purrfect Plan",
+      "nameKo": "완벽한 계획이냥",
+      "image": {
+        "full": "87.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/87.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/a-purrfect-plan.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "akana-arena",
+      "riotId": "30",
+      "sourceKey": "Akana Arena",
+      "name": "Akana Arena",
+      "nameKo": "아카나 결투장",
+      "image": {
+        "full": "30.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/30.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/akana-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "ao-shin-s-summit-spa",
+      "riotId": "69",
+      "sourceKey": "Ao Shin's Summit Spa",
+      "name": "Ao Shin's Summit Spa",
+      "nameKo": "아오 신의 꼭대기 온천",
+      "image": {
+        "full": "69.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/69.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/ao-shin-s-summit-spa.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "arrowhead-arena",
+      "riotId": "4",
+      "sourceKey": "Arrowhead Arena",
+      "name": "Arrowhead Arena",
+      "nameKo": "화살촉 결투장",
+      "image": {
+        "full": "4.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/4.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/arrowhead-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "aurora-peak",
+      "riotId": "1025",
+      "sourceKey": "Aurora Peak",
+      "name": "Aurora Peak",
+      "nameKo": "여명의 정상",
+      "image": {
+        "full": "1025.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1025.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/aurora-peak.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "avarosa-arena",
+      "riotId": "10",
+      "sourceKey": "Avarosa Arena",
+      "name": "Avarosa Arena",
+      "nameKo": "아바로사 결투장",
+      "image": {
+        "full": "10.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/10.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/avarosa-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "baselinetest",
+      "riotId": "1",
+      "sourceKey": "BaselineTest",
+      "name": "BaselineTest",
+      "nameKo": "기본 결투장",
+      "image": {
+        "full": "1.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1.png",
+      "hidden": true,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/baselinetest.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "bilgewater-bay",
+      "riotId": "111",
+      "sourceKey": "Bilgewater Bay",
+      "name": "Bilgewater Bay",
+      "nameKo": "빌지워터 만",
+      "image": {
+        "full": "111.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/111.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/bilgewater-bay.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "biosphere-central",
+      "riotId": "1027",
+      "sourceKey": "Biosphere Central",
+      "name": "Biosphere Central",
+      "nameKo": "바이오스피어 본부",
+      "image": {
+        "full": "1027.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1027.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/biosphere-central.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "black-hole-arena",
+      "riotId": "17",
+      "sourceKey": "Black Hole Arena",
+      "name": "Black Hole Arena",
+      "nameKo": "블랙홀 결투장",
+      "image": {
+        "full": "17.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/17.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/black-hole-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "blackcliff-gorge",
+      "riotId": "73",
+      "sourceKey": "Blackcliff Gorge",
+      "name": "Blackcliff Gorge",
+      "nameKo": "검은절벽 골짜기",
+      "image": {
+        "full": "73.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/73.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/blackcliff-gorge.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "bridge-of-progress",
+      "riotId": "1004",
+      "sourceKey": "Bridge of Progress",
+      "name": "Bridge of Progress",
+      "nameKo": "진보의 다리",
+      "image": {
+        "full": "1004.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1004.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/bridge-of-progress.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "celebration-of-tomorrow",
+      "riotId": "66",
+      "sourceKey": "Celebration of Tomorrow",
+      "name": "Celebration of Tomorrow",
+      "nameKo": "미래의 축하",
+      "image": {
+        "full": "66.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/66.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/celebration-of-tomorrow.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "celestial-arena",
+      "riotId": "19",
+      "sourceKey": "Celestial Arena",
+      "name": "Celestial Arena",
+      "nameKo": "천상의 결투장",
+      "image": {
+        "full": "19.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/19.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/celestial-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "chemtech-plaza",
+      "riotId": "56",
+      "sourceKey": "Chemtech Plaza",
+      "name": "Chemtech Plaza",
+      "nameKo": "화학공학 광장",
+      "image": {
+        "full": "56.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/56.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/chemtech-plaza.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "choncc-s-chill-zone",
+      "riotId": "1016",
+      "sourceKey": "Choncc's Chill Zone",
+      "name": "Choncc's Chill Zone",
+      "nameKo": "배불뚝이의 쉼터",
+      "image": {
+        "full": "1016.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1016.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/choncc-s-chill-zone.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "choncc-s-splash-resort",
+      "riotId": "72",
+      "sourceKey": "Choncc's Splash Resort",
+      "name": "Choncc's Splash Resort",
+      "nameKo": "배불뚝이의 어푸푸 리조트",
+      "image": {
+        "full": "72.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/72.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/choncc-s-splash-resort.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "claw-and-order",
+      "riotId": "89",
+      "sourceKey": "Claw and Order",
+      "name": "Claw and Order",
+      "nameKo": "발톱과 질서",
+      "image": {
+        "full": "89.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/89.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/claw-and-order.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "cloud-arena",
+      "riotId": "14",
+      "sourceKey": "Cloud Arena",
+      "name": "Cloud Arena",
+      "nameKo": "바람 결투장",
+      "image": {
+        "full": "14.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/14.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/cloud-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "club-2-arena",
+      "riotId": "36",
+      "sourceKey": "Club 2 Arena",
+      "name": "Club 2 Arena",
+      "nameKo": "클럽 2 결투장",
+      "image": {
+        "full": "36.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/36.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/club-2-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "count-spatula-arena",
+      "riotId": "41",
+      "sourceKey": "Count Spatula Arena",
+      "name": "Count Spatula Arena",
+      "nameKo": "뒤집개 백작 결투장",
+      "image": {
+        "full": "41.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/41.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/count-spatula-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "court-of-chaos-arena",
+      "riotId": "45",
+      "sourceKey": "Court of Chaos Arena",
+      "name": "Court of Chaos Arena",
+      "nameKo": "혼돈의 궁정 결투장",
+      "image": {
+        "full": "45.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/45.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/court-of-chaos-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "crash-site-arena",
+      "riotId": "26",
+      "sourceKey": "Crash Site Arena",
+      "name": "Crash Site Arena",
+      "nameKo": "충돌 현장 결투장",
+      "image": {
+        "full": "26.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/26.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/crash-site-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "cyber-city-heights",
+      "riotId": "1010",
+      "sourceKey": "Cyber City Heights",
+      "name": "Cyber City Heights",
+      "nameKo": "사이버 시티 최상층",
+      "image": {
+        "full": "1010.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1010.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/cyber-city-heights.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "cyber-city-streets",
+      "riotId": "1008",
+      "sourceKey": "Cyber City Streets",
+      "name": "Cyber City Streets",
+      "nameKo": "사이버 시티의 거리",
+      "image": {
+        "full": "1008.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1008.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/cyber-city-streets.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "dankest-dungeon",
+      "riotId": "50",
+      "sourceKey": "Dankest Dungeon",
+      "name": "Dankest Dungeon",
+      "nameKo": "으스스한 던전",
+      "image": {
+        "full": "50.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/50.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/dankest-dungeon.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "dawn-of-progress",
+      "riotId": "64",
+      "sourceKey": "Dawn of Progress",
+      "name": "Dawn of Progress",
+      "nameKo": "진보의 새벽",
+      "image": {
+        "full": "64.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/64.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/dawn-of-progress.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "default-arena",
+      "riotId": "1",
+      "sourceKey": "Default Arena",
+      "name": "Default Arena",
+      "nameKo": "기본 결투장",
+      "image": {
+        "full": "1.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/default-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "desert-path",
+      "riotId": "49",
+      "sourceKey": "Desert Path",
+      "name": "Desert Path",
+      "nameKo": "사막의 길",
+      "image": {
+        "full": "49.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/49.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/desert-path.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "destination",
+      "riotId": "33",
+      "sourceKey": "Destination",
+      "name": "Destination",
+      "nameKo": "끝 결투장",
+      "image": {
+        "full": "33.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/33.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/destination.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "divine-serpent-realm",
+      "riotId": "1006",
+      "sourceKey": "Divine Serpent Realm",
+      "name": "Divine Serpent Realm",
+      "nameKo": "신성한 뱀의 영역",
+      "image": {
+        "full": "1006.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1006.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/divine-serpent-realm.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "doughcat-s-sushi-train-express",
+      "riotId": "1033",
+      "sourceKey": "Doughcat's Sushi Train Express",
+      "name": "Doughcat's Sushi Train Express",
+      "nameKo": "맛있냥의 초밥 특급",
+      "image": {
+        "full": "1033.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1033.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/doughcat-s-sushi-train-express.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "down-to-the-last-drop",
+      "riotId": "1003",
+      "sourceKey": "Down to The Last Drop",
+      "name": "Down to The Last Drop",
+      "nameKo": "마지막 한 잔까지",
+      "image": {
+        "full": "1003.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1003.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/down-to-the-last-drop.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "draconic-arena",
+      "riotId": "5",
+      "sourceKey": "Draconic Arena",
+      "name": "Draconic Arena",
+      "nameKo": "용의 결투장",
+      "image": {
+        "full": "5.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/5.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/draconic-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "dragon-nursery",
+      "riotId": "68",
+      "sourceKey": "Dragon Nursery",
+      "name": "Dragon Nursery",
+      "nameKo": "용 놀이방",
+      "image": {
+        "full": "68.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/68.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/dragon-nursery.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "dreadnova-arena",
+      "riotId": "31",
+      "sourceKey": "Dreadnova Arena",
+      "name": "Dreadnova Arena",
+      "nameKo": "행성 파괴자 결투장",
+      "image": {
+        "full": "31.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/31.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/dreadnova-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "dreams-of-earth",
+      "riotId": "123",
+      "sourceKey": "Dreams of Earth",
+      "name": "Dreams of Earth",
+      "nameKo": "땅의 꿈",
+      "image": {
+        "full": "123.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/123.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/dreams-of-earth.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "drifting-park-arena",
+      "riotId": "25",
+      "sourceKey": "Drifting Park Arena",
+      "name": "Drifting Park Arena",
+      "nameKo": "부유하는 정원 결투장",
+      "image": {
+        "full": "25.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/25.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/drifting-park-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "enchanted-archives",
+      "riotId": "1000",
+      "sourceKey": "Enchanted Archives",
+      "name": "Enchanted Archives",
+      "nameKo": "마법 물품 보관소",
+      "image": {
+        "full": "1000.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1000.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/enchanted-archives.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "everything-goes-on",
+      "riotId": "78",
+      "sourceKey": "Everything Goes On",
+      "name": "Everything Goes On",
+      "nameKo": "Everything Goes On",
+      "image": {
+        "full": "78.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/78.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/everything-goes-on.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "festival-arena",
+      "riotId": "28",
+      "sourceKey": "Festival Arena",
+      "name": "Festival Arena",
+      "nameKo": "축제 결투장",
+      "image": {
+        "full": "28.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/28.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/festival-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "fields-of-justice",
+      "riotId": "92",
+      "sourceKey": "Fields of Justice",
+      "name": "Fields of Justice",
+      "nameKo": "정의의 전장",
+      "image": {
+        "full": "92.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/92.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/fields-of-justice.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "fields-of-volrachnun",
+      "riotId": "1021",
+      "sourceKey": "Fields of Volrachnun",
+      "name": "Fields of Volrachnun",
+      "nameKo": "볼라크넌의 들판",
+      "image": {
+        "full": "1021.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1021.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/fields-of-volrachnun.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "firelight-hideout",
+      "riotId": "1005",
+      "sourceKey": "Firelight Hideout",
+      "name": "Firelight Hideout",
+      "nameKo": "점화단 은신처",
+      "image": {
+        "full": "1005.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1005.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/firelight-hideout.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "frostguard-arena",
+      "riotId": "11",
+      "sourceKey": "Frostguard Arena",
+      "name": "Frostguard Arena",
+      "nameKo": "서리방패 결투장",
+      "image": {
+        "full": "11.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/11.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/frostguard-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "golden-bakery",
+      "riotId": "46",
+      "sourceKey": "Golden Bakery",
+      "name": "Golden Bakery",
+      "nameKo": "황금 빵집",
+      "image": {
+        "full": "46.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/46.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/golden-bakery.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "golden-dragon-skyscraper",
+      "riotId": "117",
+      "sourceKey": "Golden Dragon Skyscraper",
+      "name": "Golden Dragon Skyscraper",
+      "nameKo": "황금빛 용 마천루",
+      "image": {
+        "full": "117.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/117.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/golden-dragon-skyscraper.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "golden-tiger-market",
+      "riotId": "54",
+      "sourceKey": "Golden Tiger Market",
+      "name": "Golden Tiger Market",
+      "nameKo": "황금 호랑이 시장",
+      "image": {
+        "full": "54.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/54.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/golden-tiger-market.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "graffiti-chic-street",
+      "riotId": "1030",
+      "sourceKey": "Graffiti Chic Street",
+      "name": "Graffiti Chic Street",
+      "nameKo": "그라피티 시크 거리",
+      "image": {
+        "full": "1030.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1030.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/graffiti-chic-street.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "grotto-of-the-secret-spa",
+      "riotId": "76",
+      "sourceKey": "Grotto of the Secret Spa",
+      "name": "Grotto of the Secret Spa",
+      "nameKo": "비밀 온천의 동굴",
+      "image": {
+        "full": "76.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/76.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/grotto-of-the-secret-spa.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "gwen-s-snip-snip-spire",
+      "riotId": "1020",
+      "sourceKey": "Gwen’s Snip Snip Spire",
+      "name": "Gwen’s Snip Snip Spire",
+      "nameKo": "그웬의 싹둑싹둑 첨탑",
+      "image": {
+        "full": "1020.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1020.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/gwen-s-snip-snip-spire.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "heaven-s-celestial-court",
+      "riotId": "119",
+      "sourceKey": "Heaven’s Celestial Court",
+      "name": "Heaven’s Celestial Court",
+      "nameKo": "천상의 궁정",
+      "image": {
+        "full": "119.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/119.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/heaven-s-celestial-court.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "hextech-battle-arena",
+      "riotId": "58",
+      "sourceKey": "Hextech Battle Arena",
+      "name": "Hextech Battle Arena",
+      "nameKo": "마법공학 전투 결투장",
+      "image": {
+        "full": "58.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/58.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/hextech-battle-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "high-noon-saloon",
+      "riotId": "47",
+      "sourceKey": "High Noon Saloon",
+      "name": "High Noon Saloon",
+      "nameKo": "하이 눈 라운지",
+      "image": {
+        "full": "47.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/47.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/high-noon-saloon.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "hiss-story-in-the-making",
+      "riotId": "88",
+      "sourceKey": "Hiss-story in the Making",
+      "name": "Hiss-story in the Making",
+      "nameKo": "역사를 만드는 중이다냥",
+      "image": {
+        "full": "88.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/88.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/hiss-story-in-the-making.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "house-of-the-golden-rabbit",
+      "riotId": "84",
+      "sourceKey": "House of the Golden Rabbit",
+      "name": "House of the Golden Rabbit",
+      "nameKo": "황금 토끼의 집",
+      "image": {
+        "full": "84.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/84.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/house-of-the-golden-rabbit.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "impressions-of-water",
+      "riotId": "122",
+      "sourceKey": "Impressions of Water",
+      "name": "Impressions of Water",
+      "nameKo": "물의 인상",
+      "image": {
+        "full": "122.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/122.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/impressions-of-water.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "infernal-arena",
+      "riotId": "13",
+      "sourceKey": "Infernal Arena",
+      "name": "Infernal Arena",
+      "nameKo": "지옥불 결투장",
+      "image": {
+        "full": "13.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/13.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/infernal-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "innovation-avenue",
+      "riotId": "65",
+      "sourceKey": "Innovation Avenue",
+      "name": "Innovation Avenue",
+      "nameKo": "혁신의 가도",
+      "image": {
+        "full": "65.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/65.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/innovation-avenue.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "jadebloom-oasis",
+      "riotId": "75",
+      "sourceKey": "Jadebloom Oasis",
+      "name": "Jadebloom Oasis",
+      "nameKo": "비취꽃 오아시스",
+      "image": {
+        "full": "75.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/75.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/jadebloom-oasis.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "jammin-jazz-ensemble",
+      "riotId": "1041",
+      "sourceKey": "Jammin’ Jazz Ensemble",
+      "name": "Jammin’ Jazz Ensemble",
+      "nameKo": "흥겨운 재즈 앙상블",
+      "image": {
+        "full": "1041.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1041.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/jammin-jazz-ensemble.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "jinx-s-explody-fun-land",
+      "riotId": "51",
+      "sourceKey": "Jinx's Explody-Fun-Land",
+      "name": "Jinx's Explody-Fun-Land",
+      "nameKo": "징크스의 펑펑 놀이터",
+      "image": {
+        "full": "51.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/51.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/jinx-s-explody-fun-land.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "jinx-s-tournament-of-chaos",
+      "riotId": "1032",
+      "sourceKey": "Jinx's Tournament of Chaos",
+      "name": "Jinx's Tournament of Chaos",
+      "nameKo": "징크스의 혼돈 토너먼트",
+      "image": {
+        "full": "1032.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1032.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/jinx-s-tournament-of-chaos.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "journey-s-beginning",
+      "riotId": "48",
+      "sourceKey": "Journey's Beginning",
+      "name": "Journey's Beginning",
+      "nameKo": "여정의 시작",
+      "image": {
+        "full": "48.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/48.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/journey-s-beginning.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "k-o-coliseum",
+      "riotId": "1019",
+      "sourceKey": "K.O. Coliseum",
+      "name": "K.O. Coliseum",
+      "nameKo": "K.O. 콜로세움",
+      "image": {
+        "full": "1019.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1019.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/k-o-coliseum.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "k-da-in-the-convergence",
+      "riotId": "112",
+      "sourceKey": "K/DA in the Convergence",
+      "name": "K/DA in the Convergence",
+      "nameKo": "K/DA의 등장",
+      "image": {
+        "full": "112.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/112.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/k-da-in-the-convergence.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "k-da-practice-room",
+      "riotId": "114",
+      "sourceKey": "K/DA Practice Room",
+      "name": "K/DA Practice Room",
+      "nameKo": "K/DA 연습실",
+      "image": {
+        "full": "114.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/114.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/k-da-practice-room.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "kanmei-arena",
+      "riotId": "29",
+      "sourceKey": "Kanmei Arena",
+      "name": "Kanmei Arena",
+      "nameKo": "칸메이 결투장",
+      "image": {
+        "full": "29.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/29.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/kanmei-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "kila-kila-scramble-sparkle-town",
+      "riotId": "1039",
+      "sourceKey": "Kila Kila Scramble Sparkle Town",
+      "name": "Kila Kila Scramble Sparkle Town",
+      "nameKo": "반짝반짝 우당탕탕 와글와글 타운",
+      "image": {
+        "full": "1039.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1039.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/kila-kila-scramble-sparkle-town.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "le-bunny-bonbon-bistro",
+      "riotId": "125",
+      "sourceKey": "Le Bunny Bonbon Bistro",
+      "name": "Le Bunny Bonbon Bistro",
+      "nameKo": "토끼 사탕 비스트로",
+      "image": {
+        "full": "125.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/125.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/le-bunny-bonbon-bistro.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "le-caf-de-paris",
+      "riotId": "1017",
+      "sourceKey": "Le Café de Paris",
+      "name": "Le Café de Paris",
+      "nameKo": "르 카페 드 파리",
+      "image": {
+        "full": "1017.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1017.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/le-caf-de-paris.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "lunar-city-arena",
+      "riotId": "37",
+      "sourceKey": "Lunar City Arena",
+      "name": "Lunar City Arena",
+      "nameKo": "달의 도시 결투장",
+      "image": {
+        "full": "37.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/37.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/lunar-city-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "lunar-revel-balcony",
+      "riotId": "38",
+      "sourceKey": "Lunar Revel Balcony",
+      "name": "Lunar Revel Balcony",
+      "nameKo": "설맞이 축제 발코니",
+      "image": {
+        "full": "38.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/38.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/lunar-revel-balcony.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "lunar-revel-club-square",
+      "riotId": "39",
+      "sourceKey": "Lunar Revel Club Square",
+      "name": "Lunar Revel Club Square",
+      "nameKo": "설맞이 축제 클럽 광장",
+      "image": {
+        "full": "39.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/39.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/lunar-revel-club-square.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "lunar-revel-docks",
+      "riotId": "40",
+      "sourceKey": "Lunar Revel Docks",
+      "name": "Lunar Revel Docks",
+      "nameKo": "설맞이 축제 부두",
+      "image": {
+        "full": "40.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/40.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/lunar-revel-docks.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "lux-s-demacian-daydream",
+      "riotId": "1007",
+      "sourceKey": "Lux’s Demacian Daydream",
+      "name": "Lux’s Demacian Daydream",
+      "nameKo": "럭스의 데마시아 백일몽",
+      "image": {
+        "full": "1007.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1007.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/lux-s-demacian-daydream.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "magic-duel-arena",
+      "riotId": "1002",
+      "sourceKey": "Magic Duel Arena",
+      "name": "Magic Duel Arena",
+      "nameKo": "마법 결투장",
+      "image": {
+        "full": "1002.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1002.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/magic-duel-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "mecha-prime-zero",
+      "riotId": "91",
+      "sourceKey": "Mecha Prime Zero",
+      "name": "Mecha Prime Zero",
+      "nameKo": "메카 프라임 제로",
+      "image": {
+        "full": "91.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/91.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/mecha-prime-zero.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "monsters-attack",
+      "riotId": "90",
+      "sourceKey": "Monsters Attack!",
+      "name": "Monsters Attack!",
+      "nameKo": "괴물 습격!",
+      "image": {
+        "full": "90.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/90.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/monsters-attack.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "mountain-arena",
+      "riotId": "12",
+      "sourceKey": "Mountain Arena",
+      "name": "Mountain Arena",
+      "nameKo": "대지 결투장",
+      "image": {
+        "full": "12.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/12.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/mountain-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "neon-stage",
+      "riotId": "113",
+      "sourceKey": "Neon Stage",
+      "name": "Neon Stage",
+      "nameKo": "네온 스테이지",
+      "image": {
+        "full": "113.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/113.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/neon-stage.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "night-versus-dawn",
+      "riotId": "1013",
+      "sourceKey": "Night Versus Dawn",
+      "name": "Night Versus Dawn",
+      "nameKo": "어둠과 빛",
+      "image": {
+        "full": "1013.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1013.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/night-versus-dawn.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "ocean-arena",
+      "riotId": "15",
+      "sourceKey": "Ocean Arena",
+      "name": "Ocean Arena",
+      "nameKo": "바다 결투장",
+      "image": {
+        "full": "15.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/15.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/ocean-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "odyssey-jinx-arena",
+      "riotId": "21",
+      "sourceKey": "Odyssey Jinx Arena",
+      "name": "Odyssey Jinx Arena",
+      "nameKo": "오디세이 징크스 결투장",
+      "image": {
+        "full": "21.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/21.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/odyssey-jinx-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "odyssey-malphite-arena",
+      "riotId": "23",
+      "sourceKey": "Odyssey Malphite Arena",
+      "name": "Odyssey Malphite Arena",
+      "nameKo": "오디세이 말파이트 결투장",
+      "image": {
+        "full": "23.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/23.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/odyssey-malphite-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "odyssey-yasuo-arena",
+      "riotId": "22",
+      "sourceKey": "Odyssey Yasuo Arena",
+      "name": "Odyssey Yasuo Arena",
+      "nameKo": "오디세이 야스오 결투장",
+      "image": {
+        "full": "22.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/22.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/odyssey-yasuo-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "outset",
+      "riotId": "35",
+      "sourceKey": "Outset",
+      "name": "Outset",
+      "nameKo": "시작 결투장",
+      "image": {
+        "full": "35.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/35.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/outset.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "path",
+      "riotId": "34",
+      "sourceKey": "Path",
+      "name": "Path",
+      "nameKo": "길 결투장",
+      "image": {
+        "full": "34.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/34.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/path.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "peak-urf",
+      "riotId": "1028",
+      "sourceKey": "Peak URF",
+      "name": "Peak URF",
+      "nameKo": "U.R.F. 정점",
+      "image": {
+        "full": "1028.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1028.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/peak-urf.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "pengu-s-6th-anniversary-arena",
+      "riotId": "1011",
+      "sourceKey": "Pengu’s 6th Anniversary Arena",
+      "name": "Pengu’s 6th Anniversary Arena",
+      "nameKo": "펭구의 6주년 결투장",
+      "image": {
+        "full": "1011.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1011.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/pengu-s-6th-anniversary-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "pengu-s-7th-anniversary-bash",
+      "riotId": "1029",
+      "sourceKey": "Pengu’s 7th Anniversary Bash",
+      "name": "Pengu’s 7th Anniversary Bash",
+      "nameKo": "펭구의 7주년 생파",
+      "image": {
+        "full": "1029.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1029.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/pengu-s-7th-anniversary-bash.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "pentakill-backstage",
+      "riotId": "115",
+      "sourceKey": "Pentakill: Backstage",
+      "name": "Pentakill: Backstage",
+      "nameKo": "펜타킬: 백스테이지",
+      "image": {
+        "full": "115.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/115.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/pentakill-backstage.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "perilously-high-training-stage",
+      "riotId": "1015",
+      "sourceKey": "Perilously High Training Stage",
+      "name": "Perilously High Training Stage",
+      "nameKo": "고위험 고강도 훈련",
+      "image": {
+        "full": "1015.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1015.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/perilously-high-training-stage.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "pit-stop-arena",
+      "riotId": "24",
+      "sourceKey": "Pit Stop Arena",
+      "name": "Pit Stop Arena",
+      "nameKo": "급유소 결투장",
+      "image": {
+        "full": "24.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/24.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/pit-stop-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "poggles-pools",
+      "riotId": "71",
+      "sourceKey": "Poggles' Pools",
+      "name": "Poggles' Pools",
+      "nameKo": "뽀글이 연못",
+      "image": {
+        "full": "71.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/71.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/poggles-pools.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "poro-ranger-hq",
+      "riotId": "83",
+      "sourceKey": "Poro-Ranger HQ",
+      "name": "Poro-Ranger HQ",
+      "nameKo": "포로 정찰대 본부",
+      "image": {
+        "full": "83.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/83.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/poro-ranger-hq.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "prancie-s-retreat",
+      "riotId": "118",
+      "sourceKey": "Prancie’s Retreat",
+      "name": "Prancie’s Retreat",
+      "nameKo": "용발굽의 휴식처",
+      "image": {
+        "full": "118.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/118.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/prancie-s-retreat.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "realm-of-harmony-arena",
+      "riotId": "44",
+      "sourceKey": "Realm of Harmony Arena",
+      "name": "Realm of Harmony Arena",
+      "nameKo": "조화의 영역 결투장",
+      "image": {
+        "full": "44.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/44.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/realm-of-harmony-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "reckoner-arena",
+      "riotId": "98",
+      "sourceKey": "Reckoner Arena",
+      "name": "Reckoner Arena",
+      "nameKo": "검투사 결투장",
+      "image": {
+        "full": "98.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/98.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/reckoner-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "rift-arena",
+      "riotId": "3",
+      "sourceKey": "Rift Arena",
+      "name": "Rift Arena",
+      "nameKo": "협곡 결투장",
+      "image": {
+        "full": "3.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/3.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/rift-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "runic-arena",
+      "riotId": "2",
+      "sourceKey": "Runic Arena",
+      "name": "Runic Arena",
+      "nameKo": "룬 결투장",
+      "image": {
+        "full": "2.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/2.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/runic-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "sanctuary-of-the-ancient",
+      "riotId": "67",
+      "sourceKey": "Sanctuary of the Ancient",
+      "name": "Sanctuary of the Ancient",
+      "nameKo": "고대의 안식처",
+      "image": {
+        "full": "67.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/67.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/sanctuary-of-the-ancient.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "sanctum-of-order-arena",
+      "riotId": "43",
+      "sourceKey": "Sanctum of Order Arena",
+      "name": "Sanctum of Order Arena",
+      "nameKo": "질서의 성소 결투장",
+      "image": {
+        "full": "43.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/43.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/sanctum-of-order-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "sands-of-shurima",
+      "riotId": "93",
+      "sourceKey": "Sands of Shurima",
+      "name": "Sands of Shurima",
+      "nameKo": "슈리마의 모래",
+      "image": {
+        "full": "93.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/93.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/sands-of-shurima.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "shades-of-sky",
+      "riotId": "120",
+      "sourceKey": "Shades of Sky",
+      "name": "Shades of Sky",
+      "nameKo": "하늘의 그림자",
+      "image": {
+        "full": "120.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/120.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/shades-of-sky.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "shimmerstone-fields",
+      "riotId": "74",
+      "sourceKey": "Shimmerstone Fields",
+      "name": "Shimmerstone Fields",
+      "nameKo": "빛바위 들판",
+      "image": {
+        "full": "74.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/74.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/shimmerstone-fields.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "ship-of-discovery",
+      "riotId": "108",
+      "sourceKey": "Ship of Discovery",
+      "name": "Ship of Discovery",
+      "nameKo": "탐험의 배",
+      "image": {
+        "full": "108.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/108.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/ship-of-discovery.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "ship-of-innovation",
+      "riotId": "109",
+      "sourceKey": "Ship of Innovation",
+      "name": "Ship of Innovation",
+      "nameKo": "혁신의 배",
+      "image": {
+        "full": "109.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/109.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/ship-of-innovation.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "ship-of-shadows",
+      "riotId": "110",
+      "sourceKey": "Ship of Shadows",
+      "name": "Ship of Shadows",
+      "nameKo": "그림자의 배",
+      "image": {
+        "full": "110.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/110.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/ship-of-shadows.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "shisa-s-study",
+      "riotId": "57",
+      "sourceKey": "Shisa's Study",
+      "name": "Shisa's Study",
+      "nameKo": "라라의 서재",
+      "image": {
+        "full": "57.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/57.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/shisa-s-study.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "shuriman-overlook",
+      "riotId": "1022",
+      "sourceKey": "Shuriman Overlook",
+      "name": "Shuriman Overlook",
+      "nameKo": "슈리마 전망대",
+      "image": {
+        "full": "1022.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1022.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/shuriman-overlook.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "sky-lantern-s-summit",
+      "riotId": "1024",
+      "sourceKey": "Sky Lantern’s Summit",
+      "name": "Sky Lantern’s Summit",
+      "nameKo": "하늘 등불 꼭대기",
+      "image": {
+        "full": "1024.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1024.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/sky-lantern-s-summit.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "sky-high-station",
+      "riotId": "55",
+      "sourceKey": "Sky-High Station",
+      "name": "Sky-High Station",
+      "nameKo": "하늘 정거장",
+      "image": {
+        "full": "55.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/55.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/sky-high-station.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "skyline-of-dreams",
+      "riotId": "1023",
+      "sourceKey": "Skyline of Dreams",
+      "name": "Skyline of Dreams",
+      "nameKo": "꿈의 지평선",
+      "image": {
+        "full": "1023.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1023.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/skyline-of-dreams.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "spaceship-arena",
+      "riotId": "32",
+      "sourceKey": "Spaceship Arena",
+      "name": "Spaceship Arena",
+      "nameKo": "우주선 결투장",
+      "image": {
+        "full": "32.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/32.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/spaceship-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "splash-party-arena",
+      "riotId": "42",
+      "sourceKey": "Splash Party Arena",
+      "name": "Splash Party Arena",
+      "nameKo": "어푸푸 파티 결투장",
+      "image": {
+        "full": "42.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/42.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/splash-party-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "stellar-planetarium",
+      "riotId": "1031",
+      "sourceKey": "Stellar Planetarium",
+      "name": "Stellar Planetarium",
+      "nameKo": "별빛 천문관",
+      "image": {
+        "full": "1031.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1031.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/stellar-planetarium.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "storm-rift-arena",
+      "riotId": "8",
+      "sourceKey": "Storm Rift Arena",
+      "name": "Storm Rift Arena",
+      "nameKo": "폭풍의 협곡 결투장",
+      "image": {
+        "full": "8.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/8.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/storm-rift-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "summoners-arena",
+      "riotId": "7",
+      "sourceKey": "Summoners' Arena",
+      "name": "Summoners' Arena",
+      "nameKo": "소환사의 결투장",
+      "image": {
+        "full": "7.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/7.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/summoners-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "supernova-arena",
+      "riotId": "20",
+      "sourceKey": "Supernova Arena",
+      "name": "Supernova Arena",
+      "nameKo": "초신성 결투장",
+      "image": {
+        "full": "20.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/20.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/supernova-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "t1-realm-of-legacy",
+      "riotId": "1036",
+      "sourceKey": "T1 Realm of Legacy",
+      "name": "T1 Realm of Legacy",
+      "nameKo": "T1 유산의 왕국",
+      "image": {
+        "full": "1036.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1036.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/t1-realm-of-legacy.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "tearoom-of-tranquility",
+      "riotId": "1018",
+      "sourceKey": "Tearoom of Tranquility",
+      "name": "Tearoom of Tranquility",
+      "nameKo": "평온의 찻집",
+      "image": {
+        "full": "1018.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1018.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/tearoom-of-tranquility.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "the-toxitorium",
+      "riotId": "59",
+      "sourceKey": "The Toxitorium",
+      "name": "The Toxitorium",
+      "nameKo": "독의 전당",
+      "image": {
+        "full": "59.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/59.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/the-toxitorium.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "the-veiled-village",
+      "riotId": "1009",
+      "sourceKey": "The Veiled Village",
+      "name": "The Veiled Village",
+      "nameKo": "숨겨진 마을",
+      "image": {
+        "full": "1009.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1009.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/the-veiled-village.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "threat-level-nom",
+      "riotId": "79",
+      "sourceKey": "Threat Level: Nom",
+      "name": "Threat Level: Nom",
+      "nameKo": "위협 수준: 보통",
+      "image": {
+        "full": "79.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/79.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/threat-level-nom.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "threat-level-ok",
+      "riotId": "80",
+      "sourceKey": "Threat Level: Ok",
+      "name": "Threat Level: Ok",
+      "nameKo": "위협 수준: 적정",
+      "image": {
+        "full": "80.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/80.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/threat-level-ok.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "threat-level-tentacle",
+      "riotId": "81",
+      "sourceKey": "Threat Level: Tentacle",
+      "name": "Threat Level: Tentacle",
+      "nameKo": "위협 수준: 촉수",
+      "image": {
+        "full": "81.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/81.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/threat-level-tentacle.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "touch-of-the-void",
+      "riotId": "94",
+      "sourceKey": "Touch of the Void",
+      "name": "Touch of the Void",
+      "nameKo": "공허의 손길",
+      "image": {
+        "full": "94.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/94.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/touch-of-the-void.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "tournament-of-souls-arena",
+      "riotId": "99",
+      "sourceKey": "Tournament of Souls Arena",
+      "name": "Tournament of Souls Arena",
+      "nameKo": "영혼의 토너먼트 결투장",
+      "image": {
+        "full": "99.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/99.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/tournament-of-souls-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "true-damage-sound-studio",
+      "riotId": "116",
+      "sourceKey": "True Damage Sound Studio",
+      "name": "True Damage Sound Studio",
+      "nameKo": "True Damage 사운드 스튜디오",
+      "image": {
+        "full": "116.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/116.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/true-damage-sound-studio.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "twilight-forest",
+      "riotId": "1034",
+      "sourceKey": "Twilight Forest",
+      "name": "Twilight Forest",
+      "nameKo": "황혼의 숲",
+      "image": {
+        "full": "1034.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1034.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/twilight-forest.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "umbra-s-retreat",
+      "riotId": "70",
+      "sourceKey": "Umbra's Retreat",
+      "name": "Umbra's Retreat",
+      "nameKo": "크릉이의 휴식처",
+      "image": {
+        "full": "70.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/70.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/umbra-s-retreat.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "verdant-arena",
+      "riotId": "6",
+      "sourceKey": "Verdant Arena",
+      "name": "Verdant Arena",
+      "nameKo": "신록의 결투장",
+      "image": {
+        "full": "6.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/6.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/verdant-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "vi-s-pummel-pit",
+      "riotId": "52",
+      "sourceKey": "Vi's Pummel Pit",
+      "name": "Vi's Pummel Pit",
+      "nameKo": "바이의 격투장",
+      "image": {
+        "full": "52.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/52.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/vi-s-pummel-pit.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "whisker-s-mewtant-lab",
+      "riotId": "86",
+      "sourceKey": "Whisker’s Mewtant Lab",
+      "name": "Whisker’s Mewtant Lab",
+      "nameKo": "수염냥의 변종 연구소",
+      "image": {
+        "full": "86.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/86.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/whisker-s-mewtant-lab.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "whispers-of-cave",
+      "riotId": "121",
+      "sourceKey": "Whispers of Cave",
+      "name": "Whispers of Cave",
+      "nameKo": "동굴의 속삭임",
+      "image": {
+        "full": "121.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/121.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/whispers-of-cave.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "willowy-wylds",
+      "riotId": "1037",
+      "sourceKey": "Willowy Wylds",
+      "name": "Willowy Wylds",
+      "nameKo": "버들 야생림",
+      "image": {
+        "full": "1037.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1037.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/willowy-wylds.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "winter-s-claw-arena",
+      "riotId": "9",
+      "sourceKey": "Winter's Claw Arena",
+      "name": "Winter's Claw Arena",
+      "nameKo": "겨울 발톱 결투장",
+      "image": {
+        "full": "9.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/9.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/winter-s-claw-arena.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "yuumi-roomie-zoomieland",
+      "riotId": "1014",
+      "sourceKey": "Yuumi Roomie Zoomieland",
+      "name": "Yuumi Roomie Zoomieland",
+      "nameKo": "유미 루미 주미랜드",
+      "image": {
+        "full": "1014.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/1014.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/yuumi-roomie-zoomieland.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "zaun-city-rooftop",
+      "riotId": "53",
+      "sourceKey": "Zaun City Rooftop",
+      "name": "Zaun City Rooftop",
+      "nameKo": "자운 루프탑",
+      "image": {
+        "full": "53.png",
+        "group": "tft-arena"
+      },
+      "imageUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-arena/53.png",
+      "hidden": false,
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/arenas/zaun-city-rooftop.glb",
+        "status": "awaiting-model"
+      }
+    }
+  ]
 }
