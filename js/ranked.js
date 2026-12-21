@@ -21,11 +21,25 @@
   const DDragon = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-regalia/';
   const CommunityDragon = 'https://raw.communitydragon.org/16.11/game/assets/ux/tftmobile/particles/tft_regalia_';
   const NAMES = ['은하수산책', '롤체연구원', '별빛주머니', '모루장인', '새벽롤러', '황금고래', '전략가꿈나무', '프리즘수집가', '고밸류탐험가', '리롤은과학', '초밥은내꺼', '배치의신'];
-  const LP_PROVISIONAL = [100, 80, 60, 40, 0, 0, 0, 0];
+  const LP_PROVISIONAL = [100, 85, 70, 55, 40, 25, 10, 0];
   // Riot does not publish a fixed LP table by placement. These are simulator tuning values,
   // while preserving Riot's published top-four / bottom-four direction and 100-LP promotion rule.
   const LP_MATCH = [50, 35, 25, 15, -10, -20, -30, -40];
   const RANKED_SEASON = 'Set 19 · Prismatic Tour';
+  // Placement scoring is simulator tuning, not a published Riot formula.
+  // Five 1st places land in Gold IV; consistently lower placements settle lower.
+  function provisionalRankIndex(points, games = 5) {
+    const avg = Math.max(0, Math.min(100, Number(points) / Math.max(1, Number(games) || 1)));
+    if (avg >= 95) return 12; // Gold IV
+    if (avg >= 85) return 10; // Silver II
+    if (avg >= 75) return 8;  // Silver IV
+    if (avg >= 65) return 6;  // Bronze II
+    if (avg >= 50) return 4;  // Bronze IV
+    if (avg >= 35) return 3;  // Iron I
+    if (avg >= 15) return 2;  // Iron II
+    if (avg > 0) return 1;    // Iron III
+    return 0;                 // Iron IV
+  }
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const P = () => {
     if (!TL.state.ranked) TL.state.ranked = {};
@@ -124,13 +138,16 @@
         else if (p.rankIndex === 29) p.rankIndex = 28;
         return;
       }
-      const current = rankAt(p.rankIndex);
-      const lower = rankAt(p.rankIndex - 1);
+      const currentIndex = clamp(Number(p.rankIndex) || 0, 0, LADDER.length - 1);
+      const current = rankAt(currentIndex);
+      const lower = currentIndex > 0 ? rankAt(currentIndex - 1) : null;
       if (lower && current.tier === lower.tier) {
-        p.rankIndex--;
+        p.rankIndex = currentIndex - 1;
         p.lp = clamp(100 + next, 0, 99);
       } else {
-        // Iron–Master tier demotion is protected; division demotion remains possible.
+        // Tier demotion is protected; division demotion remains possible.
+        // Iron IV is the floor and can never become a negative ladder index.
+        p.rankIndex = currentIndex;
         p.lp = 0;
       }
       return;
@@ -152,9 +169,8 @@
       p.provisionalPoints += delta;
       p.placementsPlayed++;
       if (p.placementsPlayed >= 5) {
-        const steps = Math.floor(p.provisionalPoints / 100);
-        p.rankIndex = clamp(2 + steps, 2, 7);
-        p.lp = p.provisionalPoints % 100;
+        p.rankIndex = provisionalRankIndex(p.provisionalPoints, p.placementsPlayed);
+        p.lp = 0;
       }
     } else {
       delta = LP_MATCH[place - 1];
@@ -282,6 +298,6 @@
   V.rankLabel = rankLabel;
   V.iconHTML = iconHTML;
   V.startMatch = startMatch;
-  V._api = { profile: P, applyLP, skillForRank, assignBots, recordResult };
+  V._api = { profile: P, applyLP, provisionalRankIndex, skillForRank, assignBots, recordResult };
   TL.views.ranked = V;
 })(window.TL);
