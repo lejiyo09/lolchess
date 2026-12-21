@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "set": 19,
+    "patch": "19.2",
+    "source": [
+      "Riot Games Data Dragon 16.23.1 — TFT Arena catalog",
+      "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/en_US/tft-arena.json"
+    ],
+    "imageBase": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-arena/",
+    "updated": "2026-12-21",
+    "status": "unverified",
+    "count": 0,
+    "note": "카탈로그 스키마 준비 단계. 빈 배열은 아레나가 없다는 뜻이 아니며 공식 Data Dragon 인벤토리 대조 후 항목을 채운다."
+  },
+  "arenas": []
+}
