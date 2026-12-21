@@ -314,7 +314,9 @@
       "특성: Arcanist, Classical, Heartsteel, Hitmaker, Illbeats, Jazz, True Damage, Disco 변경 반영",
       "아이템·유물: Adaptive Helm, Dragon's Claw, Nashor's Tooth, Steadfast Heart, Blighting Jewel, Forbidden Idol, Lich Bane, Rapid Firecannon, Seeker's Armguard 변경 반영",
       "증강: Hundred Percent Chance Of Slay 추가, Star Power 비활성화, 19.2 주요 수치 조정 반영",
-      "조우자: Gold Subscription은 매 스테이지, Superstar는 3전투마다 시작 챔피언 지급"
+      "조우자: Gold Subscription은 매 스테이지, Superstar는 3전투마다 시작 챔피언 지급",
+      "챔피언: Yuumi 디스크 피해 195/295→200/300, 붕괴 주 대상 피해 비율 40%→45%; Radiant Adaptive Helm 역할 보너스 방어력/마법 저항력 80→85",
+      "시뮬레이터: Crest/Crown 챔피언 보상은 대기석이 가득 차면 빈 보드 칸에 지급"
     ]
   },
   "status": "partial-live"
