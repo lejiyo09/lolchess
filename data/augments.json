@@ -11,7 +11,7 @@
     "updated": "2026-12-21",
     "status": "partial-live",
     "count": 368,
-    "note": "19.2 신규 증강 및 공식 패치노트의 주요 증강 수치 변경을 반영. Star Power는 선택 목록에서 비활성화. 일부 설명형/즉시 보상 효과의 시뮬레이터 구현은 데이터 문구와 별도로 계속 검증 필요.",
+    "note": "19.2 공식 노트 기반으로 신규 증강, 일시 비활성화, 퀘스트·증강 밸런스 변경을 반영. 일부 효과는 데이터 설명과 별개로 시뮬레이터 구현 검증이 남아 있음.",
     "koText": "official ko_kr client text (nameKo / *Ko fields)",
     "availableCount": 367
   },
@@ -2124,7 +2124,7 @@
       "id": "aim-high",
       "name": "Aim High",
       "tier": "Gold",
-      "description": "The first 2 times you purchase a unique unlockable 5-cost champion, gain a recommended item for them and 7 gold.",
+      "description": "When you purchase the unlocked champion, gain 7 gold.",
       "kind": "general",
       "categories": [
         "items",
@@ -2139,7 +2139,7 @@
       "status": "live",
       "apiName": "DA_19_AimHigh",
       "nameKo": "높은 곳을 향해",
-      "descriptionKo": "고유 5단계 해금 챔피언을 최초 2회 구매할 때, 해당 챔피언의 추천 아이템 1개를 획득합니다."
+      "descriptionKo": "해금된 챔피언을 구매하면 7골드를 획득합니다."
     },
     {
       "id": "rare-collection",
@@ -4277,7 +4277,7 @@
       "id": "makeshift-armor-ii",
       "name": "Makeshift Armor II",
       "tier": "Gold",
-      "description": "Champions without items equipped gain 55 Armor and Magic Resist.",
+      "description": "Champions without items equipped gain 55 Armor and Magic Resist. Applies to non-champion allies in 19.2.",
       "kind": "general",
       "categories": [
         "combat",
@@ -4293,7 +4293,7 @@
       "status": "live",
       "apiName": "DA_MakeshiftArmorII",
       "nameKo": "임시변통 방어구 II",
-      "descriptionKo": "아이템이 없는 챔피언이 방어력과 마법 저항력을 50 얻습니다."
+      "descriptionKo": "아이템이 없는 챔피언이 방어력과 마법 저항력을 50 얻습니다. 19.2부터 챔피언이 아닌 아군에게도 적용됩니다."
     },
     {
       "id": "malicious-monetization",
@@ -6093,7 +6093,7 @@
       "id": "k-da-prismatic-tour-2",
       "name": "K/DA Prismatic Tour+",
       "tier": "Prismatic",
-      "description": "Gain the K/DA Prismatic Quest, 3 K/DA champions, 1 Lesser Champion Duplicators, 1 Lesser Champion Duplicators, and 8 free rerolls. Reach 21 star levels of K/DA champions!",
+      "description": "Gain the K/DA Prismatic Quest, 3 K/DA champions, and 8 free rerolls. Reach 21 star levels of K/DA champions!",
       "kind": "trait",
       "categories": [
         "trait",
@@ -6112,7 +6112,7 @@
       "status": "live",
       "apiName": "DA_19_KDAPrismaticTourPlus",
       "nameKo": "K/DA 프리즘 투어+",
-      "descriptionKo": "K/DA 프리즘 퀘스트, K/DA 챔피언 3명, 하급 챔피언 복제기 1개, 무료 새로고침 8회를 획득합니다. K/DA 챔피언 별 레벨 총합 21 달성!"
+      "descriptionKo": "K/DA 프리즘 퀘스트와 K/DA 챔피언 3명, 무료 새로고침 8회를 획득합니다. K/DA 챔피언 별 레벨 합계 21을 달성하세요."
     },
     {
       "id": "slayer-circlet",
