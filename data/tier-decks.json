@@ -1669,7 +1669,7 @@
         },
         {
           "champ": "aurora",
-          "pos": null,
+          "pos": 24,
           "items": [
             "morellonomicon",
             "red-buff",
