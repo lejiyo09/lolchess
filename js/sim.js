@@ -1834,6 +1834,9 @@
   function shopHTML() {
     const s2 = S();
     const R2 = TL.data.rules(); const need = E.xpToNext(s2.level); const plan = shopOK();
+    const xpMax = s2.level >= (R2.maxLevelByXp || 10) + (trk().beast ? 1 : 0);
+    const xpDisabled = !plan || xpMax;
+    const rollDisabled = !plan || (!(s2.freeRerolls > 0) && s2.gold < (R2.rerollCost ?? 2));
     const stk = s2.streak || 0;
     return `<div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
       <div class="ts-top">
@@ -1845,8 +1848,8 @@
       </div>
       <div class="ts-main">
         <div class="ts-btns">
-          <button class="ts-btn" id="sXp" ${!plan ? 'disabled' : ''} title="XP ${R2.xpPerBuy ?? 4} 구매 (F)"><span class="ts-t">XP 구매<small>F</small></span>${TL.ui.coin(R2.xpBuyCost ?? 4)}</button>
-          <button class="ts-btn" id="sRoll" ${!plan ? 'disabled' : ''} title="새로고침 (D)"><span class="ts-t">새로고침<small>D${s2.freeRerolls > 0 ? ' · 무료 ' + s2.freeRerolls : ''}</small></span>${s2.freeRerolls > 0 ? '<b class="ts-free">무료</b>' : TL.ui.coin(R2.rerollCost ?? 2)}</button>
+          <button class="ts-btn" id="sXp" ${xpDisabled ? 'disabled' : ''} title="XP ${R2.xpPerBuy ?? 4} 구매 (F)"><span class="ts-t">XP 구매<small>F</small></span>${TL.ui.coin(R2.xpBuyCost ?? 4)}</button>
+          <button class="ts-btn" id="sRoll" ${rollDisabled ? 'disabled' : ''} title="새로고침 (D)"><span class="ts-t">새로고침<small>D${s2.freeRerolls > 0 ? ' · 무료 ' + s2.freeRerolls : ''}</small></span>${s2.freeRerolls > 0 ? '<b class="ts-free">무료</b>' : TL.ui.coin(R2.rerollCost ?? 2)}</button>
         </div>
         <div class="shop">${s2.shop.map((id, i) => { if (!id) return '<div class="card empty"></div>'; if (String(id).startsWith('inst:')) { const k = +id.split(':')[1]; return `<button class="card cost-${k} inst" data-buy="${i}" title="신비로운 악기 — 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금. 등장 확률·가격은 모델"><span class="cd-inst">🎼</span><span class="cd-bot"><span class="nm">신비로운 악기 ${k}등급</span>${TL.ui.coin(k)}</span></button>`; } const c = TL.data.champ(id); const own = ownedCopies(id); return shopCard(c, { attr: `data-buy="${i}" ${s2.gold < c.cost ? 'data-poor="1"' : ''}`, cls: own ? 'owned' : '', extra: `${own ? `<span class="own" title="보유 ${own}장">${own >= 2 ? '★' : ''}보유 ${own}</span>` : ''}<span class="pool" title="풀 남은 수">풀 ${s2.pool[id]}</span>` }); }).join('')}</div>
       </div></div>`;
