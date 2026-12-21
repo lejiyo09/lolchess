@@ -56,7 +56,7 @@
     const src = iconUrl(t.key);
     const fallback = CommunityDragon + t.key + '.png';
     return '<span class="rank-crest" style="--rank-crest-size:' + (size || 92) + 'px">' +
-      '<img src="' + src + '" alt="' + TL.esc(alt || t.ko) + '" loading="lazy" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.dataset.fallback=\'' + fallback + '\';this.src=this.dataset.fallback}">' +
+      '<img src="' + src + '" alt="' + TL.esc(alt || t.ko) + '" loading="lazy" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://raw.communitydragon.org/16.11/game/assets/ux/tftmobile/particles/tft_regalia_'+ t.key + '.png'}else{this.style.display='none';this.nextElementSibling.style.display='grid'}">' +
       '<span class="rank-crest-fallback" aria-hidden="true">' + TL.esc(t.ko.slice(0, 1)) + '</span></span>';
   }
   function labelHTML(i) {
@@ -252,7 +252,7 @@
       '<span class="pill purple">19.2 · 세트 19</span></div>' +
       '<div class="rank-hero panel"><div class="rank-hero-art">' + iconHTML(r.tier, 148, r.ko) + '</div>' +
       '<div class="rank-hero-info"><div class="rank-eyebrow">' + (provisional ? 'PROVISIONAL · 배치 진행 중' : 'CURRENT RANK · 현재 티어') + '</div>' +
-      '<h2>' + (provisional ? '배치고사' : rankLabel(p.rankIndex)) + '</h2>' +
+      '<h2>' + (provisional ? rankLabel(2) : rankLabel(p.rankIndex)) + '</h2>' +
       '<div class="rank-lp-line"><span class="rank-lp-token">LP</span><strong>' + (provisional ? p.provisionalPoints : p.lp) + '</strong><span>' + (provisional ? '배치 점수' : 'League Points') + '</span></div>' +
       progressHTML(p) +
       '<div class="tiny rank-note">' + (provisional ? '첫 랭크 시즌은 아이언 II에서 시작해. 5경기를 마치면 결과를 바탕으로 티어를 배정해.' : '100 LP를 넘기면 승급전 없이 자동으로 다음 구간으로 올라가고 남은 LP가 이월돼.') + '</div></div>' +
