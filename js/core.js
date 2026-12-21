@@ -540,7 +540,7 @@ window.TL = window.TL || {};
         });
         return;
       }
-      TL.$('.hex', el).forEach(h => {
+      TL.$$('.hex', el).forEach(h => {
         const pos = +h.dataset.pos;
         h.onclick = () => opts.onClick && opts.onClick(pos, h.dataset.uid || null);
         h.oncontextmenu = e => { e.preventDefault(); if (h.dataset.uid && opts.onRemove) opts.onRemove(h.dataset.uid); };
