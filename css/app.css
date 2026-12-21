@@ -784,3 +784,49 @@ body.sim-imm main{padding:8px 10px 0}
 .scout-detail-item p{margin:4px 0 0;color:#c4cde9;font-size:10px;line-height:1.4;white-space:pre-line}
 @media(max-width:820px){.scout-bench{grid-template-columns:repeat(5,minmax(0,1fr))}.scout-bench-slot,.scout-bench-unit{min-height:72px}}
 @media(max-width:520px){.lobby-matchup-hint small{margin-left:0;width:100%}.scout-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.modal.scout-detail-modal{padding:10px}.scout-detail-portrait{width:58px;height:58px}}
+
+/* TFT-like in-place scouting: opponent board replaces the center arena */
+.tft-scoreboard{padding:7px 7px 8px}
+.scoreboard-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:1px 4px 7px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.scoreboard-head b{font-size:12px;letter-spacing:.03em;color:#e9e3cf}
+.scoreboard-head small{font-size:9px;color:var(--muted)}
+.scoreboard-list{display:flex;flex-direction:column;gap:2px}
+.tft-scoreboard .lb-row{width:100%;min-width:0;display:grid;grid-template-columns:27px minmax(0,1fr) 25px 14px;align-items:center;gap:5px;padding:5px 4px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text);text-align:left;cursor:pointer;box-shadow:none}
+.tft-scoreboard .lb-row:hover{background:#171f3d}
+.tft-scoreboard .lb-row.me{border-color:#3e4c79;background:#17213f;cursor:pointer}
+.tft-scoreboard .lb-row.scouted{border-color:#b8964b;background:#26213a;box-shadow:inset 0 0 0 1px #b8964b55}
+.tft-scoreboard .lb-row.possible{background:transparent;box-shadow:none}
+.tft-scoreboard .lb-row.possible:hover{background:#171f3d}
+.tft-scoreboard .lb-row.out{opacity:.42}
+.lb-avatar{width:25px;height:25px;display:grid;place-items:center;flex:none;border-radius:50%;border:2px solid #65739a;background:radial-gradient(circle at 35% 25%,#7287b5,#27365a 70%);color:#f4f0df;font-size:10px;font-weight:900;text-shadow:0 1px 2px #000}
+.lb-avatar.self{border-color:#d4b568;background:radial-gradient(circle at 35% 25%,#e0bd69,#705024 72%);color:#fff6d8}
+.lb-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tft-scoreboard .lb-n{width:auto;max-width:100%;font-size:10.5px;line-height:1.1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tft-scoreboard .lb-hp{width:100%;height:4px;flex:none;background:#351d2b;border-radius:4px;overflow:hidden}
+.tft-scoreboard .lb-hp i{display:block;height:100%;background:linear-gradient(90deg,#38c97a,#9ef0b8);border-radius:4px}
+.tft-scoreboard .lb-hpval{min-width:0!important;text-align:right;font-size:10px;font-variant-numeric:tabular-nums;color:#e8e5d8}
+.matchup-placeholder{width:14px;height:14px;display:block}
+.tft-scoreboard .matchup-sword{justify-self:center;font-size:13px;color:#e4c36d;text-shadow:0 0 7px #e6bc5255}
+.scout-boardbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px;padding:5px 8px;border:1px solid #46527d;border-radius:7px;background:linear-gradient(90deg,#202847,#151c36);color:#e8e3d3}
+.scout-boardbar>div{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0}
+.scout-boardbar b{font-size:12px;color:#f2dfac}
+.scout-boardbar span{font-size:10px;color:#c4cce2}
+.scout-boardbar small{font-size:9px;color:#96a4ca}
+.scout-boardbar button{flex:none}
+.scout-ownhint{font-size:10px;color:#e5d09b;font-weight:700}
+.gf-board.is-scouting{min-width:0}
+.gf-board.is-scouting .board.enemy{background:linear-gradient(160deg,#141d45,#0c1230);border-color:var(--line2)}
+.gf-board.is-scouting .board.enemy .hex{background:#1e2a5a}
+.gf-board.is-scouting .board.enemy .hex.occ{background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 55%,#1a2350),#151d44)}
+.gf-board.is-scouting .board .hex{cursor:default}
+@media(max-width:1280px){
+  .tft-right .tft-scoreboard{display:block}
+  .tft-scoreboard .scoreboard-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px 8px}
+}
+@media(max-width:560px){
+  .tft-scoreboard .scoreboard-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 5px}
+  .tft-scoreboard .lb-row{grid-template-columns:23px minmax(0,1fr) 22px 12px;gap:3px;padding:4px 2px}
+  .lb-avatar{width:22px;height:22px;font-size:9px}
+  .scout-boardbar{align-items:flex-start}
+  .scout-boardbar>div{flex-direction:column;gap:1px}
+}
