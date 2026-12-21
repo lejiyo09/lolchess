@@ -800,6 +800,7 @@ window.TL = window.TL || {};
       if (/^(free )?(shop )?rerolls?$/.test(low)) return out.push({ k: 'reroll', n }), true;
       if (/^(?:player |tactician )?health$/.test(low)) return out.push({ k: 'hp', n }), true;
       t = t.replace(/\s+item$/i, ''); const nn = norm(t);
+      if ((m = low.match(/^(\d)-star copy$/))) return out.push({ k: 'copyChamp', star: +m[1] }), true;
       if ((m = low.match(/^copy of each (\d)-cost champions?$/))) return out.push({ k: 'eachCost', cost: +m[1] }), true;
       for (const [re, type] of CONS) if (re.test(nn)) return out.push({ k: 'cons', type, n }), true;
       if ((m = low.match(/^copies of a random (item )?component$/))) return out.push({ k: 'randComp', n, same: true }), true;
@@ -911,6 +912,7 @@ window.TL = window.TL || {};
         else if ((m = s.match(/^after player combat, gain (\d+) XP if you won or (\d+) XP if you lost$/i))) { T('win', [{ k: 'xp', n: +m[1] }]); ok = T('loss', [{ k: 'xp', n: +m[2] }]); }
         else if ((m = s.match(/^(?:when you reach|at) level (\d+), gain (.+)$/i))) ok = T('level', m[2], { n: +m[1] });
         else if ((m = s.match(/^gain (.+?) when you reach level ([\d, and]+)$/i))) { const ls = m[2].match(/\d+/g).map(Number); ok = ls.map(L => T('level', m[1], { n: L })).every(Boolean); }
+        else if ((m = s.match(/^when you 3-star, gain (.+)$/i))) ok = T('threeStar', m[1], { contextChamp: true });
         else if ((m = s.match(/^gain the same one again every time you level up$/i))) ok = T('levelup', [{ k: 'sameChamp', n: 1 }]);
         else if ((m = s.match(/^when you level up, gain a number of shop refreshes equal to your level \+1$/i))) ok = T('levelup', [{ k: 'reroll', n: 1, perLevel: 1 }]);
         else if ((m = s.match(/^(?:gain )?(.+?) (?:each time|whenever) you level up$/i))) ok = T('levelup', m[1].replace(/^a 2-star champion and /i, ''));
@@ -939,9 +941,10 @@ window.TL = window.TL || {};
       });
       res.triggers = res.triggers.filter(x => x.grants && x.grants.length);
       res.skipped = left;
-      if (/^gain another copy of them at the start of each round for the rest of the game$/i.test(res.skipped.join(' '))) {
+      const worthWaitCopy = x => /^gain another copy of them at the start of each round for the rest of the game\\.?$/i.test(String(x).trim());
+      if (res.skipped.some(worthWaitCopy)) {
         res.triggers.push({ on: 'round', grants: [{ k: 'sameChamp', n: 1 }], every: true });
-        res.skipped = res.skipped.filter(x => !/^gain another copy of them at the start of each round for the rest of the game$/i.test(x));
+        res.skipped = res.skipped.filter(x => !worthWaitCopy(x));
       }
       if (/at the start of each round, gain 1 shop reroll for every 10 gold above 50 \(max 80 gold\)/i.test(res.text)) {
         res.flags.investedRerolls = true;
@@ -985,6 +988,8 @@ window.TL = window.TL || {};
         if (later) { res.skipped.push(later[1].trim()); body = body.slice(0, later.index); }
         body = body.replace(/,\s*an item which .*$/i, '');
         if (/\bbut lose\b/i.test(body)) body = body.replace(/,?\s*but lose/i, ', but lose');
+        const eachCostCopy = body.match(/^a copy of each (\d)-cost champions?$/i);
+        if (eachCostCopy) { res.grants.push({ k: 'eachCost', cost: +eachCostCopy[1] }); return; }
         if (/\b(training dummy|championship hex|golden egg|pack of champions|package|powerful and random reward|rewards? based|various rewards)\b/i.test(body) || COND.test(body.replace(/\bnow\b/ig, ''))) { res.skipped.push(s0); return; }
         const parts = body.split(/,\s*(?:and\s+)?|\s+and\s+/);
         const tmp = [], bad = [];
