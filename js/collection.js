@@ -15,16 +15,64 @@
     if (kind === 'tacticians') return TL.img.tactician(x.id);
     return TL.img.champSplash(x.id) || TL.img.champ(x.id);
   };
-  const modelKind = kind => ({ arenas: 'arena', tacticians: 'tactician', champions: 'champion' })[kind];
-  const modelPath = (kind, x) => {
-    const fn = modelKind(kind);
-    const found = TL.models && TL.models[fn] ? TL.models[fn](x.id) : null;
-    return found || TL.models.expected(kind, x.id);
-  };
-  const hasModel = (kind, x) => {
-    const fn = modelKind(kind);
-    return !!(TL.models && TL.models[fn] && TL.models[fn](x.id));
-  };
+  function khadaItems(payload) {
+    if (Array.isArray(payload)) return payload;
+    if (!payload || typeof payload !== 'object') return [];
+    const pools = [payload.results, payload.models, payload.items, payload.data, payload.result, payload.hits];
+    for (const pool of pools) {
+      if (Array.isArray(pool)) return pool;
+      if (pool && Array.isArray(pool.models)) return pool.models;
+      if (pool && Array.isArray(pool.results)) return pool.results;
+    }
+    return [];
+  }
+  function khadaCandidateLabel(model) {
+    return String(model.name || model.title || model.displayName || model.label || model.alias || ('Khada 모델 #' + model.id));
+  }
+  async function searchKhadaModels(kind, x) {
+    const base = String(x.name || name(x));
+    const terms = kind === 'champions' ? [base + ' TFT Set 19', base] : [base];
+    if (x.nameKo && x.nameKo !== base) terms.push(String(x.nameKo));
+    const found = [];
+    for (const term of [...new Set(terms.map(v => v.trim()).filter(Boolean))]) {
+      const response = await fetch('https://modelviewer.lol/api/search?query=' + encodeURIComponent(term), {
+        method: 'GET', headers: { Accept: 'application/json' }
+      });
+      if (!response.ok) throw new Error('Khada 검색 응답 오류: ' + response.status);
+      found.push(...khadaItems(await response.json()));
+    }
+    const unique = new Map();
+    for (const model of found) {
+      if (!model || model.id === undefined || model.id === null || !model.group) continue;
+      const group = String(model.group).toLowerCase();
+      if (!['tft', 'extras', 'lol'].includes(group)) continue;
+      const item = { ...model, group, label: khadaCandidateLabel(model) };
+      const key = [group, String(model.id), String(model.alias || ''), String(model.tier || '')].join(':');
+      if (!unique.has(key)) unique.set(key, item);
+    }
+    const score = model => {
+      const text = [model.label, model.alias, model.name, model.title].join(' ').toLowerCase();
+      let value = 0;
+      if (kind === 'tacticians' && model.group === 'tft') value += 100;
+      if (kind === 'champions') {
+        if (/tft19|tft_19|tft set 19/.test(text)) value += 100;
+        if (model.group === 'extras') value += 25;
+      }
+      if (kind === 'arenas' && /arena|board|map|stage|전장|결투장/.test(text)) value += 100;
+      return value;
+    };
+    return [...unique.values()].sort((a,b) => score(b)-score(a) || a.label.localeCompare(b.label,'ko'));
+  }
+  function khadaEmbedUrl(model) {
+    const params = new URLSearchParams();
+    params.set('id', String(model.id));
+    params.set('group', String(model.group));
+    params.set('lang', 'ko-KR');
+    params.set('dark', 'true');
+    if (model.alias) params.set('alias', String(model.alias));
+    if (model.tier !== undefined && model.tier !== null) params.set('tier', String(model.tier));
+    return 'https://modelviewer.lol/embed?' + params.toString();
+  }
   function getAll() {
     let rows = tabs[S.tab].get();
     const q = S.query.trim().toLocaleLowerCase();
@@ -44,13 +92,12 @@
     const meta = kind === 'arenas' ? '아레나 · ID ' + (x.riotId || x.id)
       : kind === 'tacticians' ? '전략가 · 티어 ' + (x.tier || '?') + ' · ID ' + x.id
       : String(x.cost) + '코스트 · ' + esc(TL.data.role(x));
-    const model = hasModel(kind, x);
     const thumbClass = kind === 'champions' ? 'tc-thumb tc-champ-thumb' : 'tc-thumb';
     return '<button type="button" class="tc-entry" data-tc-kind="' + kind + '" data-tc-id="' + esc(x.id) + '">' +
       '<span class="' + thumbClass + '">' + (src ? '<img loading="lazy" src="' + esc(src) + '" alt="' + esc(nm) + '" draggable="false">' : '<span class="tc-noart">IMAGE<br>READY</span>') + '</span>' +
       '<span class="tc-entry-name">' + esc(nm) + '</span>' +
       '<span class="tc-entry-meta">' + meta + '</span>' +
-      '<span class="tc-entry-model ' + (model ? 'is-ready' : '') + '">' + (model ? '3D 모델 연결됨' : '3D 모델 대기') + '</span>' +
+      '<span class="tc-entry-model">Khada 3D 모델 검색</span>' +
       '</button>';
   }
   function renderGrid() {
@@ -76,8 +123,6 @@
   }
   function detail(kind, x) {
     const src = image(kind, x);
-    const path = modelPath(kind, x);
-    const ready = hasModel(kind, x);
     let facts = '';
     if (kind === 'arenas') {
       facts = '<div class="tc-fact"><span>Riot ID</span><b>' + esc(x.riotId) + '</b></div>' +
@@ -99,23 +144,51 @@
       '<div class="tc-detail-info"><div class="tc-detail-title">' + esc(name(x)) + '</div>' +
       (x.nameKo ? '<div class="tc-detail-en">' + esc(x.name) + '</div>' : '') +
       facts +
-      '<div class="tc-model-box"><div class="tc-model-state ' + (ready ? 'is-ready' : '') + '">' + (ready ? '3D 모델 파일 확인됨' : '3D 모델 파일 대기 중') + '</div>' +
-      '<p>네가 준비한 GLB 모델은 아래 경로와 파일명으로 추가하면 돼.</p>' +
-      '<code>' + esc(path) + '</code>' +
-      '<button id="tcCopyModel" class="sm" type="button" data-path="' + esc(path) + '">모델 경로 복사</button></div></div></div>';
+      '<div class="tc-model-box"><div class="tc-model-state">Khada 3D 모델 뷰어</div>' +
+      '<p>Khada 검색 API에서 이 항목과 이름이 비슷한 모델을 찾아. 결과를 직접 선택하면 이 창 안에서 3D로 볼 수 있어.</p>' +
+      '<button id="tcKhadaSearch" class="sm primary" type="button">Khada에서 3D 모델 찾기</button>' +
+      '<div id="tcKhadaResults" class="tc-khada-results" aria-live="polite"></div>' +
+      '<div id="tcKhadaViewer"></div>' +
+      '<p class="tc-khada-credit">모델은 Khada의 공식 임베드로만 표시돼. Khada 워터마크와 하단 표시줄을 유지해.</p>' +
+      '<a class="tc-khada-link" href="https://modelviewer.lol/tft?lang=ko-KR" target="_blank" rel="noopener noreferrer">Khada TFT 모델 목록 열기</a></div></div></div>';
     TL.modal('콘텐츠 상세', html);
-    const copy = TL.$('#tcCopyModel');
-    if (copy) copy.onclick = async () => {
-      const value = copy.dataset.path;
+    const searchBtn = TL.$('#tcKhadaSearch');
+    if (searchBtn) searchBtn.onclick = async () => {
+      const resultsEl = TL.$('#tcKhadaResults');
+      const viewerEl = TL.$('#tcKhadaViewer');
+      searchBtn.disabled = true;
+      searchBtn.textContent = 'Khada 모델 검색 중…';
+      resultsEl.textContent = '검색 중…';
+      viewerEl.innerHTML = '';
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(value);
-          TL.toast('모델 경로를 복사했어.', 'ok');
+        const matches = await searchKhadaModels(kind, x);
+        if (!matches.length) {
+          resultsEl.innerHTML = '<div class="tc-khada-empty">이름으로 찾은 모델이 없어. Khada 전체 목록에서 직접 확인해 줘.</div>';
         } else {
-          TL.modal('모델 경로', '<input class="tc-path-input" readonly value="' + esc(value) + '" onclick="this.select()"/>');
+          const shown = matches.slice(0, 16);
+          resultsEl.innerHTML = '<div class="tc-khada-heading">검색 결과 ' + matches.length + '개 · 표시 ' + shown.length + '개</div>' +
+            shown.map((model, index) =>
+              '<button type="button" class="tc-khada-option" data-khada-index="' + index + '">' +
+              '<span>' + esc(model.label) + '</span><small>' + esc(model.group.toUpperCase()) +
+              ' · ID ' + esc(model.id) + (model.alias ? ' · ' + esc(model.alias) : '') + '</small></button>'
+            ).join('');
+          TL.$('[data-khada-index]', resultsEl).forEach(button => {
+            button.onclick = () => {
+              const model = shown[Number(button.dataset.khadaIndex)];
+              if (!model) return;
+              viewerEl.innerHTML = '<iframe class="tc-khada-frame" title="' + esc(model.label) +
+                ' 3D 모델" src="' + esc(khadaEmbedUrl(model)) +
+                '" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+              TL.$('[data-khada-index]', resultsEl).forEach(item => item.classList.toggle('active', item === button));
+            };
+          });
         }
-      } catch (e) {
-        TL.modal('모델 경로', '<input class="tc-path-input" readonly value="' + esc(value) + '" onclick="this.select()"/>');
+      } catch (error) {
+        console.warn('Khada model search failed', error);
+        resultsEl.innerHTML = '<div class="tc-khada-empty">Khada 검색 API에 연결하지 못했어. 새 창에서 모델을 직접 검색해 줘.</div>';
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = '다시 검색';
       }
     };
     const art = TL.$('.tc-detail-art img');
@@ -127,7 +200,7 @@
     const tactN = TL.data.tacticians().length;
     const champN = TL.data.champs().length;
     el.innerHTML = '<div class="view-head"><div><h2>콘텐츠 도감 <span class="muted small">Collection</span></h2>' +
-      '<p>19.2 공식 명칭과 이미지 자료 · 3D 모델은 별도 파일로 연결</p></div>' +
+      '<p>19.2 공식 명칭과 이미지 자료 · Khada 3D 모델 임베드 연동</p></div>' +
       '<div class="row"><span class="pill">' + arenaN.toLocaleString('ko-KR') + ' 아레나</span><span class="pill">' + tactN.toLocaleString('ko-KR') + ' 전략가</span><span class="pill">' + champN.toLocaleString('ko-KR') + ' 챔피언</span></div></div>' +
       '<div class="tc-panel"><div class="tc-tabs">' +
       Object.keys(tabs).map(k => '<button type="button" data-tc-tab="' + k + '" class="' + (S.tab === k ? 'active' : '') + '">' + tabs[k].label + '<small>' + tabs[k].desc + '</small></button>').join('') +
@@ -139,7 +212,7 @@
       '</select><span id="tcCount" class="tc-count"></span></div>' +
       '<div id="tcGrid" class="tc-grid"></div>' +
       '<div class="tc-pagination"><button id="tcPrev" class="sm" type="button">이전</button><span id="tcPage"></span><button id="tcNext" class="sm" type="button">다음</button></div></div>' +
-      '<div class="notice blue tc-model-note"><b>3D 모델 파일 규칙</b> · 모델은 GLB를 기본으로 사용해. 상세 화면에 표시되는 경로에 파일을 추가하면 되고, 파일 이름은 항목 ID와 동일하게 맞춰 줘. 모델 파일은 용량 때문에 자동 사전 다운로드하지 않아.</div>';
+      '<div class="notice blue tc-model-note"><b>3D 모델 표시</b> · Khada 검색 결과를 선택하면 공식 임베드 뷰어가 열려. 모델 파일을 이 저장소에 복사하지 않으며, Khada의 워터마크와 표시줄을 유지해.</div>';
     TL.$$('[data-tc-tab]', el).forEach(btn => btn.onclick = () => {
       S.tab = btn.dataset.tcTab; S.query = ''; S.filter = 'all'; S.page = 0; render();
     });
