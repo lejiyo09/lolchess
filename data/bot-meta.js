@@ -157,12 +157,7 @@ window.TFT_BOT_META = {
         "6": "3.2",
         "7": "5.1"
       },
-      "rollRounds": [
-        "3.2",
-        "3.3",
-        "3.4",
-        "4.1"
-      ],
+      "rollRounds": [],
       "unitStats": {
         "ashe": {
           "top": [
@@ -439,12 +434,7 @@ window.TFT_BOT_META = {
         "7": "4.1",
         "8": "5.2"
       },
-      "rollRounds": [
-        "3.2",
-        "3.3",
-        "3.4",
-        "4.1"
-      ],
+      "rollRounds": [],
       "unitStats": {
         "kai-sa": {
           "top": [
@@ -945,12 +935,7 @@ window.TFT_BOT_META = {
         "6": "3.2",
         "7": "5.1"
       },
-      "rollRounds": [
-        "3.2",
-        "3.3",
-        "3.4",
-        "4.1"
-      ],
+      "rollRounds": [],
       "unitStats": {
         "qiyana": {
           "top": [
@@ -1115,12 +1100,7 @@ window.TFT_BOT_META = {
         "6": "3.2",
         "7": "5.1"
       },
-      "rollRounds": [
-        "3.2",
-        "3.3",
-        "3.4",
-        "4.1"
-      ],
+      "rollRounds": [],
       "unitStats": {
         "jax": {
           "top": [
@@ -1264,12 +1244,7 @@ window.TFT_BOT_META = {
         "7": "4.1",
         "8": "5.2"
       },
-      "rollRounds": [
-        "3.2",
-        "3.3",
-        "3.4",
-        "4.1"
-      ],
+      "rollRounds": [],
       "unitStats": {
         "viego": {
           "top": [
