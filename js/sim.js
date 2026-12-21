@@ -768,12 +768,7 @@
     nextRound();
   }
   /* ---------- opponents: live tier decks, boards, matchmaking ---------- */
-  const decks = () => {
-    const current = window.TFT_BOT_META;
-    return current && current.effectivePatch === '19.2b' && Array.isArray(current.decks) && current.decks.length
-      ? current.decks
-      : (TL.data.tierDecks() || { decks: [] }).decks;
-  };
+  const decks = () => (TL.data.tierDecks() || { decks: [] }).decks;
   /* ---------- bots = 7 players that actually play the game ----------
      Every bot has its own gold / level / XP / streak, rolls a real 5-slot shop from the SHARED pool with the real
      odds for its level, buys, 2★/3★ merges, gets PvE loot and carousel picks, crafts items and fields `level` units.
