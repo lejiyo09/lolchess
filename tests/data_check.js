@@ -35,7 +35,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('19.2 신규 증강 및 비활성 증강', a19.slay && a19.star?.status === 'disabled' && !(a19.star.rounds || []).length && a19.total === 368, JSON.stringify(a19));
   await p.evaluate(() => TL.go('augments')); await p.waitForTimeout(80);
   ok('비활성 증강 표시', await p.isVisible('.pill.red:has-text("19.2 일시 비활성화")'));
-  ok('대회 전용 UI 제거', await p.evaluate(() => !/D-\\d+|대회 대비|점수표/.test(document.body.innerText)));
+  ok('대회 전용 UI 제거', await p.evaluate(() => !/D-\d+|대회 대비|점수표/.test(document.body.innerText)));
   // Riot's Set 19 Data Dragon provides a 256x152 splash per champion, separate from 128x128 square icons.
   const splashMap = await p.evaluate(() => ({ total: TL.data.champs().length, mapped: TL.data.champs().filter(c => TL.img.champSplash(c.id)?.includes('/img/tft-champion/')).length }));
   ok('공식 Set 19 가로 스플래시 매핑 (챔피언 전체)', splashMap.mapped === splashMap.total && splashMap.total >= 90, JSON.stringify(splashMap));
@@ -110,7 +110,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('#sBattleDone'); await p.waitForTimeout(150);
     const h = await p.evaluate(() => TL.state.sim.history.at(-1));
     ok('결과 적용 → PvP 기록(상대 이름·전투 엔진)', h.type === 'pvp' && h.battle && /Bot/.test(h.vs), JSON.stringify(h));
-    ok('시뮬레이터 봇 = 라이브 티어덱 + 4-2 보드(레벨별 배치·아이템) + 전투 엔진', bt.decksOk && bt.units >= 6 && bt.items >= 4 && ['P', 'E', 'draw'].includes(bt.winner) && bt.frames > 10 && bt.dealt > 1000, JSON.stringify(bt));
+    ok('시뮬레이터 봇 = 이전 패치 티어덱 참고 + 4-2 보드(레벨별 배치·아이템) + 전투 엔진', bt.decksOk && bt.units >= 6 && bt.items >= 4 && ['P', 'E', 'draw'].includes(bt.winner) && bt.frames > 10 && bt.dealt > 1000, JSON.stringify(bt));
   }
   ok('챔피언 초상화 에셋 (현재 데이터 전체)', await p.evaluate(() => TL.data.champs().every(c => TL.img.champ(c.id))));
   ok('JS 오류 없음', !errs.length, errs.slice(0, 3).join(' | '));
