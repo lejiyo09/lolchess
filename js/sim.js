@@ -271,7 +271,8 @@
   function consHTML() {
     const s = S(); const C = TL.data.rules().consumables || {};
     const list = Object.keys(CONS_KO).filter(k => s.cons[k] > 0);
-    const qty = k => k === 'golden' ? '∞' : k === 'bias' ? `${s.cons[k]}명` : `×${s.cons[k]}`;
+    const biasSelected = s.board.filter(u => u.bias && heartsteelMember(u)).length;
+    const qty = k => k === 'golden' ? '∞' : k === 'bias' ? `${biasSelected}/${s.cons[k]}명` : `×${s.cons[k]}`;
     return `<div class="cons-panel"><div class="small cons-panel-label">소모품</div><div class="cons-grid">${list.map(k => {
       const selected = selCons === k;
       return `<div class="cons-cell"><button type="button" class="cons-use ${selected ? 'gold' : ''}" data-cons="${k}" aria-pressed="${selected}" title="${TL.esc(CONS_KO[k] + ' · 클릭 후 대상 챔피언 클릭')}">${consIcon(k)}<span class="cons-name">${TL.esc(CONS_KO[k])}</span><small class="cons-count">${qty(k)}</small></button><button type="button" class="cons-info" data-cons-info="${k}" aria-label="${TL.esc(CONS_KO[k])} 효과 보기" title="효과 보기">i</button></div>`;
@@ -279,7 +280,9 @@
       <div class="tiny dim" style="margin-top:4px">시작 자석 제거기 ${C.startRemovers ?? 0}개 <span class="pill st st-training-model" title="${TL.esc(C.startRemoversNote || '')}">사용자 확인</span> · PvE 라운드마다 +${C.pveRemover ?? 0} <span class="pill st st-live" title="${TL.esc(C.pveRemoverNote || '')}">공식</span></div>`;
   }
   function consInfoHTML(key) {
-    const qty = key === 'golden' ? '∞회 사용 가능' : key === 'bias' ? `${S().cons[key]}명 지정 가능` : `보유 ${S().cons[key] || 0}개`;
+    const s = S();
+    const biasSelected = s.board.filter(u => u.bias && heartsteelMember(u)).length;
+    const qty = key === 'golden' ? '∞회 사용 가능' : key === 'bias' ? `${biasSelected}/${s.cons[key]}명 지정됨` : `보유 ${s.cons[key] || 0}개`;
     const hint = ['contract','bias','scrollBeast','scrollPrayer'].includes(key)
       ? '소모품 버튼을 선택한 뒤 대상 챔피언을 클릭하세요. 특성/배치 조건을 확인해야 합니다.'
       : '소모품 버튼을 선택한 뒤 적용할 챔피언을 클릭하세요.';
@@ -618,13 +621,24 @@
   }
   /* Composer: Mystical Instruments in the shop (one of each rarity) */
   function buildInstrumentShop(shop, owned, chance, random = Math.random) {
-    const reserved = new Set((owned || []).map(Number));
-    (shop || []).forEach(id => { if (typeof id === 'string' && id.startsWith('inst:')) reserved.add(Number(id.slice(5))); });
+    // Keep only the first valid instance of each rarity. Do not pre-reserve
+    // instruments already in the shop: that used to delete every instrument,
+    // including the first and only one, on the next render.
+    const seen = new Set((owned || []).map(Number).filter(k => Number.isInteger(k) && k >= 1 && k <= 5));
     return (shop || []).map(id => {
       if (!id) return id;
-      if (typeof id === 'string' && id.startsWith('inst:')) { const k = Number(id.slice(5)); if (!Number.isFinite(k) || reserved.has(k)) return null; reserved.add(k); return id; }
-      const c = TL.data.champ(id); const k = c ? Math.min(5, c.cost) : 0;
-      if (k && !reserved.has(k) && random() < chance) { reserved.add(k); return 'inst:' + k; }
+      if (typeof id === 'string' && id.startsWith('inst:')) {
+        const k = Number(id.slice(5));
+        if (!Number.isInteger(k) || k < 1 || k > 5 || seen.has(k)) return null;
+        seen.add(k);
+        return id;
+      }
+      const c = TL.data.champ(id);
+      const k = c ? Math.min(5, c.cost) : 0;
+      if (k >= 1 && k <= 5 && !seen.has(k) && random() < chance) {
+        seen.add(k);
+        return 'inst:' + k;
+      }
       return id;
     });
   }
@@ -2175,6 +2189,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects };
   TL.views.sim = V;
 })(window.TL);
