@@ -1,17 +1,17 @@
 {
   "meta": {
     "set": 19,
-    "patch": "19.2 (Live; includes 2026-12-18 mid-patch)",
+    "patch": "19.2 (Riot 공식 패치 + 12월 18일 중간 조정)",
     "source": [
-      "Live 19.1d game data via Blitz.gg Set 19 pages (client 16.24, feed updated 2026-12-13)",
-      "https://blitz.gg/tft/comps",
-      "Korean names/text: ko_kr game text embedded in https://blitz.gg/ko/tft/comps",
-      "Riot 19.2 patch notes + Dec 18 mid-patch"
+      "Riot Games 공식 TFT 19.2 패치 노트",
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2/",
+      "TFT Ninja Set 19 traits (Patch 19.2)",
+      "https://tft.ninja/sets/19/traits"
     ],
-    "updated": "2026-12-20",
-    "status": "live",
+    "updated": "2026-12-21",
+    "status": "partial-live",
     "count": 49,
-    "note": "단계 수치는 라이브 19.1d 값 19.2 official patch-note overrides applied.",
+    "note": "19.2 공식 변경을 반영. 4 Jazz는 재즈 챔피언이 기본 보너스를 50% 더 획득. Illbeats 보상은 별도 게임 로직 모델로 표시.",
     "koText": "official ko_kr client text (nameKo / *Ko fields)"
   },
   "traits": [
@@ -565,7 +565,7 @@
       "notes": [],
       "prismatic": {
         "min": 7,
-        "effect": "Heartsteel champions gain an additional 140% of active Heartsteel bonuses. Prismatic: Buckle up—HEARTSTEEL IS BACK!",
+        "effect": "Heartsteel champions gain an additional 120% of active Heartsteel bonuses. Prismatic: Buckle up—HEARTSTEEL IS BACK!",
         "requires": "Prismatic Tour augment quest",
         "effectKo": "HEARTSTEEL 챔피언이 활성화된 HEARTSTEEL 추가 효과 140% 더 획득 프리즘: 심쿵 주의, HEARTSTEEL 컴백!"
       },
@@ -676,7 +676,9 @@
       ],
       "status": "live",
       "apiName": "DA_Illbeats19",
-      "notes": [],
+      "notes": [
+        "19.2: 골드 획득 확률 0~24%로 변경. 처치 골드: 4스테이지 1골드, 6스테이지 이상 2골드."
+      ],
       "descriptionKo": "일류 비트 믹서를 열고 데시벨을 조정하세요. 일류 비트 챔피언은 조정한 믹스에 따라 다른 능력치를 얻습니다. 아군이 믹스의 50%를 얻습니다."
     },
     {
@@ -724,7 +726,9 @@
       ],
       "status": "live",
       "apiName": "DA_IonicSpark19",
-      "notes": [],
+      "notes": [
+        "19.2: 프리즘 특성의 팬 파동이 전투 중 점차 강해지도록 변경."
+      ],
       "prismaticEligible": true,
       "descriptionKo": "4초마다 팬들이 Ionic Spark 멤버들을 응원하며 선물을 보냅니다. Ionic Spark 멤버는 체력을 얻습니다. 다음 배송: 플레이어 대상 전투 0회"
     },
@@ -757,7 +761,7 @@
       "nameKo": "재즈",
       "type": "trait",
       "traitClass": "origin",
-      "description": "For each active trait (except uniques), your team gains bonus Health and Damage Amp. At 4 Jazz, Jazz champions gain 50% more from this trait.",
+      "description": "For each active trait (except uniques), your team gains bonus Health and Damage Amp.",
       "countMode": "units",
       "tiers": [
         {
@@ -772,8 +776,8 @@
         },
         {
           "min": 4,
-          "effect": "2% Health, 1.75% Damage Amp; Jazz champions gain 50% more",
-          "effectKo": "2% 체력, 1.75% 피해 증폭, 재즈 챔피언은 이 효과를 50% 더 획득"
+          "effect": "Jazz champions gain 50% more from this bonus.",
+          "effectKo": "재즈 챔피언은 이 특성으로 얻는 체력 및 피해 증폭 효과를 50% 더 얻습니다."
         }
       ],
       "champions": [
@@ -784,8 +788,10 @@
       ],
       "status": "live",
       "apiName": "DA_Jazz19",
-      "notes": [],
-      "descriptionKo": "활성화된 특성(고유 특성 제외) 하나당 아군이 추가 체력 및 피해 증폭을 얻습니다. 재즈 4명부터 재즈 챔피언은 이 특성 효과를 50% 더 얻습니다."
+      "notes": [
+        "19.2: 4단계 효과 개편. 팀 전체 추가 능력치 수치 대신 재즈 챔피언이 기존 보너스를 50% 더 획득."
+      ],
+      "descriptionKo": "활성화된 특성 (고유 특성 제외) 하나당 아군이 추가 체력 및 피해 증폭을 얻습니다."
     },
     {
       "id": "juggernaut",
@@ -1045,8 +1051,8 @@
       "tiers": [
         {
           "min": 1,
-          "effect": "Your team heals for 0.8% max Health per second. Enter Disco Fever after casting 6 times, granting your team 125% Attack Speed.",
-          "effectKo": "아군이 매초 최대 체력의 0.8%만큼 체력을 회복합니다. 스킬을 6회 사용하면 디스코 열풍에 돌입해 아군에게 공격 속도를 125% 부여합니다."
+          "effect": "Your team heals for 0.8% max Health per second. Enter Disco Fever after casting 5 times, granting your team 125% Attack Speed.",
+          "effectKo": "아군이 매초 최대 체력의 0.8%만큼 체력을 회복합니다. 스킬을 5회 사용하면 디스코 열풍에 돌입해 아군에게 공격 속도를 125% 부여합니다."
         }
       ],
       "champions": [
@@ -1593,7 +1599,7 @@
         {
           "min": 4,
           "effect": "Damage Amp 20%; the Captivated throw roses on death, healing a Classical champion for Health 8%",
-          "effectKo": "피해 증폭 20%, 매료된 유닛 사망 시 장미를 던져 클래식 챔피언 체력 8% 회복"
+          "effectKo": "피해 증폭 20%, 매료된 유닛 사망 시 장미를 던져 클래식 챔피언 체력 체력 8% 회복"
         },
         {
           "min": 6,

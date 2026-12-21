@@ -1,4 +1,4 @@
-/* TFT Tournament Lab — boot & router */
+/* TFT Lab — boot & router */
 'use strict';
 // v0.1.0 champion order (ids c0..c93) — used only to migrate old localStorage saves
 window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko", "Lillia", "Neeko", "Olaf", "Sett", "Taric", "Varus", "Yunara", "Ziggs", "Zoe", "Annie", "Ashe", "Camille", "Ezreal", "Gragas", "Illaoi", "Jax", "Karthus", "Lucian", "Lulu", "Lux", "Nasus", "Qiyana", "Renata Glasc", "Renekton", "Samira", "Seraphine", "Tristana", "Amumu", "Bard", "Braum", "Briar", "Draven", "Ekko", "Evelynn", "Galio", "K'Sante", "Kai'Sa", "Malzahar", "Senna", "Swain", "Syndra", "Tibbers", "Viego", "Ahri", "Alistar", "Alune", "Aurora", "Garen", "Graves", "Jhin", "Jinx", "Kayle", "Leona", "Locke", "Mel", "Shyvana", "Thresh", "Vayne", "Wukong", "Xayah", "Yasuo", "Yone", "Yorick", "Yuumi", "Zac", "Akali (K/DA)", "Akali (True Damage)", "Aphelios", "Dr. Mundo", "Gwen", "Janna", "Lee Sin", "Miss Fortune", "Mordekaiser", "Nidalee", "Nunu & Willump", "Pyke", "Rell", "Taliyah", "Teemo", "Twisted Fate", "Vi", "Vladimir", "Zeri", "Baron Nashor", "Rakan", "Smeech", "Sona"];
@@ -16,8 +16,8 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
     window.scrollTo(0, 0);
   };
   TL.refreshHeader = () => {
-    const p = TL.data.patch(); const days = Math.ceil((new Date(TL.state.settings.eventDate + 'T00:00:00') - new Date(TL.today() + 'T00:00:00')) / 864e5);
-    TL.$('#hdrStatus').innerHTML = `<span class="pill purple">데이터 ${TL.esc(p.dataVersion)}</span><span class="pill ${TL.data.isOverridden() ? 'cyan' : ''}">${TL.data.isOverridden() ? '사용자 데이터' : '내장 데이터'}</span><span class="pill gold keep" title="${TL.esc(TL.data.patchLabel(p.currentDataPatch))}">기준: ${TL.esc(TL.data.patchLabel(p.currentDataPatch))}</span><span class="pill keep ${days <= 14 ? 'red' : 'green'}">대회 ${days >= 0 ? 'D-' + days : 'D+' + (-days)}</span>`;
+    const p = TL.data.patch();
+    TL.$('#hdrStatus').innerHTML = `<span class="pill purple">데이터 ${TL.esc(p.dataVersion)}</span><span class="pill ${TL.data.isOverridden() ? 'cyan' : ''}">${TL.data.isOverridden() ? '사용자 데이터' : '내장 데이터'}</span><span class="pill gold keep" title="${TL.esc(TL.data.patchLabel(p.currentDataPatch))}">기준: ${TL.esc(TL.data.patchLabel(p.currentDataPatch))}</span>`;
     TL.$('#navFoot').innerHTML = `v${TL.APP_VERSION} · ${TL.pwa && TL.pwa.standalone() ? '앱 모드' : '오프라인 동작'}<br>저장: localStorage + ${TL.idb.available ? 'IndexedDB' : '로컬 대체'}`;
   };
   async function autoBackup() {
@@ -40,7 +40,7 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
     TL.refreshHeader();
     const start = (location.hash || '').slice(1);
     TL.go(TL.views[start] ? start : 'dashboard');
-    if (TL._migrated) TL.toast('v0.1.0 저장 데이터를 v2 형식으로 옮겼어 (조합·스크림·증강 기록 유지).', 'ok');
+    if (TL._migrated) TL.toast('v0.1.0 저장 데이터를 v2 형식으로 옮겼어 (조합·매치·증강 기록 유지).', 'ok');
     if (TL._stateCorrupt) TL.modal('저장 데이터 손상', '<p>브라우저에 저장된 기록을 읽지 못해 기본값으로 시작했어. 손상된 원본은 아래 버튼으로 내려받을 수 있어.</p>', { buttons: [{ label: '원본 내려받기', onClick: () => TL.download('tft-lab-corrupt-state.txt', TL._stateCorrupt, 'text/plain') }, { label: '닫기' }] });
     if (TL._overrideInvalid) TL.toast('저장된 사용자 데이터셋이 유효하지 않아 내장 데이터를 사용 중이야. Data & Settings 확인.', 'err');
     TL.saveNow();
