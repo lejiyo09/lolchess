@@ -21,7 +21,10 @@
   const rid = () => `${S().stage}-${S().round}`;
   const units = () => [...S().board, ...S().bench.filter(Boolean)];
   const findU = id => units().find(u => u.id === id);
-  const cap = () => baseCap() - S().board.filter(u => u.champ === BARON).length; // One Monster Band: Baron takes up 2 team slots
+  const slotCost = u => u && u.champ === BARON ? 2 : 1;
+  const usedTeamSlots = (board = S().board) => (board || []).reduce((n, u) => n + slotCost(u), 0);
+  const maxTeamSlots = () => { syncPersistentAugments(); return baseCap() + Math.max(0, Number(S().augFlags?.teamSize) || 0); };
+  const cap = () => maxTeamSlots();
   const TRS = (b, o = {}) => E.traits(b, { collab: (S() && S().collab) || [], ...o }); // traits with this game's Collab champions
   const shopPool = () => TL.data.champs().filter(c => (c.cost <= 5 || c.cost === 7) && !c.formOf && (!c.unlock || S().unlocked[c.id])); // 19.1: unlocked 7-costs join the legendary (5-cost) pool, 9 copies
   const BARON = 'baron-nashor';
@@ -251,7 +254,7 @@
     const s = S(); const u = findU(uid); if (!u) return; const c = TL.data.champ(u.champ);
     if (!(s.cons[type] > 0)) return;
     if (boardLocked() && s.board.includes(u)) return lockMsg();
-    if (useSet19Cons(type, u)) { if (type !== 'bias' && !(s.cons[type] > 0)) selCons = null; TL.save(); return render(); }
+    if (useSet19Cons(type, u)) { if (type === 'bias') { syncHeartsteelBias(); if (s.board.filter(x => x.bias && heartsteelMember(x)).length >= (s.cons.bias || 0)) selCons = null; } else if (!(s.cons[type] > 0)) selCons = null; TL.save(); return render(); }
     if (type === 'remover' || type === 'golden' || type === 'reforger') {
       if (!(u.items || []).length) return TL.toast('장착한 아이템이 없는 챔피언이야.', 'err');
       let back = u.items.slice();
@@ -340,7 +343,7 @@
         let left = n; const tr = g.shareTrait ? TL.pick(TL.data.traits().filter(t => t.type !== 'unique' && t.champions?.length >= 3)) : null; let guard = 40;
         while (left > 0 && guard-- > 0) { const l = TL.data.champs().filter(c => !c.formOf && !c.unlock && c.cost <= left && (s.pool[c.id] || 0) > 0 && (!tr || c.traits.includes(tr.name))); if (!l.length) break; const c = TL.pick(l); if (!grantChamp(c.id)) break; left -= c.cost; got.push(TL.data.name(c)); }
       }
-      else if (g.k === 'randAug' && depth === 0) { const owned = new Set(s.augments.map(a => a.id)); const l = TL.data.augs().filter(a => a.tier === g.tier && (a.rounds || []).includes(rid()) && !owned.has(a.id) && a.id !== why.id); if (l.length) { const a2 = TL.pick(l); s.augments.push({ id: a2.id, name: a2.name, tier: a2.tier, at: rid(), reason: `${TL.data.name(TL.data.aug(why.id))}로 획득` }); got.push(`증강 ${TL.data.name(a2)}`); const r2 = TL.augGrant.parse(a2); applyGrants(r2.grants, { id: a2.id }, 1); } }
+      else if (g.k === 'randAug' && depth === 0) { const owned = new Set(s.augments.map(a => a.id)); const l = TL.data.augs().filter(a => a.tier === g.tier && (a.rounds || []).includes(rid()) && !owned.has(a.id) && a.id !== why.id); if (l.length) { const a2 = TL.pick(l); s.augments.push({ id: a2.id, name: a2.name, tier: a2.tier, at: rid(), reason: `${TL.data.name(TL.data.aug(why.id))}로 획득` }); got.push(`증강 ${TL.data.name(a2)}`); const r2 = TL.augGrant.parse(a2); registerAugmentEffects(a2, r2); applyGrants(r2.grants, { id: a2.id }, 1); } }
       else if (g.k === 'coin') { const heads = Math.random() < 0.5; got.push(`동전 ${heads ? '앞면' : '뒷면'}`); const sub = heads ? g.heads : g.tails; if (sub.length) applyGrants(sub, why, depth + 1); }
     });
     const a = TL.data.aug(why.id);
@@ -364,6 +367,19 @@
       if (!go) return; t.fired++; if (t.times && t.fired >= t.times) t.done = true;
       applyGrants(t.grants, { id: t.aid, champ: t.champ, label: `효과(${ON_KO[on] || on})` });
     });
+  }
+  function registerAugmentEffects(a, pr) {
+    const s = S(); if (!s || !a || !pr) return;
+    if (a.id === 'cursed-crown') {
+      pr.flags = { ...(pr.flags || {}), teamSize: 2, playerDamageMult: 2 };
+      pr.skipped = (pr.skipped || []).filter(x => !/max team size|double player damage/i.test(x));
+    }
+    s.augTrig = s.augTrig || [];
+    (pr.triggers || []).forEach(t => s.augTrig.push({ ...TL.clone(t), aid: a.id, cnt: 0, fired: 0, champ: s._lastChamp || null, from: rid() }));
+    s.augFlags = { ...(s.augFlags || {}), ...(pr.flags || {}) };
+    syncPersistentAugments();
+    if ((pr.triggers || []).length || (pr.buffs || []).length || Object.keys(pr.flags || {}).length) log(`증강 ${TL.data.name(a)}: 조건부 효과 ${(pr.triggers || []).length}개 · 전투 버프 ${(pr.buffs || []).length}개 · 상태 효과 자동 적용`, 'aug');
+    if ((pr.skipped || []).length) log(`특수 효과 ${pr.skipped.length}개는 자동 적용 안 됨 — 조건 달성 시 '수동 보정'으로 반영 (${TL.data.desc(a)})`, 'sys');
   }
   function augBuffs(list) { return (list || []).flatMap(a => (TL.augGrant.parse(TL.data.aug(a.id)).buffs || [])); }
   function addXp(n) {
@@ -427,7 +443,7 @@
       if (u.lockedUntil && !s.board.includes(u)) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) return TL.toast(`조우자 Star Attraction: ${u.lockedUntil}부터 배치할 수 있어.`, 'err'); }
       const occ = s.board.find(x => x.pos === target.pos);
       if (onBoard) { if (occ && occ !== u) occ.pos = u.pos; u.pos = target.pos; }
-      else { const si = s.bench.indexOf(u); if (occ) { s.bench[si] = occ; s.board.splice(s.board.indexOf(occ), 1); delete occ.pos; } else { if (s.board.length >= cap() || (u.champ === BARON && s.board.length + 2 > cap())) return TL.toast(`배치 인원 초과 (Lv${s.level} → ${cap()}명${u.champ === BARON ? ' · 내셔 남작은 2칸' : ''})`, 'err'); s.bench[si] = null; } u.pos = target.pos; s.board.push(u); }
+      else { const si = s.bench.indexOf(u); if (si < 0) return; const projected = usedTeamSlots(s.board) - (occ ? slotCost(occ) : 0) + slotCost(u); if (projected > maxTeamSlots()) return TL.toast(`배치 인원 초과 (사용 ${projected}/${maxTeamSlots()} 슬롯${u.champ === BARON ? ' · 내셔 남작은 2칸' : ''})`, 'err'); if (occ) { s.bench[si] = occ; s.board.splice(s.board.indexOf(occ), 1); delete occ.pos; } else s.bench[si] = null; u.pos = target.pos; s.board.push(u); }
     } else if (target.zone === 'bench') {
       const occ = s.bench[target.slot];
       if (onBoard) { s.board.splice(s.board.indexOf(u), 1); const p = u.pos; delete u.pos; s.bench[target.slot] = u; if (occ) { occ.pos = p; s.board.push(occ); } }
@@ -451,7 +467,7 @@
   /* ---------- trait progress (Hyperpop Hype · True Damage Bling · Manager gold) and automatic champion unlocks ----------
      Unlock conditions = data/champions.json unlockCondition (game text). Board conditions are checked whenever the board changes;
      combat conditions accumulate from the battle engine's own counters. Conditions whose number is unpublished stay manual. */
-  const myTr = () => ({ hype: trk().hype, td: S().tdSide || 'A', instruments: trk().instruments.length, mix: S().mix || null });
+  const myTr = () => ({ hype: trk().hype, td: S().tdSide || 'A', instruments: trk().instruments.length, mix: S().mix || null, noAutoBias: true });
   const myBattleOpts = () => ({ pHype: trk().hype, pTdSide: S().tdSide || 'A', pTr: myTr(), collab: S().collab || [] });
   const trOpts = (a, b) => ({ pHype: a ? a.hype : 0, pTdSide: a ? a.td : 'A', eHype: b ? b.hype : 0, eTdSide: b ? b.td : 'A', pTr: a || {}, eTr: b || {}, collab: S().collab || [] });
   const TRK0 = () => ({ preRolls: 0, hyperCasts: 0, hyperKills: 0, captSec: 0, cheers: 0, xayahDmg: 0, xayahInterest: 0, xayahPlayerDmg: 0, bling: 0, blingEarned: 0, bLoss: 0, hype: 0, hypeLv: 0, pyke: false, beachAll: false,
@@ -461,6 +477,30 @@
   const uniqOf = (B, names) => { const m = new Map(); B.forEach(u => { if (names.some(n => memberOf(u, n))) m.set(u.champ, Math.max(m.get(u.champ) || 0, u.star || 1)); }); return m; };
   const realItems = u => (u.items || []).length;
   const fielding = id => S().board.some(u => u.champ === id);
+  const heartsteelMember = u => memberOf(u, 'Heartsteel') || memberOf(u, 'HEARTSTEEL');
+  function syncHeartsteelBias() {
+    const s = S(); if (!s) return { available: 0, selected: 0 };
+    const hs = TRS(s.board).find(t => t.id === 'heartsteel');
+    const available = hs && hs.active >= 2 ? 2 : hs && hs.active >= 1 ? 1 : 0;
+    const eligible = s.board.filter(heartsteelMember);
+    s.board.forEach(u => { if (u.bias && (!available || !eligible.includes(u))) u.bias = false; });
+    const selected = eligible.filter(u => u.bias);
+    selected.slice(available).forEach(u => { u.bias = false; });
+    s.cons = s.cons || consInit(); s.cons.bias = available; trk().biasGiven = available;
+    if (!available) selCons = null;
+    return { available, selected: Math.min(selected.length, available) };
+  }
+  function syncPersistentAugments() {
+    const s = S(); if (!s) return; s.augFlags = s.augFlags || {};
+    if ((s.augments || []).some(a => a.id === 'cursed-crown')) {
+      s.augFlags.teamSize = Math.max(2, Number(s.augFlags.teamSize) || 0);
+      s.augFlags.playerDamageMult = Math.max(2, Number(s.augFlags.playerDamageMult) || 0);
+    }
+  }
+  function pvpLossDamage(survivingUnits) {
+    const s = S(); const base = E.stageDamage(s.stage) + Math.max(1, Number(survivingUnits) || 0);
+    return Math.round(base * Math.max(1, Number(s.augFlags?.playerDamageMult) || 1));
+  }
   function battleTrack(res, side) { // pull the player's side counters out of a battle result
     if (!res || !res.stats) return null; const st = res.stats[side] || {}; const mine = res.units.filter(u => u.side === side && !u.monster && !u.clone);
     return { hyperCasts: st.hyperCasts || 0, hyperKills: st.hyperKills || 0, captSec: st.captSec || 0, cheers: st.cheers || 0, dmg: TL.sum(mine.map(u => u.dealt)), mgrGold: st.mgrGold || 0, beachCosts: st.beachCosts || [], captJoin: st.captJoin || [],
@@ -569,7 +609,7 @@
     return its.length ? TL.pick(its) : TL.pick(TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF)).id;
   }
   function battleBoard(B) { // board copy with the per-unit extras the battle engine reads (u.fx)
-    const T = trk(); const mundo = (B || []).filter(u => u.champ === 'dr-mundo').sort((a, b) => b.star - a.star)[0];
+    syncHeartsteelBias(); const T = trk(); const mundo = (B || []).filter(u => u.champ === 'dr-mundo').sort((a, b) => b.star - a.star)[0];
     return (B || []).map(u => { const fx = {};
       if (u.contract) fx.contract = true; if (u.bias) fx.bias = true; if (u.gifts) fx.gifts = { ...u.gifts }; if (u.scroll) fx.scroll = u.scroll;
       if (u === mundo && T.mundoHp) fx.permHp = T.mundoHp;
@@ -577,12 +617,17 @@
       return { ...u, items, fx }; });
   }
   /* Composer: Mystical Instruments in the shop (one of each rarity) */
+  function buildInstrumentShop(shop, owned, chance, random = Math.random) {
+    const reserved = new Set((owned || []).map(Number));
+    (shop || []).forEach(id => { if (typeof id === 'string' && id.startsWith('inst:')) reserved.add(Number(id.slice(5))); });
+    return (shop || []).map(id => { if (!id || (typeof id === 'string' && id.startsWith('inst:'))) return id; const c = TL.data.champ(id); const k = c ? Math.min(5, c.cost) : 0; if (k && !reserved.has(k) && random() < chance) { reserved.add(k); return 'inst:' + k; } return id; });
+  }
   function instrumentShop() {
-    const s = S(); const T = trk(); if (!actT('Composer')) return; const own = new Set(T.instruments); const p = (M19().composer || {}).shopChance ?? 0.1;
-    s.shop = s.shop.map(id => { const c = id && TL.data.champ(id); const k = c ? Math.min(5, c.cost) : 0; if (k && !own.has(k) && !s.shop.includes('inst:' + k) && Math.random() < p) return 'inst:' + k; return id; });
+    const s = S(); const T = trk(); if (!actT('Composer')) return; const p = (M19().composer || {}).shopChance ?? 0.1;
+    s.shop = buildInstrumentShop(s.shop, T.instruments, p);
   }
   function buyInstrument(slot) {
-    const s = S(); const k = +s.shop[slot].split(':')[1]; if (s.gold < k) return TL.toast('골드 부족', 'err');
+    const s = S(); const k = +s.shop[slot].split(':')[1]; if (s.gold < k) return TL.toast('골드 부족', 'err'); if (trk().instruments.includes(k)) { s.shop[slot] = null; TL.toast('이미 보유한 등급의 악기야.', 'err'); TL.save(); return render(); }
     s.gold -= k; s.shop[slot] = null; trk().instruments.push(k); log(`신비로운 악기 (${k}등급) 구매 −${k}G · 보유 ${trk().instruments.length}/5 (아군 주문력 +${3 * trk().instruments.length}% · 말자하 2배)`, 'buy'); TL.save(); render();
   }
   /* Indie: 3-star → Rising Star (+ subscriber reward), 4 → Superstar */
@@ -629,8 +674,8 @@
   function set19Round() { // every planning phase
     const s = S(); const T = trk();
     if (actT('Record Mogul')) { if (T.mogulOn % 4 === 0) { addCons('contract', 1); log(`음반계 거물: 음반 계약서 획득 (다음 ${4}라운드 후)`, 'item'); } T.mogulOn++; }
-    const hs = actT('HEARTSTEEL') || actT('Heartsteel'); const want = hs ? (hs.active >= 2 ? 2 : hs.active >= 1 ? 1 : 0) : 0;
-    if (want > T.biasGiven) { T.biasGiven = want; s.cons.bias = want; log(`하트스틸: 바이어스 선택기 #${want} — 하트스틸 챔피언에게 사용 (안 고르면 전투에서 자동 지정)`, 'item'); }
+    const previousBiasSlots = T.biasGiven; const biasState = syncHeartsteelBias();
+    if (biasState.available !== previousBiasSlots) log(biasState.available ? `하트스틸: 최애 선택기 ${biasState.available}개 사용 가능` : '하트스틸 비활성화: 최애 지정과 선택기가 초기화됨', 'item');
     const gf = actT('Gu Feng'); if (gf && gf.active >= 2 && !T.scrollOffered) { T.scrollOffered = true; s.scrollOffer = true; log('고풍 4: 두루마리 2개 중 하나를 선택해 (특성 패널)', 'sys'); }
     if (actT('True Damage')) { T.tdRounds++; if (T.tdRounds % 4 === 0 && T.bling > 0) { T.tdOffer = true; log(`True Damage: 블링 ${T.bling} — 보상으로 전환하거나 Keep Rising (특성 패널)`, 'sys'); } }
     benchReturns();
@@ -642,8 +687,8 @@
     const s = S(); const c = TL.data.champ(u.champ); const nm = TL.data.name(c);
     const memb = n => c.traits.includes(n) || (u.items || []).some(i => TL.data.item(i)?.grantsTrait === n);
     if (type === 'contract') { if (!s.board.includes(u)) return TL.toast('보드의 챔피언에게만 계약할 수 있어 (대기석으로 가면 반환).', 'err'), true; if (u.contract) return TL.toast('이미 계약된 챔피언이야.', 'err'), true; u.contract = true; s.cons.contract--; log(`음반 계약: ${nm} → 피해 증폭 5% · 처치 시 문도 영구 체력 25`, 'item'); return true; }
-    if (type === 'bias') { if (!memb('Heartsteel') && !memb('HEARTSTEEL')) return TL.toast('하트스틸 챔피언에게만 쓸 수 있어.', 'err'), true;
-      if (u.bias) { u.bias = false; log(`바이어스 해제: ${nm}`, 'item'); return true; } const cur = units().filter(x => x.bias).length; if (cur >= (s.cons.bias || 0)) return TL.toast(`바이어스는 ${s.cons.bias}명까지 — 기존 바이어스를 먼저 해제해.`, 'err'), true; u.bias = true; log(`바이어스 지정: ${nm} (스킬 강화)`, 'item'); return true; }
+    if (type === 'bias') { if (!s.board.includes(u)) return TL.toast('보드에 배치한 하트스틸 챔피언만 최애로 지정할 수 있어.', 'err'), true; if (!memb('Heartsteel') && !memb('HEARTSTEEL')) return TL.toast('하트스틸 챔피언에게만 쓸 수 있어.', 'err'), true; if (!(s.cons.bias > 0)) return TL.toast('하트스틸 3명 이상을 배치해야 최애를 지정할 수 있어.', 'err'), true;
+      if (u.bias) { u.bias = false; log(`최애 해제: ${nm}`, 'item'); syncHeartsteelBias(); return true; } const cur = s.board.filter(x => x.bias && heartsteelMember(x)).length; if (cur >= (s.cons.bias || 0)) return TL.toast(`최애는 ${s.cons.bias}명까지 지정할 수 있어. 기존 최애를 먼저 해제해.`, 'err'), true; u.bias = true; log(`최애 지정: ${nm} (스킬 강화)`, 'item'); return true; }
     if (type === 'scrollBeast' || type === 'scrollPrayer') { if (!memb('Gu Feng')) return TL.toast('고풍 챔피언만 두루마리를 장착할 수 있어.', 'err'), true; u.scroll = type === 'scrollBeast' ? 'beast' : 'prayer'; s.cons[type]--;
       if (u.scroll === 'beast') { const G = (M19().guFeng || {}).beast || {}; const x = Math.floor(s.hp * (G.xpPctOfHp ?? 20) / 100); addXp(x); trk().beast = { lossRow: 0 }; log(`짐승의 두루마리 → ${nm}: XP +${x} · 이제 플레이어 전투 2연패 시 탈락, 승리마다 XP · 11레벨 경로`, 'item'); }
       else log(`천상의 기도 두루마리 → ${nm}: 매 라운드 추천 아이템 1개 장착`, 'item'); return true; }
@@ -1173,7 +1218,7 @@
   }
   function autoFill() { // real TFT: at combat start, bench units fill empty board slots up to the level cap
     const s = S(); const used = new Set(s.board.map(u => u.pos)); const order = [3, 2, 4, 1, 5, 0, 6, 10, 9, 11, 8, 12, 7, 13, 24, 23, 25, 22, 26, 21, 27, 17, 16, 18, 15, 19, 14, 20];
-    for (let i = 0; i < s.bench.length && s.board.length < cap(); i++) { const u = s.bench[i]; if (!u) continue; if (u.lockedUntil) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) continue; } const pos = order.find(p => !used.has(p)); if (pos == null) break; used.add(pos); s.bench[i] = null; u.pos = pos; s.board.push(u); log(`자동 배치: ${TL.data.name(TL.data.champ(u.champ))} (전투 시작 시 빈 자리 채움)`, 'sys'); }
+    for (let i = 0; i < s.bench.length && usedTeamSlots(s.board) < maxTeamSlots(); i++) { const u = s.bench[i]; if (!u) continue; if (u.lockedUntil) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) continue; } if (usedTeamSlots(s.board) + slotCost(u) > maxTeamSlots()) continue; const pos = order.find(p => !used.has(p)); if (pos == null) break; used.add(pos); s.bench[i] = null; u.pos = pos; s.board.push(u); log(`자동 배치: ${TL.data.name(TL.data.champ(u.champ))} (전투 시작 시 빈 자리 채움 · ${slotCost(u)} 슬롯)`, 'sys'); }
   }
   function startBattle() {
     const s = S(); const type = E.roundType(s.stage, s.round);
@@ -1233,8 +1278,8 @@
   function fight() {
     const s = S(); if (s.phase !== 'planning') return;
     const type = E.roundType(s.stage, s.round);
-    if (s.board.length > cap()) return TL.toast('배치 인원 초과 상태로는 전투를 시작할 수 없어.', 'err');
-    if (mpOn() && type === 'pvp') { autoFill(); if (s.board.length > cap()) return; return mpReady(); }
+    if (usedTeamSlots(s.board) > maxTeamSlots()) return TL.toast('팀 슬롯 초과 상태로는 전투를 시작할 수 없어.', 'err');
+    if (mpOn() && type === 'pvp') { autoFill(); if (usedTeamSlots(s.board) > maxTeamSlots()) return; return mpReady(); }
     if (s.combatMode === 'battle' && (type === 'pve' || type === 'pvp') && window.TL.battle) { autoFill(); return startBattle(); }
     if (type === 'pve') { lootPvE(); botsLoot(); s.history.push({ r: rid(), type: 'pve', result: 'pve' }); log('PvE 라운드 승리 처리(연속 기록 유지)', 'sys'); combatTick(); return endRound(); }
     if (type === 'pvp') {
@@ -1255,7 +1300,7 @@
     const s = S();
     let dmg = 0;
     if (win) { s.streak = s.streak > 0 ? s.streak + 1 : 1; s.lastResult = 'win'; s.stats.wins++; if (fielding('xayah')) trk().xayahPlayerDmg += E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); }
-    else { dmg = E.stageDamage(s.stage) + surv; s.hp -= dmg; s.stats.damage += dmg; s.streak = s.streak < 0 ? s.streak - 1 : -1; s.lastResult = 'loss'; s.stats.losses++; }
+    else { dmg = pvpLossDamage(surv); s.hp -= dmg; s.stats.damage += dmg; s.streak = s.streak < 0 ? s.streak - 1 : -1; s.lastResult = 'loss'; s.stats.losses++; }
     const oppIndex = Number.isInteger(info.oppIdx) ? info.oppIdx : Number.isInteger(s.nextOpp) ? s.nextOpp : null;
     const oppName = info.oppName || (oppIndex != null ? s.bots[oppIndex]?.name : null);
     s.history.push({ r: rid(), type: 'pvp', result: win ? 'win' : 'loss', dmg, me: +(+info.me || 0).toFixed(1), opp: +(+info.opp || 0).toFixed(1), p: +(+info.pWin || 0).toFixed(2), gold: s.gold, level: s.level, hp: s.hp, vs: oppName || null, oppIndex, battle: !!info.battle });
@@ -1553,7 +1598,7 @@
     if (s.phase === 'augment') { if (!s.augOffer.length) genAugOffer(); if (s.augOffer.length) { log('시간 초과 — 증강 무작위 선택', 'sys'); pickAug(TL.pick(s.augOffer), '시간 초과(자동 선택)'); } }
     if (S().phase !== 'planning') return;
     while (s.choices && s.choices.length) { const ch = s.choices.shift(); const id = TL.pick(ch.options); s.items.push(id); log(`${ch.title}: ${TL.data.itn(id)} (시간 초과 — 자동 선택)`, 'item'); }
-    while (s.board.length > cap()) { const u = s.board[s.board.length - 1]; const f = benchFree(); if (f >= 0) { s.board.pop(); delete u.pos; s.bench[f] = u; log(`시간 초과 — 배치 초과 유닛 ${TL.data.name(TL.data.champ(u.champ))} 대기석으로`, 'sys'); } else { sell(u.id); } }
+    while (usedTeamSlots(s.board) > maxTeamSlots()) { const u = s.board[s.board.length - 1]; const f = benchFree(); if (f >= 0) { s.board.pop(); delete u.pos; s.bench[f] = u; log(`시간 초과 — 배치 초과 유닛 ${TL.data.name(TL.data.champ(u.champ))} 대기석으로`, 'sys'); } else { sell(u.id); } }
     s.pendingCheckpoint = null; log('시간 초과 — 전투 시작', 'sys'); fight();
   }
   function timerTick() {
@@ -1599,11 +1644,7 @@
     s.augments.push({ id, name: a.name, tier: a.tier, at: rid(), reason });
     TL.state.augLab.history.unshift({ id: TL.uid('a'), date: new Date().toISOString(), offers: s.augOffer.map(x => TL.data.aug(x)?.name), picked: a.name, pickedTier: a.tier, reason, ctx: { stage: rid(), hp: s.hp, gold: s.gold, level: s.level, streak: s.streak, source: 'sim' } });
     log(`증강 선택: ${TL.data.name(a)} (${TL.data.tierKo(a.tier)})`, 'aug'); s.augOffer = []; s.phase = 'planning';
-    const pr = TL.augGrant.parse(a); s._lastChamp = null; const got = applyGrants(pr.grants, { id });
-    s.augTrig = s.augTrig || []; pr.triggers.forEach(t => s.augTrig.push({ ...TL.clone(t), aid: id, cnt: 0, fired: 0, champ: s._lastChamp || null, from: rid() }));
-    s.augFlags = { ...(s.augFlags || {}), ...pr.flags };
-    if (pr.triggers.length || pr.buffs.length || Object.keys(pr.flags).length) log(`증강 ${TL.data.name(a)}: 조건부 효과 ${pr.triggers.length}개 · 전투 버프 ${pr.buffs.length}개 자동 적용`, 'aug');
-    if (pr.skipped.length) log(`특수 효과 ${pr.skipped.length}개는 자동 적용 안 됨 — 조건 달성 시 "수동 보정"으로 반영 (${TL.data.desc(a)})`, 'sys');
+    const pr = TL.augGrant.parse(a); s._lastChamp = null; const got = applyGrants(pr.grants, { id }); registerAugmentEffects(a, pr);
     TL.save(); render();
     TL.toast(got.length ? `증강 즉시 보상 지급: ${got.filter(Boolean).slice(0, 4).join(', ')}${got.length > 4 ? ' …' : ''}` : '즉시 지급 보상이 없는 증강이야.', got.length ? 'ok' : '');
   }
@@ -1625,7 +1666,7 @@
     }
     if (s.bots && s.bots.some(b => b.gold == null)) assignDecks();
     if (!s.cons) s.cons = consInit(); if (!s.choices) s.choices = [];
-    checkUnlocks(); benchReturns();
+    checkUnlocks(); benchReturns(); syncPersistentAugments(); syncHeartsteelBias();
     if (s.phase === 'combat' && !s.pendingBattle) s.phase = s.mp && !s.mp.ended && s.pendingBattle == null && E.roundType(s.stage, s.round) === 'pvp' ? 'mpwait' : 'planning';
     const need = xpNeed(s.level); const tr = TRS(s.board); const type = E.roundType(s.stage, s.round);
     if (scoutTarget != null && !s.bots?.[scoutTarget]) scoutTarget = null;
@@ -1652,7 +1693,7 @@
       <span class="tt-k" title="골드 · 이자 ${nextInterest}${toNextThreshold && s.gold < 50 ? ' · +' + toNextThreshold + 'G→다음 구간' : ' (최대)'}${s.freeRerolls ? ' · 무료 새로고침 ' + s.freeRerolls : ''}"><i class="gold-t">●</i><b class="gold-t">${s.gold}</b><small>+${nextInterest}</small></span>
       <span class="tt-k" title="${need ? `${s.xp}/${need} XP · 필요 ${Math.ceil((need - s.xp) / (R.xpPerBuy || 4)) * (R.xpBuyCost || 4)}G` : '최대 레벨'}"><i>Lv</i><b>${s.level}</b><span class="xpbar"><i style="width:${need ? Math.min(100, s.xp / need * 100) : 100}%"></i></span></span>
       <span class="tt-k" title="연속 보너스 ${E.streakGold(s.streak)}G"><i>${s.streak > 0 ? '🔥' : s.streak < 0 ? '❄' : '·'}</i><b class="${s.streak > 0 ? 'green-t' : s.streak < 0 ? 'red-t' : ''}">${s.streak > 0 ? s.streak + '연승' : s.streak < 0 ? -s.streak + '연패' : '-'}</b></span>
-      <span class="tt-k" title="배치 / 최대 · 대기석 ${s.bench.filter(Boolean).length}/${s.bench.length}"><i>⬢</i><b class="${s.board.length > cap() ? 'red-t' : ''}">${s.board.length}/${cap()}</b></span>
+      <span class="tt-k" title="팀 슬롯 사용 / 최대 · 내셔 남작은 2칸 · 대기석 ${s.bench.filter(Boolean).length}/${s.bench.length}"><i>⬢</i><b class="${usedTeamSlots(s.board) > maxTeamSlots() ? 'red-t' : ''}">${usedTeamSlots(s.board)}/${maxTeamSlots()}</b></span>
       <span class="tt-k" title="생존 플레이어"><i>👥</i><b>${s.bots.filter(b => b.alive).length + (s.hp > 0 ? 1 : 0)}/8</b>${s.placement ? `<small>${s.placement}위</small>` : ''}</span>
       ${enc0 ? `<span class="tt-k tt-enc" title="${TL.esc(TL.data.name(enc0) + ' — ' + TL.data.desc(enc0))}"><i>🎭</i><small>${TL.esc(TL.data.name(enc0))}</small></span>` : ''}
       <span class="tt-k" title="봇 난이도 — ${s.botDiff && s.botDiff !== 'normal' ? '훈련용 보정(실제 게임에 없음): 라운드당 +' + diffOf().gold + 'G' + (diffOf().xp ? ' +' + diffOf().xp + 'XP' : '') + ', 필요 재료 ' + Math.round(diffOf().comp * 100) + '%, 무료 새로고침 ' + diffOf().rolls + '회' : '보정 없음'}"><i>🤖</i><small>${TL.esc(diffOf().ko)}</small></span>
@@ -1928,7 +1969,7 @@
           if (!id) return '<div class="card empty"></div>';
           if (String(id).startsWith('inst:')) {
             const k = +id.split(':')[1];
-            return `<button class="card cost-${k} inst" data-buy="${i}" title="신비로운 악기 — 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금. 등장 확률·가격은 모델"><span class="cd-inst">🎼</span><span class="cd-bot"><span class="nm">신비로운 악기 ${k}등급</span>${TL.ui.coin(k)}</span></button>`;
+            return `<button class="card cost-${k} inst" data-buy="${i}" title="신비로운 악기 — 등급별 1개. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금. 등장 확률·가격은 모델"><span class="cd-inst"><img src="https://tftraits.com/assets/set19/traits/da_mysticinstrument19.png" alt="" draggable="false" style="width:42px;height:42px;object-fit:contain" onerror="this.onerror=null;this.style.display='none'" /></span><span class="cd-bot"><span class="nm">신비로운 악기 ${k}등급</span>${TL.ui.coin(k)}</span></button>`;
           }
           const c = TL.data.champ(id);
           const own = ownedCopies(id);
@@ -2122,6 +2163,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects };
   TL.views.sim = V;
 })(window.TL);
