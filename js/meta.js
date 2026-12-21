@@ -235,9 +235,9 @@
   }
   function renderBotMeta(el) {
     const M = window.TFT_BOT_META;
-    if (!M) { el.innerHTML = '<div class="notice">19.2 현재 메타 데이터가 없어.</div>'; return; }
+    if (!M) { el.innerHTML = tabsHTML() + '<div class="notice">19.2 현재 메타 데이터가 없어.</div>'; return; }
     const L = M.decks.slice().sort((a, b) => (a.avgPlace || 9) - (b.avgPlace || 9));
-    el.innerHTML = `<div class="view-head"><div><h2>19.2b 현재 메타 <span class="muted small">봇 학습 데이터</span></h2>
+    el.innerHTML = tabsHTML() + `<div class="view-head"><div><h2>19.2b 현재 메타 <span class="muted small">봇 학습 데이터</span></h2>
       <p>2026-12-18 중간 조정 이후 · ${M.decks.length}개 조합 · 2026-12-21 정리</p></div>
       <div class="row"><span class="pill">19.2b</span><span class="pill">${M.opgg.analyzedBoards.toLocaleString('ko-KR')}개 분석 보드</span></div></div>
       <div class="notice blue ai-meta-note">OP.GG 최근 3일 Platinum+ 통계로 성적을 평가하고, MetaTFT Pro 조합·아이템과 LoLCHESS 메타 목록을 교차 참고했어. 아래 평균 등수·TOP4·1등률·픽률은 OP.GG, MetaTFT 등급은 전문가 큐레이션이야. 서로 다른 지표를 합쳐 하나의 공식 순위로 간주하지 않아.</div>
@@ -252,7 +252,7 @@
   function bindTabs(el) { TL.$$('[data-mtab]', el).forEach(b => b.onclick = () => { tab = b.dataset.mtab; render(); }); }
   function render() {
     const el = TL.$('#view-meta');
-    if (tab === 'ai') { el.innerHTML = tabsHTML(); renderBotMeta(el); bindTabs(el); return; }
+    if (tab === 'ai') { renderBotMeta(el); bindTabs(el); return; }
     if (tab === 'tier' && TL.data.tierDecks()) {
       const T = TL.data.tierDecks();
       el.innerHTML = `<div class="view-head"><div><h2>메타 덱 <span class="muted small">티어덱 · ${TL.esc(TL.data.patchLabel(T.meta.patch))}</span></h2><p>롤체지지 티어덱처럼: 등급별 덱 → 펼치면 레벨별 최적 배치(실제 칸 위치) · 유닛별 추천 아이템 · 증강 · 회전초밥 · 레벨업 타이밍</p></div><div class="row">${TL.statusPill(T.meta.status === 'historical-stats' ? 'historical-stats' : 'live')}<span class="tiny">${T.decks.length}개 덱</span></div></div>${tabsHTML()}${renderTier(el)}`;
