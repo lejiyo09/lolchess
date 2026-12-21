@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const v = await p.evaluate(() => { const r = TL.data.validate(TL.data.bundle()); const pi = TL.data.patch(); return { e: r.errors, w: r.warnings.length, ch: TL.data.champs().length, tr: TL.data.traits().length, au: TL.data.augs().length, it: TL.data.items().length, arenas: TL.data.arenas().length, visibleArenas: TL.data.arenas().filter(x => !x.hidden).length, tacticians: TL.data.tacticians().length, ver: pi.dataVersion, patch: pi.currentDataPatch, status: TL.data.bundle().champions.meta.status }; });
   ok('데이터 검증 오류 0', !v.e.length, v.e.slice(0, 5).join('; '));
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
-  ok('앱 버전 2.35.7', await p.evaluate(() => TL.APP_VERSION === '2.35.7'));
+  ok('앱 버전 2.36.0', await p.evaluate(() => TL.APP_VERSION === '2.36.0'));
   ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
   ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
   console.log('INFO', JSON.stringify(v));
@@ -77,6 +77,24 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('[data-load]'); await p.click('#modalFoot button:has-text("불러오기")'); await p.waitForTimeout(300);
     ok('메타 덱 → 팀 빌더 불러오기', await p.evaluate(() => TL.current === 'builder' && TL.state.builder.board.length >= 5 && new Set(TL.state.builder.board.map(u => u.pos)).size === TL.state.builder.board.length));
   }
+  // current 19.2b meta profiles used by simulator bots
+  const bm = await p.evaluate(() => {
+    const M = window.TFT_BOT_META;
+    if (!M) return null;
+    const badU = [], badI = [];
+    M.decks.forEach(d => {
+      d.units.forEach(u => { if (!TL.data.champ(u.champ)) badU.push(u.champ); (u.items || []).forEach(i => { if (!TL.data.item(i)) badI.push(i); }); });
+      Object.values(d.unitStats || {}).forEach(st => (st.top || []).forEach(it => { if (!TL.data.item(it.item)) badI.push(it.item); }));
+    });
+    return { patch: M.effectivePatch, n: M.decks.length, badU, badI, sources: M.sourceUrls.length };
+  });
+  ok('19.2b 봇 메타: 패치·출처·챔피언·아이템 ID 검증', !!bm && bm.patch === '19.2b' && bm.n >= 10 && !bm.badU.length && !bm.badI.length && bm.sources === 3, JSON.stringify(bm).slice(0, 240));
+  if (bm) {
+    await p.evaluate(() => { TL.views.meta.setTab('ai'); TL.go('meta'); }); await p.waitForTimeout(150);
+    ok('19.2b 현재 메타 탭 렌더', (await p.$('.ai-meta-card')).length === bm.n && (await p.innerText('#view-meta')).includes('OP.GG'));
+    await p.click('[data-ai-open]'); await p.waitForTimeout(100);
+    ok('AI 메타 상세: 핵심 아이템·레벨 운영 표시', (await p.$('.ai-meta-detail')).length === 1 && (await p.innerText('.ai-meta-detail')).includes('봇 레벨 운영 기준'));
+  }
   // tier decks (Blitz): ids, positions, UI, load at level
   const td = await p.evaluate(() => { const T = TL.data.tierDecks(); if (!T) return null; const bad = []; let lv = 0, dup = 0;
     T.decks.forEach(d => { d.units.forEach(u => { if (!TL.data.champ(u.champ)) bad.push(u.champ); u.items.forEach(i => { if (i !== 'any-emblem' && !TL.data.item(i)) bad.push(i); }); });
@@ -100,7 +118,7 @@ const { chromium } = require('playwright'); const path = require('path');
       s.stage = 4; const reset = A.possibleOpponents(); return { initial: initial.length, after: after.length, excludes: !after.includes(0), picked, reset: reset.length }; });
     ok('상대 추적 후보: 같은 스테이지 미대면 생존자만 표시하고 다음 스테이지에서 초기화', matchup.initial === 7 && matchup.after === 6 && matchup.excludes && matchup.picked !== 0 && matchup.reset === 7, JSON.stringify(matchup));
     // battle engine + bots on tier decks
-    const bt = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 4, round: 2, hp: 70, gold: 30, level: 7, xp: 0, streak: 0 } }); const s = TL.state.sim; const decksOk = s.bots.filter(b => b.deck).length >= 5 && s.bots.filter(b => b.deck).every(b => TL.data.tierDecks().decks.some(d => d.id === b.deck));
+    const bt = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 4, round: 2, hp: 70, gold: 30, level: 7, xp: 0, streak: 0 } }); const s = TL.state.sim; const decksOk = s.bots.filter(b => b.deck).length >= 5 && s.bots.filter(b => b.deck).every(b => window.TFT_BOT_META.decks.some(d => d.id === b.deck));
       const bb = A.botBoard(s.bots[0]); const r = TL.battle.run(bb, A.botBoard(s.bots[1]));
       return { decksOk, units: bb.length, items: bb.reduce((a, u) => a + u.items.length, 0), winner: r.winner, frames: r.frames.length, dealt: r.units.reduce((a, u) => a + u.dealt, 0) }; });
     await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 20, level: 5, xp: 0, streak: 0 } }); const s = TL.state.sim; s.phase = 'planning'; s.nextOpp = A.pickOpp(); TL.go('sim'); }); await p.waitForTimeout(150);
@@ -126,7 +144,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('#sBattleDone'); await p.waitForTimeout(150);
     const h = await p.evaluate(() => TL.state.sim.history.at(-1));
     ok('결과 적용 → PvP 기록(상대 이름·전투 엔진)', h.type === 'pvp' && h.battle && /Bot/.test(h.vs), JSON.stringify(h));
-    ok('시뮬레이터 봇 = 이전 패치 티어덱 참고 + 4-2 보드(레벨별 배치·아이템) + 전투 엔진', bt.decksOk && bt.units >= 6 && bt.items >= 4 && ['P', 'E', 'draw'].includes(bt.winner) && bt.frames > 10 && bt.dealt > 1000, JSON.stringify(bt));
+    ok('시뮬레이터 봇 = 19.2b 메타 조합·상황별 선택 + 4-2 보드·아이템 + 전투 엔진', bt.decksOk && bt.units >= 6 && bt.items >= 4 && ['P', 'E', 'draw'].includes(bt.winner) && bt.frames > 10 && bt.dealt > 1000, JSON.stringify(bt));
   }
   ok('챔피언 초상화 에셋 (현재 데이터 전체)', await p.evaluate(() => TL.data.champs().every(c => TL.img.champ(c.id))));
   ok('JS 오류 없음', !errs.length, errs.slice(0, 3).join(' | '));
