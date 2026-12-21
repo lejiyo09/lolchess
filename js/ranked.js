@@ -55,6 +55,16 @@
     if (!Number.isFinite(p.stats.top4)) p.stats.top4 = 0;
     if (!Number.isFinite(p.stats.wins)) p.stats.wins = 0;
     if (!Number.isFinite(p.stats.placeSum)) p.stats.placeSum = 0;
+    // Re-score an unfinished placement series when upgrading from the older 0-point
+    // bottom-four scoring table. Completed placement ranks are left untouched.
+    if (p.provisionalScoreVersion !== 2) {
+      if (p.placementsPlayed > 0 && p.placementsPlayed < 5) {
+        const previous = p.history.filter(h => h.provisional && Number(h.place) >= 1 && Number(h.place) <= 8).slice(0, p.placementsPlayed);
+        if (previous.length === p.placementsPlayed) p.provisionalPoints = previous.reduce((sum, h) => sum + LP_PROVISIONAL[Number(h.place) - 1], 0);
+        else { p.placementsPlayed = 0; p.provisionalPoints = 0; }
+      }
+      p.provisionalScoreVersion = 2;
+    }
     p.season = RANKED_SEASON;
     return p;
   };
