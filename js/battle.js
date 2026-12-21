@@ -517,6 +517,7 @@
       if (!isAbility && hasIt(dst, 'bramble-vest')) post *= 0.95;
       if (dst.flatRedN != null) post = Math.max(0, post - NV(dst, dst.flatRedN));
       if (dst.ab.flatRed) post = Math.max(0, post - (dst.ab.flatRed[dst.star - 1] || dst.ab.flatRed[0]) * dst.ap / 100);
+      if (src.augSoulTrue > 0) post *= 1 + src.augSoulTrue; // bonus true damage is evaluated after resistances and reductions, before shields
       const pre = post;
       for (const s of dst.shields) { const a = Math.min(s.v, post); s.v -= a; post -= a; if (post <= 0) break; }
       dst.hp -= post; src.dealt += raw; dst.taken += raw;
@@ -790,6 +791,12 @@
       return near(tanks.length ? tanks : inR.length ? inR : F);
     }
     function second(sec) { // effects that tick every second
+      all.forEach(u => {
+        if (!u.alive || !u.augSpecials?.soulAwakening || sec < 1 || sec > (u.augSpecials.soulAwakening.seconds || 10) || u.augSoulStacks >= (u.augSpecials.soulAwakening.seconds || 10)) return;
+        const fx = u.augSpecials.soulAwakening; u.augSoulStacks = (u.augSoulStacks || 0) + 1;
+        u.adp += fx.perSecond || 1.5; u.ap += fx.perSecond || 1.5; setAd(u);
+        if (u.augSoulStacks >= (fx.seconds || 10)) u.augSoulTrue = (fx.trueDamage || 10) / 100;
+      });
       ['P', 'E'].forEach(S => {
         const X = SIDE[S], fx = X.units.find(u => u.augSpecials?.theDrop)?.augSpecials?.theDrop;
         const arcane = X.units.find(u => u.augSpecials?.arcaneViktor)?.augSpecials?.arcaneViktor;
