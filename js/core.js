@@ -1,9 +1,9 @@
-/* TFT Tournament Lab — core: utilities, persistence (localStorage + IndexedDB), data manager, game engine helpers.
+/* TFT Lab — core: utilities, persistence (localStorage + IndexedDB), data manager, game engine helpers.
    Plain scripts (no modules) so index.html runs from file:// and GitHub Pages alike. */
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.20.0';
+  const APP_VERSION = '2.21.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -28,7 +28,7 @@ window.TL = window.TL || {};
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
   TL.readFile = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file); });
-  TL.statusPill = st => `<span class="pill st st-${TL.esc(st)}" title="${TL.esc(st + ' — ' + ((TL.data && TL.data.statusLegend()[st]) || st))}">${TL.esc(({ live: '라이브', pbe: 'PBE', preview: '미리보기', carryover: '이전 세트 값', unverified: '미확인', 'training-model': '훈련 모델', 'live-stats': '라이브 통계', verified: '확인됨', model: '모델' })[st] || st)}</span>`;
+  TL.statusPill = st => `<span class="pill st st-${TL.esc(st)}" title="${TL.esc(st + ' — ' + ((TL.data && TL.data.statusLegend()[st]) || st))}">${TL.esc(({ live: '라이브', pbe: 'PBE', preview: '미리보기', carryover: '이전 세트 값', unverified: '미확인', 'training-model': '훈련 모델', 'live-stats': '라이브 통계', 'historical-stats': '이전 패치 통계', 'partial-live': '19.2 일부 반영', verified: '확인됨', model: '모델' })[st] || st)}</span>`;
 
   /* ---------------- game art (bundled assets; graceful text fallback) ---------------- */
   const ASSET_SETS = {};
@@ -155,16 +155,8 @@ window.TL = window.TL || {};
   const KEY = 'tftLab19.v2', LEGACY_KEY = 'tftLab19';
   TL.defaultState = () => ({
     version: 2,
-    settings: { board3d: true, eventDate: '2026-12-20', eventName: 'TFT 대회 (Set 19)', playerName: '나', showKo: true, scorePresets: [{ id: 'std', name: '기본 8-1', map: [8, 7, 6, 5, 4, 3, 2, 1] }], activePreset: 'std', defaultPatch: '19.2', lastAutoBackup: null, koText: 1 },
-    checklist: [
-      { t: 'Set 19 핵심 조합 2개 이상 연구 (팀 빌더에 저장)', d: false },
-      { t: '각 조합의 대체 캐리/전환 경로 정리', d: false },
-      { t: '운영 시뮬레이터 10게임 이상 완주', d: false },
-      { t: '정찰 후 배치 변경 훈련 (암살자/광역 대응)', d: false },
-      { t: '판단력 훈련 전 문항 1회 이상 + 이유 기록', d: false },
-      { t: '스크림 10게임 이상 기록 및 복기', d: false },
-      { t: '19.1 / 19.2 패치 노트로 데이터 재검증', d: false },
-    ],
+    settings: { board3d: true, eventDate: '', eventName: '일반 게임', playerName: '나', showKo: true, scorePresets: [{ id: 'std', name: '기본 8-1', map: [8, 7, 6, 5, 4, 3, 2, 1] }], activePreset: 'std', defaultPatch: '19.2', lastAutoBackup: null, koText: 1 },
+    checklist: [],
     builder: { board: [], bench: Array(9).fill(null), level: 8, selected: null, unlocked: {}, collab: [], snapshot: null, compare: [], filters: { q: '', cost: 'all', trait: 'all', unlock: 'all' } },
     comps: [],
     sim: null,
@@ -192,7 +184,7 @@ window.TL = window.TL || {};
     (old.comps || []).forEach(c => s.comps.push({ id: String(c.id || TL.uid('c')), name: c.name || '이전 조합', board: (c.board || []).map(conv).filter(Boolean), bench: Array(9).fill(null), level: c.cap || 8, notes: { pros: '', cons: '', memo: '' }, carry: [], tank: [], keyItems: '', created: c.created || new Date().toISOString(), updated: new Date().toISOString(), migrated: true }));
     s.builder.board = (old.board || []).map(conv).filter(Boolean);
     s.builder.level = TL.clamp(Number(old.boardCap) || 8, 1, 11);
-    (old.scrims || []).forEach(x => s.records.games.push({ id: TL.uid('g'), date: x.date, event: '스크림', gameNo: '', patch: x.patch || '19.2', lobby: [{ name: s.settings.playerName, place: x.place, me: true }], myPlace: x.place, comp: '', augments: [], items: '', note: [x.lobby, x.note].filter(Boolean).join(' · '), migrated: true }));
+    (old.scrims || []).forEach(x => s.records.games.push({ id: TL.uid('g'), date: x.date, event: '일반 게임', gameNo: '', patch: x.patch || '19.2', lobby: [{ name: s.settings.playerName, place: x.place, me: true }], myPlace: x.place, comp: '', augments: [], items: '', note: [x.lobby, x.note].filter(Boolean).join(' · '), migrated: true }));
     (old.augmentHistory || []).forEach(h => s.augLab.history.push({ id: TL.uid('a'), date: h.date, offers: [], picked: h.name, pickedTier: h.tier, reason: h.reason || '', ctx: { stage: h.stage }, migrated: true }));
     if (old.enemy && (old.enemy.board || []).length) s.scout.opponents.push({ id: TL.uid('o'), name: old.enemy.name || '이전 정찰', comp: '', notes: old.counterNote || '', board: old.enemy.board.map(conv).filter(Boolean) });
     if (Array.isArray(old.checklist)) old.checklist.forEach((v, i) => { if (s.checklist[i]) s.checklist[i].d = !!v; });
@@ -204,7 +196,7 @@ window.TL = window.TL || {};
   TL.loadState = () => {
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
-    if (raw) { try { const st = deepMerge(TL.defaultState(), JSON.parse(raw)); if (!st.settings.koText) { st.settings.showKo = true; st.settings.koText = 1; } return st; } catch (e) { console.warn('state parse failed', e); TL._stateCorrupt = raw; } } // koText: v2.5 official Korean text → turn Korean display on once
+    if (raw) { try { const st = deepMerge(TL.defaultState(), JSON.parse(raw)); st.settings.eventName = '일반 게임'; st.settings.eventDate = ''; st.checklist = []; (st.records?.games || []).forEach(g => { if (/대회|스크림|tournament/i.test(g.event || '')) g.event = '일반 게임'; }); if (!st.settings.koText) { st.settings.showKo = true; st.settings.koText = 1; } return st; } catch (e) { console.warn('state parse failed', e); TL._stateCorrupt = raw; } } // koText: v2.5 official Korean text → turn Korean display on once
     try { const old = localStorage.getItem(LEGACY_KEY); if (old) { const st = TL.migrateLegacy(JSON.parse(old)); TL._migrated = true; return st; } } catch (e) { console.warn('legacy migrate failed', e); }
     return TL.defaultState();
   };
@@ -218,7 +210,7 @@ window.TL = window.TL || {};
   TL.validateState = (obj) => {
     const errs = [];
     if (!obj || typeof obj !== 'object') return ['JSON 객체가 아님'];
-    if (obj.version !== 2 && !obj.scrims && !obj.comps) errs.push('TFT Tournament Lab 백업 형식(version 2 또는 v0.1.0)이 아님');
+    if (obj.version !== 2 && !obj.scrims && !obj.comps) errs.push('TFT Lab 백업 형식(version 2 또는 v0.1.0)이 아님');
     if (obj.comps && !Array.isArray(obj.comps)) errs.push('comps가 배열이 아님');
     if (obj.records && obj.records.games && !Array.isArray(obj.records.games)) errs.push('records.games가 배열이 아님');
     return errs;
