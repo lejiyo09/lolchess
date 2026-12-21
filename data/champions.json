@@ -11,7 +11,7 @@
     "updated": "2026-12-21",
     "status": "partial-live",
     "count": 101,
-    "note": "Riot 19.2 패치노트와 12월 18일 중간 조정의 주요 변경값 반영. 미세한 게임 로직/특수 보상은 notes로 명시했으며 엔진에서 완전 재현되지 않은 항목이 있음.",
+    "note": "Riot 19.2 공식 패치와 12월 18일 중간 조정의 챔피언·스킬 변경값 반영. 게임 엔진이 직접 처리하지 않는 툴팁/특수 보상 세부는 notes로 표기.",
     "koText": "official ko_kr client text (nameKo / *Ko fields)",
     "plannerSet": "TFTSet19"
   },
@@ -2405,14 +2405,17 @@
       },
       "ability": {
         "name": "Dragon Force",
-        "desc": "Passive: At 70% Health, transform into Dragon Form. While transformed, gain 250 max Health, 150% Attack Speed, and every 3rd attacks deals AP 100/150/3000 bonus magic damage in a 1 hex area. Active: Gain Health AP 360/410/1010 Shield for 4 seconds.",
+        "desc": "Passive: At 70% Health, transform into Dragon Form. While transformed, gain 250 max Health, 150% Attack Speed, and every 3rd attacks deals AP 100/150/2000 bonus magic damage in a 1 hex area. Active: Gain Health AP 360/410/1010 Shield for 4 seconds.",
         "manaStart": 40,
         "manaCost": 100,
         "nameKo": "드래곤의 힘",
-        "descKo": "기본 지속 효과: 체력이 70%일 때, 용 형상으로 변신합니다. 변신한 동안, 최대 체력을 250, 공격 속도를 150% 얻고 기본 공격 3회마다 1칸 범위에 주문력 100/150/3000의 추가 마법 피해를 입힙니다. 사용 시: 4초 동안 체력 주문력 360/410/1010의 보호막을 얻습니다."
+        "descKo": "기본 지속 효과: 체력이 70%일 때, 용 형상으로 변신합니다. 변신한 동안, 최대 체력을 250, 공격 속도를 150% 얻고 기본 공격 3회마다 1칸 범위에 주문력 100/150/2000의 추가 마법 피해를 입힙니다. 사용 시: 4초 동안 체력 주문력 360/410/1010의 보호막을 얻습니다."
       },
       "roleKo": "주문력 탱커",
-      "plannerCode": 1065
+      "plannerCode": 1065,
+      "notes": [
+        "19.2: 3성 용 변신 체력 3000→2000."
+      ]
     },
     {
       "id": "thresh",
@@ -2446,7 +2449,7 @@
         "manaStart": 40,
         "manaCost": 100,
         "nameKo": "어둠의 통로 (반복)",
-        "descKo": "기본 지속 효과: 6초마다 가장 멀리 있으며 아직 매료됨 상태가 아닌 적을 12초 동안 매료시킵니다. 사용 시: 주문력 320/440/2000의 체력을 회복합니다. 이후 주변 적 최대 3명으로부터 3초에 걸쳐 최대 체력을 주문력 50/75/1000 흡수합니다. 흡수하는 동안 내구력을 15% 얻습니다. 매료된 적은 클래식 챔피언에게 추가 효과를 부여합니다."
+        "descKo": "기본 지속 효과: 6초마다 가장 멀리 있으며 아직 매료됨 상태가 아닌 적을 12초 동안 매료시킵니다. 사용 시: 주문력 340/475/1500의 체력을 회복합니다. 이후 주변 적 최대 3명으로부터 3초에 걸쳐 최대 체력을 주문력 50/75/1000 흡수합니다. 흡수하는 동안 내구력을 15% 얻습니다. 매료된 적은 클래식 챔피언에게 추가 효과를 부여합니다."
       },
       "roleKo": "주문력 탱커",
       "unlockConditionKo": "클래식으로 적 275초 동안 매료 상태로 만들기",
@@ -2850,15 +2853,18 @@
       },
       "ability": {
         "name": "BANG BANG BANGERS",
-        "desc": "Passive: Gain a Chakram every 4 attacks, up to 15. Attacks deal AD 9/14/200 bonus physical damage for every Chakram equipped. After collecting 15, gain 30% Attack Damage and infinite range. Active: Fire bolts at the 3 nearest enemies that deal AD AP 375/565/3300 physical damage, then split into 16 bolts that deal AD AP 56.25/84.75/3300 physical damage to enemies they pass through. Gain 75% Attack Speed for 4 seconds. Heartsteel Upgrade: Start combat with 5 Chakrams equipped.",
+        "desc": "Passive: Gain a Chakram every 4 attacks, up to 15. Attacks deal AD 9/14/200 bonus physical damage for every Chakram equipped. After collecting 15, gain 30% Attack Damage and infinite range. Active: Fire bolts at the 3 nearest enemies that deal AD AP 375/565/8000 physical damage, then split into 16 bolts that deal AD AP 56.25/84.75/3300 physical damage to enemies they pass through. Gain 75% Attack Speed for 4 seconds. Heartsteel Upgrade: Start combat with 5 Chakrams equipped.",
         "manaStart": 50,
         "manaCost": 180,
         "nameKo": "뱅뱅뱅 빵야",
-        "descKo": "기본 지속 효과: 기본 공격 4회마다 투척 무기 1개를 얻습니다. (최대 15개) 기본 공격 시 장착한 투척 무기 하나당 공격력 9/14/200의 추가 물리 피해를 입힙니다. 투척 무기 15개를 모으면 공격력을 30% 얻고 사거리 제한이 없어집니다. 사용 시: 가장 가까운 적 3명에게 탄환을 발사해 공격력 주문력 375/565/3300의 물리 피해를 입힙니다. 이후 탄환은 16개로 갈라져 경로상의 적을 관통하며 공격력 주문력 56.25/84.75/3300의 물리 피해를 입힙니다. 4초 동안 공격 속도를 75% 얻습니다. HEARTSTEEL 업그레이드: 투척 무기 5개를 장착한 상태로 전투를 시작합니다."
+        "descKo": "기본 지속 효과: 기본 공격 4회마다 투척 무기 1개를 얻습니다. (최대 15개) 기본 공격 시 장착한 투척 무기 하나당 공격력 9/14/200의 추가 물리 피해를 입힙니다. 투척 무기 15개를 모으면 공격력을 30% 얻고 사거리 제한이 없어집니다. 사용 시: 가장 가까운 적 3명에게 탄환을 발사해 공격력 주문력 375/565/8000의 물리 피해를 입힙니다. 이후 탄환은 16개로 갈라져 경로상의 적을 관통하며 공격력 주문력 56.25/84.75/3300의 물리 피해를 입힙니다. 4초 동안 공격 속도를 75% 얻습니다. HEARTSTEEL 업그레이드: 투척 무기 5개를 장착한 상태로 전투를 시작합니다."
       },
       "roleKo": "공격력 원거리 딜러",
       "unlockConditionKo": "2성 알룬 또는 요네",
-      "plannerCode": 1009
+      "plannerCode": 1009,
+      "notes": [
+        "19.2: 3성 스킬 피해 3000→8000."
+      ]
     },
     {
       "id": "dr-mundo",
@@ -3189,11 +3195,14 @@
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "처형이 뭔지 보여주지",
-        "descKo": "기본 지속 효과: 적의 체력이 최대 체력 주문력 10%/10%/93% 아래로 떨어질 때마다 즉시 해당 적에게 스킬을 사용하고 현재 대상에게 돌진해 돌아옵니다. 사용 시: 대상에게 공격력 300/470/4000의 물리 피해를 입히고 X 형태 범위 내 모든 다른 적에게 공격력 90/135/800의 피해를 입힙니다. 체력이 주문력 10%/10%/93% 아래인 적을 모두 처형합니다."
+        "descKo": "기본 지속 효과: 적의 체력이 최대 체력 주문력 10%/10%/93% 아래로 떨어질 때마다 즉시 해당 적에게 스킬을 사용하고 현재 대상에게 돌진해 돌아옵니다. 사용 시: 대상에게 공격력 300/470/4000의 물리 피해를 입히고 X 형태 범위 내 모든 다른 적에게 공격력 90/135/1000의 피해를 입힙니다. 체력이 주문력 10%/10%/93% 아래인 적을 모두 처형합니다."
       },
       "roleKo": "공격력 전사",
       "unlockConditionKo": "요구 레벨: 7 - 전투 종료 시 85골드 이상 소지",
-      "plannerCode": 1056
+      "plannerCode": 1056,
+      "notes": [
+        "19.2: 3성 X 피해 4000→8000, 돌진 피해 800→1000, 광역 피해 1600→2000."
+      ]
     },
     {
       "id": "rell",
@@ -3343,7 +3352,7 @@
       "roleKo": "주문력 원거리 딜러",
       "plannerCode": 1077,
       "notes": [
-        "19.2: 5장 동일 카드 보상 변경: 트위스티드 페이트 2명+조합 아이템 모루+골드 5→트위스티드 페이트 1명+조합 아이템 모루+골드 12."
+        "19.2: 기본 대상 피해 110/165→125/190 AP. 5장 동일 카드 보상은 트위스티드 페이트 1명+조합 아이템 모루+골드 12로 변경."
       ]
     },
     {
