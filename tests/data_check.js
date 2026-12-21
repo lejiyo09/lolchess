@@ -9,6 +9,8 @@ const { chromium } = require('playwright'); const path = require('path');
   await p.evaluate(() => { TL.saveNow = () => {}; localStorage.clear(); }); await p.reload(); await p.waitForTimeout(500);
   const v = await p.evaluate(() => { const r = TL.data.validate(TL.data.bundle()); const pi = TL.data.patch(); return { e: r.errors, w: r.warnings.length, ch: TL.data.champs().length, tr: TL.data.traits().length, au: TL.data.augs().length, it: TL.data.items().length, ver: pi.dataVersion, patch: pi.currentDataPatch, status: TL.data.bundle().champions.meta.status }; });
   ok('데이터 검증 오류 0', !v.e.length, v.e.slice(0, 5).join('; '));
+  ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
+  ok('앱 버전 2.21.0', await p.evaluate(() => TL.APP_VERSION === '2.21.0'));
   console.log('INFO', JSON.stringify(v));
   for (const view of ['dashboard', 'builder', 'sim', 'augments', 'scout', 'drill', 'records', 'settings']) { await p.evaluate(x => TL.go(x), view); await p.waitForTimeout(80); ok(`메뉴 렌더: ${view}`, !(await p.isVisible('.notice.red:has-text("화면을 그리는 중 오류")'))); }
   await p.evaluate(() => TL.go('builder'));
@@ -29,6 +31,11 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('시뮬레이터 1게임 완주', sim.ph === 'over' && sim.pl >= 1, JSON.stringify(sim));
   await p.click('#modalClose').catch(() => {});
   ok('상점 후보 챔피언 존재', await p.evaluate(() => TL.data.champs().some(c => c.cost <= 5 && !c.unlock)));
+  const a19 = await p.evaluate(() => ({ total: TL.data.augs().length, slay: !!TL.data.aug('100-chance-of-slay'), star: TL.data.aug('star-power') }));
+  ok('19.2 신규 증강 및 비활성 증강', a19.slay && a19.star?.status === 'disabled' && !(a19.star.rounds || []).length && a19.total === 368, JSON.stringify(a19));
+  await p.evaluate(() => TL.go('augments')); await p.waitForTimeout(80);
+  ok('비활성 증강 표시', await p.isVisible('.pill.red:has-text("19.2 일시 비활성화")'));
+  ok('대회 전용 UI 제거', await p.evaluate(() => !/D-\\d+|대회 대비|점수표/.test(document.body.innerText)));
   // Riot's Set 19 Data Dragon provides a 256x152 splash per champion, separate from 128x128 square icons.
   const splashMap = await p.evaluate(() => ({ total: TL.data.champs().length, mapped: TL.data.champs().filter(c => TL.img.champSplash(c.id)?.includes('/img/tft-champion/')).length }));
   ok('공식 Set 19 가로 스플래시 매핑 (챔피언 전체)', splashMap.mapped === splashMap.total && splashMap.total >= 90, JSON.stringify(splashMap));
