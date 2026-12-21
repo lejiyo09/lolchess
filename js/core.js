@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.18.0';
+  const APP_VERSION = '2.19.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -556,7 +556,11 @@ window.TL = window.TL || {};
       });
     },
     renderBench(el, bench, opts = {}) {
-      el.innerHTML = bench.map((u, i) => { const ch = u && TL.data.champ(u.champ); const art = u && TL.img.champ(u.champ); return `<div class="slot ${u ? 'occ cost-' + ch?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" data-slot="${i}" ${u ? `data-uid="${u.id}" draggable="true" title="${TL.esc(TL.data.name(ch) + ' · ' + (ch?.traits || []).map(TL.data.tn).join(', '))}"` : ''} tabindex="0">${u ? `${art ? `<img class="sl-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hs">${'★'.repeat(u.star)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${u.items?.length ? `<span class="hi">${u.items.map(x => TL.ui.item(x)).join('')}</span>` : ''}` : `<span class="dim">${i + 1}</span>`}</div>`; }).join('');
+      el.innerHTML = bench.map((u, i) => { const ch = u && TL.data.champ(u.champ); const art = u && TL.img.champ(u.champ); return `<div class="slot ${u ? 'occ cost-' + ch?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" data-slot="${i}" ${u ? `data-uid="${u.id}" draggable="${opts.readOnly ? 'false' : 'true'}" title="${TL.esc(TL.data.name(ch) + ' · ' + (ch?.traits || []).map(TL.data.tn).join(', '))}"` : ''} tabindex="0">${u ? `${art ? `<img class="sl-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hs">${'★'.repeat(u.star)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${u.items?.length ? `<span class="hi">${u.items.map(x => TL.ui.item(x)).join('')}</span>` : ''}` : `<span class="dim">${i + 1}</span>`}</div>`; }).join('');
+      if (opts.readOnly) {
+        TL.$$('.slot', el).forEach(s => { s.onclick = null; s.oncontextmenu = e => e.preventDefault(); s.ondragstart = e => e.preventDefault(); });
+        return;
+      }
       TL.$$('.slot', el).forEach(s => {
         const i = +s.dataset.slot;
         s.onclick = () => opts.onClick && opts.onClick(i, s.dataset.uid || null);
