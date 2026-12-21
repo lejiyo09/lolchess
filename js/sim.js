@@ -1842,16 +1842,16 @@
         <div class="ts-lv"><b>${s2.level}레벨</b>${need ? `<span class="ts-xp"><i style="width:${Math.min(100, s2.xp / need * 100)}%"></i></span><small>${s2.xp}/${need}</small>` : '<small>최대</small>'}</div>
         <div class="ts-odds" title="Lv${s2.level} 상점 확률 (1~5코스트)">${E.oddsRow(s2.level).map((p, i) => `<span class="cost-${i + 1}"><i></i>${p}%</span>`).join('')}</div>
         <div class="ts-gold" title="보유 골드">${TL.ui.coin(s2.gold)}</div>
-        <div class="ts-streak ${stk > 0 ? 'win' : stk < 0 ? 'loss' : ''}" title="${stk > 0 ? stk + '연승' : stk < 0 ? -stk + '연패' : '연속 없음'} · 보너스 ${E.streakGold(stk)}G">${stk > 0 ? '🔥' : stk < 0 ? '❄' : '·'}<b>${Math.abs(stk) || ''}</b></div>
-        <button class="ts-lock ${s2.locked ? 'on' : ''}" id="sLock" title="${s2.locked ? '상점 잠김 — 다음 라운드에 유지' : '상점 잠금 (다음 라운드 유지)'}">${s2.locked ? '🔒' : '🔓'}</button>
+        <div class="ts-streak ${stk > 0 ? 'win' : stk < 0 ? 'loss' : 'zero'}" title="${stk > 0 ? stk + '연승' : stk < 0 ? -stk + '연패' : '연속 없음'} · 보너스 ${E.streakGold(stk)}G"><span class="ts-streak-icon" aria-hidden="true">${stk > 0 ? '<svg viewBox="0 0 24 24"><path d="M13.2 1.8c.5 3.2-1 4.5-2.2 6.1-.8-1.3-1.2-2.3-1.1-3.6C6.8 7.1 4.5 10 4.5 14a7.5 7.5 0 0 0 15 0c0-4.2-2.2-8-6.3-12.2ZM12 19.5a3.3 3.3 0 0 1-3.3-3.3c0-1.8 1.1-3.1 2.4-4.4.2 1.1.8 1.9 1.7 2.6.7-.8.9-1.5.9-2.4 1.1 1.2 1.6 2.4 1.6 4.1a3.3 3.3 0 0 1-3.3 3.4Z"/></svg>' : stk < 0 ? '<svg viewBox="0 0 24 24"><path d="M12 2v20M4.93 6l14.14 12M19.07 6 4.93 18M2 12h20M8 3.5l4 3.4 4-3.4M8 20.5l4-3.4 4 3.4M3.5 8l3.4 4-3.4 4M20.5 8l-3.4 4 3.4 4"/></svg>' : '<span>—</span>'}</span><b>${Math.abs(stk) || ''}</b></div>
+        <button class="ts-lock ${s2.locked ? 'on' : ''}" id="sLock" title="${s2.locked ? '상점 잠김 — 다음 라운드에 유지' : '상점 잠금 (다음 라운드 유지)'}" aria-label="${s2.locked ? '상점 잠금 해제' : '상점 잠금'}"><span class="ts-lock-glyph" aria-hidden="true"></span></button>
       </div>
       <div class="ts-main">
         <div class="ts-btns">
-          <button class="ts-btn" id="sXp" ${xpDisabled ? 'disabled' : ''} title="XP ${R2.xpPerBuy ?? 4} 구매 (F)">
-            <span class="ts-ic"><img class="ts-ic-img" src="https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/boost_default.png" alt="" draggable="false"></span><span class="ts-copy"><span class="ts-t">XP 구매</span><small>${TL.ui.coin(xpCost)} · F</small></span>
+          <button class="ts-btn" id="sXp" ${xpDisabled ? 'disabled' : ''} title="경험치 ${R2.xpPerBuy ?? 4} 구매 (F)">
+            <span class="ts-copy"><span class="ts-t">경험치 구매</span><small>${TL.ui.coin(xpCost)}</small></span><span class="ts-ic"><img class="ts-ic-img" src="https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/boost_default.png" alt="" draggable="false"></span>
           </button>
-          <button class="ts-btn ${s2.freeRerolls > 0 ? 'free-reroll' : ''}" id="sRoll" ${!plan ? 'disabled' : ''} title="새로고침 (D)">
-            <span class="ts-ic"><img class="ts-ic-img" src="https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/reroll_default.png" alt="" draggable="false"></span><span class="ts-copy"><span class="ts-t">새로고침</span><small>${s2.freeRerolls > 0 ? '<b class="ts-free">무료 새로고침</b>' : TL.ui.coin(rollCost) + ' · D'}</small></span>
+          <button class="ts-btn ${s2.freeRerolls > 0 ? 'free-reroll' : ''}" id="sRoll" ${!plan ? 'disabled' : ''} title="상점 새로고침 (D)">
+            <span class="ts-copy"><span class="ts-t">새로고침</span><small>${s2.freeRerolls > 0 ? '<b class="ts-free">무료</b>' : TL.ui.coin(rollCost)}</small></span><span class="ts-ic"><img class="ts-ic-img" src="https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/reroll_default.png" alt="" draggable="false"></span>
           </button>
         </div>
         <div class="shop">${s2.shop.map((id, i) => {
