@@ -1835,9 +1835,11 @@
     const s2 = S();
     const R2 = TL.data.rules(); const need = E.xpToNext(s2.level); const plan = shopOK();
     const stk = s2.streak || 0;
+    const xpCost = R2.xpBuyCost ?? 4, rollCost = R2.rerollCost ?? 2;
+    const xpDisabled = !plan || !need;
     return `<div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
       <div class="ts-top">
-        <div class="ts-lv"><b>${s2.level} 레벨</b><span class="ts-xp"><i style="width:${need ? Math.min(100, s2.xp / need * 100) : 100}%"></i></span><small>${need ? s2.xp + '/' + need : 'MAX'}</small></div>
+        <div class="ts-lv"><b>${s2.level}레벨</b>${need ? `<span class="ts-xp"><i style="width:${Math.min(100, s2.xp / need * 100)}%"></i></span><small>${s2.xp}/${need}</small>` : '<small>최대</small>'}</div>
         <div class="ts-odds" title="Lv${s2.level} 상점 확률 (1~5코스트)">${E.oddsRow(s2.level).map((p, i) => `<span class="cost-${i + 1}"><i></i>${p}%</span>`).join('')}</div>
         <div class="ts-gold" title="보유 골드">${TL.ui.coin(s2.gold)}</div>
         <div class="ts-streak ${stk > 0 ? 'win' : stk < 0 ? 'loss' : ''}" title="${stk > 0 ? stk + '연승' : stk < 0 ? -stk + '연패' : '연속 없음'} · 보너스 ${E.streakGold(stk)}G">${stk > 0 ? '🔥' : stk < 0 ? '❄' : '·'}<b>${Math.abs(stk) || ''}</b></div>
@@ -1845,8 +1847,12 @@
       </div>
       <div class="ts-main">
         <div class="ts-btns">
-          <button class="ts-btn" id="sXp" ${!plan ? 'disabled' : ''} title="XP ${R2.xpPerBuy ?? 4} 구매 (F)"><span class="ts-ic">⬆</span><span class="ts-t">XP 구매<small>F</small></span>${TL.ui.coin(R2.xpBuyCost ?? 4)}</button>
-          <button class="ts-btn" id="sRoll" ${!plan ? 'disabled' : ''} title="새로고침 (D)"><span class="ts-ic">↻</span><span class="ts-t">새로고침<small>D${s2.freeRerolls > 0 ? ' · 무료 ' + s2.freeRerolls : ''}</small></span>${s2.freeRerolls > 0 ? '<b class="ts-free">무료</b>' : TL.ui.coin(R2.rerollCost ?? 2)}</button>
+          <button class="ts-btn" id="sXp" ${xpDisabled ? 'disabled' : ''} title="XP ${R2.xpPerBuy ?? 4} 구매 (F)">
+            <span class="ts-copy"><span class="ts-t">XP 구매</span><small>${TL.ui.coin(xpCost)} · F</small></span><span class="ts-ic">⬆</span>
+          </button>
+          <button class="ts-btn" id="sRoll" ${!plan ? 'disabled' : ''} title="새로고침 (D)">
+            <span class="ts-copy"><span class="ts-t">새로고침</span><small>${s2.freeRerolls > 0 ? '<b class="ts-free">무료 새로고침</b>' : TL.ui.coin(rollCost) + ' · D'}</small></span><span class="ts-ic">↻</span>
+          </button>
         </div>
         <div class="shop">${s2.shop.map((id, i) => { if (!id) return '<div class="card empty"></div>'; if (String(id).startsWith('inst:')) { const k = +id.split(':')[1]; return `<button class="card cost-${k} inst" data-buy="${i}" title="신비로운 악기 — 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금. 등장 확률·가격은 모델"><span class="cd-inst">🎼</span><span class="cd-bot"><span class="nm">신비로운 악기 ${k}등급</span>${TL.ui.coin(k)}</span></button>`; } const c = TL.data.champ(id); const own = ownedCopies(id); return shopCard(c, { attr: `data-buy="${i}" ${s2.gold < c.cost ? 'data-poor="1"' : ''}`, cls: own ? 'owned' : '', extra: `${own ? `<span class="own" title="보유 ${own}장">${own >= 2 ? '★' : ''}보유 ${own}</span>` : ''}<span class="pool" title="풀 남은 수">풀 ${s2.pool[id]}</span>` }); }).join('')}</div>
       </div></div>`;
