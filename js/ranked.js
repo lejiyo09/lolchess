@@ -122,6 +122,8 @@
     }
   }
   function applyLP(p, delta) {
+    p.rankIndex = clamp(Number(p.rankIndex) || 0, 0, LADDER.length - 1);
+    p.lp = Math.max(0, Number(p.lp) || 0);
     let next = p.lp + delta;
     if (next >= 100 && p.rankIndex < 28) {
       while (next >= 100 && p.rankIndex < 28) { next -= 100; p.rankIndex++; }
