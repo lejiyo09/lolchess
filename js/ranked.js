@@ -56,7 +56,7 @@
     const src = iconUrl(t.key);
     const fallback = CommunityDragon + t.key + '.png';
     return '<span class="rank-crest" style="--rank-crest-size:' + (size || 92) + 'px">' +
-      '<img src="' + src + '" alt="' + TL.esc(alt || t.ko) + '" loading="lazy" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://raw.communitydragon.org/16.11/game/assets/ux/tftmobile/particles/tft_regalia_'+ t.key + '.png'}else{this.style.display='none';this.nextElementSibling.style.display='grid'}">' +
+      '<img src="' + src + '" alt="' + TL.esc(alt || t.ko) + '" loading="lazy" onerror="if(!this.dataset.fallback){this.dataset.fallback=\'1\';this.src=\'' + fallback + '\'}else{this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'}">' +
       '<span class="rank-crest-fallback" aria-hidden="true">' + TL.esc(t.ko.slice(0, 1)) + '</span></span>';
   }
   function labelHTML(i) {
