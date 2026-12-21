@@ -47,6 +47,24 @@ const { chromium } = require('playwright'); const path = require('path');
     return { scores, lp, floor };
   });
   ok('배치고사 티어는 1~8위 성적을 구분하고 LP는 1~4위에만 지급', JSON.stringify(placementCheck.scores) === JSON.stringify([12,10,6,4,3,2,1,0]) && JSON.stringify(placementCheck.lp) === JSON.stringify([100,85,70,55,0,0,0,0]) && placementCheck.floor.rankIndex === 0 && placementCheck.floor.lp === 0, JSON.stringify(placementCheck));
+  const placementResults = await p.evaluate(() => {
+    const A = TL.views.ranked._api; const original = TL.state.ranked;
+    const ranks = [];
+    for (const place of [1,2,3,4,5,6,7,8]) {
+      TL.state.ranked = { rankIndex: 2, lp: 0, placementsPlayed: 0, provisionalPoints: 0, provisionalScoreVersion: 3, mmr: 650, history: [], stats: { games:0, top4:0, wins:0, placeSum:0 } };
+      let duplicateGuard = false;
+      for (let i = 0; i < 5; i++) {
+        const sim = { id: 'placement-' + place + '-' + i, placement: place, rankedSession: { applied: false, botSkills: [] } };
+        A.recordResult(sim);
+        if (i === 0) duplicateGuard = A.recordResult(sim) === false && TL.state.ranked.placementsPlayed === 1;
+      }
+      const p = TL.state.ranked;
+      ranks.push({ place, rankIndex: p.rankIndex, lp: p.lp, duplicateGuard, scoreDelta: p.history[0]?.provisionalScoreDelta, lpDelta: p.history[0]?.lpDelta });
+    }
+    TL.state.ranked = original; TL.save();
+    return ranks;
+  });
+  ok('실제 5경기 배치 시뮬레이션·중복 결과 방지', JSON.stringify(placementResults.map(x => x.rankIndex)) === JSON.stringify([12,10,6,4,3,2,1,0]) && placementResults.every(x => x.duplicateGuard && x.lp === 0 && (x.place <= 4 ? x.lpDelta > 0 : x.lpDelta === 0)), JSON.stringify(placementResults));
   await p.evaluate(() => TL.go('builder'));
   const ids = await p.$$eval('#bRoster [data-champ]', e => e.slice(0, 6).map(x => x.dataset.champ));
   for (const id of ids) await p.click(`#bRoster [data-champ="${id}"]`);
