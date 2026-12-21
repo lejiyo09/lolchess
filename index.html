@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="TFT Lab" />
 <meta name="application-name" content="TFT Lab" />
-<link rel="stylesheet" href="css/app.css?v=2.35.4" />
+<link rel="stylesheet" href="css/app.css?v=2.35.5" />
 </head>
 <body>
 <header class="app-header">
@@ -26,13 +26,14 @@
   <nav class="side" id="nav" aria-label="주요 메뉴">
     <button data-view="dashboard" class="active" title="대시보드"><span class="n">1</span><span class="t">대시보드<small>Dashboard</small></span></button>
     <button data-view="builder" title="덱 구성 연구실"><span class="n">2</span><span class="t">덱 구성 연구실<small>Team Builder</small></span></button>
-    <button data-view="meta" title="메타 덱"><span class="n">3</span><span class="t">메타 덱<small>티어덱 · 이전 패치 참고</small></span></button>
-    <button data-view="sim" title="운영 시뮬레이터"><span class="n">4</span><span class="t">운영 시뮬레이터<small>Game Simulator</small></span></button>
-    <button data-view="augments" title="증강 연구실"><span class="n">5</span><span class="t">증강 연구실<small>Augment Lab</small></span></button>
-    <button data-view="scout" title="정찰 · 배치 훈련"><span class="n">6</span><span class="t">정찰 · 배치 훈련<small>Scouting</small></span></button>
-    <button data-view="drill" title="판단력 훈련"><span class="n">7</span><span class="t">판단력 훈련<small>Decision Training</small></span></button>
-    <button data-view="records" title="매치 기록"><span class="n">8</span><span class="t">매치 기록<small>Match History</small></span></button>
-    <button data-view="settings" title="데이터 · 설정"><span class="n">9</span><span class="t">데이터 · 설정<small>Data &amp; Settings</small></span></button>
+    <button data-view="collection" title="콘텐츠 도감"><span class="n">3</span><span class="t">콘텐츠 도감<small>아레나 · 전략가 · 챔피언</small></span></button>
+    <button data-view="meta" title="메타 덱"><span class="n">4</span><span class="t">메타 덱<small>티어덱 · 이전 패치 참고</small></span></button>
+    <button data-view="sim" title="운영 시뮬레이터"><span class="n">5</span><span class="t">운영 시뮬레이터<small>Game Simulator</small></span></button>
+    <button data-view="augments" title="증강 연구실"><span class="n">6</span><span class="t">증강 연구실<small>Augment Lab</small></span></button>
+    <button data-view="scout" title="정찰 · 배치 훈련"><span class="n">7</span><span class="t">정찰 · 배치 훈련<small>Scouting</small></span></button>
+    <button data-view="drill" title="판단력 훈련"><span class="n">8</span><span class="t">판단력 훈련<small>Decision Training</small></span></button>
+    <button data-view="records" title="매치 기록"><span class="n">9</span><span class="t">매치 기록<small>Match History</small></span></button>
+    <button data-view="settings" title="데이터 · 설정"><span class="n">10</span><span class="t">데이터 · 설정<small>Data &amp; Settings</small></span></button>
     <div class="navfoot" id="navFoot"></div>
   </nav>
   <main id="main">
@@ -40,6 +41,7 @@
     <div id="bootMsg" class="notice blue">데이터를 불러오는 중…</div>
     <section id="view-dashboard" class="view active"></section>
     <section id="view-builder" class="view"></section>
+    <section id="view-collection" class="view"></section>
     <section id="view-meta" class="view"></section>
     <section id="view-sim" class="view"></section>
     <section id="view-augments" class="view"></section>
@@ -54,24 +56,26 @@
   <div class="modal"><div class="row between"><h3 id="modalTitle">안내</h3><button class="sm" id="modalClose" aria-label="닫기">닫기</button></div><div id="modalBody" style="margin-top:10px"></div><div id="modalFoot" class="row" style="justify-content:flex-end;margin-top:12px"></div></div>
 </div>
 <div id="toasts" aria-live="polite"></div>
-<script src="data/bundle.js?v=2.35.4"></script>
-<script src="data/cosmetics.js?v=2.35.4"></script>
-<script src="assets/index.js?v=2.35.4"></script>
-<script src="assets/consumables.js?v=2.35.4"></script>
-<script src="js/core.js?v=2.35.4"></script>
-<script src="js/dashboard.js?v=2.35.4"></script>
-<script src="js/builder.js?v=2.35.4"></script>
-<script src="js/meta.js?v=2.35.4"></script>
-<script src="js/abilities.js?v=2.35.4"></script>
-<script src="js/battle.js?v=2.35.4"></script>
-<script src="js/vendor/peerjs.min.js?v=2.35.4"></script>
-<script src="js/mp.js?v=2.35.4"></script>
-<script src="js/sim.js?v=2.35.4"></script>
-<script src="js/augments.js?v=2.35.4"></script>
-<script src="js/scout.js?v=2.35.4"></script>
-<script src="js/drill.js?v=2.35.4"></script>
-<script src="js/records.js?v=2.35.4"></script>
-<script src="js/settings.js?v=2.35.4"></script>
-<script src="js/app.js?v=2.35.4"></script>
+<script src="data/bundle.js?v=2.35.5"></script>
+<script src="data/cosmetics.js?v=2.35.5"></script>
+<script src="assets/index.js?v=2.35.5"></script>
+<script src="assets/models/index.js?v=2.35.5"></script>
+<script src="assets/consumables.js?v=2.35.5"></script>
+<script src="js/core.js?v=2.35.5"></script>
+<script src="js/dashboard.js?v=2.35.5"></script>
+<script src="js/builder.js?v=2.35.5"></script>
+<script src="js/meta.js?v=2.35.5"></script>
+<script src="js/abilities.js?v=2.35.5"></script>
+<script src="js/battle.js?v=2.35.5"></script>
+<script src="js/vendor/peerjs.min.js?v=2.35.5"></script>
+<script src="js/mp.js?v=2.35.5"></script>
+<script src="js/sim.js?v=2.35.5"></script>
+<script src="js/augments.js?v=2.35.5"></script>
+<script src="js/scout.js?v=2.35.5"></script>
+<script src="js/drill.js?v=2.35.5"></script>
+<script src="js/records.js?v=2.35.5"></script>
+<script src="js/settings.js?v=2.35.5"></script>
+<script src="js/collection.js?v=2.35.5"></script>
+<script src="js/app.js?v=2.35.5"></script>
 </body>
 </html>
