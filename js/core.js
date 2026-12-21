@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.25.0';
+  const APP_VERSION = '2.35.5';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -431,7 +431,14 @@ window.TL = window.TL || {};
       OPTIONAL_FILES.forEach(f => {
         if (!fixed[f]) { fixed[f] = TL.clone(base[f]); log.push(`${f}: 누락 → 내장 카탈로그로 복구`); }
         else if (!Array.isArray(fixed[f][f])) { fixed[f] = TL.clone(base[f]); log.push(`${f}.${f}: 배열 아님 → 내장 카탈로그로 복구`); }
-        else { const before = fixed[f][f].length; fixed[f][f] = fixed[f][f].filter(x => x && x.id != null && x.name); if (before !== fixed[f][f].length) log.push(`${f}: 잘못된 항목 ${before-fixed[f][f].length}개 제거`); }
+        else {
+          const before = fixed[f][f].length, seen = new Set();
+          fixed[f][f] = fixed[f][f].filter(x => {
+            if (!x || x.id == null || !x.name || seen.has(String(x.id))) return false;
+            seen.add(String(x.id)); return true;
+          });
+          if (before !== fixed[f][f].length) log.push(`${f}: 잘못된/중복 항목 ${before-fixed[f][f].length}개 제거`);
+        }
       });
       const tnames = new Set(fixed.traits.traits.filter(t => t && t.name && Array.isArray(t.tiers) && t.tiers.length).map(t => t.name));
       const bt = fixed.traits.traits.length; fixed.traits.traits = fixed.traits.traits.filter(t => t && t.name && Array.isArray(t.tiers) && t.tiers.length);
