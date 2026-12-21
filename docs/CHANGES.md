@@ -6,7 +6,7 @@
 - 기본 설정의 대회 이름/날짜와 체크리스트 제거. 기존 저장 매치 기록은 삭제하지 않고 대회/스크림으로 표시되던 이벤트명을 '일반 게임'으로 정규화.
 - Match History로 화면 명칭 변경. 순위·조합·증강·아이템·메모 기록 기능은 유지.
 - TFT 19.2 공식 패치(12월 15일) 및 12월 18일 중간 조정의 주요 챔피언·특성·아이템·증강 변경 반영. 신규 Hundred Percent Chance Of Slay 추가, Star Power는 일시 비활성화.
-- 전투 엔진에 Heartsteel 7, Jazz 4, Disco 발동 횟수, Adaptive Helm 19.2 수치 반영.
+- 전투 엔진에 Heartsteel 7, Jazz 4, Disco 발동 횟수, Adaptive Helm 수치 및 Crest/Crown 보상 챔피언의 대기석 초과 시 보드 지급 반영.
 - 19.1c/19.1d 티어덱·통계 덱은 이전 패치 통계로 표시. 상점 확률은 19.1d carryover로 명시.
 - 앱/PWA 버전 2.21.0. 내장 데이터 번들 및 포터블 단일 HTML을 19.2 기준으로 재생성.
 
