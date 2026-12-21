@@ -1510,59 +1510,56 @@ body.sim-imm main{padding:8px 10px 0}
 }
 
 
-/* Shop star-up feedback: leave the purchased champion in its slot briefly when
-   this exact purchase completes a 2-star or 3-star merge. */
-#sShopPanel .card.tft-unit-card.shop-merge-result{
-  z-index:12!important;
-  cursor:default!important;
-  overflow:visible!important;
-  filter:brightness(1.13) saturate(1.12)!important;
-  box-shadow:0 0 0 2px #f8df8c,0 0 18px #ffcf58aa,inset 0 0 14px #ffe7a044!important;
-  animation:shopMergeCardPulse .7s ease-in-out 2!important;
+
+
+/* Original TFT shop-upgrade preview.
+   CommunityDragon's actual 2-star (blue) and 3-star (gold) piece-star sprites
+   appear at the top of a shop card before it is purchased. */
+#sShopPanel .card.tft-unit-card.upgrade-ready{
+  position:relative!important;
 }
-#sShopPanel .card.tft-unit-card.shop-merge-result:disabled{opacity:1!important}
-#sShopPanel .card.tft-unit-card.shop-merge-result .shop-merge-star{
+#sShopPanel .card.tft-unit-card .shop-upgrade-preview{
   position:absolute!important;
-  top:10%!important;left:50%!important;
-  z-index:14!important;
-  display:flex!important;flex-direction:column!important;
-  align-items:center!important;justify-content:center!important;
-  gap:1px!important;
-  min-width:82px!important;padding:5px 12px 6px!important;
-  transform:translateX(-50%)!important;
-  border:1px solid #ffe8a0!important;
-  border-radius:5px!important;
-  background:linear-gradient(180deg,#fff3bf 0%,#e7ad43 28%,#704116 100%)!important;
-  box-shadow:0 2px 9px #000c,0 0 18px #ffd66caa,inset 0 1px 0 #fff9!important;
-  color:#fff8dc!important;
-  text-align:center!important;
-  text-shadow:0 1px 3px #241000,0 0 5px #000!important;
-  animation:shopMergeStarPop .42s cubic-bezier(.2,1.7,.4,1) both!important;
+  top:3px!important;
+  left:50%!important;
+  z-index:11!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:36px!important;
+  height:17px!important;
+  opacity:0!important;
+  transform:translateX(-50%) translateY(-4px) scale(.9)!important;
+  pointer-events:none!important;
+  animation:tftShopStarPreviewIn .28s ease-out 3s forwards!important;
 }
-#sShopPanel .card.tft-unit-card.shop-merge-result .shop-merge-star .stars{
-  color:#fff2ad!important;
-  font-size:24px!important;line-height:1!important;
-  letter-spacing:2px!important;
-  -webkit-text-stroke:1px #89551a!important;
-  filter:drop-shadow(0 1px 2px #000a)!important;
+#sShopPanel .card.tft-unit-card .shop-upgrade-preview img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  image-rendering:auto!important;
 }
-#sShopPanel .card.tft-unit-card.shop-merge-result .shop-merge-star b{
-  color:#fff8dc!important;font-size:15px!important;
-  line-height:1.1!important;font-weight:900!important;
+#sShopPanel .card.tft-unit-card.upgrade-2 .shop-upgrade-preview img{
+  filter:drop-shadow(0 0 3px #66d8ffcc)!important;
 }
-@keyframes shopMergeStarPop{
-  0%{opacity:0;transform:translate(-50%,16px) scale(.45)}
-  75%{opacity:1;transform:translate(-50%,-3px) scale(1.08)}
-  100%{opacity:1;transform:translate(-50%,0) scale(1)}
+#sShopPanel .card.tft-unit-card.upgrade-3{
+  box-shadow:0 0 0 1px #f4ce6d,0 0 9px #f2c75c99,inset 0 0 18px #ffd45b24!important;
+  animation:tftShopThreeStarGlow 1.6s ease-in-out 3s infinite alternate!important;
 }
-@keyframes shopMergeCardPulse{
-  0%,100%{filter:brightness(1.05) saturate(1.08)}
-  50%{filter:brightness(1.35) saturate(1.25)}
+#sShopPanel .card.tft-unit-card.upgrade-3 .shop-upgrade-preview img{
+  filter:drop-shadow(0 0 4px #ffcf42) drop-shadow(0 0 8px #ffcf4288)!important;
+}
+@keyframes tftShopStarPreviewIn{
+  0%{opacity:0;transform:translateX(-50%) translateY(-4px) scale(.9)}
+  100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+}
+@keyframes tftShopThreeStarGlow{
+  0%{filter:brightness(1);box-shadow:0 0 0 1px #e8c45d,0 0 5px #e8c45d66,inset 0 0 8px #ffd45b14}
+  100%{filter:brightness(1.12);box-shadow:0 0 0 1px #ffe08c,0 0 13px #ffd35bba,inset 0 0 18px #ffd45b38}
 }
 @media(max-width:520px){
-  #sShopPanel .card.tft-unit-card.shop-merge-result .shop-merge-star{
-    min-width:64px!important;padding:4px 8px!important;
+  #sShopPanel .card.tft-unit-card .shop-upgrade-preview{
+    top:2px!important;width:30px!important;height:14px!important;
   }
-  #sShopPanel .card.tft-unit-card.shop-merge-result .shop-merge-star .stars{font-size:19px!important}
-  #sShopPanel .card.tft-unit-card.shop-merge-result .shop-merge-star b{font-size:12px!important}
 }
