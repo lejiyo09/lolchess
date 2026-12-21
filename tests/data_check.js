@@ -9,6 +9,8 @@ const { chromium } = require('playwright'); const path = require('path');
   await p.evaluate(() => { TL.saveNow = () => {}; localStorage.clear(); }); await p.reload(); await p.waitForTimeout(500);
   const v = await p.evaluate(() => { const r = TL.data.validate(TL.data.bundle()); const pi = TL.data.patch(); return { e: r.errors, w: r.warnings.length, ch: TL.data.champs().length, tr: TL.data.traits().length, au: TL.data.augs().length, it: TL.data.items().length, ver: pi.dataVersion, patch: pi.currentDataPatch, status: TL.data.bundle().champions.meta.status }; });
   ok('데이터 검증 오류 0', !v.e.length, v.e.slice(0, 5).join('; '));
+  ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
+  ok('앱 버전 2.21.0', await p.evaluate(() => TL.APP_VERSION === '2.21.0'));
   console.log('INFO', JSON.stringify(v));
   for (const view of ['dashboard', 'builder', 'sim', 'augments', 'scout', 'drill', 'records', 'settings']) { await p.evaluate(x => TL.go(x), view); await p.waitForTimeout(80); ok(`메뉴 렌더: ${view}`, !(await p.isVisible('.notice.red:has-text("화면을 그리는 중 오류")'))); }
   await p.evaluate(() => TL.go('builder'));
@@ -29,6 +31,22 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('시뮬레이터 1게임 완주', sim.ph === 'over' && sim.pl >= 1, JSON.stringify(sim));
   await p.click('#modalClose').catch(() => {});
   ok('상점 후보 챔피언 존재', await p.evaluate(() => TL.data.champs().some(c => c.cost <= 5 && !c.unlock)));
+  const a19 = await p.evaluate(() => ({ total: TL.data.augs().length, slay: !!TL.data.aug('100-chance-of-slay'), star: TL.data.aug('star-power') }));
+  ok('19.2 신규 증강 및 비활성 증강', a19.slay && a19.star?.status === 'disabled' && !(a19.star.rounds || []).length && a19.total === 368, JSON.stringify(a19));
+  await p.evaluate(() => TL.go('augments')); await p.waitForTimeout(80);
+  ok('비활성 증강 표시', await p.isVisible('.pill.red:has-text("19.2 일시 비활성화")'));
+  ok('대회 전용 UI 제거', await p.evaluate(() => !/D-\d+|대회 대비|점수표/.test(document.body.innerText)));
+  // Riot's Set 19 Data Dragon provides a 256x152 splash per champion, separate from 128x128 square icons.
+  const splashMap = await p.evaluate(() => ({ total: TL.data.champs().length, mapped: TL.data.champs().filter(c => TL.img.champSplash(c.id)?.includes('/img/tft-champion/')).length }));
+  ok('공식 Set 19 가로 스플래시 매핑 (챔피언 전체)', splashMap.mapped === splashMap.total && splashMap.total >= 90, JSON.stringify(splashMap));
+  await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 30, level: 5, xp: 0, streak: 0 } }); TL.go('sim'); });
+  await p.waitForTimeout(100);
+  const shopArt = await p.evaluate(() => { const frame = document.querySelector('.tft-shop .card .cd-art-frame'); const img = frame?.querySelector('.cd-art'); const r = frame?.getBoundingClientRect(); return { frame: !!frame, splash: img?.getAttribute('src')?.includes('/img/tft-champion/'), ratio: r && r.width / r.height }; });
+  ok('상점 챔피언 카드: 공식 스플래시 + 256:152 비율', shopArt.frame && shopArt.splash && Math.abs(shopArt.ratio - 256 / 152) < 0.02, JSON.stringify(shopArt));
+  await p.evaluate(() => { const s = TL.state.sim; const c = TL.data.champs().find(x => x.cost <= 5 && !x.formOf); s.phase = 'carousel'; s.carousel = [{ champ: c.id, item: TL.data.items()[0].id }, { champ: c.id, item: TL.data.items()[1].id }, { champ: c.id, item: TL.data.items()[2].id }]; s.carouselOrder = null; TL.views.sim.render(); });
+  await p.waitForTimeout(100);
+  const carouselArt = await p.evaluate(() => { const frame = document.querySelector('.tft-center .shop .card .cd-art-frame'); const img = frame?.querySelector('.cd-art'); const r = frame?.getBoundingClientRect(); return { frame: !!frame, splash: img?.getAttribute('src')?.includes('/img/tft-champion/'), ratio: r && r.width / r.height }; });
+  ok('회전초밥 챔피언 카드: 상점과 동일한 스플래시 비율', carouselArt.frame && carouselArt.splash && Math.abs(carouselArt.ratio - 256 / 152) < 0.02, JSON.stringify(carouselArt));
   await p.evaluate(() => TL.go('augments')); await p.click('#aRoll'); ok('증강 선택지 생성', (await p.$$('[data-pickaug]')).length === 3);
   await p.evaluate(() => TL.go('drill')); await p.click('[data-mode="gen"]'); await p.waitForTimeout(300); ok('상황 생성기 동작', (await p.$$('[data-gans]')).length >= 3);
   // meta comps (optional data file)
@@ -60,13 +78,31 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('[data-tdload]'); await p.click('#modalFoot button:has-text("불러오기")'); await p.waitForTimeout(300);
     const got = await p.evaluate(() => TL.state.builder.board.map(u => u.champ + '@' + u.pos).sort());
     ok('티어덱 레벨 배치 → 팀 빌더 (실제 칸 위치 그대로)', JSON.stringify(got) === JSON.stringify(want.pos), want.k + ' ' + got.length);
+    // Stage-based opponent tracker: candidates are alive players not yet faced this stage.
+    const matchup = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 20, level: 5, xp: 0, streak: 0 } }); const s = TL.state.sim;
+      const initial = A.possibleOpponents(); s.history.push({ r: '3-1', type: 'pvp', vs: s.bots[0].name, oppIndex: 0 }); const after = A.possibleOpponents(); const picked = A.pickOpp();
+      s.stage = 4; const reset = A.possibleOpponents(); return { initial: initial.length, after: after.length, excludes: !after.includes(0), picked, reset: reset.length }; });
+    ok('상대 추적 후보: 같은 스테이지 미대면 생존자만 표시하고 다음 스테이지에서 초기화', matchup.initial === 7 && matchup.after === 6 && matchup.excludes && matchup.picked !== 0 && matchup.reset === 7, JSON.stringify(matchup));
     // battle engine + bots on tier decks
     const bt = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 4, round: 2, hp: 70, gold: 30, level: 7, xp: 0, streak: 0 } }); const s = TL.state.sim; const decksOk = s.bots.filter(b => b.deck).length >= 5 && s.bots.filter(b => b.deck).every(b => TL.data.tierDecks().decks.some(d => d.id === b.deck));
       const bb = A.botBoard(s.bots[0]); const r = TL.battle.run(bb, A.botBoard(s.bots[1]));
       return { decksOk, units: bb.length, items: bb.reduce((a, u) => a + u.items.length, 0), winner: r.winner, frames: r.frames.length, dealt: r.units.reduce((a, u) => a + u.dealt, 0) }; });
     await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 20, level: 5, xp: 0, streak: 0 } }); const s = TL.state.sim; s.phase = 'planning'; s.nextOpp = A.pickOpp(); TL.go('sim'); }); await p.waitForTimeout(150);
-    ok('로비 (8명 체력 목록 + 다음 상대 ⚔)', (await p.$$('.lobby .lb-row')).length === 8 && (await p.$$('.lobby .lb-row.next')).length === 1);
-    await p.click('.lobby .lb-row.next'); await p.waitForTimeout(150); ok('정찰: 상대 보드 보기', (await p.$$('#scoutBoard .hex.occ')).length >= 3); await p.click('#modalClose').catch(() => {});
+    const matchupRows = await p.$$('.tft-scoreboard .lb-row.possible');
+    const expectedMatchups = await p.evaluate(() => TL.views.sim._api.possibleOpponents().length);
+    ok('플레이어 목록 (8명 + 다음 상대 검 표시)', (await p.$$('.tft-scoreboard .lb-row')).length === 8 && matchupRows.length === expectedMatchups && expectedMatchups >= 2);
+    await p.click('.tft-scoreboard .lb-row.possible'); await p.waitForTimeout(150);
+    ok('원작형 정찰: 중앙 보드 전환 + 9칸 대기석', await p.isVisible('.gf-board.is-scouting') && (await p.$$('#sBoard .hex.occ')).length >= 3 && (await p.$$('#sBench .slot')).length === 9 && await p.isVisible('#sScoutBack'));
+    const scoutBefore = await p.innerText('.scout-boardbar');
+    await p.click('#sBoard .hex.occ'); await p.waitForTimeout(100);
+    ok('상대 보드 챔피언 클릭 상세', await p.isVisible('.scout-unit-detail') && /기본 능력치/.test(await p.innerText('.scout-unit-detail')) && /스킬/.test(await p.innerText('.scout-unit-detail')));
+    await p.click('#modalClose'); await p.waitForTimeout(100);
+    const nextCandidate = await p.$$('.tft-scoreboard .lb-row.possible');
+    if (nextCandidate.length > 1) { await nextCandidate[1].click(); await p.waitForTimeout(100); }
+    const scoutAfter = await p.innerText('.scout-boardbar');
+    ok('오른쪽 플레이어 클릭으로 정찰 대상 전환', nextCandidate.length > 1 ? scoutBefore !== scoutAfter : scoutBefore.length > 0);
+    await p.click('[data-scout-self]'); await p.waitForTimeout(100);
+    ok('내 플레이어 행 클릭 → 원래 전장 복귀', !(await p.$('.gf-board.is-scouting')));
     await p.click('#sFight'); await p.waitForTimeout(400);
     ok('실전 전투 화면 (아레나 + 유닛 + 시간)', (await p.$$('#sArena .ar-u')).length >= 4 && /s/.test(await p.innerText('.ar-time')));
     await p.click('[data-sp="skip"]'); await p.waitForTimeout(150);
@@ -74,7 +110,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('#sBattleDone'); await p.waitForTimeout(150);
     const h = await p.evaluate(() => TL.state.sim.history.at(-1));
     ok('결과 적용 → PvP 기록(상대 이름·전투 엔진)', h.type === 'pvp' && h.battle && /Bot/.test(h.vs), JSON.stringify(h));
-    ok('시뮬레이터 봇 = 라이브 티어덱 + 4-2 보드(레벨별 배치·아이템) + 전투 엔진', bt.decksOk && bt.units >= 6 && bt.items >= 4 && ['P', 'E', 'draw'].includes(bt.winner) && bt.frames > 10 && bt.dealt > 1000, JSON.stringify(bt));
+    ok('시뮬레이터 봇 = 이전 패치 티어덱 참고 + 4-2 보드(레벨별 배치·아이템) + 전투 엔진', bt.decksOk && bt.units >= 6 && bt.items >= 4 && ['P', 'E', 'draw'].includes(bt.winner) && bt.frames > 10 && bt.dealt > 1000, JSON.stringify(bt));
   }
   ok('챔피언 초상화 에셋 (현재 데이터 전체)', await p.evaluate(() => TL.data.champs().every(c => TL.img.champ(c.id))));
   ok('JS 오류 없음', !errs.length, errs.slice(0, 3).join(' | '));

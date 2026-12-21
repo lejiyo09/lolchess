@@ -1,16 +1,17 @@
 {
  "meta": {
   "set": 19,
-  "patch": "19.1d (Live)",
+  "patch": "19.2 (Opening Encounters)",
   "source": [
    "tftflow.com Set 19 encounter odds + Riot 19.1 패치 노트(조우자 목록·효과 확인)",
    "https://tftflow.com/tables/set19",
-   "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/"
+   "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/",
+   "Riot Teamfight Tactics patch 19.2 (2026-12-15): Gold Subscription every Stage; Superstar every 3 combats"
   ],
-  "updated": "2026-12-13",
+  "updated": "2026-12-21",
   "status": "live",
   "count": 25,
-  "note": "게임 시작(1-1)에 조우자 1명이 무작위로 등장해 그 판 전체 규칙을 바꿈. Set 19 표에는 \"조우자 없음\" 항목이 없음(합계 99.94%). Set 19에는 1-1 회전초밥이 없음(회전초밥 표가 Stage 2부터). Riot 19.1 노트: \"조우자 없음\"은 삭제됨 → 매 판 조우자 등장. 아이템 대장간 = 3-3에 무작위 완성 아이템 2개 + 재조합기 2개.",
+  "note": "Riot 19.2 공식 변경 반영: Gold Subscription은 매 스테이지, Superstar는 3전투마다 시작 챔피언 지급(전투 유형 무관).",
   "oddsSum": 99.94,
   "koText": "이름·설명 한글: Riot 19.1 한국어 패치 노트 / 게임 문자열 표, 설명은 전부 공식 한글(패치 노트 또는 게임 문자열 표 기본 설명), 이름 3종은 nameKoSource에 \"추정\" 표시"
  },
@@ -469,18 +470,18 @@
    "id": "superstar",
    "name": "Superstar",
    "odds": 2.96,
-   "description": "Gain another copy of your starting champion every 2 combats.",
+   "description": "Gain another copy of your starting champion every 3 combats.",
    "host": null,
    "hostChamp": null,
    "effect": {
     "type": "superstar",
-    "every": 2
+    "every": 3
    },
    "status": "live",
    "nameKo": "슈퍼스타",
-   "nameKoSource": "Riot 19.1 한국어 패치 노트",
-   "descriptionKo": "전투 2회마다 시작 챔피언의 복사본을 하나 획득합니다.",
-   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
+   "nameKoSource": "Riot 19.2 공식 패치 노트",
+   "descriptionKo": "전투 3회마다 시작 챔피언의 복사본을 하나 획득합니다.",
+   "descriptionKoSource": "Riot 19.2 공식 패치 노트 (2026-12-15): 지급 간격 2회 → 3회, 모든 전투 횟수 포함"
   },
   {
    "id": "lucky-treasure",

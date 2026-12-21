@@ -1,11 +1,11 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
    Strategy: precache everything on install; network-first for navigations/data/code so updates arrive when online,
    cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.13.1';
+const VERSION = '2.21.1';
 const CACHE = 'tft-lab-' + VERSION;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './data/bundle.js',
-  './assets/index.js', './js/core.js', './js/dashboard.js', './js/meta.js', './js/builder.js', './js/abilities.js', './js/battle.js', './js/vendor/peerjs.min.js', './js/mp.js', './js/sim.js', './js/augments.js', './js/scout.js',
+  './assets/index.js', './assets/consumables.js', './js/core.js', './js/dashboard.js', './js/meta.js', './js/builder.js', './js/abilities.js', './js/battle.js', './js/vendor/peerjs.min.js', './js/mp.js', './js/sim.js', './js/augments.js', './js/scout.js',
   './js/drill.js', './js/records.js', './js/settings.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
@@ -24,7 +24,29 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  // Official TFT Set 19 splash art: cache it after first online view for offline fallback.
+  const isChampionSplash = url.origin === 'https://ddragon.leagueoflegends.com' &&
+    url.pathname.startsWith('/cdn/16.24.1/img/tft-champion/') && url.pathname.endsWith('_Splash.png');
+  if (isChampionSplash) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      try {
+        const response = await fetch(req);
+        if (response && (response.ok || response.type === 'opaque')) await cache.put(req, response.clone());
+        return response;
+      } catch (err) {
+        const fallback = await cache.match(req);
+        if (fallback) return fallback;
+        throw err;
+      }
+    })());
+    return;
+  }
+  if (url.origin !== location.origin) return;
   if (new URL(req.url).pathname.includes('/assets/')) { // art: cache-first
     e.respondWith(caches.match(req).then(m => m || fetch(req).then(r => { if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; })));
     return;

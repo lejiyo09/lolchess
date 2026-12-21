@@ -320,6 +320,55 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .itm .iname{font-size:10.5px}
 .itm.completed .iname{color:var(--gold2)}
 .itm.sel{outline:2px solid var(--cyan)}
+/* item hover tooltip + right-click combine table (TFT style) */
+.it-tip,.it-ctx{position:fixed;left:0;top:0;color:#e9e3cf;background:linear-gradient(180deg,#0f1328 0%,#06081a 55%,#04050d 100%);border:1px solid #a68a4c;border-top:2px solid #c9a75e;border-radius:6px;box-shadow:0 10px 30px #000d,inset 0 1px 0 #ffffff14,0 0 0 1px #000;font-size:12px;line-height:1.45}
+.it-tip{z-index:230;pointer-events:none;width:max-content;max-width:300px;padding:9px 11px}
+.it-ctx{z-index:220;width:max-content;max-width:min(470px,calc(100vw - 12px));max-height:calc(100vh - 12px);overflow:auto;padding:0}
+.it-tip .ii,.it-ctx .ii{width:22px;height:22px;border-radius:4px;vertical-align:middle}
+.it-tip .ii.lg,.it-ctx .ii.lg{width:40px;height:40px;border-radius:5px;box-shadow:0 0 0 1px #c9a755}
+.it-h,.ct-h{display:flex;align-items:center;gap:9px}
+.ct-h{padding:9px 11px;border-bottom:1px solid #3a3320;background:linear-gradient(90deg,#2a2112,#0f1328 70%)}
+.ct-x{margin-left:auto;align-self:flex-start;padding:0 6px;font-size:12px;background:transparent;border-color:transparent;color:#9aa6d6}
+.ct-x:hover{color:#fff;border-color:#a68a4c}
+.it-n{font-weight:800;font-size:14px;letter-spacing:.01em}
+.it-t{font-size:10.5px;color:#8e98c2;margin-top:1px}
+.it-rc{display:flex;align-items:center;gap:5px;margin:8px 0 2px;color:#a68a4c}
+.it-rc em{font-style:normal;font-size:10.5px;color:#8e98c2;margin-left:4px}
+.it-sts{margin:8px 0 4px;padding:5px 0;border-top:1px solid #2a3260;border-bottom:1px solid #2a3260}
+.it-st{color:#cfd6f2}.it-st b{color:#fff;font-weight:800;margin-right:2px}
+.it-d{margin-top:6px;white-space:pre-line;color:#e9e3cf}
+.it-flav{margin-top:6px;color:#8e98c2;font-style:italic}
+.it-note{margin-top:3px;font-size:11px;color:#8e98c2;white-space:pre-line}
+.it-hint{margin-top:8px;padding-top:5px;border-top:1px solid #1d2350;font-size:10px;color:#66709a;text-align:right}
+.it-tip .t-completed,.it-ctx .t-completed{color:#f6d58e}.it-tip .t-emblem,.it-ctx .t-emblem{color:#b9a6ff}.it-tip .t-special,.it-ctx .t-special{color:#6fd3e6}
+.it-tip .t-radiant,.it-ctx .t-radiant{color:#ffe08a}.it-tip .t-artifact,.it-ctx .t-artifact{color:#f2a65a}.it-tip .t-support,.it-ctx .t-support{color:#7fe0b0}.it-tip .t-component,.it-ctx .t-component{color:#fff}
+.ct-b{padding:9px 11px 10px}
+.ct-sub{margin-bottom:7px;color:#cfd6f2}.ct-sub .ii{margin-right:3px}
+.ct-t{width:100%;border-collapse:collapse}
+.ct-t th{text-align:left;font-size:10.5px;font-weight:600;color:#8e98c2;padding:2px 6px 4px;border-bottom:1px solid #3a3320}
+.ct-t td{padding:4px 6px;border-bottom:1px solid #151b3d;vertical-align:middle}
+.ct-t tbody tr:hover{background:#ffffff0a}
+.ct-t tr.same td{background:#e8b85a0d}
+.ct-m{white-space:nowrap}.ct-plus{display:inline-block;vertical-align:middle;line-height:24px;color:#a68a4c;font-weight:800;margin-right:6px}
+.ct-c{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.ct-c[data-ctxgo]{cursor:pointer;border-radius:5px;padding:1px 4px 1px 1px}.ct-c[data-ctxgo]:hover{background:#ffffff14}
+.ct-r{white-space:nowrap}.ct-f{font-size:11px;color:#a9b2d8}
+.ct-rcp{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.ct-ft{margin-top:8px;font-size:10.5px;color:#66709a}
+/* trait (synergy) hover tooltip */
+.it-tip.tr-tip{max-width:360px;min-width:240px}
+.tr-tip .ti.lg{width:40px;height:44px}
+.tr-ts{margin:8px 0 2px;padding:6px 0;border-top:1px solid #2a3260}
+.tr-t{display:flex;gap:9px;align-items:baseline;padding:2px 0;color:#7f89b3}
+.tr-t b{flex:none;min-width:18px;text-align:center;border-radius:4px;background:#1b2142;color:#a9b2d8;font-size:11px;padding:0 4px}
+.tr-t.pass{color:#b9c1e4}.tr-t.pass b{background:#2c3670}
+.tr-t.on{color:#f6d58e}.tr-t.on b{background:linear-gradient(135deg,#f0c76a,#a8781f);color:#2a1a00}
+.tr-chs{display:flex;flex-wrap:wrap;gap:7px 6px;margin-top:8px;padding-top:8px;border-top:1px solid #2a3260}
+.tr-ch{width:44px;text-align:center;opacity:.42;filter:grayscale(.55)}
+.tr-ch.on{opacity:1;filter:none}
+.tr-ch .cp{width:40px;height:40px;border-radius:5px}
+.tr-ch span{display:block;margin-top:2px;font-size:9.5px;line-height:1.2;color:#cfd6f2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.trait[data-trait]{cursor:help}
 /* trait tracker */
 .trait{grid-template-columns:30px minmax(0,1fr);background:linear-gradient(90deg,#141a3a,#0d1230);border-color:#262f60}
 .trait .badge{width:30px;height:34px}
@@ -609,3 +658,203 @@ body.sim-imm main{padding:8px 10px 0}
 .tools-grid .log{max-height:320px}
 @media (max-width:1280px){.tft-main{grid-template-columns:210px minmax(0,1fr)}.tft-right{grid-column:1/-1;position:static;max-height:none}.tft-right .lobby{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 8px}.tft-right .lobby h3{grid-column:1/-1}}
 @media (max-width:860px){.tft-topbar{grid-template-columns:auto minmax(0,1fr) auto}.tt-track{grid-column:1/-1;order:5}.tft-main{grid-template-columns:minmax(0,1fr)}.tft-left{position:static;max-height:none}.tft-center{order:-1}body.sim-imm .layout-root{grid-template-columns:minmax(0,1fr)}body.sim-imm nav.side{height:auto;flex-direction:row}body.sim-imm nav.side button{padding:6px 12px}body.sim-imm nav.side button .n{display:inline}}
+
+/* In-game style opponent scouting */
+.modal.scout-modal{width:min(1120px,100%);max-height:94vh;padding:16px}
+.scout-view{display:flex;flex-direction:column;gap:10px}
+.scout-roundbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.scout-profile{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,220px) 70px 110px;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line2);border-radius:11px;background:linear-gradient(110deg,#1a2147,#111832)}
+.scout-profile-main{display:flex;align-items:center;gap:10px;min-width:0}
+.scout-profile-portrait{width:48px;height:48px;flex:none;border-radius:8px;object-fit:cover;border:2px solid var(--gold)}
+.scout-profile-portrait.scout-empty{display:grid;place-items:center;background:#20284e;color:var(--muted);font-weight:800}
+.scout-profile-name{display:flex;flex-direction:column;min-width:0}
+.scout-profile-name b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scout-profile-name small,.scout-profile-stat small{font-size:10px;color:var(--muted)}
+.scout-profile-hp{min-width:0}
+.scout-hp-label{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:4px}
+.scout-hp-bar{height:8px;background:#351c30;border-radius:9px;overflow:hidden}
+.scout-hp-bar i{display:block;height:100%;background:linear-gradient(90deg,#d34f67,#f08c74);border-radius:9px}
+.scout-profile-stat{display:flex;flex-direction:column;gap:2px}
+.scout-profile-stat b{font-size:14px}
+.scout-main{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;align-items:start}
+.scout-field{min-width:0;border:1px solid var(--line);border-radius:11px;padding:10px;background:#0c1229}
+.scout-section-head,.scout-bench-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 7px}
+.scout-board-wrap{padding:4px 2px 10px;overflow-x:auto}
+.scout-board{min-width:550px;max-width:900px;margin:0 auto;transform:none!important;box-shadow:none!important}
+.scout-board .hex{cursor:default}
+.scout-board .hex:hover{filter:none}
+.scout-board .hex .hn{font-size:clamp(8px,.8vw,11px)}
+.scout-bench-head{margin-top:5px}
+.scout-bench{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap;min-height:54px;padding:7px;border-radius:8px;background:#090f22;border:1px solid var(--line)}
+.scout-bench-unit{width:66px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;border:1px solid var(--line);border-radius:7px;background:#151e40;text-align:center}
+.scout-bench-portrait{width:39px;height:39px;object-fit:cover;border-radius:5px}
+.scout-bench-name{max-width:100%;font-size:9px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scout-bench-stars{color:var(--gold2);font-size:9px;line-height:1}
+.scout-bench-items{display:flex;gap:2px;min-height:9px}
+.scout-bench-items .ii{width:9px;height:9px}
+.scout-sidebar{display:flex;flex-direction:column;gap:9px;min-width:0}
+.scout-card{padding:9px;border:1px solid var(--line);border-radius:9px;background:#101831;min-width:0}
+.scout-card h4{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 7px;font-size:11.5px}
+.scout-augment-list{display:flex;flex-direction:column;gap:5px}
+.scout-augment{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;background:#171f40;font-size:10.5px}
+.scout-augment b{overflow-wrap:anywhere}
+.scout-augment small{font-size:9px;color:var(--muted)}
+.scout-item-stash{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:26px}
+.scout-stash-item .ii{width:27px;height:27px;border-radius:5px}
+.scout-economy{display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10.5px}
+.scout-economy span{display:flex;justify-content:space-between;gap:5px;padding:4px 5px;border-radius:5px;background:#171f40}
+.scout-economy span:last-child{grid-column:1/-1}
+.scout-out{margin:0}
+@media(max-width:820px){
+  .modal.scout-modal{max-height:96vh;padding:10px}
+  .scout-profile{grid-template-columns:minmax(0,1fr) minmax(115px,170px) 54px;gap:8px;padding:8px}
+  .scout-profile-stat:last-child{grid-column:1/-1;display:block}
+  .scout-main{grid-template-columns:1fr}
+  .scout-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  .scout-profile{grid-template-columns:minmax(0,1fr) 90px 44px;gap:6px}
+  .scout-profile-portrait{width:38px;height:38px}
+  .scout-profile-name b{font-size:12px}
+  .scout-profile-stat:last-child{grid-column:auto}
+  .scout-sidebar{grid-template-columns:1fr}
+}
+
+/* Consumable inventory: game icons + touch-friendly effect detail buttons */
+.cons-panel{margin-top:7px;min-width:0}.cons-panel-label{font-weight:800;color:var(--text);margin-bottom:5px}
+.cons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:5px;min-width:0}
+.cons-cell{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:3px;min-width:0}
+.cons-use{display:flex;align-items:center;gap:6px;min-width:0;width:100%;min-height:43px;padding:4px 6px;text-align:left;border:1px solid var(--line);border-radius:7px;background:#111a35}
+.cons-use:hover,.cons-use:focus-visible{border-color:var(--gold2);outline:none}
+.cons-icon{display:block;flex:none;width:31px;height:31px;object-fit:contain;border-radius:5px;background:#080d20}.cons-icon-large{width:54px;height:54px}
+.cons-icon-fallback{display:grid;place-items:center;color:var(--gold2);font-weight:900}
+.cons-name{font-size:10.5px;line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cons-count{margin-left:auto;flex:none;color:var(--gold2);font-size:10px;font-weight:800}
+.cons-info{display:grid;place-items:center;min-width:0;width:28px;padding:0;border:1px solid #3c4c7c;border-radius:7px;background:#0c142d;color:#b9c8f4;font-size:14px;font-weight:900}
+.cons-info:hover,.cons-info:focus-visible{border-color:var(--cyan);color:#fff;outline:none}.cons-selected-hint{display:block;margin-top:6px}
+.cons-detail{max-width:520px}.cons-detail-head{display:flex;align-items:center;gap:12px;padding:4px 0 10px;border-bottom:1px solid #2a3260}
+.cons-detail-head b{display:block;font-size:15px;color:#fff}.cons-detail-head small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+.cons-detail p{margin:12px 0 8px;line-height:1.6;color:#e4e9ff;white-space:pre-line}
+.cons-detail-hint{padding:8px 9px;border-radius:7px;background:#101a38;color:#aab8e8;font-size:10.5px;line-height:1.45}
+@media(max-width:520px){.cons-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.cons-cell{grid-template-columns:minmax(0,1fr) 26px}.cons-use{gap:4px;padding:4px;min-height:41px}.cons-icon{width:26px;height:26px}.cons-name{font-size:9.5px}.cons-count{font-size:9px}.cons-info{width:26px}}
+
+/* TFT-style opponent matchup hints */
+.lobby-matchup-hint{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px;padding:5px 7px;border:1px solid #39466d;border-radius:7px;background:#101a35;color:#c7d3f5;font-size:10.5px}
+.lobby-matchup-hint small{margin-left:auto;color:var(--muted);font-size:9px}
+.lobby .lb-row.possible{background:#171f3e;box-shadow:inset 0 0 0 1px #88713c}
+.lobby .lb-row.possible:hover{background:#202a4d}
+.matchup-sword{flex:none;color:#f0c45a;font-size:14px;font-weight:900;line-height:1;text-shadow:0 0 8px #d99b3a55}
+.lobby .lb-row.possible .matchup-sword{margin-left:1px}
+
+/* Scouting bench follows the original nine-slot layout */
+.scout-bench{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;align-items:stretch;min-height:76px}
+.scout-bench-slot{display:flex;min-width:0;min-height:78px;align-items:stretch;border:1px solid var(--line);border-radius:7px;background:#0d142c}
+.scout-bench-slot.empty{align-items:center;justify-content:center;color:#657093;background:#0a1022}
+.scout-bench-slot.empty span{font-size:10px;opacity:.7}
+.scout-bench-unit{width:100%;min-width:0;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;border:0;border-radius:6px;background:#151e40;color:var(--text);font:inherit;text-align:center;cursor:pointer}
+.scout-bench-unit:hover,.scout-bench-unit:focus-visible{outline:1px solid var(--gold2);background:#20294c}
+.scout-bench-portrait{width:39px;height:39px;object-fit:cover;border-radius:5px}
+.scout-bench-name{max-width:100%;font-size:9px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scout-bench-stars{color:var(--gold2);font-size:9px;line-height:1}
+.scout-bench-items{display:flex;gap:2px;min-height:9px}
+.scout-bench-items .ii{width:9px;height:9px}
+
+/* Champion inspection opened from the opponent board or bench */
+.modal.scout-detail-modal{width:min(660px,100%);max-height:92vh;padding:16px}
+.scout-unit-detail{display:flex;flex-direction:column;gap:12px}
+.scout-detail-head{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.scout-detail-portrait{width:76px;height:76px;object-fit:cover;border-radius:9px;border:2px solid var(--gold);background:#0a1022}
+.scout-detail-head b{display:block;font-size:17px}
+.scout-detail-head small{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+.scout-detail-traits{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.scout-detail-trait{padding:3px 6px;border:1px solid #34436b;border-radius:5px;background:#141e3b;color:#d7e0ff;font-size:10px}
+.scout-unit-detail section{min-width:0}
+.scout-unit-detail h4{display:flex;align-items:center;gap:6px;margin:0 0 7px;font-size:12px}
+.scout-unit-detail h4 small{color:var(--muted);font-size:9px;font-weight:400}
+.scout-detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.scout-detail-stat{display:flex;flex-direction:column;gap:2px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:#111a34}
+.scout-detail-stat small{font-size:9px;color:var(--muted)}
+.scout-detail-stat b{font-size:13px;color:#fff}
+.scout-detail-mana{margin-bottom:5px;color:var(--gold2);font-size:10px}
+.scout-detail-desc{margin:0;padding:9px 10px;border-radius:7px;background:#111a34;color:#e0e7ff;font-size:11px;line-height:1.55;white-space:pre-line}
+.scout-detail-items{display:flex;flex-direction:column;gap:6px}
+.scout-detail-item{padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:#111a34}
+.scout-detail-item>div{display:flex;align-items:center;gap:7px;font-size:11px}
+.scout-detail-item .ii{width:25px;height:25px}
+.scout-detail-item p{margin:4px 0 0;color:#c4cde9;font-size:10px;line-height:1.4;white-space:pre-line}
+@media(max-width:820px){.scout-bench{grid-template-columns:repeat(5,minmax(0,1fr))}.scout-bench-slot,.scout-bench-unit{min-height:72px}}
+@media(max-width:520px){.lobby-matchup-hint small{margin-left:0;width:100%}.scout-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.modal.scout-detail-modal{padding:10px}.scout-detail-portrait{width:58px;height:58px}}
+
+/* TFT-like in-place scouting: opponent board replaces the center arena */
+.tft-scoreboard{padding:7px 7px 8px}
+.scoreboard-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:1px 4px 7px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.scoreboard-head b{font-size:12px;letter-spacing:.03em;color:#e9e3cf}
+.scoreboard-head small{font-size:9px;color:var(--muted)}
+.scoreboard-list{display:flex;flex-direction:column;gap:2px}
+.tft-scoreboard .lb-row{width:100%;min-width:0;display:grid;grid-template-columns:27px minmax(0,1fr) 25px 14px;align-items:center;gap:5px;padding:5px 4px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text);text-align:left;cursor:pointer;box-shadow:none}
+.tft-scoreboard .lb-row:hover{background:#171f3d}
+.tft-scoreboard .lb-row.me{border-color:#3e4c79;background:#17213f;cursor:pointer}
+.tft-scoreboard .lb-row.scouted{border-color:#b8964b;background:#26213a;box-shadow:inset 0 0 0 1px #b8964b55}
+.tft-scoreboard .lb-row.possible{background:transparent;box-shadow:none}
+.tft-scoreboard .lb-row.possible:hover{background:#171f3d}
+.tft-scoreboard .lb-row.out{opacity:.42}
+.lb-avatar{width:25px;height:25px;display:grid;place-items:center;flex:none;border-radius:50%;border:2px solid #65739a;background:radial-gradient(circle at 35% 25%,#7287b5,#27365a 70%);color:#f4f0df;font-size:10px;font-weight:900;text-shadow:0 1px 2px #000}
+.lb-avatar.self{border-color:#d4b568;background:radial-gradient(circle at 35% 25%,#e0bd69,#705024 72%);color:#fff6d8}
+.lb-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tft-scoreboard .lb-n{width:auto;max-width:100%;font-size:10.5px;line-height:1.1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tft-scoreboard .lb-hp{width:100%;height:4px;flex:none;background:#351d2b;border-radius:4px;overflow:hidden}
+.tft-scoreboard .lb-hp i{display:block;height:100%;background:linear-gradient(90deg,#38c97a,#9ef0b8);border-radius:4px}
+.tft-scoreboard .lb-hpval{min-width:0!important;text-align:right;font-size:10px;font-variant-numeric:tabular-nums;color:#e8e5d8}
+.matchup-placeholder{width:14px;height:14px;display:block}
+.tft-scoreboard .matchup-sword{justify-self:center;font-size:13px;color:#e4c36d;text-shadow:0 0 7px #e6bc5255}
+.scout-boardbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px;padding:5px 8px;border:1px solid #46527d;border-radius:7px;background:linear-gradient(90deg,#202847,#151c36);color:#e8e3d3}
+.scout-boardbar>div{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0}
+.scout-boardbar b{font-size:12px;color:#f2dfac}
+.scout-boardbar span{font-size:10px;color:#c4cce2}
+.scout-boardbar small{font-size:9px;color:#96a4ca}
+.scout-boardbar button{flex:none}
+.scout-ownhint{font-size:10px;color:#e5d09b;font-weight:700}
+.gf-board.is-scouting{min-width:0}
+.gf-board.is-scouting .board.enemy{background:linear-gradient(160deg,#141d45,#0c1230);border-color:var(--line2)}
+.gf-board.is-scouting .board.enemy .hex{background:#1e2a5a}
+.gf-board.is-scouting .board.enemy .hex.occ{background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 55%,#1a2350),#151d44)}
+.gf-board.is-scouting .board .hex{cursor:default}
+@media(max-width:1280px){
+  .tft-right .tft-scoreboard{display:block}
+  .tft-scoreboard .scoreboard-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px 8px}
+}
+@media(max-width:560px){
+  .tft-scoreboard .scoreboard-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 5px}
+  .tft-scoreboard .lb-row{grid-template-columns:23px minmax(0,1fr) 22px 12px;gap:3px;padding:4px 2px}
+  .lb-avatar{width:22px;height:22px;font-size:9px}
+  .scout-boardbar{align-items:flex-start}
+  .scout-boardbar>div{flex-direction:column;gap:1px}
+}
+
+/* TFT Set 19 official champion splash cards: native 256x152 image ratio.
+   The same card markup is used by both the 5-slot shop and carousel. */
+.card{display:flex;flex-direction:column;justify-content:flex-end;min-height:0;height:auto;aspect-ratio:auto}
+.card .cd-art-frame{position:relative;display:block;flex:none;width:100%;aspect-ratio:256 / 152;overflow:hidden;background:#090d20}
+.card .cd-art{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:.98;transition:transform .15s}
+.card:hover .cd-art{transform:scale(1.035)}
+.card .cd-art-frame.cd-art-missing{background:linear-gradient(135deg,#151d3b,#080c1b)}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 38%,#0003 62%,#000d 100%);pointer-events:none}
+.card .cd-traits{z-index:2;top:4px;bottom:auto;left:4px;right:4px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.card .cd-bot{position:relative;left:auto;right:auto;bottom:auto;z-index:2;display:flex;flex:none;align-items:center;justify-content:space-between;gap:4px;min-height:24px;height:auto;padding:3px 6px;background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 55%,#000),#000d)}
+.card .cd-bot .nm{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;line-height:1.15}
+.card .cd-bot .coin{align-self:center;flex:none;margin:0}
+.tft-shop .card{display:flex;flex-direction:column;min-height:0;height:auto;aspect-ratio:auto}
+.tft-shop .card .cd-art-frame{width:100%;aspect-ratio:256 / 152}
+.tft-shop .card .cd-bot{position:relative;left:auto;right:auto;bottom:auto;height:24px;min-height:24px;flex:none;align-items:center;flex-direction:row;padding:2px 5px}
+.tft-shop .card .cd-bot .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;line-height:1.1;letter-spacing:0}
+.tft-shop .card .cd-bot .coin{align-self:center;margin:0;flex:none;font-size:11px}
+.tft-shop .card .cd-traits{top:4px;bottom:auto;left:4px;right:4px;gap:1px}
+.tft-shop .card .cd-traits span.tl{font-size:9px;max-width:100%}
+.tft-shop .card.empty{display:block;aspect-ratio:256 / 152;min-height:0;background:#05060f;border:1px solid #1d2350}
+@media(max-width:560px){
+  .tft-shop .card .cd-bot{height:22px;min-height:22px;flex-direction:row;align-items:center;padding:2px 4px}
+  .tft-shop .card .cd-bot .nm{font-size:10px;max-width:100%}
+  .tft-shop .card .cd-bot .coin{align-self:center;font-size:10px}
+}
+
+.tft-shop .card .cd-art{object-position:50% 50%}
