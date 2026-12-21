@@ -7,7 +7,7 @@
   const V = {};
   let f = { q: '', tier: 'all', style: 'all', sort: 'adjAvp', showHidden: true }, open = {};
   let shapeSel = {}; // stats-deck board picker: slug → boardShape index or 'full'
-  let tab = 'tier', tf = { q: '', style: 'all', rank: 'PLATINUM+' }, tdOpen = {}; // tdOpen[id] = selected level key ('early' | '4'..'10' | 'final')
+  let tab = 'tier', tf = { q: '', style: 'all', rank: 'DIAMOND+' }, tdOpen = {}; // tdOpen[id] = selected level key ('early' | '4'..'10' | 'final')
   const pct = x => (x == null ? '-' : (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%');
   const STYLE = { 'high-roll': '하이롤', consistent: '안정형', reroll: '리롤' };
 
