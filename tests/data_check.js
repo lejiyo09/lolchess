@@ -7,12 +7,28 @@ const { chromium } = require('playwright'); const path = require('path');
   p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForTimeout(300);
   await p.evaluate(() => { TL.saveNow = () => {}; localStorage.clear(); }); await p.reload(); await p.waitForTimeout(500);
-  const v = await p.evaluate(() => { const r = TL.data.validate(TL.data.bundle()); const pi = TL.data.patch(); return { e: r.errors, w: r.warnings.length, ch: TL.data.champs().length, tr: TL.data.traits().length, au: TL.data.augs().length, it: TL.data.items().length, ver: pi.dataVersion, patch: pi.currentDataPatch, status: TL.data.bundle().champions.meta.status }; });
+  const v = await p.evaluate(() => { const r = TL.data.validate(TL.data.bundle()); const pi = TL.data.patch(); return { e: r.errors, w: r.warnings.length, ch: TL.data.champs().length, tr: TL.data.traits().length, au: TL.data.augs().length, it: TL.data.items().length, arenas: TL.data.arenas().length, visibleArenas: TL.data.arenas().filter(x => !x.hidden).length, tacticians: TL.data.tacticians().length, ver: pi.dataVersion, patch: pi.currentDataPatch, status: TL.data.bundle().champions.meta.status }; });
   ok('데이터 검증 오류 0', !v.e.length, v.e.slice(0, 5).join('; '));
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
-  ok('앱 버전 2.21.0', await p.evaluate(() => TL.APP_VERSION === '2.21.0'));
+  ok('앱 버전 2.35.5', await p.evaluate(() => TL.APP_VERSION === '2.35.5'));
+  ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
+  ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
   console.log('INFO', JSON.stringify(v));
-  for (const view of ['dashboard', 'builder', 'sim', 'augments', 'scout', 'drill', 'records', 'settings']) { await p.evaluate(x => TL.go(x), view); await p.waitForTimeout(80); ok(`메뉴 렌더: ${view}`, !(await p.isVisible('.notice.red:has-text("화면을 그리는 중 오류")'))); }
+  for (const view of ['dashboard', 'builder', 'collection', 'sim', 'augments', 'scout', 'drill', 'records', 'settings']) { await p.evaluate(x => TL.go(x), view); await p.waitForTimeout(80); ok(`메뉴 렌더: ${view}`, !(await p.isVisible('.notice.red:has-text("화면을 그리는 중 오류")'))); }
+  await p.evaluate(() => TL.go('collection')); await p.waitForTimeout(100);
+  const catalogUI = await p.evaluate(() => ({ tabs: document.querySelectorAll('[data-tc-tab]').length, entries: document.querySelectorAll('.tc-entry').length, count: document.querySelector('#tcCount')?.textContent }));
+  ok('콘텐츠 도감 초기 렌더 (3개 분류 · 페이지 단위)', catalogUI.tabs === 3 && catalogUI.entries === 60 && catalogUI.count.includes('139'), JSON.stringify(catalogUI));
+  await p.click('[data-tc-tab="tacticians"]'); await p.fill('#tcSearch', '강도깨비'); await p.waitForTimeout(80);
+  const tacticianRows = await p.$eval('.tc-entry', els => els.map(x => x.dataset.tcId));
+  ok('전략가 한글 검색', tacticianRows.length >= 1, tacticianRows.slice(0,5).join(','));
+  await p.click('.tc-entry'); await p.waitForTimeout(80);
+  ok('전략가 상세 및 모델 경로 표시', (await p.innerText('#modalBody')).includes('assets/models/tacticians/'), (await p.innerText('#modalBody')).slice(0,160));
+  await p.click('#modalClose'); await p.click('[data-tc-tab="champions"]'); await p.fill('#tcSearch', 'Ahri'); await p.waitForTimeout(80);
+  ok('챔피언 상세 검색과 공식 아트', (await p.$('.tc-entry')).length >= 1 && (await p.$eval('.tc-entry img', x => x.src.includes('/img/tft-champion/'))));
+  await p.click('.tc-entry'); await p.waitForTimeout(80);
+  ok('챔피언 스킬·능력치 상세', /능력치|특성/.test(await p.innerText('#modalBody')) && /assets\/models\/champions\//.test(await p.innerText('#modalBody')));
+  await p.click('#modalClose');
+
   await p.evaluate(() => TL.go('builder'));
   const ids = await p.$$eval('#bRoster [data-champ]', e => e.slice(0, 6).map(x => x.dataset.champ));
   for (const id of ids) await p.click(`#bRoster [data-champ="${id}"]`);
