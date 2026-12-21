@@ -12,7 +12,8 @@
     "status": "partial-live",
     "count": 145,
     "note": "19.2 공식 패치노트에 명시된 완성 아이템·찬란한 아이템·유물 밸런스 수치 반영. 상점 아이템 카탈로그 구성은 기존 데이터 유지.",
-    "koText": "official ko_kr client text (nameKo / *Ko fields)"
+    "koText": "official ko_kr client text (nameKo / *Ko fields)",
+    "artifactStatsNote": "Artifact base stats are populated from the current Set 19 artifact reference table (TFT-Boost, checked 2026-12-21)."
   },
   "items": [
     {
@@ -1085,7 +1086,7 @@
       "nameKo": "새벽의 방패",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +400, 방어력 +50",
       "description": "Every 2.5 seconds, steal 3 Armor from enemies within 1-hex and heal ? of the holder's Armor. If Aegis of Dusk is also equipped, trigger this item's effect every 1.25 seconds instead. Healing increases based on Stage.",
       "status": "live",
       "descriptionKo": "2.5초마다 1칸 내 적의 방어력을 3 훔치고 장착 유닛 방어력의 ?만큼 체력 회복 황혼의 방패도 장착하고 있을 경우 이 아이템의 효과가 대신 1.25초마다 발동됨 스테이지에 비례해 체력 회복량 증가"
@@ -1097,7 +1098,7 @@
       "nameKo": "황혼의 방패",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +400, 마법 저항력 +70",
       "description": "Every 2.5 seconds, steal 3 Magic Resist from enemies within 1-hex and deal 18% of the holder's Magic Resist as magic damage. If Aegis of Dawn is also equipped, trigger this item's effect every 1.25 seconds instead. Damage increases based on Stage.",
       "status": "live",
       "descriptionKo": "2.5초마다 1칸 내 적의 마법 저항력을 3 훔치고 장착 유닛 마법 저항력의 18%만큼 마법 피해를 입힘 새벽의 방패도 장착하고 있을 경우 이 아이템의 효과가 대신 1.25초마다 발동됨 스테이지에 비례해 피해량 증가"
@@ -1109,7 +1110,7 @@
       "nameKo": "역병의 보석",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +20%, 마나 재생 +2",
       "description": "Dealing magic damage reduces the target’s Magic Resist by 2. If their Magic Resist is 0, grant the holder 2 Mana instead. Damage over time effects can only trigger on each enemy once every 0.5 seconds.",
       "status": "live",
       "descriptionKo": "마법 피해를 입히면 대상의 마법 저항력 2 감소. 대상의 마법 저항력이 0이면 대신 장착 유닛이 마나 2 획득 지속 피해 효과는 적 하나당 0.5초마다 한 번만 발동됩니다."
@@ -1121,7 +1122,7 @@
       "nameKo": "카파 주스",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +25%, 주문력 +25%, 공격 속도 +25%",
       "description": "The holder dons a Hat on each takedown. The holder gains 1% Attack Damage and Ability Power per Hat. On death lose 20% of all Hats. Current Hats: ?",
       "status": "live",
       "descriptionKo": "장착 유닛이 처치에 관여할 때마다 모자 착용. 장착 유닛이 모자 하나당 공격력 및 주문력 1% 획득. 사망 시 모든 모자의 20% 상실 현재 모자 개수: ?"
@@ -1133,7 +1134,7 @@
       "nameKo": "새벽심장",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +20%, 주문력 +20%, 마나 재생 +1",
       "description": "The holder's Abilities cost 10 less Mana to cast. Subsequent casts make the Ability cost 5% less, to a minimum of 15.",
       "status": "live",
       "descriptionKo": "장착 유닛 스킬 사용 시 마나 소모량 10 감소. 이후 다음 스킬 사용 시 마나 소모량 5% 감소 (최소 15)"
@@ -1145,7 +1146,7 @@
       "nameKo": "죽음의 저항",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +25%, 방어력 +40, 공격 속도 +15%, 모든 피해 흡혈 +25%",
       "description": "50% of the damage the holder receives is instead dealt over 4 seconds as non-lethal damage. Unique - only 1 per champion",
       "status": "live",
       "descriptionKo": "받는 피해량의 50%를 4초 동안 치명적이지 않은 피해로 받음 고유 - 중복 적용 불가"
@@ -1157,7 +1158,7 @@
       "nameKo": "영원한 서약",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +35%, 마나 재생 +1",
       "description": "Once per combat, bind to the highest Max Health allied champion. If they die, gain 10 Mana regen and 40% Ability Power. When the ally uses their ability, gain 10 Mana. Every 6 seconds, shield the ally for 200% of the holder's Ability Power.",
       "status": "live",
       "descriptionKo": "전투당 한 번, 최대 체력이 가장 많은 아군 챔피언과 결속. 해당 아군 사망 시 마나 재생 10, 주문력 40% 획득. 해당 아군이 스킬 사용 시 마나 10 획득. 6초마다 해당 아군에게 장착 유닛 주문력의 200%에 해당하는 보호막 부여"
@@ -1169,7 +1170,7 @@
       "nameKo": "생선대가리",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +35%, 공격 속도 +25%",
       "description": "The holder's attacks target random enemies. Gain +2 Attack Range.",
       "status": "live",
       "descriptionKo": "기본 공격 시 무작위 적을 대상으로 지정. 공격 사거리 +2 증가"
@@ -1181,7 +1182,7 @@
       "nameKo": "금지된 우상",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +500, 마나 재생 +2",
       "description": "Shields have 50% of their value converted to max Health instead.",
       "status": "live",
       "descriptionKo": "보호막 흡수량의 50%가 최대 체력으로 전환됩니다."
@@ -1193,7 +1194,7 @@
       "nameKo": "도박꾼의 칼날",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격 속도 +55%",
       "description": "Grant 1% bonus Attack Speed per gold in your bank (up to 30 gold). Each attack has a 6% chance to drop 1 gold. Gold generated this game: ? Unique - only 1 per champion",
       "status": "live",
       "descriptionKo": "보유한 골드마다 추가 공격 속도 1% 획득. (최대 30골드) 기본 공격할 때마다 6% 확률로 1골드 획득 이번 게임에서 획득한 골드: ? 고유 - 중복 적용 불가"
@@ -1205,7 +1206,7 @@
       "nameKo": "황금 징수의 총",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +35%, 치명타 확률 +20%",
       "description": "Attacks and Abilities execute enemies below 12% of their maximum Health. Executions on champions have a 25% chance to drop 1 gold. Gold collected: ? Unique - only 1 per champion",
       "status": "live",
       "descriptionKo": "기본 공격 및 스킬로 최대 체력의 12%보다 체력이 낮은 적을 처형. 챔피언 처형 시 25% 확률로 1골드를 떨어뜨림 골드 획득량: ? 고유 - 중복 적용 불가"
@@ -1217,7 +1218,7 @@
       "nameKo": "지옥불 손도끼",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +400, 모든 피해 흡혈 +20%",
       "description": "Attacks deal 3% of the holder's max Health as bonus physical damage. For every 1% missing Health, gain 1.5% Attack Speed.",
       "status": "live",
       "descriptionKo": "기본 공격 시 장착 유닛 최대 체력의 3%만큼 추가 물리 피해를 입힘. 잃은 체력 1%당 공격 속도 1.5% 획득"
@@ -1229,7 +1230,7 @@
       "nameKo": "지평선의 초점",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +250, 방어력 +20, 마법 저항력 +20, 마나 재생 +2",
       "description": "Stunning an enemy causes lightning to strike them, dealing 30% of their max Health as magic damage.",
       "status": "live",
       "descriptionKo": "적을 기절시키면 벼락을 떨어뜨려 대상 최대 체력의 30%에 해당하는 마법 피해를 입힙니다."
@@ -1241,7 +1242,7 @@
       "nameKo": "선체분쇄자",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "방어력 +60, 마법 저항력 +60",
       "description": "Combat Start: If there are no adjacent allies, gain 500 Health, 15% Attack Damage, and 15% Ability Power.",
       "status": "live",
       "descriptionKo": "전투 시작: 인접한 아군이 없다면 체력 500, 공격력 15%, 주문력 15% 획득"
@@ -1253,7 +1254,7 @@
       "nameKo": "무한한 삼위일체",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +300, 공격력 +30%, 주문력 +30%, 방어력 +30, 마법 저항력 +30, 공격 속도 +30%",
       "description": "Tons of EVERYTHING!",
       "status": "live",
       "descriptionKo": "없는 게 없습니다!"
@@ -1265,7 +1266,7 @@
       "nameKo": "리치베인",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +55%, 공격 속도 +10%",
       "description": "The holder’s first attack after each Ability cast deals 175/175/275/375/475/575/575/575 bonus magic damage. Damage increases based on Stage.",
       "status": "live",
       "descriptionKo": "스킬을 사용한 후 첫 번째 기본 공격 시 175/175/275/375/475/575/575/575의 추가 마법 피해를 입힙니다. 스테이지에 비례해 피해량이 증가합니다."
@@ -1277,7 +1278,7 @@
       "nameKo": "라이트실드 문장",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "방어력 +55, 마법 저항력 +55",
       "description": "Every 3 seconds, Shield the lowest percent Health ally for 70% of the holder’s combined Armor and Magic Resist for 5 seconds. On death, grant this Shield to all allies.",
       "status": "live",
       "descriptionKo": "3초마다 체력 비율이 가장 낮은 아군에게 5초 동안 방어력과 마법 저항력을 합한 수치의 70%만큼 피해를 흡수하는 보호막을 씌움 사망 시 모든 아군에게 이 보호막 부여"
@@ -1289,7 +1290,7 @@
       "nameKo": "루덴의 폭풍",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +55%, 주문력 +55%",
       "description": "100% of overkill damage plus 130 is dealt as magic damage to the two enemies nearest the target.",
       "status": "live",
       "descriptionKo": "대상 처치 후 남는 피해량의 100%+130에 해당하는 마법 피해를 대상과 가장 가까운 적 두 명에게 입힙니다."
@@ -1301,7 +1302,7 @@
       "nameKo": "마나자네",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +15%, 주문력 +15%, 마나 재생 +1",
       "description": "After casting the first time in combat, gain 110 Mana over 5 seconds.",
       "status": "live",
       "descriptionKo": "전투 중 처음으로 스킬을 사용하면 5초 동안 마나 110 획득"
@@ -1313,7 +1314,7 @@
       "nameKo": "방한 장갑",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격 속도 +65%, 피해 증폭 +15%",
       "description": "Shrinks the holder, granting them increased movement speed and immunity to Slow, Burn, and Wound. Slow: Reduces Attack Speed. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
       "status": "live",
       "descriptionKo": "착용자의 몸집이 줄고 이동 속도가 증가하며 둔화, 화상, 상처 효과에 면역이 됨 둔화: 공격 속도 감소 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
@@ -1325,7 +1326,7 @@
       "nameKo": "거물의 갑옷",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +300",
       "description": "Grants 1 Armor, 1 Magic Resist, and 3 Health when taking damage, stacking up to 35 times. At full stacks, grant 1 gold and continue gaining 1 gold every 11 seconds. Gold generated this game: ? Unique - only 1 per champion",
       "status": "live",
       "descriptionKo": "피해를 입으면 방어력 1, 마법 저항력 1, 체력 3 획득. (최대 35회 중첩) 최대 중첩 시 1골드 획득. 이후 11초마다 1골드 획득 이번 게임에서 획득한 골드: ? 고유 - 중복 적용 불가"
@@ -1337,7 +1338,7 @@
       "nameKo": "명멸검",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +10%, 공격 속도 +20%",
       "description": "Attacks grant 4% stacking Attack Speed. Every 3 attacks also grant 2% Attack Damage and 2% Ability Power.",
       "status": "live",
       "descriptionKo": "기본 공격 시 중첩되는 공격 속도 4% 획득. 또한 기본 공격 3회마다 공격력 2%, 주문력 2% 획득"
@@ -1349,7 +1350,7 @@
       "nameKo": "고속 연사포",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격 속도 +55%, 피해 증폭 +8%",
       "description": "Gain +1 Attack Range and 8% Damage Amp, increased by 1 whenever the holder kills an enemy.",
       "status": "live",
       "descriptionKo": "공격 사거리가 +1, 피해 증폭이 8% 증가하며 적을 처치할 때마다 공격 사거리가 1 증가합니다."
@@ -1361,7 +1362,7 @@
       "nameKo": "추적자의 팔목 보호대",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +25%, 방어력 +15, 마법 저항력 +15, 모든 피해 흡혈 +25%",
       "description": "Takedowns increase the holder’s Armor and Magic Resist by 15 and Omnivamp by 25%.",
       "status": "live",
       "descriptionKo": "처치 관여 시 장착 유닛의 방어력과 마법 저항력 15, 모든 피해 흡혈 25% 증가."
@@ -1373,7 +1374,7 @@
       "nameKo": "은빛 여명",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +150%, 방어력 +30, 마법 저항력 +30, 모든 피해 흡혈 +30%",
       "description": "Grants immunity to Stuns and the holder's attacks Stun the target for 0.8 seconds. The holder’s Attack Speed is locked at 0.5.",
       "status": "live",
       "descriptionKo": "기절에 면역이 되며 기본 공격 시 대상을 0.8초 동안 기절시킴 장착 유닛의 공격 속도는 0.5에서 고정"
@@ -1385,7 +1386,7 @@
       "nameKo": "저격수의 집중",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +20%, 주문력 +20%, 공격 속도 +20%, 마나 재생 +3",
       "description": "Gain 40% Damage Amp against targets 4 or more hexes away.",
       "status": "live",
       "descriptionKo": "4칸 이상 떨어진 대상을 상대로 피해 증폭 40% 획득"
@@ -1397,7 +1398,7 @@
       "nameKo": "스태틱의 단검",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +25%, 공격 속도 +40%",
       "description": "Every 3rd attack deals 15 + 35% of the holder's Ability Power as additional magic damage to 6 enemies.",
       "status": "live",
       "descriptionKo": "기본 공격 3회마다 6명의 적에게 15+장착 유닛 주문력의 35%만큼 추가 마법 피해를 입힘"
@@ -1409,7 +1410,7 @@
       "nameKo": "불굴",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +500, 방어력 +20, 마법 저항력 +20",
       "description": "The holder's Move Speed is drastically reduced. Gain 15% max Health, become unstoppable, and pull the current target into melee range.",
       "status": "live",
       "descriptionKo": "장착 시 이동 속도 대폭 감소 최대 체력 15% 획득 및 저지 불가 상태가 되고 현재 대상을 근접 공격 사거리로 끌어당김"
@@ -1421,7 +1422,7 @@
       "nameKo": "거대한 히드라",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +300, 공격력 +20%, 공격 속도 +20%",
       "description": "Attacks deal 2% of the holder's max Health plus 4% of their Attack Damage as bonus physical damage to the target and adjacent enemies.",
       "status": "live",
       "descriptionKo": "기본 공격 시 대상 및 인접한 적에게 장착 유닛 최대 체력의 2%+공격력의 4%만큼 추가 물리 피해를 입힘"
@@ -1433,7 +1434,7 @@
       "nameKo": "공허 건틀릿",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +300, 내구력 +10%",
       "description": "Store 30% max Health plus 2.5% more every second. On death, unleash the stored Health as magic damage split between enemies within 4 hexes. Unique - only 1 per champion",
       "status": "live",
       "descriptionKo": "최대 체력의 30% 및 매초 2.5% 추가 저장. 사망 시 4칸 내 적에게 저장한 체력만큼의 마법 피해를 나누어 입힘 고유 - 중복 적용 불가"
@@ -1445,7 +1446,7 @@
       "nameKo": "마법사의 최후",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +300, 방어력 +20, 마법 저항력 +20, 공격 속도 +25%",
       "description": "Attacks deal ? bonus magic damage. Heals the holder for 25% of all magic damage dealt. Damage increases based on Stage.",
       "status": "live",
       "descriptionKo": "기본 공격 시 ?의 추가 마법 피해를 입힘 입히는 모든 마법 피해량의 25%만큼 장착 유닛이 체력 회복 스테이지에 비례해 피해량 증가"
@@ -1457,7 +1458,7 @@
       "nameKo": "존야의 역설",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +25%, 방어력 +25, 마법 저항력 +25",
       "description": "Once per combat at 40% Health, become invulnerable, unstoppable, and untargetable for 3 seconds. Unique - only 1 per champion",
       "status": "live",
       "descriptionKo": "전투당 한 번, 체력이 40%일 때 3초 동안 대상으로 지정할 수 없는 저지 불가 및 무적 상태 진입 고유 - 중복 적용 불가"
@@ -1661,7 +1662,7 @@
       "nameKo": "승천의 부적",
       "type": "artifact",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +450, 공격력 +20%, 주문력 +20%",
       "description": "After 22 seconds gain 100% max Health, 12 Mana Regen, and 120% Damage Amp for the rest of combat.",
       "status": "live",
       "descriptionKo": "22초 후 전투가 끝날 때까지 최대 체력 100%, 마나 재생 12, 피해 증폭 120% 획득"
