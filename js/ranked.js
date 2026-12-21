@@ -21,9 +21,11 @@
   const DDragon = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-regalia/';
   const CommunityDragon = 'https://raw.communitydragon.org/16.11/game/assets/ux/tftmobile/particles/tft_regalia_';
   const NAMES = ['은하수산책', '롤체연구원', '별빛주머니', '모루장인', '새벽롤러', '황금고래', '전략가꿈나무', '프리즘수집가', '고밸류탐험가', '리롤은과학', '초밥은내꺼', '배치의신'];
-  const LP_PROVISIONAL = [100, 85, 70, 55, 40, 25, 10, 0];
-  // Riot does not publish a fixed LP table by placement. These are simulator tuning values,
-  // while preserving Riot's published top-four / bottom-four direction and 100-LP promotion rule.
+  // Provisional LP payout follows the published rule: top four can gain LP; 5th–8th gain none.
+  const LP_PROVISIONAL = [100, 85, 70, 55, 0, 0, 0, 0];
+  // Hidden placement score still distinguishes 5th–8th when assigning the starting tier.
+  // Exact provisional tier formula is not published; these are simulator tuning weights.
+  const PLACEMENT_SCORE = [100, 85, 70, 55, 40, 25, 10, 0];
   const LP_MATCH = [50, 35, 25, 15, -10, -20, -30, -40];
   const RANKED_SEASON = 'Set 19 · Prismatic Tour';
   // Placement scoring is simulator tuning, not a published Riot formula.
@@ -57,13 +59,13 @@
     if (!Number.isFinite(p.stats.placeSum)) p.stats.placeSum = 0;
     // Re-score an unfinished placement series when upgrading from the older 0-point
     // bottom-four scoring table. Completed placement ranks are left untouched.
-    if (p.provisionalScoreVersion !== 2) {
+    if (p.provisionalScoreVersion !== 3) {
       if (p.placementsPlayed > 0 && p.placementsPlayed < 5) {
         const previous = p.history.filter(h => h.provisional && Number(h.place) >= 1 && Number(h.place) <= 8).slice(0, p.placementsPlayed);
-        if (previous.length === p.placementsPlayed) p.provisionalPoints = previous.reduce((sum, h) => sum + LP_PROVISIONAL[Number(h.place) - 1], 0);
+        if (previous.length === p.placementsPlayed) p.provisionalPoints = previous.reduce((sum, h) => sum + PLACEMENT_SCORE[Number(h.place) - 1], 0);
         else { p.placementsPlayed = 0; p.provisionalPoints = 0; }
       }
-      p.provisionalScoreVersion = 2;
+      p.provisionalScoreVersion = 3;
     }
     p.season = RANKED_SEASON;
     return p;
@@ -178,7 +180,7 @@
     let delta = 0;
     if (provisional) {
       delta = LP_PROVISIONAL[place - 1];
-      p.provisionalPoints += delta;
+      p.provisionalPoints += PLACEMENT_SCORE[place - 1];
       p.placementsPlayed++;
       if (p.placementsPlayed >= 5) {
         p.rankIndex = provisionalRankIndex(p.provisionalPoints, p.placementsPlayed);
@@ -310,6 +312,10 @@
   V.rankLabel = rankLabel;
   V.iconHTML = iconHTML;
   V.startMatch = startMatch;
-  V._api = { profile: P, applyLP, provisionalRankIndex, skillForRank, assignBots, recordResult };
+  V._api = {
+    profile: P, applyLP, provisionalRankIndex, skillForRank, assignBots, recordResult,
+    provisionalLPForPlace: place => LP_PROVISIONAL[clamp(Math.floor(Number(place) || 1), 1, 8) - 1],
+    provisionalScoreForPlace: place => PLACEMENT_SCORE[clamp(Math.floor(Number(place) || 1), 1, 8) - 1]
+  };
   TL.views.ranked = V;
 })(window.TL);
