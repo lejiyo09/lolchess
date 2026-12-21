@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.19.0';
+  const APP_VERSION = '2.20.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -34,6 +34,10 @@ window.TL = window.TL || {};
   const ASSET_SETS = {};
   const assetHas = (kind, id) => { const A = window.TFT_ASSETS || {}; if (!ASSET_SETS[kind]) ASSET_SETS[kind] = new Set(A[kind] || []); return ASSET_SETS[kind].has(id); };
   TL.img = {
+    champSplash(id) {
+      const file = (window.TFT_ASSETS || {}).championSplashes?.[id];
+      return file ? `https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/${file}` : null;
+    },
     champ(id) {
       if (assetHas('champions', id)) return `assets/champions/${id}.webp`;
       const c = TL.data && TL.data.champ && TL.data.champ(id); const base = c && c.formOf && TL.data.champByName(c.formOf); // transformation forms use the base portrait
