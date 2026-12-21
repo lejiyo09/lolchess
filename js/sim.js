@@ -108,7 +108,7 @@
     const u = grantChamp(cid, star, extra); if (u) return u;
     const name = TL.data.aug(why?.id)?.name || '';
     if (!/(?:Crest|Crown)$/i.test(name)) return null;
-    const s = S(), c = TL.data.champ(cid); if (!c || s.board.length >= 28) return null;
+    const s = S(), c = TL.data.champ(cid); if (!c || s.board.length >= 28 || usedTeamSlots(s.board) + slotCost({ champ: cid }) > maxTeamSlots()) return null;
     const pos = pickPos(c); if (s.board.some(x => x.pos === pos)) return null;
     const boardUnit = { id: TL.uid('u'), champ: cid, star, items: [], pos, ...extra };
     s.board.push(boardUnit); s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - E.copies(star));
@@ -483,7 +483,7 @@
     const hs = TRS(s.board).find(t => t.id === 'heartsteel');
     const available = hs && hs.active >= 2 ? 2 : hs && hs.active >= 1 ? 1 : 0;
     const eligible = s.board.filter(heartsteelMember);
-    s.board.forEach(u => { if (u.bias && (!available || !eligible.includes(u))) u.bias = false; });
+    units().forEach(u => { if (u.bias && (!available || !s.board.includes(u) || !heartsteelMember(u))) u.bias = false; });
     const selected = eligible.filter(u => u.bias);
     selected.slice(available).forEach(u => { u.bias = false; });
     s.cons = s.cons || consInit(); s.cons.bias = available; trk().biasGiven = available;
@@ -498,7 +498,7 @@
     }
   }
   function pvpLossDamage(survivingUnits) {
-    const s = S(); const base = E.stageDamage(s.stage) + Math.max(1, Number(survivingUnits) || 0);
+    const s = S(); syncPersistentAugments(); const base = E.stageDamage(s.stage) + Math.max(1, Number(survivingUnits) || 0);
     return Math.round(base * Math.max(1, Number(s.augFlags?.playerDamageMult) || 1));
   }
   function battleTrack(res, side) { // pull the player's side counters out of a battle result
@@ -620,7 +620,18 @@
   function buildInstrumentShop(shop, owned, chance, random = Math.random) {
     const reserved = new Set((owned || []).map(Number));
     (shop || []).forEach(id => { if (typeof id === 'string' && id.startsWith('inst:')) reserved.add(Number(id.slice(5))); });
-    return (shop || []).map(id => { if (!id || (typeof id === 'string' && id.startsWith('inst:'))) return id; const c = TL.data.champ(id); const k = c ? Math.min(5, c.cost) : 0; if (k && !reserved.has(k) && random() < chance) { reserved.add(k); return 'inst:' + k; } return id; });
+    return (shop || []).map(id => {
+      if (!id) return id;
+      if (typeof id === 'string' && id.startsWith('inst:')) { const k = Number(id.slice(5)); if (!Number.isFinite(k) || reserved.has(k)) return null; reserved.add(k); return id; }
+      const c = TL.data.champ(id); const k = c ? Math.min(5, c.cost) : 0;
+      if (k && !reserved.has(k) && random() < chance) { reserved.add(k); return 'inst:' + k; }
+      return id;
+    });
+  }
+  function sanitizeInstrumentShop() {
+    const s = S(); if (!s || !Array.isArray(s.shop)) return;
+    const clean = buildInstrumentShop(s.shop, trk().instruments, 0, () => 1);
+    if (clean.some((id, i) => id !== s.shop[i])) { s.shop = clean; TL.save(); }
   }
   function instrumentShop() {
     const s = S(); const T = trk(); if (!actT('Composer')) return; const p = (M19().composer || {}).shopChance ?? 0.1;
@@ -1666,7 +1677,7 @@
     }
     if (s.bots && s.bots.some(b => b.gold == null)) assignDecks();
     if (!s.cons) s.cons = consInit(); if (!s.choices) s.choices = [];
-    checkUnlocks(); benchReturns(); syncPersistentAugments(); syncHeartsteelBias();
+    checkUnlocks(); benchReturns(); syncPersistentAugments(); syncHeartsteelBias(); sanitizeInstrumentShop();
     if (s.phase === 'combat' && !s.pendingBattle) s.phase = s.mp && !s.mp.ended && s.pendingBattle == null && E.roundType(s.stage, s.round) === 'pvp' ? 'mpwait' : 'planning';
     const need = xpNeed(s.level); const tr = TRS(s.board); const type = E.roundType(s.stage, s.round);
     if (scoutTarget != null && !s.bots?.[scoutTarget]) scoutTarget = null;
