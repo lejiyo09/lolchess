@@ -32,7 +32,7 @@ window.TL = window.TL || {};
 
   /* ---------------- game art (bundled assets; graceful text fallback) ---------------- */
   const ASSET_SETS = {};
-  const TFT_DDRAGON_VERSION = '16.23.1';
+  const TFT_DDRAGON_VERSION = '16.24.1';
   const assetHas = (kind, id) => { const A = window.TFT_ASSETS || {}; if (!ASSET_SETS[kind]) ASSET_SETS[kind] = new Set(A[kind] || []); return ASSET_SETS[kind].has(id); };
   TL.img = {
     champSplash(id) {
@@ -82,6 +82,12 @@ window.TL = window.TL || {};
       if (it.type === 'emblem' && it.grantsTrait) return TL.img.traitByName(it.grantsTrait);
       return assetHas('items', id) ? `assets/items/${id}.webp` : null;
     },
+  };
+  TL.models = {
+    arena(id) { return (window.TFT_MODELS || {}).arenas?.[String(id)] || null; },
+    tactician(id) { return (window.TFT_MODELS || {}).tacticians?.[String(id)] || null; },
+    champion(id) { return (window.TFT_MODELS || {}).champions?.[String(id)] || null; },
+    expected(kind, id) { return `assets/models/${kind}/${id}.glb`; },
   };
   TL.ui = {
     // champion portrait: <img> with cost frame; falls back to initials when no art
