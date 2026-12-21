@@ -7,7 +7,7 @@
   const V = {};
   let f = { q: '', tier: 'all', style: 'all', sort: 'adjAvp', showHidden: true }, open = {};
   let shapeSel = {}; // stats-deck board picker: slug → boardShape index or 'full'
-  let tab = 'tier', tf = { q: '', style: 'all', rank: 'ALL' }, tdOpen = {}; // tdOpen[id] = selected level key ('early' | '4'..'10' | 'final')
+  let tab = 'tier', tf = { q: '', style: 'all', rank: 'PLATINUM+' }, tdOpen = {}; // tdOpen[id] = selected level key ('early' | '4'..'10' | 'final')
   const pct = x => (x == null ? '-' : (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%');
   const STYLE = { 'high-roll': '하이롤', consistent: '안정형', reroll: '리롤' };
 
@@ -197,74 +197,23 @@
     TL.$$('[data-tdload]', el).forEach(b => b.onclick = () => { const [id, k] = b.dataset.tdload.split('|'); loadDeck(byId(id), k); });
     TL.$$('[data-tdboard]', el).forEach(h => { const [id, k] = h.dataset.tdboard.split('|'); TL.board.render(h, boardUnits(byId(id), k), { mini: true }); });
   }
-  function botMetaDeckHTML(d) {
-    const nm = id => { const c = TL.data.champ(id); return c ? TL.data.name(c) : id; };
-    const pct = n => Number.isFinite(n) ? (n * 100).toFixed(1) + '%' : '-';
-    const pickPct = n => Number.isFinite(n) ? (n * 100).toFixed(2) + '%' : '-';
-    const carries = (d.carries || []).map(id => `<span class="ai-meta-carry">${TL.esc(nm(id))}</span>`).join('');
-    const units = (d.units || []).map(u => {
-      const c = TL.data.champ(u.champ);
-      return c ? `<span class="ai-meta-unit">${TL.ui.champ(c, 'xs')}<small>${TL.esc(TL.data.name(c))}</small></span>` : '';
-    }).join('');
-    const items = Object.entries(d.unitStats || {}).map(([cid, st]) => {
-      const list = (st.top || []).map(x => TL.ui.item(x.item)).join('');
-      return list ? `<div class="ai-meta-itemrow"><b>${TL.esc(nm(cid))}</b><span>${list}</span></div>` : '';
-    }).join('');
-    const timing = Object.entries(d.levelTiming || {}).map(([lv, round]) => `<span>Lv${lv} · ${TL.esc(round)}</span>`).join('');
-    const metaTier = d.metaTier ? `MetaTFT ${TL.esc(d.metaTier)}` : 'MetaTFT 티어 미분류';
-    const isOpen = !!open['ai:' + d.id];
-    return `<article class="ai-meta-card">
-      <div class="ai-meta-head">
-        <div><div class="ai-meta-title">${TL.esc(d.nameKo || d.name)}</div><div class="ai-meta-sub">${TL.esc(d.name)} · ${TL.esc(d.styleGroup === 'reroll' ? '리롤 운영' : '고레벨 운영')} · ${metaTier}</div></div>
-        <button type="button" class="sm" data-ai-open="${TL.esc(d.id)}">${isOpen ? '상세 닫기' : '운영 정보'}</button>
-      </div>
-      <div class="ai-meta-metrics">
-        <span><b>${Number(d.avgPlace).toFixed(2)}</b><small>평균 등수</small></span>
-        <span><b>${pct(d.top4)}</b><small>TOP4</small></span>
-        <span><b>${pct(d.win)}</b><small>1등률</small></span>
-        <span><b>${pickPct(d.pick)}</b><small>픽률</small></span>
-      </div>
-      <div class="ai-meta-carries">${carries}</div>
-      <div class="ai-meta-units">${units}</div>
-      ${isOpen ? `<div class="ai-meta-detail">
-        <div><b>핵심 아이템 빌드</b>${items || '<p class="tiny">확인된 추천 아이템 조합이 없어.</p>'}</div>
-        <div><b>봇 레벨 운영 기준</b><div class="ai-meta-timing">${timing}</div><p class="tiny">${d.styleGroup === 'reroll' ? '핵심 캐리 3성 목표. 3성 완성 전에는 해당 레벨에서 리롤하고, 완성 후 레벨업을 재개해.' : '정해진 레벨 타이밍에 경험치를 확보하고, 핵심 보드가 약하거나 체력이 낮을 때 상점을 새로고침해.'}</p></div>
-        <div class="tiny">데이터 출처: ${(d.sourceCoverage || []).map(TL.esc).join(' · ')}</div>
-        ${d.notes ? `<p class="tiny">${TL.esc(d.notes)}</p>` : ''}
-      </div>` : ''}
-    </article>`;
-  }
-  function renderBotMeta(el) {
-    const M = window.TFT_BOT_META;
-    if (!M) { el.innerHTML = tabsHTML() + '<div class="notice">19.2 현재 메타 데이터가 없어.</div>'; return; }
-    const L = M.decks.slice().sort((a, b) => (a.avgPlace || 9) - (b.avgPlace || 9));
-    el.innerHTML = tabsHTML() + `<div class="view-head"><div><h2>19.2b 현재 메타 <span class="muted small">봇 학습 데이터</span></h2>
-      <p>2026-12-18 중간 조정 이후 · ${M.decks.length}개 조합 · 2026-12-21 정리</p></div>
-      <div class="row"><span class="pill">19.2b</span><span class="pill">${M.opgg.analyzedBoards.toLocaleString('ko-KR')}개 분석 보드</span></div></div>
-      <div class="notice blue ai-meta-note">OP.GG 최근 3일 Platinum+ 통계로 성적을 평가하고, MetaTFT Pro 조합·아이템과 LoLCHESS 메타 목록을 교차 참고했어. 아래 평균 등수·TOP4·1등률·픽률은 OP.GG, MetaTFT 등급은 전문가 큐레이션이야. 서로 다른 지표를 합쳐 하나의 공식 순위로 간주하지 않아.</div>
-      <div class="ai-meta-sources"><a href="${TL.esc(M.opgg.url)}" target="_blank" rel="noopener noreferrer">OP.GG 최근 3일 통계</a><a href="${TL.esc(M.metaTft.url)}" target="_blank" rel="noopener noreferrer">MetaTFT Pro Comps</a><a href="${TL.esc(M.lolchess.url)}" target="_blank" rel="noopener noreferrer">LoLCHESS.GG 메타</a></div>
-      <div class="ai-meta-grid">${L.map(botMetaDeckHTML).join('')}</div>
-      <div class="notice tiny ai-meta-disclaimer">수치는 OP.GG 페이지 전체 분석 보드 수를 개별 덱 표본 수로 오해하지 않도록 개별 경기 수는 표시하지 않았어. 전체 원본 매치 데이터의 복제나 신경망 학습은 아니고, 공개 페이지에서 확인 가능한 메타 정보를 봇의 규칙 기반 의사결정에 연결한 데이터야.</div>`;
-    TL.$('[data-ai-open]', el).forEach(btn => btn.onclick = () => { const k = 'ai:' + btn.dataset.aiOpen; open[k] = !open[k]; render(); });
-  }
   function tabsHTML() {
     const T = TL.data.tierDecks(), M = TL.data.meta();
-    return `<div class="td-maintabs"><button class="${tab === 'tier' ? 'gold' : ''}" data-mtab="tier">티어덱 <span class="tiny">레벨별 배치·아이템 (Blitz${T ? ' ' + TL.esc(T.meta.patch.split(' ')[0]) : ''})</span></button><button class="${tab === 'stats' ? 'gold' : ''}" data-mtab="stats">통계 덱 <span class="tiny">tft.ninja${M ? ' ' + TL.esc(TL.data.patchLabel(M.meta.patch || '')) : ''}</span></button><button class="${tab === 'ai' ? 'gold' : ''}" data-mtab="ai">19.2b 현재 메타 <span class="tiny">봇 운영 데이터</span></button></div>`;
+    return `<div class="td-maintabs"><button class="${tab === 'tier' ? 'gold' : ''}" data-mtab="tier">티어덱 <span class="tiny">19.2b · 프로 가이드·추천 조합${T ? ' · ' + T.decks.length + '개' : ''}</span></button><button class="${tab === 'stats' ? 'gold' : ''}" data-mtab="stats">통계 덱 <span class="tiny">19.2b · OP.GG 최근 3일${M ? ' · ' + M.comps.length + '개' : ''}</span></button></div>`;
   }
   function bindTabs(el) { TL.$$('[data-mtab]', el).forEach(b => b.onclick = () => { tab = b.dataset.mtab; render(); }); }
   function render() {
     const el = TL.$('#view-meta');
-    if (tab === 'ai') { renderBotMeta(el); bindTabs(el); return; }
     if (tab === 'tier' && TL.data.tierDecks()) {
       const T = TL.data.tierDecks();
-      el.innerHTML = `<div class="view-head"><div><h2>메타 덱 <span class="muted small">티어덱 · ${TL.esc(TL.data.patchLabel(T.meta.patch))}</span></h2><p>롤체지지 티어덱처럼: 등급별 덱 → 펼치면 레벨별 최적 배치(실제 칸 위치) · 유닛별 추천 아이템 · 증강 · 회전초밥 · 레벨업 타이밍</p></div><div class="row">${TL.statusPill(T.meta.status === 'historical-stats' ? 'historical-stats' : 'live')}<span class="tiny">${T.decks.length}개 덱</span></div></div>${tabsHTML()}${renderTier(el)}`;
+      el.innerHTML = `<div class="view-head"><div><h2>메타 덱 <span class="muted small">티어덱 · ${TL.esc(TL.data.patchLabel(T.meta.patch))}</span></h2><p>기존 티어덱 양식: 등급별 조합 → 펼치면 가이드 기반 레벨별 배치 예시 · 유닛별 추천 아이템 · 증강 · 회전초밥 · 레벨업 타이밍</p></div><div class="row">${TL.statusPill(T.meta.status === 'historical-stats' ? 'historical-stats' : 'live')}<span class="tiny">${T.decks.length}개 덱</span></div></div>${tabsHTML()}${renderTier(el)}`;
       bindTabs(el); bindTier(el); return;
     }
     const M = TL.data.meta();
     if (!M) { el.innerHTML = `<div class="view-head"><div><h2>메타 덱</h2></div></div>${tabsHTML()}<div class="notice">메타 덱 데이터(meta-comps.json)가 없어. Data &amp; Settings에서 가져와 줘.</div>`; bindTabs(el); return; }
     const L = list(M); const m = M.meta;
     el.innerHTML = `<div class="view-head"><div><h2>메타 덱 <span class="muted small">${m.status === 'historical-stats' ? '이전 패치 ' + TL.esc(TL.data.patchLabel(m.patch || '')) : m.status === 'live-stats' ? '라이브 ' + TL.esc(TL.data.patchLabel(m.patch || '')) : 'PBE'} 통계 덱</span></h2><p>${TL.esc(m.scope || '')} · 집계 ${TL.esc(m.computedAt || '')} · 출처 <a href="${TL.esc(m.source?.[1] || '#')}" target="_blank" rel="noopener">${TL.esc(m.source?.[0] || '')}</a></p></div><div class="row">${TL.statusPill(m.status === 'historical-stats' ? 'historical-stats' : m.status === 'live-stats' ? 'live' : 'pbe')}<span class="tiny">${M.comps.length}개 조합</span></div></div>${tabsHTML()}
-      <div class="notice tiny" style="margin-bottom:10px">${TL.esc(m.note || '')} 등급 기준: 조정 평균 등수 ${m.gradeRules?.tiers?.map(t => `${t.tier} &lt; ${t.below}`).join(' · ') || ''}. 롤체지지(lolchess.gg)는 자동 수집을 차단해, 같은 종류의 공개 통계(tft.ninja·Blitz)를 사용해.</div>
+      <div class="notice tiny" style="margin-bottom:10px">${TL.esc(m.note || '')} 등급 기준: 조정 평균 등수 ${m.gradeRules?.tiers?.map(t => `${t.tier} &lt; ${t.below}`).join(' · ') || ''}. OP.GG 19.2b Platinum+ 최근 3일 통계이며, LoLCHESS.GG·MetaTFT는 조합 목록과 프로 추천을 교차 확인하는 데 사용했어.</div>
       <div class="panel" style="margin-bottom:12px"><div class="row"><input id="mQ" placeholder="챔피언·특성·아이템 검색 (한/영)" value="${TL.esc(f.q)}" style="flex:1;min-width:180px"/>
         <select id="mTier"><option value="all">전체 등급</option>${['S', 'A', 'B'].map(t => `<option ${f.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <select id="mStyle"><option value="all">전체 유형</option><option value="reroll" ${f.style === 'reroll' ? 'selected' : ''}>리롤</option><option value="high-roll" ${f.style === 'high-roll' ? 'selected' : ''}>하이롤</option><option value="consistent" ${f.style === 'consistent' ? 'selected' : ''}>안정형</option></select>
