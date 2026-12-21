@@ -11,7 +11,7 @@
     "updated": "2026-12-21",
     "status": "partial-live",
     "count": 101,
-    "note": "19.2 공식 패치노트에 명시된 챔피언 수치·기본 능력치 변경을 반영. 일부 4성/3성 세부 수치는 기존 저장 형식과 단계가 달라 notes에 검증 필요로 표시함.",
+    "note": "Riot 19.2 패치노트와 12월 18일 중간 조정의 주요 변경값 반영. 미세한 게임 로직/특수 보상은 notes로 명시했으며 엔진에서 완전 재현되지 않은 항목이 있음.",
     "koText": "official ko_kr client text (nameKo / *Ko fields)",
     "plannerSet": "TFTSet19"
   },
@@ -692,7 +692,7 @@
       "unlockConditionKo": "아이템 2개를 장착한 비치 팝 챔피언",
       "plannerCode": 1010,
       "notes": [
-        "19.2: 기본 공격 적중 효과 계수 60%에서 45%로 조정."
+        "19.2: 적중 효과 적용 비율 60%→45%."
       ]
     },
     {
@@ -802,7 +802,7 @@
       "roleKo": "주문력 탱커",
       "plannerCode": 1027,
       "notes": [
-        "19.2: 회복량 조정 반영. 원본 설명의 랭크 표기와 공식 노트의 4단계 표기가 달라 실전 전투 엔진 수치 재검증 필요."
+        "19.2: 회복량 60/66/74/85→55/60/65/75 AP. 공격 적중 피해는 기존 게임 파일 값 유지."
       ]
     },
     {
@@ -1344,7 +1344,7 @@
       },
       "ability": {
         "name": "Head Banger",
-        "desc": "Throw bombs at 3 nearby enemies and detonate them, each dealing AD AP 150/225/340 physical damage. The final blast deals AD AP 300/450/680 damage instead.",
+        "desc": "Throw bombs at 3 nearby enemies and detonate them, each dealing AD AP 140/210/315 physical damage. The final blast deals AD AP 280/420/630 damage instead.",
         "manaStart": 0,
         "manaCost": 55,
         "nameKo": "헤드뱅어",
@@ -1354,7 +1354,7 @@
       "unlockConditionKo": "하이퍼팝이 활성화된 상태로 5킬 달성",
       "plannerCode": 1076,
       "notes": [
-        "19.2: 스킬 피해 수치가 140/210/315/535로 상향. 기존 데이터의 단계 표기가 3개 값과 별도 폭발 피해로 나뉘어 있어 상세 스킬 엔진 재검증 필요."
+        "19.2: 스킬 공격력 계수 135/205/310/530→140/210/315/535."
       ]
     },
     {
@@ -2083,7 +2083,7 @@
       "roleKo": "주문력 마법사",
       "plannerCode": 1011,
       "notes": [
-        "19.2: 점멸 도약 최대 거리를 4칸으로 제한."
+        "19.2: 스킬 도약 최대 사거리 10칸→4칸."
       ]
     },
     {
@@ -2158,7 +2158,7 @@
       "roleKo": "공격력 전사",
       "plannerCode": 1097,
       "notes": [
-        "19.2: 기본 공격 적중 효과 계수 50%에서 40%로 조정."
+        "19.2: 5발 산탄의 적중 효과 적용 비율 60%→40%."
       ]
     },
     {
@@ -2222,7 +2222,7 @@
       },
       "ability": {
         "name": "Boom Boom POW POW",
-        "desc": "Rapidly fire Attack Speed ? missiles at nearby enemies, each dealing AD AP 49/74/380 physical damage.",
+        "desc": "Rapidly fire Attack Speed ? missiles at nearby enemies, each dealing AD AP 45/68/380 physical damage.",
         "manaStart": 30,
         "manaCost": 90,
         "nameKo": "펑펑 빵야빵야",
@@ -2258,15 +2258,18 @@
       },
       "ability": {
         "name": "Stairway to Hell",
-        "desc": "Passive: Attacks deal AP 45/67/500 bonus magic damage. Active: For 4 seconds, gain 80% Attack Speed, infinite range, and summon a sword with each attack. Afterwards, rain swords on the target, dealing AP 180/270/2000 to all enemies within 2 hexes, plus AP 45/68/480 magic damage to the target for each sword.",
+        "desc": "Passive: Attacks deal AP 45/67/500 bonus magic damage. Active: For 4.5 seconds, gain 80% Attack Speed, infinite range, and summon a sword with each attack. Afterwards, rain swords on the target, dealing AP 180/270/2000 to all enemies within 2 hexes, plus AP 45/68/480 magic damage to the target for each sword.",
         "manaStart": 0,
         "manaCost": 50,
         "nameKo": "지옥으로 가는 계단",
-        "descKo": "기본 지속 효과: 기본 공격 시 주문력 45/67/500의 추가 마법 피해를 입힙니다. 사용 시: 4초 동안 공격 속도를 80% 얻고 사거리 제한이 없어지며 기본 공격마다 검을 소환합니다. 이후 대상에게 검을 쏟아부어 2칸 내 모든 적에게 주문력 180/270/2000의 피해를 입히고 추가로 대상에게 검 하나당 주문력 45/68/480의 마법 피해를 입힙니다."
+        "descKo": "기본 지속 효과: 기본 공격 시 주문력 45/67/500의 추가 마법 피해를 입힙니다. 사용 시: 4.5초 동안 공격 속도를 80% 얻고 사거리 제한이 없어지며 기본 공격마다 검을 소환합니다. 이후 대상에게 검을 쏟아부어 2칸 내 모든 적에게 주문력 180/270/2000의 피해를 입히고 추가로 대상에게 검 하나당 주문력 45/68/480의 마법 피해를 입힙니다."
       },
       "roleKo": "주문력 원거리 딜러",
       "unlockConditionKo": "요구 레벨: 7 - 서로 다른 펜타킬 또는 신속타격대 챔피언 4명",
-      "plannerCode": 1037
+      "plannerCode": 1037,
+      "notes": [
+        "19.2: 스킬 지속시간 4초→4.5초, 공격 속도에 따라 4~4.4초로 흔들리던 버그 수정."
+      ]
     },
     {
       "id": "leona",
@@ -2439,7 +2442,7 @@
       },
       "ability": {
         "name": "Dark Passage (Reprise)",
-        "desc": "Passive: Every 6 seconds, Captivate the farthest enemy who is not already Captivated for 12 seconds. Active: Heal AP 320/440/1500. Then drain AP 50/75/1000 max Health from up to 3 nearby enemies over 3 seconds. While draining, gain 15% Durability. Captivated enemies grant bonuses to Classical champions.",
+        "desc": "Passive: Every 6 seconds, Captivate the farthest enemy who is not already Captivated for 12 seconds. Active: Heal AP 340/475/1500. Then drain AP 50/75/1000 max Health from up to 3 nearby enemies over 3 seconds. While draining, gain 15% Durability. Captivated enemies grant bonuses to Classical champions.",
         "manaStart": 40,
         "manaCost": 100,
         "nameKo": "어둠의 통로 (반복)",
@@ -2700,14 +2703,17 @@
       },
       "ability": {
         "name": "Girl, Put Your Records On (Your Head)",
-        "desc": "Throw a spinning disc that deals AP 195/295/1500 magic damage and stacks on the target's head, reducing their Magic Resist by 1 every second. When they have 5 discs, the stack topples over, dealing 40% of the stacked discs' total damage to the target and another 40% split among 4 nearby enemies. If an enemy dies with a disc, it passes to another enemy.",
+        "desc": "Throw a spinning disc that deals AP 195/295/1500 magic damage and stacks on the target's head, reducing their Magic Resist by 1 every second. When they have 5 discs, the stack topples over, dealing 45% of the stacked discs' total damage to the target and another 40% split among 4 nearby enemies. If an enemy dies with a disc, it passes to another enemy.",
         "manaStart": 0,
         "manaCost": 20,
         "nameKo": "레코드를 올려 봐 (머리 위에)",
-        "descKo": "회전하는 디스크를 던져 주문력 195/295/1500의 마법 피해를 입히고 대상의 머리 위에 디스크가 누적되어 매초 마법 저항력을 1 감소시킵니다. 디스크가 5개 겹치면 디스크 더미가 무너지며 대상에게 누적된 디스크 총피해량의 40%만큼 피해를 입히고 주변 적 4명에게 40%의 피해를 나누어 입힙니다. 디스크를 가진 적이 사망하면 다른 적에게 디스크가 이전됩니다."
+        "descKo": "회전하는 디스크를 던져 주문력 195/295/1500의 마법 피해를 입히고 대상의 머리 위에 디스크가 누적되어 매초 마법 저항력을 1 감소시킵니다. 디스크가 5개 겹치면 디스크 더미가 무너지며 대상에게 누적된 디스크 총피해량의 45%만큼 피해를 입히고 주변 적 4명에게 40%의 피해를 나누어 입힙니다. 디스크를 가진 적이 사망하면 다른 적에게 디스크가 이전됩니다."
       },
       "roleKo": "주문력 마법사",
-      "plannerCode": 1089
+      "plannerCode": 1089,
+      "notes": [
+        "19.2: 디스크 붕괴 주 대상 피해 비율 40%→45%."
+      ]
     },
     {
       "id": "zac",
@@ -2891,7 +2897,7 @@
       "roleKo": "주문력 탱커",
       "plannerCode": 1019,
       "notes": [
-        "19.2: 방어력·마법 저항력 60에서 65로 변경. 추가 체력 회복 세부 수치는 현재 원본 설명 형식과 달라 별도 재검증 필요."
+        "19.2: 방어력·마법 저항력 60→65, 스킬 선행 회복 비율 30%→40%, 체력 계수 10%→12%, 주문력 계수 425/475→450/550. 기존 설명의 랭크 값과 계수 형식은 일치하지 않아 별도 검증 표시."
       ]
     },
     {
@@ -3335,7 +3341,10 @@
         "descKo": "기본 지속 효과: 전투 시작 시 상점에 있는 챔피언 수만큼 카드를 뽑습니다. 이번 라운드에 상점이 새로고침되었다면 뽑은 카드에 따라 전리품을 획득합니다! 같은 카드 1장 또는 2장: 1골드 같은 카드 3장: 무작위 챔피언 같은 카드 4장: 수수께끼 상자 같은 카드 5장: 로얄 수수께끼 상자! 사용 시: 다음 기본 공격 5회 동안 공격 속도를 100% 얻고 기본 공격이 카드로 대체되어 대상에게 주문력 110/165/2000의 마법 피해를, 주변 적 2명에게 주문력 30/45/1000의 마법 피해를 입힙니다."
       },
       "roleKo": "주문력 원거리 딜러",
-      "plannerCode": 1077
+      "plannerCode": 1077,
+      "notes": [
+        "19.2: 5장 동일 카드 보상 변경: 트위스티드 페이트 2명+조합 아이템 모루+골드 5→트위스티드 페이트 1명+조합 아이템 모루+골드 12."
+      ]
     },
     {
       "id": "vi",
