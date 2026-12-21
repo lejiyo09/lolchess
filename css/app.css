@@ -1322,3 +1322,46 @@ body.sim-imm main{padding:8px 10px 0}
   background:linear-gradient(180deg,#0c1219 0%,#070b10 100%)!important;
   box-shadow:inset 0 1px 0 #ffffff08!important;
 }
+
+
+/* FIX: use the Set 19 atlas variant and keep the frame behind card contents.
+   The generic atlas is not the Set 19 shop atlas and its opaque pixels covered
+   the champion art, which caused the gray blocks seen in the user's screenshot. */
+.card.tft-unit-card .cd-cost-frame{
+  z-index:2!important;
+  background-image:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/tft_hud_texture_atlas.tft_set19.png")!important;
+  background-size:124.5vw auto!important;
+  background-repeat:repeat!important;
+  background-position-x:-1.02vw!important;
+  background-position-y:-88.43vw!important;
+}
+.card.tft-unit-card.cost-1 .cd-cost-frame,
+.card.tft-unit-card.cost-2 .cd-cost-frame{background-position-y:-88.43vw!important}
+.card.tft-unit-card.cost-3 .cd-cost-frame,
+.card.tft-unit-card.cost-4 .cd-cost-frame{background-position-y:-98.83vw!important}
+.card.tft-unit-card.cost-5 .cd-cost-frame{background-position-y:-109.23vw!important}
+.card.tft-unit-card.cost-2 .cd-cost-frame,
+.card.tft-unit-card.cost-4 .cd-cost-frame{background-position-x:-28.12vw!important}
+#sShopPanel .card.tft-unit-card.cost-1:hover .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-3:hover .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-5:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-1:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-3:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-5:hover .cd-cost-frame{background-position-x:-14.57vw!important}
+#sShopPanel .card.tft-unit-card.cost-2:hover .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-4:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-2:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-4:hover .cd-cost-frame{background-position-x:-41.67vw!important}
+
+/* Preserve unit art even if a Set 19-specific atlas file is unavailable. */
+#sShopPanel .card.tft-unit-card,
+#view-sim .carousel-shop .card.tft-unit-card{
+  border:2px solid var(--cc)!important;
+}
+.card.tft-unit-card .cd-cost-frame{pointer-events:none!important}
+.card.tft-unit-card.cost-7 .cd-cost-frame{
+  z-index:2!important;
+  background-image:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/red_ui_border.png")!important;
+  background-repeat:no-repeat!important;background-size:100% 100%!important;
+  background-position:center!important;
+}
