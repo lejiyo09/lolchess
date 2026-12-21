@@ -858,3 +858,157 @@ body.sim-imm main{padding:8px 10px 0}
 }
 
 .tft-shop .card .cd-art{object-position:50% 50%}
+
+
+/* Reference-style TFT shop cards and compact carousel grid */
+.shop-dock{
+  width:100%;
+  max-width:none;
+  margin:12px auto 0;
+  padding-top:6px;
+}
+.shop-dock .tft-shop{
+  padding:8px 10px 10px;
+  border-radius:10px 10px 6px 6px;
+}
+.shop-dock .ts-top{
+  grid-template-columns:minmax(150px,210px) minmax(0,1fr) auto auto auto;
+  gap:12px;
+  margin-bottom:8px;
+}
+.shop-dock .ts-lv{font-size:14px}
+.shop-dock .ts-odds{gap:12px;font-size:12px}
+.shop-dock .ts-gold{font-size:18px;padding:3px 12px}
+.shop-dock .ts-main{grid-template-columns:205px minmax(0,1fr);gap:8px}
+.shop-dock .ts-btns{gap:6px}
+.shop-dock .ts-btn{min-height:58px;padding:8px 10px;font-size:13px}
+.shop-dock .tft-shop .shop{gap:7px}
+.shop-dock .tft-shop .card{
+  position:relative;
+  min-width:0;
+  min-height:0;
+  height:auto;
+  padding:0;
+  border:3px solid var(--cc);
+  border-radius:6px;
+  background:#070b18;
+  box-shadow:inset 0 0 0 1px #05060a,0 3px 8px #000b;
+}
+.shop-dock .tft-shop .card .cd-art-frame{
+  width:100%;
+  aspect-ratio:256 / 152;
+  background:#090d20;
+}
+.shop-dock .tft-shop .card .cd-art{object-position:50% 50%}
+.shop-dock .tft-shop .card::after{
+  background:linear-gradient(180deg,#0000 28%,#0002 48%,#000d 100%);
+}
+.shop-dock .tft-shop .card .cd-traits{
+  top:auto;
+  bottom:30px;
+  left:7px;
+  right:6px;
+  gap:2px;
+}
+.shop-dock .tft-shop .card .cd-traits span.tl{
+  max-width:100%;
+  font-size:clamp(9px,.72vw,11px);
+  line-height:1.15;
+  color:#fff;
+  text-shadow:0 1px 3px #000,0 0 4px #000;
+}
+.shop-dock .tft-shop .card .cd-bot{
+  height:28px;
+  min-height:28px;
+  padding:3px 7px;
+  border-top:1px solid color-mix(in srgb,var(--cc) 78%,#fff);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 48%,#05070d),#05070d);
+}
+.shop-dock .tft-shop .card .cd-bot .nm{
+  font-size:clamp(11px,.88vw,14px);
+  font-weight:800;
+}
+.shop-dock .tft-shop .card .cd-bot .coin{font-size:12px}
+.shop-dock .tft-shop .card .own,
+#view-sim .carousel-shop .card .own{
+  z-index:3;
+  padding:2px 5px;
+  border:1px solid color-mix(in srgb,var(--cc) 70%,#fff);
+  border-radius:4px;
+  background:#05070ddd;
+  color:#fff;
+  font-size:10px;
+}
+#view-sim .carousel-shop{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:stretch;
+  gap:8px;
+}
+#view-sim .carousel-shop .card{
+  width:100%;
+  min-width:0;
+  min-height:0;
+  height:auto;
+  padding:0;
+  border:3px solid var(--cc);
+  border-radius:6px;
+  background:#070b18;
+  box-shadow:inset 0 0 0 1px #05060a,0 3px 8px #000b;
+}
+#view-sim .carousel-shop .card .cd-art-frame{
+  width:100%;
+  aspect-ratio:256 / 152;
+  background:#090d20;
+}
+#view-sim .carousel-shop .card .cd-art{object-position:50% 50%}
+#view-sim .carousel-shop .card::after{
+  background:linear-gradient(180deg,#0000 28%,#0002 48%,#000d 100%);
+}
+#view-sim .carousel-shop .card .cd-traits{
+  top:auto;
+  bottom:30px;
+  left:7px;
+  right:6px;
+  gap:2px;
+}
+#view-sim .carousel-shop .card .cd-traits span.tl{
+  max-width:100%;
+  font-size:clamp(9px,.72vw,11px);
+  line-height:1.15;
+  text-shadow:0 1px 3px #000,0 0 4px #000;
+}
+#view-sim .carousel-shop .card .cd-bot{
+  height:28px;
+  min-height:28px;
+  padding:3px 7px;
+  border-top:1px solid color-mix(in srgb,var(--cc) 78%,#fff);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 48%,#05070d),#05070d);
+}
+#view-sim .carousel-shop .card .cd-bot .nm{
+  font-size:clamp(11px,.88vw,14px);
+  font-weight:800;
+}
+#view-sim .carousel-shop .card .cd-bot .coin{font-size:12px}
+#view-sim .carousel-shop .card.empty{
+  aspect-ratio:256 / 180;
+  border-color:#252b42;
+  background:#080b14;
+}
+@media(max-width:860px){
+  .shop-dock{position:static}
+  .shop-dock .ts-main{grid-template-columns:1fr}
+  .shop-dock .ts-btns{flex-direction:row}
+}
+@media(max-width:760px){
+  #view-sim .carousel-shop{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+}
+@media(max-width:560px){
+  .shop-dock .ts-top{grid-template-columns:1fr auto auto auto}
+  .shop-dock .ts-odds{grid-column:1/-1;order:5}
+  .shop-dock .tft-shop .shop{gap:3px}
+  .shop-dock .tft-shop .card .cd-traits span.tl{font-size:8px}
+  .shop-dock .tft-shop .card .cd-bot{height:23px;min-height:23px;padding:2px 4px}
+  .shop-dock .tft-shop .card .cd-bot .nm{font-size:10px}
+  #view-sim .carousel-shop{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+}
