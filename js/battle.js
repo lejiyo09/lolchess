@@ -178,7 +178,7 @@
       return { id: side[0] + k, champ: null, name: m.name, side, star: 1, cost: 1, role: 'Fighter', r: side === 'P' ? 4 + r0 : 3 - r0, c: side === 'P' ? c0 : 6 - c0, hp: m.hp, maxHp: m.hp, ad: m.ad, baseAd: m.ad, adp: 0, ap: 100, as: m.as, baseAs: m.as, asB: 0, armor: m.armor, mr: m.mr, range: m.range || 1,
         mana: 0, maxMana: 0, crit: 0, critDmg: 140, amp: 0, dr: 0, drBase0: 0, vamp: 0, shields: [], stun: 0, atkCd: 0.3, moveCd: 0, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: 10, manaRegen: 0, precision: false, items: [], ab: { parts: [], parsed: true }, nums: [], defType: 'physical', dealt: 0, taken: 0, alive: true, target: null, traits: [], monster: true, deb: {}, st: { atk: 0, casts: 0 }, flags: {} }; }
     const ch = TL.data.champ(u.champ); if (!ch || !ch.stats) return null;
-    const st = ch.stats; const kdaT = (tfx || []).find(t => t.id === 'k-da'); const girls = kdaT && /4-star/.test(kdaT.eff) && ch.traits.includes(kdaT.name); // K/DA GIRLS: members ascend to 4-star
+    const st = ch.stats; const kdaT = (tfx || []).find(t => t.id === 'k-da'); const isBaron = ch.id === 'baron-nashor'; const girls = kdaT && /4-star/.test(kdaT.eff) && ch.traits.includes(kdaT.name); // K/DA GIRLS: members ascend to 4-star
     const star = girls ? 4 : Math.max(1, Math.min(4, u.star || 1));
     const pos = u.pos; const r0 = Math.floor(pos / 7), c0 = pos % 7; const role = roleOf(ch);
     let items = (u.items || []).filter(i => TL.data.item(i));
@@ -189,7 +189,7 @@
     const x = {
       id: side[0] + k, champ: ch.id, name: TL.data.name(ch), side, star, cost: ch.cost, role,
       r: side === 'P' ? 4 + r0 : 3 - r0, c: side === 'P' ? c0 : 6 - c0,
-      hp: (st.hp || 500) * STAR_HP[star], baseAd: (st.ad || 40) * STAR_AD[star], ap: 100, baseAs: st.as || 0.7, armor: st.armor || 20, mr: st.mr || 20,
+      hp: isBaron ? ([0, 2500, 4500, 8100][star] || 2500) : (st.hp || 500) * STAR_HP[star], baseAd: isBaron ? ([0, 140, 210, 315][star] || 140) : (st.ad || 40) * STAR_AD[star], ap: 100, baseAs: st.as || 0.7, armor: st.armor || 20, mr: st.mr || 20,
       range: Math.max(1, st.range || 1), mana: (ch.ability && ch.ability.manaStart) || 0, maxMana: (ch.ability && ch.ability.manaCost) || 0,
       crit: 25, critDmg: 140, amp: 0, dr: 0, vamp: 0, shields: [], shield0: 0, stun: 0, atkCd: 0.2 + Math.random() * 0.3, moveCd: role === 'Tank' || st.range <= 1 ? 0 : 0.15, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: MANA_ATK[role] || 10, manaRegen: 0, precision: false,
       items, ab: script ? { parts: [], parsed: true } : TL.clone(ability(ch)), script, nums: TL.clone(numsOf(ch)), defType: /^Attack/.test(ch.role || '') ? 'physical' : 'magic',
@@ -339,7 +339,7 @@
       const st = stats[u.side]; st.casts++;
       if (u.isT && trOf(u.side, 'hyperpop') && u.isT(trOf(u.side, 'hyperpop').name)) st.hyperCasts++;
       if (u.frontInc && u.st.casts === 1) { const g = u.maxHp * u.frontInc / (100 + (u.frontBase || 0)); u.maxHp += g; u.hp += g; }
-      if (u.omb && u.st.casts === 1) { foes(u).forEach(v => { const a = v.ad * 0.05, as = v.asB * 0.05 + 5, cr = v.crit * 0.05; v.baseAd *= 0.95; setAd(v); v.ap -= 5; v.asB -= as; setAs(v); v.crit -= cr; u.baseAd += a / (1 + u.adp / 100); u.ap += 5; u.asB += as; u.crit += cr; }); setAd(u); setAs(u); if (rec) ev.push(['c', u.id, null]); } // One Monster Band: steal 5% AD / AP / AS / crit from all enemies (AP and AS as 5 points — model)
+      if (u.omb && u.st.casts === 1) { const pct = [0, 0.05, 0.05, 0.30][Math.min(3, Math.max(1, u.star || 1))] || 0.05; foes(u).forEach(v => { const a = v.ad * pct, ap = v.ap * pct, as = v.as * pct, cr = v.crit * pct; v.baseAd *= 1 - pct; setAd(v); v.ap *= 1 - pct; v.baseAs *= 1 - pct; setAs(v); v.crit *= 1 - pct; u.baseAd += a / (1 + u.adp / 100); u.ap += ap; u.baseAs += as / (1 + u.asB / 100); u.crit = Math.min(100, u.crit + cr); }); setAd(u); setAs(u); if (rec) ev.push(['c', u.id, null]); } // One Monster Band: transfer the star-specific percentage of AD/AP/AS/crit.
       const dsc = trOf(u.side, 'disco'); if (dsc && u.isT && u.isT(dsc.name) && u.st.casts === 5) { const m = dsc.eff.match(/(\d+)% Attack Speed/); allies(u).forEach(a => temp(a, 'asB', m ? +m[1] : 125, 99)); if (rec) ev.push(['c', u.id, null]); } // Disco Fever
     }
     function traitStart(S) {
@@ -372,7 +372,7 @@
       const cb = T('collab'); if (cb) { X.collab = { pct: cb.special.inspire }; mem(cb.name).forEach(u => { u.collabN = 0; }); } // inspired after taking or dealing damage 8 times
       const edm = T('edm'); if (edm) mem(edm.name).forEach(u => { u.edm = true; });
       const nid = U.find(u => u.champ === 'nidalee'); if (nid && T('mariachi')) nid.mariachi = true;
-      U.forEach(u => { if (u.champ === 'baron-nashor' && T('one-monster-band')) { u.omb = true; u.unstop = 99; } });
+      U.forEach(u => { if (u.champ === 'baron-nashor' && T('one-monster-band')) { u.omb = true; u.unstop = Infinity; } });
       const bb = T('boy-band'); if (bb) U.filter(u => u.champ === 'rakan').forEach(rk => { // "accompanied by 2/2/9 placeable clones that have 50% of his max Health, deal 30% damage, and copy his items" (LoL Wiki per star)
         const n = [0, 2, 2, 9, 9][rk.star] || 2;
         for (let k = 0; k < n; k++) { const h = freeNear(rk.r, rk.c, S); if (!h) break; const cl = makeUnit({ champ: 'rakan', star: rk.star, items: rk.items.filter(i => /completed|radiant|emblem/.test(TL.data.item(i)?.type || '')), pos: 0, fx: {} }, S, 0, SIDE[S].tf, opts.collab);
@@ -668,11 +668,31 @@
     }
 
     function partVal(u, p) { const s = u.star - 1, v = p.v[s] ?? p.v[0]; return p.scale === 'AD' ? u.ad * v / 100 : p.scale === 'ADAP' ? u.ad * v / 100 * u.ap / 100 : v * u.ap / 100; }
+    function castBaronEnsemble(u) {
+      const targets = foes(u).filter(v => v.alive); if (!targets.length) return;
+      const star = Math.min(3, Math.max(1, u.star || 1)) - 1;
+      const physical = [550, 825, 2475][star] * u.ad / 100 / targets.length;
+      const magic = [650, 1000, 3000][star] * u.ap / 100 / targets.length;
+      const minionAttack = [35, 55, 250][star] * u.ad / 100;
+      targets.forEach(v => {
+        if (!unstoppable(v)) { v.stun = Math.max(v.stun, 1 * otCut()); if (rec) ev.push(['s', v.id]); }
+        hit(u, v, physical, 'physical', true);
+        hit(u, v, magic, 'magic', true);
+      });
+      // Eight orchestra members attack four times each; attacks are distributed across living targets.
+      for (let member = 0; member < 8; member++) for (let attack = 0; attack < 4; attack++) {
+        const target = targets[(member * 4 + attack) % targets.length];
+        if (target.alive) hit(u, target, minionAttack, 'physical', false, true);
+      }
+      if (rec) ev.push(['c', u.id, null]);
+    }
+
     function cast(u) {
       const a = u.ab; const s = u.star - 1; const tgt = u.target && u.target.alive ? u.target : null; const spent = u.maxMana;
       if (rec) ev.push(['c', u.id, tgt ? tgt.id : null]);
       u.st.casts++; onCast(u); const d0 = u.dealt; const ezB = u.bias && u.champ === 'ezreal'; if (ezB) u.amp += 25;
-      if (u.script && u.script.cast) exec(u, u.script.cast, tgt);
+      if (u.champ === 'baron-nashor') castBaronEnsemble(u);
+      else if (u.script && u.script.cast) exec(u, u.script.cast, tgt);
       else {
         if (a.hpGain && !u.flags.hpGained) { u.flags.hpGained = true; const g = (a.hpGain[s] || a.hpGain[0]) * u.ap / 100; u.maxHp += g; u.hp += g; }
         if (a.heal) heal(u, (a.heal[s] || a.heal[0]) * (a.healScale === 'AD' ? u.ad / 100 : u.ap / 100));
