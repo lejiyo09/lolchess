@@ -16,8 +16,8 @@
       "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2/"
     ],
     "updated": "2026-12-21",
-    "status": "live",
-    "note": "Set 19.2 기준. Gold Subscription은 매 스테이지, Superstar는 PvE/PvP 포함 3전투마다 시작 챔피언 지급. XP·연승/연패 골드의 확인된 변경을 반영. 기본 수입·이자·판매가 등 패치노트에서 재확인되지 않은 값은 이전 세트 carryover로 명시."
+    "status": "partial-live",
+    "note": "19.2 기준 일부 시스템 규칙을 반영. Gold Subscription은 매 스테이지, Superstar는 PvE/PvP 포함 3전투마다 시작 챔피언 지급. XP·연승/연패 골드의 확인된 변경을 반영. 기본 수입·이자·판매가 등 패치노트에서 재확인되지 않은 값은 이전 세트 carryover로 명시."
   },
   "startingHp": 100,
   "boardRows": 4,
