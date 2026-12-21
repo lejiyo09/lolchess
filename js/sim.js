@@ -1636,8 +1636,7 @@
     const s = S(), b = s.bots[i];
     if (!b) return '<div class="notice red">플레이어 정보를 찾을 수 없어.</div>';
     const brd = b.alive ? botBoard(b) : (b.board || []).map(u => ({ ...u, items: (u.items || []).slice() }));
-    const bench = scoutBench(b, brd);
-    const d = deckOf(b);
+    const bench = scoutBench(b, brd).slice(0, 9);
     const traits = TRS(brd);
     const hp = Math.max(0, Math.min(100, b.hp || 0));
     const streak = b.streak > 0 ? b.streak + '연승' : b.streak < 0 ? (-b.streak) + '연패' : '연속 없음';
@@ -1649,18 +1648,22 @@
         TL.esc(TL.data.tierKo(tier)) + '</span><b>' + TL.esc(name) + '</b><small>' +
         TL.esc(x.at || '') + '</small></div>';
     }).join('') || '<div class="tiny">선택한 증강 없음</div>';
-    const benchHTML = bench.map(u => {
+    const benchHTML = Array.from({ length: 9 }, (_, slot) => {
+      const u = bench[slot];
+      if (!u) return '<div class="scout-bench-slot empty"><span>' + (slot + 1) + '</span></div>';
       const c = TL.data.champ(u.champ);
-      if (!c) return '';
-      return '<div class="scout-bench-unit" title="' + TL.esc(TL.data.name(c)) + ' ' + u.star + '성">' +
+      if (!c) return '<div class="scout-bench-slot empty"></div>';
+      return '<div class="scout-bench-slot"><button type="button" class="scout-bench-unit" data-scout-bench="' + slot +
+        '" title="' + TL.esc(TL.data.name(c) + ' ' + u.star + '성 · 상세 정보 보기') + '">' +
         TL.ui.champ(c, 'scout-bench-portrait') +
         '<span class="scout-bench-name">' + TL.esc(TL.data.name(c)) + '</span>' +
         '<span class="scout-bench-stars">' + '★'.repeat(u.star || 1) + '</span>' +
-        '<span class="scout-bench-items">' + (u.items || []).map(id => TL.ui.item(id)).join('') + '</span></div>';
+        '<span class="scout-bench-items">' + (u.items || []).map(id => TL.ui.item(id)).join('') + '</span></button></div>';
     }).join('');
-    const itemHTML = (b.items || []).map(id =>
-      '<span class="scout-stash-item" title="' + TL.esc(TL.data.itn(id)) + '">' + TL.ui.item(id) + '</span>'
-    ).join('') || '<span class="tiny">보관 중인 아이템 없음</span>';
+    const itemHTML = (b.items || []).map(id => {
+      const item = TL.data.item(id), desc = item?.descKo || item?.descriptionKo || item?.desc || item?.description || '';
+      return '<span class="scout-stash-item" title="' + TL.esc(TL.data.itn(id) + (desc ? ' · ' + desc : '')) + '">' + TL.ui.item(id) + '</span>';
+    }).join('') || '<span class="tiny">보관 중인 아이템 없음</span>';
     const boardRound = b.boardRound || (b.mirror ? rid() : (E.roundType(s.stage, s.round) === 'carousel' ? (s.prevRid || rid()) : rid()));
     const fresh = boardRound === rid();
     const lead = brd.slice().sort((a, z) =>
@@ -1671,7 +1674,7 @@
     return '<div class="scout-view" data-scout-round="' + TL.esc(rid()) + '" data-board-round="' + TL.esc(boardRound) + '">' +
       '<div class="scout-roundbar"><span class="pill gold">' + TL.esc(rid()) + ' 현재 라운드</span>' +
       '<span class="tiny ' + (fresh ? 'green-t' : '') + '">' + (fresh ? '현재 라운드 배치' : '최근 확정 배치 ' + TL.esc(boardRound)) + '</span>' +
-      (d ? '<span class="pill purple">' + TL.esc(deckName(d)) + '</span>' : '') + '</div>' +
+      '<span class="tiny">챔피언을 클릭하거나 우클릭해 상세 정보 확인</span></div>' +
       '<div class="scout-profile"><div class="scout-profile-main">' +
       (leadChamp ? TL.ui.champ(leadChamp, 'scout-profile-portrait') : '<span class="scout-profile-portrait scout-empty">?</span>') +
       '<div class="scout-profile-name"><b>' + TL.esc(b.name || ('플레이어 ' + (i + 1))) + '</b><small>' +
@@ -1684,34 +1687,87 @@
       '<div class="scout-main"><section class="scout-field">' +
       '<div class="scout-section-head"><b>전장 배치</b><span class="tiny">상대 진영 기준 · 챔피언 / 별 등급 / 장착 아이템</span></div>' +
       '<div class="scout-board-wrap"><div id="scoutBoard" class="board scout-board"></div></div>' +
-      '<div class="scout-bench-head"><b>대기석 <span class="pill">' + bench.length + '</span></b><span class="tiny">배치되지 않은 보유 챔피언</span></div>' +
-      '<div class="scout-bench">' + (benchHTML || '<span class="tiny">대기석에 유닛이 없어.</span>') + '</div></section>' +
+      '<div class="scout-bench-head"><b>대기석 <span class="pill">' + bench.length + '/9</span></b><span class="tiny">원작 형태의 9칸 대기석</span></div>' +
+      '<div class="scout-bench">' + benchHTML + '</div></section>' +
       '<aside class="scout-sidebar"><section class="scout-card"><h4>활성 특성</h4>' + E.traitsHTML(traits, true) +
       '</section><section class="scout-card"><h4>선택한 증강 <span class="pill">' + (b.augs || []).length +
       '</span></h4><div class="scout-augment-list">' + augments + '</div></section>' +
       '<section class="scout-card"><h4>보유 아이템 <span class="pill">' + (b.items || []).length +
-      '</span></h4><div class="scout-item-stash">' + itemHTML + '</div></section>' +
-      '<section class="scout-card"><h4>운영 참고 <span class="tiny">시뮬레이터 모델</span></h4>' +
-      '<div class="scout-economy"><span>골드 <b>' + Math.max(0, Math.floor(b.gold || 0)) +
-      'G</b></span><span>경험치 <b>' + Math.max(0, Math.floor(b.xp || 0)) +
-      ' XP</b></span><span>덱 방향 <b>' + TL.esc(deckName(d)) + '</b></span></div></section></aside></div></div>';
+      '</span></h4><div class="scout-item-stash">' + itemHTML + '</div></section></aside></div></div>';
+  }
+  function scoutUnitDetail(i, u) {
+    const c = u && TL.data.champ(u.champ); if (!c) return;
+    const a = c.ability || {}, st = c.stats || {};
+    const fmt = (v, digits = 0) => v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toFixed(digits);
+    const traits = (c.traits || []).map(t => '<span class="scout-detail-trait">' + TL.esc(TL.data.tn(t)) + '</span>').join('');
+    const stats = [
+      ['체력', fmt(st.hp)], ['공격력', fmt(st.ad)], ['공격 속도', fmt(st.as, 2)],
+      ['방어력', fmt(st.armor)], ['마법 저항력', fmt(st.mr)], ['사거리', fmt(st.range)]
+    ].map(x => '<div class="scout-detail-stat"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>').join('');
+    const items = (u.items || []).map(id => {
+      const item = TL.data.item(id), desc = item?.descKo || item?.descriptionKo || item?.desc || item?.description || '';
+      return '<div class="scout-detail-item"><div>' + TL.ui.item(id) + '<b>' + TL.esc(TL.data.itn(id)) +
+        '</b></div>' + (desc ? '<p>' + TL.esc(desc) + '</p>' : '<p class="dim">아이템 설명 데이터 없음</p>') + '</div>';
+    }).join('') || '<div class="tiny">장착 아이템 없음</div>';
+    const abilityName = a.nameKo || a.name || '능력 정보 없음';
+    const abilityDesc = a.descKo || a.desc || '능력 설명 데이터 없음';
+    const mana = a.manaCost != null ? fmt(a.manaStart || 0) + ' / ' + fmt(a.manaCost) : '—';
+    const portrait = TL.img.champ(c.id);
+    TL.modal('챔피언 정찰 — ' + TL.data.name(c), '<div class="scout-unit-detail">' +
+      '<div class="scout-detail-head">' + (portrait ? '<img src="' + portrait + '" alt="" class="scout-detail-portrait">' : '') +
+      '<div><b>' + TL.esc(TL.data.name(c)) + ' ' + '★'.repeat(u.star || 1) + '</b><small>' + c.cost + '코스트 · ' +
+      TL.esc(c.roleKo || c.role || '') + '</small><div class="scout-detail-traits">' + traits + '</div></div></div>' +
+      '<section><h4>기본 능력치 <small>데이터 기준</small></h4><div class="scout-detail-stats">' + stats + '</div></section>' +
+      '<section><h4>스킬 · ' + TL.esc(abilityName) + '</h4><div class="scout-detail-mana">마나 ' + mana + '</div><p class="scout-detail-desc">' +
+      TL.esc(abilityDesc) + '</p></section><section><h4>장착 아이템</h4><div class="scout-detail-items">' + items + '</div></section>' +
+      '<p class="tiny dim">표시된 수치는 현재 내장된 세트 데이터의 기본 능력치야. 별 등급과 전투 중 효과에 따라 실제 전투 수치는 달라질 수 있어.</p></div>', {
+        className: 'scout-detail-modal',
+        buttons: [
+          { label: '← 정찰 화면으로', onClick: () => { scout(i); return false; } },
+          { label: '닫기' }
+        ],
+      });
   }
   function drawScoutBoard(i) {
     const b = S().bots[i], el = TL.$('#scoutBoard');
     if (!b || !el) return;
     const brd = b.alive ? botBoard(b) : (b.board || []).map(u => ({ ...u, items: (u.items || []).slice() }));
-    TL.board.render(el, brd.map((u, k) => ({ id: 'sc' + i + '_' + k, ...u })), {
+    const shown = brd.map((u, k) => ({ id: 'sc' + i + '_' + k, ...u }));
+    TL.board.render(el, shown, {
       enemy: true, flip: true, readOnly: true, noTilt: true,
+      onInspect: uid => { const unit = shown.find(x => x.id === uid); if (unit) scoutUnitDetail(i, unit); },
     });
+  }
+  function bindScoutBench(i) {
+    const host = TL.$('#modalBody'), b = S().bots[i];
+    if (!host || !b) return;
+    const brd = b.alive ? botBoard(b) : (b.board || []).map(u => ({ ...u, items: (u.items || []).slice() }));
+    const bench = scoutBench(b, brd);
+    TL.$('[data-scout-bench]', host).forEach(el => el.onclick = () => {
+      const u = bench[+el.dataset.scoutBench]; if (u) scoutUnitDetail(i, u);
+    });
+  }
+  function scoutNeighbor(i, delta) {
+    const bots = S().bots || [];
+    const living = bots.map((b, idx) => idx).filter(idx => bots[idx].alive);
+    const list = living.includes(i) ? living : [...living, i];
+    if (list.length < 2) return i;
+    const at = list.indexOf(i);
+    return list[(at + delta + list.length) % list.length];
   }
   function scout(i) {
     if (!S().bots[i]) return;
     scoutTarget = i;
     TL.modal('정찰 — ' + S().bots[i].name + ' · ' + rid(), scoutHTML(i), {
       className: 'scout-modal',
-      buttons: [{ label: '닫기' }],
+      buttons: [
+        { label: '← 이전 상대', onClick: () => { scout(scoutNeighbor(i, -1)); return false; } },
+        { label: '다음 상대 →', onClick: () => { scout(scoutNeighbor(i, 1)); return false; } },
+        { label: '닫기' },
+      ],
     });
     drawScoutBoard(i);
+    bindScoutBench(i);
   }
   function refreshScoutModal() {
     if (scoutTarget == null) return;
@@ -1724,6 +1780,7 @@
     TL.$('#modalTitle').textContent = '정찰 — ' + b.name + ' · ' + rid();
     TL.$('#modalBody').innerHTML = scoutHTML(scoutTarget);
     drawScoutBoard(scoutTarget);
+    bindScoutBench(scoutTarget);
   }
   function trackHTML() {
     const s = S(); const out = [];
@@ -1907,6 +1964,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick };
   TL.views.sim = V;
 })(window.TL);
