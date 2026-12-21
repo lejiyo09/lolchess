@@ -1242,3 +1242,41 @@ body.sim-imm main{padding:8px 10px 0}
 .card.tft-unit-card.cost-7 .cd-cost-frame{
   background-image:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/red_ui_border.png")!important;
 }
+
+
+/* Official TFT shop-card sprite sheet.
+   These are the atlas coordinates used by the in-game shop frame,
+   not the tiny item-icon rarity borders. */
+#sShopPanel .card.tft-unit-card,
+#view-sim .carousel-shop .card.tft-unit-card{
+  border:0!important;
+  border-image:none!important;
+  border-radius:2px!important;
+}
+.card.tft-unit-card .cd-cost-frame{
+  position:absolute!important;inset:0!important;display:block!important;
+  z-index:9!important;pointer-events:none!important;
+  background-image:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/tft_hud_texture_atlas.png")!important;
+  background-repeat:no-repeat!important;
+  background-size:124.5vw auto!important;
+  background-position-x:-1.02vw!important;
+}
+.card.tft-unit-card.cost-1 .cd-cost-frame,
+.card.tft-unit-card.cost-2 .cd-cost-frame{background-position-y:-88.43vw!important}
+.card.tft-unit-card.cost-3 .cd-cost-frame,
+.card.tft-unit-card.cost-4 .cd-cost-frame{background-position-y:-98.83vw!important}
+.card.tft-unit-card.cost-5 .cd-cost-frame{background-position-y:-109.23vw!important}
+.card.tft-unit-card.cost-2 .cd-cost-frame,
+.card.tft-unit-card.cost-4 .cd-cost-frame{background-position-x:-28.12vw!important}
+.card.tft-unit-card.cost-1:hover .cd-cost-frame,
+.card.tft-unit-card.cost-3:hover .cd-cost-frame,
+.card.tft-unit-card.cost-5:hover .cd-cost-frame{background-position-x:-14.57vw!important}
+.card.tft-unit-card.cost-2:hover .cd-cost-frame,
+.card.tft-unit-card.cost-4:hover .cd-cost-frame{background-position-x:-41.67vw!important}
+
+/* The seven-cost variant has no standard shop slot in this atlas; keep its own
+   red UI border as a fallback rather than stretching the wrong sprite. */
+.card.tft-unit-card.cost-7 .cd-cost-frame{
+  background-image:url("https://raw.communitydragon.org/latest/game/assets/ux/tft/red_ui_border.png")!important;
+  background-size:100% 100%!important;background-position:center!important;
+}
