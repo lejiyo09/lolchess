@@ -1,4 +1,4 @@
-/* Data & Settings — dataset status, validation, repair, import/export (bundle / single file / v0.1 / CommunityDragon), backups, changelog, app settings */
+/* Data & Settings — TFT dataset status, validation, import/export, backups and preferences */
 'use strict';
 (function (TL) {
   const V = {};
@@ -106,7 +106,7 @@
     const MC = TL.data.meta(); if (MC) rows.push(['meta-comps', MC.comps.length + ' 조합', MC.meta.scope, (MC.meta.source || []).join(' · '), MC.meta.computedAt, MC.meta.status]);
     const TD = TL.data.tierDecks(); if (TD) rows.push(['tier-decks', TD.decks.length + ' 덱', `${TD.meta.patch} · ${TD.meta.rank || ''}`, (TD.meta.source || []).join(' · '), (TD.meta.fetchedAt || '').slice(0, 16), TD.meta.status]);
     el.innerHTML = `<div class="view-head"><div><h2>데이터 · 설정 <span class="muted small">Data &amp; Settings</span></h2><p>패치가 바뀌면 data/*.json만 교체하면 돼. 앱 안에서 가져오기/검증/복구/백업까지 처리할 수 있어.</p></div><div class="row">${TL.data.isOverridden() ? '<span class="pill cyan">사용자 데이터 사용 중</span>' : '<span class="pill">내장 데이터</span>'}<span class="pill ${v.errors.length ? 'red' : 'green'}">검증 ${v.errors.length ? '오류 ' + v.errors.length : '통과'} · 경고 ${v.warnings.length}</span></div></div>
-    <div class="notice" style="margin-bottom:12px"><b>대회 기준 패치 19.2는 2026-12-15 예정이라 아직 존재하지 않아.</b> 현재 챔피언·특성·증강·아이템 기준: <b>${TL.esc(TL.data.patchLabel(p.currentDataPatch))}</b> (${TL.statusPill(b.champions.meta.status)}). 상점 확률·XP·경제 규칙은 ${TL.esc(b['shop-odds'].meta.patch)} 값(${TL.statusPill(b['shop-odds'].meta.status)})이야. 19.1(12-02)과 19.2 패치 노트가 나오면 반드시 교체·재검증해.</div>
+    <div class="notice" style="margin-bottom:12px"><b>TFT Set 19.2 데이터</b> · ${TL.esc(TL.data.patchLabel(p.currentDataPatch))} (${TL.statusPill(b.champions.meta.status)}). 19.2 공식 변경을 반영했지만, 일부 특수 효과와 전투 엔진 세부는 계속 검증이 필요해. 상점 확률은 19.1d 값 유지, 메타 통계는 19.1c/19.1d의 이전 패치 통계야.</div>
     <div class="split">
       <div class="col" style="gap:12px">
         <div class="panel"><h3>데이터 파일 상태</h3><div class="scroll"><table class="table"><thead><tr><th>파일</th><th>항목</th><th>패치</th><th>출처</th><th>업데이트</th><th>상태</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}.json</b></td><td>${TL.esc(r[1])}</td><td class="tiny">${TL.esc(r[2] || '')}</td><td class="tiny" style="max-width:300px">${TL.esc(r[3] || '')}</td><td class="tiny">${TL.esc(r[4] || '')}</td><td>${r[5] && r[5] !== '-' ? TL.statusPill(r[5]) : ''}</td></tr>`).join('')}</tbody></table></div>
@@ -130,23 +130,16 @@
       <div class="col" style="gap:12px">
         <div class="panel"><h3>앱 설정</h3>
           <div class="field"><label>내 이름 (기록에서 내 순위로 집계)</label><input id="stName" value="${TL.esc(s.playerName)}"/></div>
-          <div class="field" style="margin-top:6px"><label>대회 이름</label><input id="stEvent" value="${TL.esc(s.eventName)}"/></div>
-          <div class="field" style="margin-top:6px"><label>대회 날짜</label><input type="date" id="stDate" value="${TL.esc(s.eventDate)}"/></div>
           <div class="field" style="margin-top:6px"><label>기본 패치 표기</label><input id="stPatch" value="${TL.esc(s.defaultPatch)}"/></div>
           <label class="row" style="margin-top:8px;color:var(--text)"><input type="checkbox" id="st3d" ${s.board3d !== false ? 'checked' : ''}/> 인게임 스타일 3D 기울임 보드 (끄면 평면 — 저사양 기기용)</label>
           <label class="row" style="margin-top:8px;color:var(--text)"><input type="checkbox" id="stKo" ${s.showKo ? 'checked' : ''}/> 한글 표시 — 챔피언·특성·아이템·증강·조우자 이름과 설명을 게임 내 공식 한글로 (끄면 영문)</label>
           <div class="row" style="margin-top:8px"><button class="primary sm" id="stSave">설정 저장</button></div>
         </div>
-        <div class="panel"><h3>대회 점수 체계</h3>
-          ${s.scorePresets.map(pr => `<div style="border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:6px"><div class="row between"><label class="row" style="color:var(--text)"><input type="radio" name="preset" value="${pr.id}" ${s.activePreset === pr.id ? 'checked' : ''}/> <input data-pn="${pr.id}" value="${TL.esc(pr.name)}" style="width:150px"/></label>${pr.id !== 'std' ? `<button class="xs danger" data-pdel="${pr.id}">✕</button>` : ''}</div><div class="row" style="margin-top:4px">${pr.map.map((v, i) => `<div class="field" style="width:44px"><label>${i + 1}위</label><input type="number" data-pv="${pr.id}" data-pi="${i}" value="${v}" step="0.5"/></div>`).join('')}</div></div>`).join('')}
-          <div class="row"><button class="sm" id="pAdd">+ 점수표 추가</button><button class="sm primary" id="pSave">점수표 저장</button></div>
-          <div class="tiny" style="margin-top:4px">기록 점수는 저장 시점이 아니라 현재 선택한 점수표로 다시 계산돼.</div>
-        </div>
-        <div class="panel"><h3>앱 기록 백업 / 복원</h3><div class="tiny">조합·시뮬레이터·증강·정찰·훈련·대회 기록·설정 전체(JSON). 다른 기기/브라우저로 옮길 때 사용.</div>
+        <div class="panel"><h3>앱 기록 백업 / 복원</h3><div class="tiny">조합·시뮬레이터·증강·정찰·매치 기록·설정 전체(JSON). 다른 기기/브라우저로 옮길 때 사용.</div>
           <div class="row" style="margin-top:6px"><button class="sm gold" id="aExport">전체 기록 내보내기</button><button class="sm" id="aImportBtn">앱 기록 복원…</button><input type="file" id="aImport" accept="application/json,.json" hidden/></div>
           <div class="divider"></div><button class="sm danger" id="aReset">전체 기록 초기화</button>
           <div class="tiny" style="margin-top:6px">저장 위치: 이 브라우저의 localStorage(기록) + IndexedDB(데이터셋·백업). 공용 PC에서는 내보낸 뒤 초기화해.</div></div>
-        <div class="panel"><h3>정보</h3><div class="tiny">TFT Tournament Lab v${TL.APP_VERSION} · 데이터 ${TL.esc(p.dataVersion)} · 정적 HTML/CSS/JS · 서버·로그인·API 키 없음 · 외부 라이브러리 없음<br>비공식 팬 제작 도구이며 Riot Games와 무관합니다.</div></div>
+        <div class="panel"><h3>정보</h3><div class="tiny">TFT Lab v${TL.APP_VERSION} · 데이터 ${TL.esc(p.dataVersion)} · 정적 HTML/CSS/JS · 서버·로그인·API 키 없음 · 외부 라이브러리 없음<br>비공식 팬 제작 도구이며 Riot Games와 무관합니다.</div></div>
       </div>
     </div>`;
     bind(); renderBackups();
@@ -170,12 +163,9 @@
     TL.$('#dExportAll').onclick = () => TL.download(`tft19-data-bundle-${TL.data.patch().dataVersion}.json`, TL.data.bundle());
     TL.$$('[data-exp]').forEach(b => b.onclick = () => TL.download(b.dataset.exp + '.json', b.dataset.exp === 'meta-comps' ? TL.data.meta() : b.dataset.exp === 'tier-decks' ? TL.data.tierDecks() : TL.data.bundle()[b.dataset.exp]));
     TL.$('#bkNow').onclick = async () => { await TL.idb.addBackup({ id: TL.uid('bk'), kind: 'state', created: new Date().toISOString(), note: '수동 백업', data: TL.clone(TL.state) }); await TL.idb.pruneBackups('state', 10); renderBackups(); TL.toast('백업 완료', 'ok'); };
-    TL.$('#stSave').onclick = () => { s.playerName = TL.$('#stName').value.trim() || '나'; s.eventName = TL.$('#stEvent').value.trim(); s.eventDate = TL.$('#stDate').value || s.eventDate; s.defaultPatch = TL.$('#stPatch').value.trim() || '19.2'; s.showKo = TL.$('#stKo').checked; s.board3d = TL.$('#st3d').checked; TL.save(); TL.refreshHeader(); TL.toast('설정 저장', 'ok'); render(); };
+    TL.$('#stSave').onclick = () => { s.playerName = TL.$('#stName').value.trim() || '나'; s.defaultPatch = TL.$('#stPatch').value.trim() || '19.2'; s.showKo = TL.$('#stKo').checked; s.board3d = TL.$('#st3d').checked; TL.save(); TL.refreshHeader(); TL.toast('설정 저장', 'ok'); render(); };
     const savePresets = () => { s.scorePresets.forEach(pr => { pr.name = TL.$(`[data-pn="${pr.id}"]`)?.value || pr.name; pr.map = TL.$$(`[data-pv="${pr.id}"]`).sort((a, b) => a.dataset.pi - b.dataset.pi).map(i => Number(i.value)); }); const bad = s.scorePresets.find(pr => pr.map.length !== 8 || pr.map.some(x => !Number.isFinite(x))); if (bad) { TL.toast('점수는 1~8위 모두 숫자로 입력해.', 'err'); return false; } const r = TL.$('input[name="preset"]:checked'); if (r) s.activePreset = r.value; TL.save(); return true; };
-    TL.$('#pSave').onclick = () => { if (savePresets()) { TL.toast('점수표 저장 (기록 점수 자동 재계산)', 'ok'); render(); } };
-    TL.$('#pAdd').onclick = () => { savePresets(); s.scorePresets.push({ id: TL.uid('p'), name: '새 점수표', map: [8, 7, 6, 5, 4, 3, 2, 1] }); TL.save(); render(); };
-    TL.$$('[data-pdel]').forEach(b => b.onclick = () => { s.scorePresets = s.scorePresets.filter(p => p.id !== b.dataset.pdel); if (!s.scorePresets.some(p => p.id === s.activePreset)) s.activePreset = 'std'; TL.save(); render(); });
-    TL.$('#aExport').onclick = () => TL.download(`tft-tournament-lab-backup-${TL.today()}.json`, { ...TL.state, exportedAt: new Date().toISOString(), appVersion: TL.APP_VERSION, dataVersion: TL.data.patch().dataVersion });
+    TL.$('#aExport').onclick = () => TL.download(`tft-lab-backup-${TL.today()}.json`, { ...TL.state, exportedAt: new Date().toISOString(), appVersion: TL.APP_VERSION, dataVersion: TL.data.patch().dataVersion });
     TL.$('#aImportBtn').onclick = () => TL.$('#aImport').click();
     TL.$('#aImport').onchange = async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
