@@ -1025,6 +1025,7 @@ window.TL = window.TL || {};
       if (aug.id === 'strange-duet') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 3, amp: 5 } });
       if (aug.id === 'strange-duet-ii') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 5, amp: 8 } });
       if (aug.id === 'strange-duet-iii') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 8, amp: 14 } });
+      if (/^strange-duet(?:-ii|-iii)?$/.test(aug.id)) parsed.skipped = parsed.skipped.filter(x => !/allies that start combat isolated in pairs gain/i.test(x));
       if (aug.id === 'mad-science') {
         parsed.buffs.push({ special: 'madScience', huge: { hpPct: 12, adap: 16 }, tiny: { dr: 11, as: 20 } });
         parsed.skipped = parsed.skipped.filter(x => !/huge units gain|tiny units gain/i.test(x));
@@ -1044,6 +1045,13 @@ window.TL = window.TL || {};
       if (aug.id === 'challenger-s-grace') {
         parsed.buffs.push({ special: 'challengerGrace', as: 30, duration: 4 });
         parsed.skipped = parsed.skipped.filter(x => !/at the start of combat, allies gain 30% attack speed/i.test(x) && !/on takedown, allies dash to their next target and gain this bonus again/i.test(x));
+      }
+      if (aug.id === 'arcane-viktor-y') {
+        parsed.buffs.push({ special: 'arcaneViktor', at: [8, 18], stun: 1.5 });
+        parsed.skipped = parsed.skipped.filter(x => !/after 8 seconds of combat, stun the enemy team for 1\.5 seconds/i.test(x) && !/repeat this after 18 seconds of combat/i.test(x));
+      }
+      if (aug.id === 'good-for-something') {
+        parsed.buffs.push({ special: 'goodForSomething', chance: 45, gold: 1 });
       }
       if (aug.id === 'corrosion') {
         parsed.buffs.push({ special: 'corrosion', armor: 3, mr: 3, every: 2, rows: 2 });
