@@ -692,7 +692,7 @@
       "unlockConditionKo": "아이템 2개를 장착한 비치 팝 챔피언",
       "plannerCode": 1010,
       "notes": [
-        "19.2: 적중 효과 적용 비율 60%→45%."
+        "19.2: 화살의 적중 효과 적용 비율 60%→45%."
       ]
     },
     {
@@ -2709,16 +2709,16 @@
       },
       "ability": {
         "name": "Girl, Put Your Records On (Your Head)",
-        "desc": "Throw a spinning disc that deals AP 195/295/1500 magic damage and stacks on the target's head, reducing their Magic Resist by 1 every second. When they have 5 discs, the stack topples over, dealing 45% of the stacked discs' total damage to the target and another 40% split among 4 nearby enemies. If an enemy dies with a disc, it passes to another enemy.",
+        "desc": "Throw a spinning disc that deals AP 200/300/1500 magic damage and stacks on the target's head, reducing their Magic Resist by 1 every second. When they have 5 discs, the stack topples over, dealing 45% of the stacked discs' total damage to the target and another 40% split among 4 nearby enemies. If an enemy dies with a disc, it passes to another enemy.",
         "manaStart": 0,
         "manaCost": 20,
         "nameKo": "레코드를 올려 봐 (머리 위에)",
-        "descKo": "회전하는 디스크를 던져 주문력 195/295/1500의 마법 피해를 입히고 대상의 머리 위에 디스크가 누적되어 매초 마법 저항력을 1 감소시킵니다. 디스크가 5개 겹치면 디스크 더미가 무너지며 대상에게 누적된 디스크 총피해량의 45%만큼 피해를 입히고 주변 적 4명에게 40%의 피해를 나누어 입힙니다. 디스크를 가진 적이 사망하면 다른 적에게 디스크가 이전됩니다."
+        "descKo": "회전하는 디스크를 던져 주문력 200/300/1500의 마법 피해를 입히고 대상의 머리 위에 디스크가 누적되어 매초 마법 저항력을 1 감소시킵니다. 디스크가 5개 겹치면 디스크 더미가 무너지며 대상에게 누적된 디스크 총피해량의 45%만큼 피해를 입히고 주변 적 4명에게 40%의 피해를 나누어 입힙니다. 디스크를 가진 적이 사망하면 다른 적에게 디스크가 이전됩니다."
       },
       "roleKo": "주문력 마법사",
       "plannerCode": 1089,
       "notes": [
-        "19.2: 디스크 붕괴 주 대상 피해 비율 40%→45%."
+        "19.2: 디스크 기본 피해 195/295→200/300 AP, 디스크 붕괴 주 대상 피해 비율 40%→45% (주변 적 분산 피해는 40% 유지)."
       ]
     },
     {
@@ -3129,7 +3129,10 @@
         "descKo": "급습 파티: 적을 4회 급습해 주문력 150/225/2000의 마법 피해를 입힙니다. 피해량은 급습마다 40% 증가합니다. 생명의 춤: 주문력 350/525/2000의 체력을 회복합니다. 대상에게 창을 던져 주문력 360/540/3000의 마법 피해를 입히고 주변에 꽃 3개를 흩뿌립니다. 꽃은 잠시 후 반경 1칸 내 적에게 주문력 80/120/500의 마법 피해를 입힙니다. 쿠거 형태일 때는 급습 파티를, 인간 형태일 때는 생명의 춤을 사용합니다."
       },
       "roleKo": "주문력 전사",
-      "plannerCode": 1053
+      "plannerCode": 1053,
+      "notes": [
+        "19.2: 3성 쿠거 도약 피해 2000→4000 AP, 인간형 창 피해 3000→8000 AP."
+      ]
     },
     {
       "id": "nunu-and-willump",
@@ -3393,7 +3396,10 @@
         "descKo": "거대 홀로그램 주먹 2개를 소환합니다. 2초 동안 주문력 300/400/2500의 보호막을 얻고 주변 아군 2명에게 주문력 125/165/215의 보호막을 부여합니다. 대상을 5번 후려쳐 각각 공격력 130/200/1500의 물리 피해를 입히고, 2칸 내 다른 모든 적에게 공격력 35/55/500의 피해를 입힙니다. EDM 업그레이드: 한 번 더 후려치고 이 스킬로 입힌 피해량의 15%만큼 체력을 회복합니다."
       },
       "roleKo": "공격력 전사",
-      "plannerCode": 1080
+      "plannerCode": 1080,
+      "notes": [
+        "19.2: 3성 스킬 타격 피해 1500→8000 AD."
+      ]
     },
     {
       "id": "vladimir",
@@ -3431,7 +3437,10 @@
       },
       "roleKo": "주문력 전사",
       "unlockConditionKo": "요구 레벨: 8 - 전장 전방 가로 2열에 챔피언 1명만 배치",
-      "plannerCode": 1082
+      "plannerCode": 1082,
+      "notes": [
+        "19.2: 3성 일반 스킬 피해 999→1500 AP."
+      ]
     },
     {
       "id": "zeri",
