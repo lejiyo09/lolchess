@@ -856,3 +856,5 @@ body.sim-imm main{padding:8px 10px 0}
   .tft-shop .card .cd-bot .nm{font-size:10px;max-width:100%}
   .tft-shop .card .cd-bot .coin{align-self:center;font-size:10px}
 }
+
+.tft-shop .card .cd-art{object-position:50% 50%}
