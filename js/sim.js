@@ -1503,14 +1503,29 @@
 
   /* ---------- augments ---------- */
   function genAugOffer(tier) {
-    const s = S(); const owned = new Set(s.augments.map(a => a.id));
-    const idx = (TL.data.rules().augmentRounds || []).indexOf(rid());
+    const s = S(), r = rid(), rounds = TL.data.rules().augmentRounds || [];
+    const idx = rounds.indexOf(r);
+    if (idx < 0) { s.augTier = null; s.augOffer = []; return; }
     const t = tier || (s.augPlan || [])[idx] || TL.pick(['Silver', 'Gold', 'Prismatic']);
-    const r = rid(); const pool = TL.data.augs().filter(a => a.tier === t && !owned.has(a.id)); const byRound = pool.filter(a => (a.rounds || []).includes(r)); // Riot RoundVariant: 2-1 / 3-2 / 4-2 전용 증강만
-    s.augTier = t; s.augOffer = TL.shuffle(byRound).slice(0, 3).map(a => a.id);
+    const owned = new Set(s.augments.map(a => a.id));
+    // Only offer live augments whose Riot RoundVariant includes this exact round.
+    const pool = TL.data.augs().filter(a =>
+      a.status !== 'disabled' &&
+      a.tier === t &&
+      !owned.has(a.id) &&
+      Array.isArray(a.rounds) &&
+      a.rounds.includes(r)
+    );
+    s.augTier = t;
+    s.augOffer = TL.shuffle(pool).slice(0, 3).map(a => a.id);
+    if (s.augOffer.length !== 3) console.warn(`[TFT Lab] ${r} ${t}: expected 3 valid augments, found ${s.augOffer.length}`);
   }
   function pickAug(id, reason) {
     const s = S(); const a = TL.data.aug(id); if (!a) return;
+    if (a.status === 'disabled' || a.tier !== s.augTier || !Array.isArray(a.rounds) || !a.rounds.includes(rid())) {
+      TL.toast('현재 라운드에서 선택할 수 없는 증강이야. 후보를 다시 불러올게.', 'err');
+      genAugOffer(s.augTier || null); TL.save(); render(); return;
+    }
     s.augments.push({ id, name: a.name, tier: a.tier, at: rid(), reason });
     TL.state.augLab.history.unshift({ id: TL.uid('a'), date: new Date().toISOString(), offers: s.augOffer.map(x => TL.data.aug(x)?.name), picked: a.name, pickedTier: a.tier, reason, ctx: { stage: rid(), hp: s.hp, gold: s.gold, level: s.level, streak: s.streak, source: 'sim' } });
     log(`증강 선택: ${TL.data.name(a)} (${TL.data.tierKo(a.tier)})`, 'aug'); s.augOffer = []; s.phase = 'planning';
@@ -1529,6 +1544,15 @@
     document.body.classList.toggle('sim-imm', !!S() && simImm() && TL.current === 'sim');
     if (!S()) return renderStart(el);
     const s = S(); const R = TL.data.rules();
+    // Refresh stale saved offers after a data update; never show a disabled or wrong-round augment.
+    if (s.phase === 'augment') {
+      const offer = Array.isArray(s.augOffer) ? s.augOffer : [];
+      const valid = offer.length === 3 && new Set(offer).size === 3 && offer.every(id => {
+        const a = TL.data.aug(id);
+        return a && a.status !== 'disabled' && a.tier === s.augTier && Array.isArray(a.rounds) && a.rounds.includes(rid());
+      });
+      if (!valid) genAugOffer(s.augTier || null);
+    }
     if (s.bots && s.bots.some(b => b.gold == null)) assignDecks();
     if (!s.cons) s.cons = consInit(); if (!s.choices) s.choices = [];
     checkUnlocks(); benchReturns();
