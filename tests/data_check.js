@@ -105,10 +105,11 @@ const { chromium } = require('playwright'); const path = require('path');
   const td = await p.evaluate(() => { const T = TL.data.tierDecks(); if (!T) return null; const bad = []; let lv = 0, dup = 0;
     T.decks.forEach(d => { d.units.forEach(u => { if (!TL.data.champ(u.champ)) bad.push(u.champ); u.items.forEach(i => { if (i !== 'any-emblem' && !TL.data.item(i)) bad.push(i); }); });
       Object.values(d.levels).forEach(L => { lv++; const ps = L.board.map(x => x.pos); if (new Set(ps).size !== ps.length || ps.some(x => x < 0 || x > 27)) dup++; L.board.forEach(x => { if (!TL.data.champ(x.champ)) bad.push(x.champ); }); });
+      const finalPos = d.final.map(x => x.pos); if (new Set(finalPos).size !== finalPos.length || finalPos.some(x => !Number.isInteger(x) || x < 0 || x > 27)) dup++;
       d.augments.forEach(a => { if (!TL.data.aug(a)) bad.push(a); }); });
     return { n: T.decks.length, bad, lv, dup, tiers: [...new Set(T.decks.map(d => d.tier))].join('') }; });
   if (td) {
-    ok('티어덱: 유닛·아이템·증강 ID 일치 + 레벨별 배치 칸 유효(중복 없음)', !td.bad.length && !td.dup && td.lv > td.n, JSON.stringify(td).slice(0, 200));
+    ok('티어덱: 유닛·아이템·증강 ID 일치 + 레벨별·최종 배치 칸 유효(중복·빈 칸 없음)', !td.bad.length && !td.dup && td.lv > td.n, JSON.stringify(td).slice(0, 200));
     await p.evaluate(() => { TL.views.meta.setTab('tier'); TL.go('meta'); }); await p.waitForTimeout(200);
     ok('티어덱 탭 렌더 (등급 줄 + 덱 카드 + 유닛 아래 아이템)', (await p.$$('.td-tier')).length >= 2 && (await p.$$('.mc.td')).length === td.n && (await p.$$('.td-u .uitems .ii, .td-u .uitems img')).length > 20);
     await p.click('[data-tdopen]'); await p.waitForTimeout(150);
