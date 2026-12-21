@@ -1,19 +1,23 @@
 {
   "meta": {
     "set": 19,
-    "patch": "19.2 (Live; includes 2026-12-18 mid-patch)",
+    "patch": "19.2 (Riot 19.2 + economy cross-check)",
     "source": [
-      "Riot 19.1 패치 노트 (12-02 / 12-07 / 12-08 업데이트 포함)",
+      "Riot 19.1 패치 노트 (XP·PVE·회전초밥·해금 규칙)",
       "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/",
-      "tftflow.com Set 19 tables (pages marked \"Last Updated: Patch 19.1\"; PBE data)",
+      "tftflow.com Set 19 tables (조우자·상점·XP·스테이지 피해)",
       "https://tftflow.com/tables/set19",
-      "기본 수입·이자·연속 보너스·판매가: Set 18 출처 유지(carryover)",
-      "Riot Games, Teamfight Tactics patch 19.2 (2026-12-15; mid-patch 2026-12-18)",
+      "기본 수입·이자·판매가: Set 18 값 유지(carryover)",
+      "Riot 14.8 공식 패치 노트: 2연속 승리 또는 패배에 +1골드 복원",
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-8-notes/",
+      "TFTIQ Set 19 경제 표 (Patch 19.2, 2026-12-19): 2~4연속 +1, 5연속 +2, 6연속 이상 +3",
+      "https://www.tftiq.com/en/tables/gold-income",
+      "Riot TFT 19.2: Gold Subscription every Stage; Superstar every 3 combats",
       "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2/"
     ],
-    "updated": "2026-12-20",
-    "status": "live",
-    "note": "19.2 공식 패치 노트 및 12월 18일 중간 패치 반영. 변경되지 않은 기본 경제·상점 확률은 기존 출처 상태를 유지. 19.2 quest-specific values are recorded; unimplemented quest progression is explicitly labelled."
+    "updated": "2026-12-21",
+    "status": "partial-live",
+    "note": "19.2 기준 일부 시스템 규칙을 반영. Gold Subscription은 매 스테이지, Superstar는 PvE/PvP 포함 3전투마다 시작 챔피언 지급. XP·연승/연패 골드의 확인된 변경을 반영. 기본 수입·이자·판매가 등 패치노트에서 재확인되지 않은 값은 이전 세트 carryover로 명시."
   },
   "startingHp": 100,
   "boardRows": 4,
@@ -60,7 +64,7 @@
   },
   "streakGold": [
     {
-      "min": 3,
+      "min": 2,
       "max": 4,
       "gold": 1
     },
@@ -75,7 +79,7 @@
       "gold": 3
     }
   ],
-  "streakNote": "연승/연패 동일 표. PvE 라운드에서도 연속 보너스 지급(연속 기록은 유지).",
+  "streakNote": "연승/연패 동일 표: 2~4회 +1G, 5회 +2G, 6회 이상 +3G. PvE 라운드에서도 현재 연속 기록에 따른 보너스 지급(연속 기록은 유지).",
   "pvpWinGold": 1,
   "stageDamage": {
     "1": 0,
@@ -1276,14 +1280,7 @@
         "as": 0.25,
         "hp": 0.25
       },
-      "note": "데시벨당 능력치 미공개 → 공격력·주문력 1.5% / 공격 속도 1.5% / 체력 15 / 방어력·마법 저항력 1.5(모델). 19.2: 골드 획득 확률 상한 24%, 스테이지 4 처치당 1골드, 스테이지 6+ 처치당 2골드.",
-      "goldChanceMax": 24,
-      "goldPerKill": {
-        "stage4": 1,
-        "stage6Plus": 2
-      },
-      "patchStatus": "official",
-      "patchSource": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2/"
+      "note": "데시벨당 능력치 미공개 → 공격력·주문력 1.5% / 공격 속도 1.5% / 체력 15 / 방어력·마법 저항력 1.5(모델). 19.2 Gold chance 0–24%; Stage 4 kill gold 1; Stage 6+ kill gold 2."
     },
     "heartsteel": {
       "status": "official",
@@ -1294,34 +1291,7 @@
       "status": "training-model",
       "source": "게임 텍스트: 4라운드마다 블링을 보상으로 전환하거나 Keep Rising",
       "blingPerGold": 5,
-      "note": "전환 보상표 미공개 → 블링 5당 1골드(모델). Keep Rising은 블링 유지. 19.2: B면 패배 보상 22 블링, 승리 시 블링 손실 10%; 프리즘 퀘스트 완료 후 B면 승리 시 블링 손실 없음.",
-      "blingPerLoss": 22,
-      "bSideWinLossPct": 10,
-      "noDrainAfterPrismaticQuest": true,
-      "patchStatus": "official",
-      "prismaticTourMinHp": 40,
-      "removedFourLossPattern": true,
-      "questCompletionTracking": "not-implemented"
-    },
-    "jazz4": {
-      "status": "official",
-      "jazzChampionBonusPct": 50,
-      "source": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2/",
-      "note": "19.2에서 Jazz 4단계가 재작업되어 Jazz 챔피언이 Jazz 특성 보너스를 50% 더 획득. Trait Celebration은 시각 효과로 전투 수치에 미반영."
-    },
-    "ionicSpark10": {
-      "status": "partial",
-      "fansignRequiresTwoStar": true,
-      "waveDamage": 700,
-      "staggeredWaves": true,
-      "smarterTargeting": true,
-      "ignoreMagicResistPct": 50,
-      "note": "퀘스트 웨이브의 정확한 combat-timing과 wave ramp는 아직 시뮬레이터에 구현하지 않음."
-    },
-    "pentakillPrismaticQuest": {
-      "ghoulDamageMaxHpPct": 12,
-      "status": "data-only",
-      "note": "퀘스트 보상 조건/누적 처치 추적은 시뮬레이터에 아직 구현하지 않음."
+      "note": "전환 보상표 미공개 → 블링 5당 1골드(모델). Keep Rising은 블링 유지."
     }
   }
 }
