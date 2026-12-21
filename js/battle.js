@@ -176,7 +176,7 @@
   function makeUnit(u, side, k, tfx, collab) {
     if (u.monster) { const m = u.monster, r0 = Math.floor(u.pos / 7), c0 = u.pos % 7;
       return { id: side[0] + k, champ: null, name: m.name, side, star: 1, cost: 1, role: 'Fighter', r: side === 'P' ? 4 + r0 : 3 - r0, c: side === 'P' ? c0 : 6 - c0, hp: m.hp, maxHp: m.hp, ad: m.ad, baseAd: m.ad, adp: 0, ap: 100, as: m.as, baseAs: m.as, asB: 0, armor: m.armor, mr: m.mr, range: m.range || 1,
-        mana: 0, maxMana: 0, crit: 0, critDmg: 140, amp: 0, dr: 0, drBase0: 0, vamp: 0, shields: [], stun: 0, atkCd: 0.3, moveCd: 0, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: 10, manaRegen: 0, precision: false, items: [], ab: { parts: [], parsed: true }, nums: [], defType: 'physical', dealt: 0, taken: 0, alive: true, target: null, traits: [], monster: true, deb: {}, st: { atk: 0, casts: 0 }, flags: {} }; }
+        mana: 0, maxMana: 0, crit: Number.isFinite(m.crit) ? m.crit : 0, critDmg: Number.isFinite(m.critDmg) ? m.critDmg : 140, amp: 0, dr: 0, drBase0: 0, vamp: 0, shields: [], stun: 0, atkCd: 0.3, moveCd: 0, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: 10, manaRegen: 0, precision: false, items: [], ab: { parts: [], parsed: true }, nums: [], defType: 'physical', dealt: 0, taken: 0, alive: true, target: null, traits: [], monster: true, deb: {}, st: { atk: 0, casts: 0 }, flags: {} }; }
     const ch = TL.data.champ(u.champ); if (!ch || !ch.stats) return null;
     const st = ch.stats; const kdaT = (tfx || []).find(t => t.id === 'k-da'); const isBaron = ch.id === 'baron-nashor'; const girls = kdaT && /4-star/.test(kdaT.eff) && ch.traits.includes(kdaT.name); // K/DA GIRLS: members ascend to 4-star
     const star = girls ? 4 : Math.max(1, Math.min(4, u.star || 1));
