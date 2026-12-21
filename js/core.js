@@ -941,7 +941,7 @@ window.TL = window.TL || {};
       });
       res.triggers = res.triggers.filter(x => x.grants && x.grants.length);
       res.skipped = left;
-      const worthWaitCopy = x => /^gain another copy of them at the start of each round for the rest of the game\\.?$/i.test(String(x).trim());
+      const worthWaitCopy = x => /^gain another copy of them at the start of each round for the rest of the game\.?$/i.test(String(x).trim());
       if (res.skipped.some(worthWaitCopy)) {
         res.triggers.push({ on: 'round', grants: [{ k: 'sameChamp', n: 1 }], every: true });
         res.skipped = res.skipped.filter(x => !worthWaitCopy(x));
