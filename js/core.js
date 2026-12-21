@@ -1009,6 +1009,9 @@ window.TL = window.TL || {};
         parsed.skipped = parsed.skipped.filter(x => !/next 3 times you lose a player combat/i.test(x));
       }
       if (aug.id === 'time-skip') parsed.flags.shopSkipRounds = 3;
+      if (aug.id === 'crafted-crafting') parsed.triggers.push({ on: 'craft', every: true, grants: [{ k: 'reroll', n: 2 }] });
+      if (aug.id === 'cloning') parsed.triggers.push({ on: 'pcombat', n: 1, every: true, grants: [{ k: 'cloneRandomBoard' }] });
+      if (aug.id === 'giant-and-mighty') parsed.buffs.push({ cond: {}, fx: { hp: 225, hpPct: 10 } });
       return parsed;
     }
     return { parse, norm, statFx };
