@@ -266,6 +266,7 @@
         if (c.cost3OrEmblem && !(u.cost === 3 || u.items.some(i => TL.data.item(i)?.type === 'emblem'))) return;
         if (c.perShared) k = units.filter(v => v !== u && !v.monster && v.traits.some(t => u.traits.includes(t))).length;
         if (c.perFront) k = front;
+        if (c.adjacentAura) { const near = nbrs(u.r, u.c); k = units.filter(v => v !== u && !v.monster && near.some(([r, c]) => v.r === r && v.c === c)).length; if (!k) return; }
         if (c.perTrait) k = activeTraits;
         if (c.perUnlockable) k = unlockableChampions;
         if (c.after) { (u.timed = u.timed || []).push({ after: c.after, fx: b.fx }); return; }
