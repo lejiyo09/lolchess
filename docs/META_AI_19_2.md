@@ -13,6 +13,7 @@
 | 통계 덱 | **48개 조합** | TFT Ninja Diamond+에서 표시된 22개 + OP.GG Platinum+ 최근 3일 42개를 통합하고 중복 16개를 정리. Adj AVP/AVP, TOP4, 1등률, 픽률 등 출처별 지표 유지 |
 
 출처:
+- TFT Ninja: https://tft.ninja/comps · 등급 산정: https://tft.ninja/comps/how-we-grade
 - OP.GG: https://op.gg/tft/meta-trends/comps
 - MetaTFT Pro Comps: https://www.metatft.com/pro-comps
 - LoLCHESS.GG: https://lolchess.gg/meta
