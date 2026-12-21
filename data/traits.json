@@ -134,8 +134,8 @@
       "tiers": [
         {
           "min": 1,
-          "effect": "Baron Nashor takes up 2 team slots and is unstoppable. After the first time Baron Nashor casts, he envelops the board in song, stealing 5% Attack Damage, Ability Power, Attack Speed, and Critical Strike Chance from all enemies.",
-          "effectKo": "내셔 남작은 2개의 팀 슬롯을 차지하며 저지 불가 상태입니다. 내셔 남작이 처음 스킬을 사용한 후 전장을 노래로 감싸 모든 적으로부터 공격력, 주문력, 공격 속도, 치명타 확률을 5% 훔칩니다."
+          "effect": "Baron Nashor takes up 2 team slots and is unstoppable. After the first time Baron Nashor casts, he envelops the board in song, stealing 5%/5%/30% Attack Damage, Ability Power, Attack Speed, and Critical Strike Chance from all enemies based on his star level.",
+          "effectKo": "내셔 남작은 2개의 팀 슬롯을 차지하며 저지 불가 상태입니다. 내셔 남작이 처음 스킬을 사용한 후 전장을 노래로 감싸 별 등급에 따라 모든 적으로부터 공격력, 주문력, 공격 속도, 치명타 확률을 5%/5%/30% 훔칩니다."
         }
       ],
       "champions": [
