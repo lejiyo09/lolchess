@@ -1,1295 +1,1297 @@
 {
- "meta": {
-  "set": 19,
-  "patch": "19.2 (경제 규칙 교차 검증)",
-  "source": [
-   "Riot 19.1 패치 노트 (XP·PVE·회전초밥·해금 규칙)",
-   "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/",
-   "tftflow.com Set 19 tables (조우자·상점·XP·스테이지 피해)",
-   "https://tftflow.com/tables/set19",
-   "기본 수입·이자·판매가: Set 18 값 유지(carryover)",
-   "Riot 14.8 공식 패치 노트: 2연속 승리 또는 패배에 +1골드 복원",
-   "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-8-notes/",
-   "TFTIQ Set 19 경제 표 (Patch 19.2, 2026-12-19): 2~4연속 +1, 5연속 +2, 6연속 이상 +3",
-   "https://www.tftiq.com/en/tables/gold-income"
+  "meta": {
+    "set": 19,
+    "patch": "19.2 (Riot 19.2 + economy cross-check)",
+    "source": [
+      "Riot 19.1 패치 노트 (XP·PVE·회전초밥·해금 규칙)",
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/",
+      "tftflow.com Set 19 tables (조우자·상점·XP·스테이지 피해)",
+      "https://tftflow.com/tables/set19",
+      "기본 수입·이자·판매가: Set 18 값 유지(carryover)",
+      "Riot 14.8 공식 패치 노트: 2연속 승리 또는 패배에 +1골드 복원",
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-8-notes/",
+      "TFTIQ Set 19 경제 표 (Patch 19.2, 2026-12-19): 2~4연속 +1, 5연속 +2, 6연속 이상 +3",
+      "https://www.tftiq.com/en/tables/gold-income",
+      "Riot TFT 19.2: Gold Subscription every Stage; Superstar every 3 combats",
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2/"
+    ],
+    "updated": "2026-12-21",
+    "status": "live",
+    "note": "Set 19.2 기준. Gold Subscription은 매 스테이지, Superstar는 PvE/PvP 포함 3전투마다 시작 챔피언 지급. XP·연승/연패 골드의 확인된 변경을 반영. 기본 수입·이자·판매가 등 패치노트에서 재확인되지 않은 값은 이전 세트 carryover로 명시."
+  },
+  "startingHp": 100,
+  "boardRows": 4,
+  "boardCols": 7,
+  "benchSize": 9,
+  "maxItemsPerUnit": 3,
+  "xpPerBuy": 4,
+  "xpBuyCost": 4,
+  "rerollCost": 2,
+  "passiveXpPerRound": 2,
+  "passiveXpNote": "Stage 1 PvE 라운드부터 매 라운드 종료 시 2 XP.",
+  "xpToNext": {
+    "1": 2,
+    "2": 2,
+    "3": 6,
+    "4": 10,
+    "5": 20,
+    "6": 36,
+    "7": 60,
+    "8": 68,
+    "9": 68,
+    "10": null
+  },
+  "xpNotes": {
+    "1": "레벨 1→2: 2 XP (Set 19 표).",
+    "7": "7→8 = 60 XP (Set 19 표). 이전 데이터의 56(Set 18 18.2 기준 tft.ninja)은 Set 19에서 60으로 확인.",
+    "10": "레벨 11은 XP가 아닌 효과로만 도달(Gu Feng 4단계 두루마리 경로)."
+  },
+  "maxLevel": 11,
+  "maxLevelByXp": 10,
+  "passiveIncome": {
+    "default": 5,
+    "byRound": {
+      "1-2": 2,
+      "1-3": 2,
+      "1-4": 3,
+      "2-1": 4
+    }
+  },
+  "interest": {
+    "per": 10,
+    "max": 5,
+    "timing": "라운드 종료 시 보유 골드 기준(패시브 수입 전)"
+  },
+  "streakGold": [
+    {
+      "min": 2,
+      "max": 4,
+      "gold": 1
+    },
+    {
+      "min": 5,
+      "max": 5,
+      "gold": 2
+    },
+    {
+      "min": 6,
+      "max": 99,
+      "gold": 3
+    }
   ],
-  "updated": "2026-12-20",
-  "status": "live",
-  "note": "Set 19.2 기준 부분 교차 검증. XP 7→8은 Riot 19.1에서 56→60으로 변경. 기본 수입·이자·판매가는 Set 18 값(carryover). 연승·연패 보너스는 2~4회 +1G, 5회 +2G, 6회 이상 +3G로 Set 19.2 경제 표와 일치."
- },
- "startingHp": 100,
- "boardRows": 4,
- "boardCols": 7,
- "benchSize": 9,
- "maxItemsPerUnit": 3,
- "xpPerBuy": 4,
- "xpBuyCost": 4,
- "rerollCost": 2,
- "passiveXpPerRound": 2,
- "passiveXpNote": "Stage 1 PvE 라운드부터 매 라운드 종료 시 2 XP.",
- "xpToNext": {
-  "1": 2,
-  "2": 2,
-  "3": 6,
-  "4": 10,
-  "5": 20,
-  "6": 36,
-  "7": 60,
-  "8": 68,
-  "9": 68,
-  "10": null
- },
- "xpNotes": {
-  "1": "레벨 1→2: 2 XP (Set 19 표).",
-  "7": "7→8 = 60 XP (Set 19 표). 이전 데이터의 56(Set 18 18.2 기준 tft.ninja)은 Set 19에서 60으로 확인.",
-  "10": "레벨 11은 XP가 아닌 효과로만 도달(Gu Feng 4단계 두루마리 경로)."
- },
- "maxLevel": 11,
- "maxLevelByXp": 10,
- "passiveIncome": {
-  "default": 5,
-  "byRound": {
-   "1-2": 2,
-   "1-3": 2,
-   "1-4": 3,
-   "2-1": 4
-  }
- },
- "interest": {
-  "per": 10,
-  "max": 5,
-  "timing": "라운드 종료 시 보유 골드 기준(패시브 수입 전)"
- },
- "streakGold": [
-  {
-   "min": 2,
-   "max": 4,
-   "gold": 1
+  "streakNote": "연승/연패 동일 표: 2~4회 +1G, 5회 +2G, 6회 이상 +3G. PvE 라운드에서도 현재 연속 기록에 따른 보너스 지급(연속 기록은 유지).",
+  "pvpWinGold": 1,
+  "stageDamage": {
+    "1": 0,
+    "2": 2,
+    "3": 6,
+    "4": 7,
+    "5": 10,
+    "6": 12,
+    "7": 17,
+    "8": 150
   },
-  {
-   "min": 5,
-   "max": 5,
-   "gold": 2
+  "unitDamage": "surviving enemy units × 1 (별/코스트 무관)",
+  "sell": {
+    "oneStar": "full",
+    "oneCost": "full",
+    "upgraded": "invested-1"
   },
-  {
-   "min": 6,
-   "max": 99,
-   "gold": 3
-  }
- ],
- "streakNote": "연승/연패 동일 표: 2~4회 +1G, 5회 +2G, 6회 이상 +3G. PvE 라운드에서도 현재 연속 기록에 따른 보너스 지급(연속 기록은 유지).",
- "pvpWinGold": 1,
- "stageDamage": {
-  "1": 0,
-  "2": 2,
-  "3": 6,
-  "4": 7,
-  "5": 10,
-  "6": 12,
-  "7": 17,
-  "8": 150
- },
- "unitDamage": "surviving enemy units × 1 (별/코스트 무관)",
- "sell": {
-  "oneStar": "full",
-  "oneCost": "full",
-  "upgraded": "invested-1"
- },
- "combine": 3,
- "rounds": {
-  "stage1": [
-   "encounter",
-   "pve",
-   "pve",
-   "pve"
-  ],
-  "stageN": [
-   "pvp",
-   "pvp",
-   "pvp",
-   "carousel",
-   "pvp",
-   "pvp",
-   "pve"
-  ]
- },
- "augmentRounds": [
-  "2-1",
-  "3-2",
-  "4-2"
- ],
- "carouselGivesIncome": false,
- "carouselGivesXp": false,
- "carouselNote": "회전초밥: Stage 2~7의 x-4. 챔피언 수(9/11/13)와 구성·아이템 배열 확률은 표 기준. \"Stage N Normal\" 배열의 코스트 구성은 미공개 → 시뮬레이터는 스테이지별 근사 코스트 사용.",
- "unlockShopRule": "해금 조건 달성 시 다음 상점에 해당 챔피언 1장 보장(Riot Set 19 공지). | 19.1: 해금 시 다음 새로고침 상점 가장 오른쪽 칸에 등장. 해금 후 보유하지 않으면 등장률 감소(최소 20%), 다시 구매 시 정상 복귀. 4·5코스트 해금 유닛은 해금한 플레이어가 적으면 3장 보유 후 등장 확률 감소(4명 이상이면 정상).",
- "roundNotes": {
-  "1-1": "조우자(Opening Encounter) 등장 + 시작 챔피언 지급. 1-1 회전초밥 없음(Set 19 회전초밥 표는 Stage 2~7).",
-  "startingChampion": "기본 시작 챔피언 = 무작위 1코스트 1명 — \"2 Cost Start / 3 Cost Start / Upgraded Start / Superstar\" 조우자 문구(\"your starting champion\")에서 추론. 정확한 선정 규칙은 미공개."
- },
- "carousel": {
-  "2": {
-   "size": [
-    [
-     9,
-     85
+  "combine": 3,
+  "rounds": {
+    "stage1": [
+      "encounter",
+      "pve",
+      "pve",
+      "pve"
     ],
-    [
-     11,
-     12
-    ],
-    [
-     13,
-     3
+    "stageN": [
+      "pvp",
+      "pvp",
+      "pvp",
+      "carousel",
+      "pvp",
+      "pvp",
+      "pve"
     ]
-   ],
-   "champions": [
-    [
-     "Stage 2 Normal",
-     92
-    ],
-    [
-     "Twos And Threes",
-     5
-    ],
-    [
-     "All Threes",
-     3
-    ],
-    [
-     "All Twos",
-     0
-    ]
-   ],
-   "items": [
-    [
-     "Opening",
-     82
-    ],
-    [
-     "One Of All",
-     15
-    ],
-    [
-     "Spats And Random",
-     3
-    ]
-   ]
   },
-  "3": {
-   "size": [
-    [
-     9,
-     60
-    ],
-    [
-     11,
-     37
-    ],
-    [
-     13,
-     3
-    ]
-   ],
-   "champions": [
-    [
-     "Stage 3 Normal",
-     90.48
-    ],
-    [
-     "All Threes",
-     9.52
-    ],
-    [
-     "Threes And Fours",
-     0
-    ]
-   ],
-   "items": [
-    [
-     "Opening",
-     82
-    ],
-    [
-     "One Of All",
-     15
-    ],
-    [
-     "Spats And Random",
-     3
-    ]
-   ]
-  },
-  "4": {
-   "size": [
-    [
-     9,
-     85
-    ],
-    [
-     11,
-     12
-    ],
-    [
-     13,
-     3
-    ]
-   ],
-   "champions": [
-    [
-     "Stage 4 Normal",
-     80
-    ],
-    [
-     "More Fives",
-     10
-    ],
-    [
-     "Fours And Fives",
-     5
-    ],
-    [
-     "All Fours",
-     5
-    ]
-   ],
-   "items": [
-    [
-     "Opening",
-     82
-    ],
-    [
-     "One Of All",
-     15
-    ],
-    [
-     "Spats And Random",
-     3
-    ]
-   ]
-  },
-  "5": {
-   "size": [
-    [
-     9,
-     95
-    ],
-    [
-     13,
-     5
-    ]
-   ],
-   "champions": [
-    [
-     "Stage 5 Normal",
-     80
-    ],
-    [
-     "More Fives",
-     10
-    ],
-    [
-     "Fours And Fives",
-     5
-    ],
-    [
-     "All Fours",
-     5
-    ]
-   ],
-   "items": [
-    [
-     "All Random Full",
-     25.4
-    ],
-    [
-     "Completed Unbuilt",
-     25
-    ],
-    [
-     "Completed And 2 Emblems",
-     15
-    ],
-    [
-     "Completed And 3 Emblems",
-     10
-    ],
-    [
-     "Sword Full",
-     3
-    ],
-    [
-     "Vest Full",
-     3
-    ],
-    [
-     "Belt Full",
-     3
-    ],
-    [
-     "Bow Full",
-     3
-    ],
-    [
-     "Cloak Full",
-     3
-    ],
-    [
-     "Tear Full",
-     3
-    ],
-    [
-     "Gloves Full",
-     3
-    ],
-    [
-     "Rod Full",
-     3
-    ],
-    [
-     "All Tactician Items",
-     0.6
-    ]
-   ]
-  },
-  "6": {
-   "size": [
-    [
-     9,
-     95
-    ],
-    [
-     13,
-     5
-    ]
-   ],
-   "champions": [
-    [
-     "Stage 5 Normal",
-     80
-    ],
-    [
-     "More Fives",
-     10
-    ],
-    [
-     "Fours And Fives",
-     5
-    ],
-    [
-     "All Fours",
-     5
-    ]
-   ],
-   "items": [
-    [
-     "Half Full Half Comp",
-     50
-    ],
-    [
-     "Completed Unbuilt",
-     25
-    ],
-    [
-     "Completed And 2 Emblems",
-     15
-    ],
-    [
-     "Completed And 3 Emblems",
-     10
-    ]
-   ]
-  },
-  "7": {
-   "size": [
-    [
-     9,
-     100
-    ]
-   ],
-   "champions": [
-    [
-     "Stage 5 Normal",
-     80
-    ],
-    [
-     "More Fives",
-     10
-    ],
-    [
-     "Fours And Fives",
-     5
-    ],
-    [
-     "All Fours",
-     5
-    ]
-   ],
-   "items": [
-    [
-     "Half Full Half Comp",
-     50
-    ],
-    [
-     "Completed Unbuilt",
-     25
-    ],
-    [
-     "Completed And 2 Emblems",
-     15
-    ],
-    [
-     "Completed And 3 Emblems",
-     10
-    ]
-   ]
-  }
- },
- "augmentTierSequences": [
-  {
-   "t": [
-    "Gold",
-    "Gold",
-    "Gold"
-   ],
-   "w": 22
-  },
-  {
-   "t": [
-    "Gold",
-    "Silver",
-    "Gold"
-   ],
-   "w": 18
-  },
-  {
-   "t": [
-    "Silver",
-    "Gold",
-    "Gold"
-   ],
-   "w": 12
-  },
-  {
-   "t": [
-    "Gold",
-    "Gold",
-    "Prismatic"
-   ],
-   "w": 12
-  },
-  {
-   "t": [
-    "Gold",
-    "Prismatic",
-    "Gold"
-   ],
-   "w": 10
-  },
-  {
-   "t": [
-    "Gold",
-    "Prismatic",
-    "Silver"
-   ],
-   "w": 6
-  },
-  {
-   "t": [
-    "Silver",
-    "Silver",
-    "Gold"
-   ],
-   "w": 5
-  },
-  {
-   "t": [
-    "Silver",
-    "Silver",
-    "Prismatic"
-   ],
-   "w": 5
-  },
-  {
-   "t": [
-    "Silver",
-    "Gold",
-    "Prismatic"
-   ],
-   "w": 5
-  },
-  {
-   "t": [
-    "Prismatic",
-    "Silver",
-    "Gold"
-   ],
-   "w": 4
-  },
-  {
-   "t": [
-    "Gold",
-    "Silver",
-    "Prismatic"
-   ],
-   "w": 2
-  },
-  {
-   "t": [
-    "Prismatic",
-    "Gold",
-    "Gold"
-   ],
-   "w": 2
-  },
-  {
-   "t": [
-    "Prismatic",
-    "Prismatic",
-    "Prismatic"
-   ],
-   "w": 1
-  },
-  {
-   "t": [
-    "Prismatic",
-    "Silver",
-    "Prismatic"
-   ],
-   "w": 1
-  },
-  {
-   "t": [
-    "Silver",
-    "Prismatic",
-    "Prismatic"
-   ],
-   "w": 1
-  },
-  {
-   "t": [
-    "Gold",
-    "Prismatic",
-    "Prismatic"
-   ],
-   "w": 1
-  },
-  {
-   "t": [
-    "Prismatic",
-    "Gold",
-    "Prismatic"
-   ],
-   "w": 1
-  },
-  {
-   "t": [
-    "Prismatic",
-    "Prismatic",
-    "Gold"
-   ],
-   "w": 1
-  }
- ],
- "augmentNote": "증강 등급은 게임 시작 시 3라운드(2-1/3-2/4-2) 등급 조합 하나가 가중치로 정해짐(18개 조합, 총 가중치 109). 첫 증강: 골드 65.1% · 실버 25.7% · 프리즘 9.2%.",
- "goldSubscription": [
-  {
-   "odds": 15,
-   "byStage": [
-    0,
-    1,
-    1,
-    2,
-    2,
-    3,
-    3,
-    4
-   ]
-  },
-  {
-   "odds": 35,
-   "byStage": [
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8
-   ]
-  },
-  {
-   "odds": 25,
-   "byStage": [
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16
-   ]
-  },
-  {
-   "odds": 23,
-   "byStage": [
-    3,
-    6,
-    9,
-    12,
-    15,
-    18,
-    21,
-    24
-   ]
-  },
-  {
-   "odds": 0,
-   "byStage": [
-    5,
-    10,
-    15,
-    20,
-    25,
-    30,
-    35,
-    40
-   ]
-  },
-  {
-   "odds": 2,
-   "byStage": [
-    8,
-    16,
-    24,
-    32,
-    40,
-    48,
-    56,
-    64
-   ]
-  }
- ],
- "beatDrop": {
-  "standard": {
-   "chance": 82,
-   "rolls": [
-    [
-     16.4,
-     [
-      [
-       "gold",
-       25
-      ]
-     ]
-    ],
-    [
-     12.3,
-     [
-      [
-       "thiefs-gloves",
-       1
-      ],
-      [
-       "gold",
-       5
-      ]
-     ]
-    ],
-    [
-     12.3,
-     [
-      [
-       "component-anvil",
-       2
-      ],
-      [
-       "gold",
-       3
-      ]
-     ]
-    ],
-    [
-     8.2,
-     [
-      [
-       "spatula",
-       1
-      ],
-      [
-       "gold",
-       10
-      ]
-     ]
-    ],
-    [
-     8.2,
-     [
-      [
-       "frying-pan",
-       1
-      ],
-      [
-       "gold",
-       10
-      ]
-     ]
-    ],
-    [
-     8.2,
-     [
-      [
-       "completed-anvil",
-       1
-      ],
-      [
-       "component-anvil",
-       1
-      ]
-     ]
-    ],
-    [
-     8.2,
-     [
-      [
-       "unique-4cost",
-       4
-      ],
-      [
-       "gold",
-       4
-      ]
-     ]
-    ],
-    [
-     8.2,
-     [
-      [
-       "gold",
-       10
-      ],
-      [
-       "random-5cost",
-       2
-      ]
-     ]
-    ]
-   ]
-  },
-  "high": {
-   "chance": 18,
-   "rolls": [
-    [
-     5.4,
-     [
-      [
-       "gold",
-       40
-      ]
-     ]
-    ],
-    [
-     2.7,
-     [
-      [
-       "thiefs-gloves",
-       2
-      ]
-     ]
-    ],
-    [
-     2.7,
-     [
-      [
-       "completed-anvil",
-       2
-      ],
-      [
-       "gold",
-       4
-      ]
-     ]
-    ],
-    [
-     2.7,
-     [
-      [
-       "component-anvil",
-       2
-      ],
-      [
-       "gold",
-       17
-      ]
-     ]
-    ],
-    [
-     1.8,
-     [
-      [
-       "gold",
-       20
-      ],
-      [
-       "unique-5cost",
-       2
-      ]
-     ]
-    ],
-    [
-     0.9,
-     [
-      [
-       "random-radiant",
-       1
-      ],
-      [
-       "gold",
-       5
-      ]
-     ]
-    ],
-    [
-     0.9,
-     [
-      [
-       "tacticians-crown",
-       1
-      ],
-      [
-       "gold",
-       5
-      ]
-     ]
-    ],
-    [
-     0.9,
-     [
-      [
-       "radiant-thiefs-gloves",
-       1
-      ],
-      [
-       "gold",
-       3
-      ]
-     ]
-    ]
-   ]
-  }
- },
- "trainingDummyHp": 650,
- "stage1Loot": {
-  "note": "19.1: 1단계 미니언에서 재료 1개짜리 시작 제거(Riot 노트). 정확한 전리품 표는 미공개 → 시뮬레이터는 2재료 또는 동급 가치(training-model)."
- },
- "consumables": {
-  "startRemovers": 5,
-  "startRemoversNote": "게임 시작 시 자석 제거기 5개 — 사용자 실제 플레이 확인(라이브 19.1d). Riot 패치 노트·위키에서 문구는 찾지 못함(미검증 표시).",
-  "startRemoversStatus": "user-reported",
-  "pveRemover": 1,
-  "pveRemoverNote": "모든 PvE(크립) 라운드마다 자석 제거기 1개 — Riot 14.23 패치 노트 \"Magnetic Removers now drop from every PVE round, regardless of if you already have one.\" 이후 변경 공지 없음.",
-  "pveRemoverSource": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-23-notes/",
-  "pveRemoverStatus": "official",
-  "goldenRemoverNote": "황금 아이템 제거기: 무제한 사용, 이후 자석 제거기는 재조합기로 변환(게임 내 설명)."
- },
- "timers": {
-  "planning": 30,
   "augmentRounds": [
-   43,
-   58,
-   58
+    "2-1",
+    "3-2",
+    "4-2"
   ],
-  "carouselPick": 6,
-  "carouselFinalBonus": 3,
-  "overtimeStart": 30,
-  "status": {
-   "planning": "wiki",
-   "augmentRounds": "wiki",
-   "carousel": "wiki-old-patch",
-   "encounter": "unknown",
-   "combatTransition": "training-model",
-   "combatMax": "wiki",
-   "combatSpeed": "training-choice"
+  "carouselGivesIncome": false,
+  "carouselGivesXp": false,
+  "carouselNote": "회전초밥: Stage 2~7의 x-4. 챔피언 수(9/11/13)와 구성·아이템 배열 확률은 표 기준. \"Stage N Normal\" 배열의 코스트 구성은 미공개 → 시뮬레이터는 스테이지별 근사 코스트 사용.",
+  "unlockShopRule": "해금 조건 달성 시 다음 상점에 해당 챔피언 1장 보장(Riot Set 19 공지). | 19.1: 해금 시 다음 새로고침 상점 가장 오른쪽 칸에 등장. 해금 후 보유하지 않으면 등장률 감소(최소 20%), 다시 구매 시 정상 복귀. 4·5코스트 해금 유닛은 해금한 플레이어가 적으면 3장 보유 후 등장 확률 감소(4명 이상이면 정상).",
+  "roundNotes": {
+    "1-1": "조우자(Opening Encounter) 등장 + 시작 챔피언 지급. 1-1 회전초밥 없음(Set 19 회전초밥 표는 Stage 2~7).",
+    "startingChampion": "기본 시작 챔피언 = 무작위 1코스트 1명 — \"2 Cost Start / 3 Cost Start / Upgraded Start / Superstar\" 조우자 문구(\"your starting champion\")에서 추론. 정확한 선정 규칙은 미공개."
   },
-  "source": [
-   "LoL Wiki \"Teamfight Tactics (game)\": \"Each round begins with a 30-second set-up phase\"; URF Overtime from 30 s (patch 13.22+ stacking buff)",
-   "LoL Wiki \"TFT:Augment\": first augment choice timer 43 s, second and third 58 s",
-   "LoL Wiki \"TFT:Carousel\" patch history V11.9: pick time 6 s, bonus time for final picks 3 s (latest listed change, not re-confirmed for Set 19)",
-   "LoL Wiki \"Teamfight Tactics (game)\" (19.1): PvP fight until one team is defeated or 40 seconds have passed; URF Overtime from 30 s for 15 s"
+  "carousel": {
+    "2": {
+      "size": [
+        [
+          9,
+          85
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          13,
+          3
+        ]
+      ],
+      "champions": [
+        [
+          "Stage 2 Normal",
+          92
+        ],
+        [
+          "Twos And Threes",
+          5
+        ],
+        [
+          "All Threes",
+          3
+        ],
+        [
+          "All Twos",
+          0
+        ]
+      ],
+      "items": [
+        [
+          "Opening",
+          82
+        ],
+        [
+          "One Of All",
+          15
+        ],
+        [
+          "Spats And Random",
+          3
+        ]
+      ]
+    },
+    "3": {
+      "size": [
+        [
+          9,
+          60
+        ],
+        [
+          11,
+          37
+        ],
+        [
+          13,
+          3
+        ]
+      ],
+      "champions": [
+        [
+          "Stage 3 Normal",
+          90.48
+        ],
+        [
+          "All Threes",
+          9.52
+        ],
+        [
+          "Threes And Fours",
+          0
+        ]
+      ],
+      "items": [
+        [
+          "Opening",
+          82
+        ],
+        [
+          "One Of All",
+          15
+        ],
+        [
+          "Spats And Random",
+          3
+        ]
+      ]
+    },
+    "4": {
+      "size": [
+        [
+          9,
+          85
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          13,
+          3
+        ]
+      ],
+      "champions": [
+        [
+          "Stage 4 Normal",
+          80
+        ],
+        [
+          "More Fives",
+          10
+        ],
+        [
+          "Fours And Fives",
+          5
+        ],
+        [
+          "All Fours",
+          5
+        ]
+      ],
+      "items": [
+        [
+          "Opening",
+          82
+        ],
+        [
+          "One Of All",
+          15
+        ],
+        [
+          "Spats And Random",
+          3
+        ]
+      ]
+    },
+    "5": {
+      "size": [
+        [
+          9,
+          95
+        ],
+        [
+          13,
+          5
+        ]
+      ],
+      "champions": [
+        [
+          "Stage 5 Normal",
+          80
+        ],
+        [
+          "More Fives",
+          10
+        ],
+        [
+          "Fours And Fives",
+          5
+        ],
+        [
+          "All Fours",
+          5
+        ]
+      ],
+      "items": [
+        [
+          "All Random Full",
+          25.4
+        ],
+        [
+          "Completed Unbuilt",
+          25
+        ],
+        [
+          "Completed And 2 Emblems",
+          15
+        ],
+        [
+          "Completed And 3 Emblems",
+          10
+        ],
+        [
+          "Sword Full",
+          3
+        ],
+        [
+          "Vest Full",
+          3
+        ],
+        [
+          "Belt Full",
+          3
+        ],
+        [
+          "Bow Full",
+          3
+        ],
+        [
+          "Cloak Full",
+          3
+        ],
+        [
+          "Tear Full",
+          3
+        ],
+        [
+          "Gloves Full",
+          3
+        ],
+        [
+          "Rod Full",
+          3
+        ],
+        [
+          "All Tactician Items",
+          0.6
+        ]
+      ]
+    },
+    "6": {
+      "size": [
+        [
+          9,
+          95
+        ],
+        [
+          13,
+          5
+        ]
+      ],
+      "champions": [
+        [
+          "Stage 5 Normal",
+          80
+        ],
+        [
+          "More Fives",
+          10
+        ],
+        [
+          "Fours And Fives",
+          5
+        ],
+        [
+          "All Fours",
+          5
+        ]
+      ],
+      "items": [
+        [
+          "Half Full Half Comp",
+          50
+        ],
+        [
+          "Completed Unbuilt",
+          25
+        ],
+        [
+          "Completed And 2 Emblems",
+          15
+        ],
+        [
+          "Completed And 3 Emblems",
+          10
+        ]
+      ]
+    },
+    "7": {
+      "size": [
+        [
+          9,
+          100
+        ]
+      ],
+      "champions": [
+        [
+          "Stage 5 Normal",
+          80
+        ],
+        [
+          "More Fives",
+          10
+        ],
+        [
+          "Fours And Fives",
+          5
+        ],
+        [
+          "All Fours",
+          5
+        ]
+      ],
+      "items": [
+        [
+          "Half Full Half Comp",
+          50
+        ],
+        [
+          "Completed Unbuilt",
+          25
+        ],
+        [
+          "Completed And 2 Emblems",
+          15
+        ],
+        [
+          "Completed And 3 Emblems",
+          10
+        ]
+      ]
+    }
+  },
+  "augmentTierSequences": [
+    {
+      "t": [
+        "Gold",
+        "Gold",
+        "Gold"
+      ],
+      "w": 22
+    },
+    {
+      "t": [
+        "Gold",
+        "Silver",
+        "Gold"
+      ],
+      "w": 18
+    },
+    {
+      "t": [
+        "Silver",
+        "Gold",
+        "Gold"
+      ],
+      "w": 12
+    },
+    {
+      "t": [
+        "Gold",
+        "Gold",
+        "Prismatic"
+      ],
+      "w": 12
+    },
+    {
+      "t": [
+        "Gold",
+        "Prismatic",
+        "Gold"
+      ],
+      "w": 10
+    },
+    {
+      "t": [
+        "Gold",
+        "Prismatic",
+        "Silver"
+      ],
+      "w": 6
+    },
+    {
+      "t": [
+        "Silver",
+        "Silver",
+        "Gold"
+      ],
+      "w": 5
+    },
+    {
+      "t": [
+        "Silver",
+        "Silver",
+        "Prismatic"
+      ],
+      "w": 5
+    },
+    {
+      "t": [
+        "Silver",
+        "Gold",
+        "Prismatic"
+      ],
+      "w": 5
+    },
+    {
+      "t": [
+        "Prismatic",
+        "Silver",
+        "Gold"
+      ],
+      "w": 4
+    },
+    {
+      "t": [
+        "Gold",
+        "Silver",
+        "Prismatic"
+      ],
+      "w": 2
+    },
+    {
+      "t": [
+        "Prismatic",
+        "Gold",
+        "Gold"
+      ],
+      "w": 2
+    },
+    {
+      "t": [
+        "Prismatic",
+        "Prismatic",
+        "Prismatic"
+      ],
+      "w": 1
+    },
+    {
+      "t": [
+        "Prismatic",
+        "Silver",
+        "Prismatic"
+      ],
+      "w": 1
+    },
+    {
+      "t": [
+        "Silver",
+        "Prismatic",
+        "Prismatic"
+      ],
+      "w": 1
+    },
+    {
+      "t": [
+        "Gold",
+        "Prismatic",
+        "Prismatic"
+      ],
+      "w": 1
+    },
+    {
+      "t": [
+        "Prismatic",
+        "Gold",
+        "Prismatic"
+      ],
+      "w": 1
+    },
+    {
+      "t": [
+        "Prismatic",
+        "Prismatic",
+        "Gold"
+      ],
+      "w": 1
+    }
   ],
-  "note": "1-1 조우자 연출 시간은 공개 수치가 없어 싱글 플레이에선 타이머를 걸지 않음. 전투 단계는 4배속 재생(훈련용 선택 — 실제 게임보다 빠름): 전투 시간 ÷ 4 + 보드 복귀 연출 4초(모델). 전투 중에도 상점·XP·새로고침·대기석 사용 가능. 무승부 없음은 사용자 요청에 따른 훈련용 규칙(실제는 40초에 양측 패배).",
-  "combatTransition": 4,
-  "combatMax": 40,
-  "combatSpeed": 4
- },
- "hyperpop": {
-  "hypeByStar": [
-   3,
-   6,
-   12,
-   40
+  "augmentNote": "증강 등급은 게임 시작 시 3라운드(2-1/3-2/4-2) 등급 조합 하나가 가중치로 정해짐(18개 조합, 총 가중치 109). 첫 증강: 골드 65.1% · 실버 25.7% · 프리즘 9.2%.",
+  "goldSubscription": [
+    {
+      "odds": 15,
+      "byStage": [
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4
+      ]
+    },
+    {
+      "odds": 35,
+      "byStage": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "odds": 25,
+      "byStage": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16
+      ]
+    },
+    {
+      "odds": 23,
+      "byStage": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        24
+      ]
+    },
+    {
+      "odds": 0,
+      "byStage": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40
+      ]
+    },
+    {
+      "odds": 2,
+      "byStage": [
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64
+      ]
+    }
   ],
-  "perTakedown": 1,
-  "levels": [
-   5,
-   15,
-   50,
-   100,
-   200,
-   350,
-   450,
-   600,
-   750,
-   900,
-   1050,
-   1300,
-   1600,
-   2050,
-   2400,
-   2650,
-   2900,
-   3300,
-   3750
-  ],
-  "kobukoHealthPct": 75,
-  "hypeManEvery": 2500,
-  "source": "LoL Wiki TFT:Hyperpop (Set 19, Hype level table); star/takedown Hype and trait multipliers from data/traits.json tier text",
-  "rewardsStatus": "unverified",
-  "rewardsNote": "Hype 레벨별 보상 내용은 위키 표가 비어 있고 CommunityDragon에도 Set 19 문자열이 아직 없어 미구현(레벨 도달만 기록)",
-  "levelRewardsModel": [
-   [
-    [
-     "gold",
-     2
-    ]
-   ],
-   [
-    [
-     "component",
-     1
-    ]
-   ],
-   [
-    [
-     "gold",
-     3
-    ]
-   ],
-   [
-    [
-     "component",
-     1
-    ]
-   ],
-   [
-    [
-     "completed",
-     1
-    ]
-   ],
-   [
-    [
-     "component",
-     1
-    ]
-   ],
-   [
-    [
-     "gold",
-     4
-    ]
-   ],
-   [
-    [
-     "component",
-     1
-    ]
-   ],
-   [
-    [
-     "gold",
-     5
-    ]
-   ],
-   [
-    [
-     "completed",
-     1
-    ]
-   ],
-   [
-    [
-     "gold",
-     5
-    ]
-   ],
-   [
-    [
-     "component",
-     1
-    ]
-   ],
-   [
-    [
-     "gold",
-     6
-    ]
-   ],
-   [
-    [
-     "component",
-     1
-    ]
-   ],
-   [
-    [
-     "completed",
-     1
-    ]
-   ],
-   [
-    [
-     "component",
-     1
-    ]
-   ],
-   [
-    [
-     "gold",
-     7
-    ]
-   ],
-   [
-    [
-     "component",
-     1
-    ]
-   ],
-   [
-    [
-     "gold",
-     8
-    ]
-   ]
-  ],
-  "levelRewardsStatus": "training-model",
-  "levelRewardsNote": "열광 레벨 보상표는 공개 자료(위키 표 비어 있음)가 없어 모델: 홀수 레벨 골드(2+레벨/3), 짝수 레벨 재료 1개, 5의 배수 레벨 완성 아이템 1개."
- },
- "set19Model": {
-  "note": "Set 19 고유 메커니즘 중 공개 수치가 없는 부분의 훈련용 모델 값. status가 'official'인 항목은 위키/게임 텍스트 수치, 'training-model'은 추정치(실제 게임과 다를 수 있음).",
-  "eightBit": {
-   "status": "official",
-   "source": "LoL Wiki TFT:8-Bit (Set 19) 상품 표",
-   "scoreNote": "점수 = 팀이 입힌 피해량(미스 포츈 피해는 3배). 게임 전체 누적(모델: 위키에 '누적' 명시 없음 — 'Current Score' 표기 기준).",
-   "prizes": [
-    [
-     50000,
-     [
-      [
-       "gold",
-       4
+  "beatDrop": {
+    "standard": {
+      "chance": 82,
+      "rolls": [
+        [
+          16.4,
+          [
+            [
+              "gold",
+              25
+            ]
+          ]
+        ],
+        [
+          12.3,
+          [
+            [
+              "thiefs-gloves",
+              1
+            ],
+            [
+              "gold",
+              5
+            ]
+          ]
+        ],
+        [
+          12.3,
+          [
+            [
+              "component-anvil",
+              2
+            ],
+            [
+              "gold",
+              3
+            ]
+          ]
+        ],
+        [
+          8.2,
+          [
+            [
+              "spatula",
+              1
+            ],
+            [
+              "gold",
+              10
+            ]
+          ]
+        ],
+        [
+          8.2,
+          [
+            [
+              "frying-pan",
+              1
+            ],
+            [
+              "gold",
+              10
+            ]
+          ]
+        ],
+        [
+          8.2,
+          [
+            [
+              "completed-anvil",
+              1
+            ],
+            [
+              "component-anvil",
+              1
+            ]
+          ]
+        ],
+        [
+          8.2,
+          [
+            [
+              "unique-4cost",
+              4
+            ],
+            [
+              "gold",
+              4
+            ]
+          ]
+        ],
+        [
+          8.2,
+          [
+            [
+              "gold",
+              10
+            ],
+            [
+              "random-5cost",
+              2
+            ]
+          ]
+        ]
       ]
-     ]
+    },
+    "high": {
+      "chance": 18,
+      "rolls": [
+        [
+          5.4,
+          [
+            [
+              "gold",
+              40
+            ]
+          ]
+        ],
+        [
+          2.7,
+          [
+            [
+              "thiefs-gloves",
+              2
+            ]
+          ]
+        ],
+        [
+          2.7,
+          [
+            [
+              "completed-anvil",
+              2
+            ],
+            [
+              "gold",
+              4
+            ]
+          ]
+        ],
+        [
+          2.7,
+          [
+            [
+              "component-anvil",
+              2
+            ],
+            [
+              "gold",
+              17
+            ]
+          ]
+        ],
+        [
+          1.8,
+          [
+            [
+              "gold",
+              20
+            ],
+            [
+              "unique-5cost",
+              2
+            ]
+          ]
+        ],
+        [
+          0.9,
+          [
+            [
+              "random-radiant",
+              1
+            ],
+            [
+              "gold",
+              5
+            ]
+          ]
+        ],
+        [
+          0.9,
+          [
+            [
+              "tacticians-crown",
+              1
+            ],
+            [
+              "gold",
+              5
+            ]
+          ]
+        ],
+        [
+          0.9,
+          [
+            [
+              "radiant-thiefs-gloves",
+              1
+            ],
+            [
+              "gold",
+              3
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  "trainingDummyHp": 650,
+  "stage1Loot": {
+    "note": "19.1: 1단계 미니언에서 재료 1개짜리 시작 제거(Riot 노트). 정확한 전리품 표는 미공개 → 시뮬레이터는 2재료 또는 동급 가치(training-model)."
+  },
+  "consumables": {
+    "startRemovers": 5,
+    "startRemoversNote": "게임 시작 시 자석 제거기 5개 — 사용자 실제 플레이 확인(라이브 19.1d). Riot 패치 노트·위키에서 문구는 찾지 못함(미검증 표시).",
+    "startRemoversStatus": "user-reported",
+    "pveRemover": 1,
+    "pveRemoverNote": "모든 PvE(크립) 라운드마다 자석 제거기 1개 — Riot 14.23 패치 노트 \"Magnetic Removers now drop from every PVE round, regardless of if you already have one.\" 이후 변경 공지 없음.",
+    "pveRemoverSource": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-23-notes/",
+    "pveRemoverStatus": "official",
+    "goldenRemoverNote": "황금 아이템 제거기: 무제한 사용, 이후 자석 제거기는 재조합기로 변환(게임 내 설명)."
+  },
+  "timers": {
+    "planning": 30,
+    "augmentRounds": [
+      43,
+      58,
+      58
     ],
-    [
-     80000,
-     [
+    "carouselPick": 6,
+    "carouselFinalBonus": 3,
+    "overtimeStart": 30,
+    "status": {
+      "planning": "wiki",
+      "augmentRounds": "wiki",
+      "carousel": "wiki-old-patch",
+      "encounter": "unknown",
+      "combatTransition": "training-model",
+      "combatMax": "wiki",
+      "combatSpeed": "training-choice"
+    },
+    "source": [
+      "LoL Wiki \"Teamfight Tactics (game)\": \"Each round begins with a 30-second set-up phase\"; URF Overtime from 30 s (patch 13.22+ stacking buff)",
+      "LoL Wiki \"TFT:Augment\": first augment choice timer 43 s, second and third 58 s",
+      "LoL Wiki \"TFT:Carousel\" patch history V11.9: pick time 6 s, bonus time for final picks 3 s (latest listed change, not re-confirmed for Set 19)",
+      "LoL Wiki \"Teamfight Tactics (game)\" (19.1): PvP fight until one team is defeated or 40 seconds have passed; URF Overtime from 30 s for 15 s"
+    ],
+    "note": "1-1 조우자 연출 시간은 공개 수치가 없어 싱글 플레이에선 타이머를 걸지 않음. 전투 단계는 4배속 재생(훈련용 선택 — 실제 게임보다 빠름): 전투 시간 ÷ 4 + 보드 복귀 연출 4초(모델). 전투 중에도 상점·XP·새로고침·대기석 사용 가능. 무승부 없음은 사용자 요청에 따른 훈련용 규칙(실제는 40초에 양측 패배).",
+    "combatTransition": 4,
+    "combatMax": 40,
+    "combatSpeed": 4
+  },
+  "hyperpop": {
+    "hypeByStar": [
+      3,
+      6,
+      12,
+      40
+    ],
+    "perTakedown": 1,
+    "levels": [
+      5,
+      15,
+      50,
+      100,
+      200,
+      350,
+      450,
+      600,
+      750,
+      900,
+      1050,
+      1300,
+      1600,
+      2050,
+      2400,
+      2650,
+      2900,
+      3300,
+      3750
+    ],
+    "kobukoHealthPct": 75,
+    "hypeManEvery": 2500,
+    "source": "LoL Wiki TFT:Hyperpop (Set 19, Hype level table); star/takedown Hype and trait multipliers from data/traits.json tier text",
+    "rewardsStatus": "unverified",
+    "rewardsNote": "Hype 레벨별 보상 내용은 위키 표가 비어 있고 CommunityDragon에도 Set 19 문자열이 아직 없어 미구현(레벨 도달만 기록)",
+    "levelRewardsModel": [
       [
-       "lesser",
-       1
+        [
+          "gold",
+          2
+        ]
       ],
       [
-       "gold",
-       4
-      ]
-     ]
-    ],
-    [
-     125000,
-     [
-      [
-       "random-4cost",
-       1
+        [
+          "component",
+          1
+        ]
       ],
       [
-       "random-5cost",
-       1
-      ]
-     ]
-    ],
-    [
-     175000,
-     [
-      [
-       "thiefs-gloves",
-       1
-      ]
-     ]
-    ],
-    [
-     275000,
-     [
-      [
-       "completed",
-       1
+        [
+          "gold",
+          3
+        ]
       ],
       [
-       "reforger",
-       1
-      ]
-     ]
-    ],
-    [
-     500000,
-     [
-      [
-       "artifact",
-       1
-      ]
-     ]
-    ],
-    [
-     700000,
-     [
-      [
-       "radiant:spear-of-shojin",
-       1
+        [
+          "component",
+          1
+        ]
       ],
       [
-       "radiant:infinity-edge",
-       1
+        [
+          "completed",
+          1
+        ]
       ],
       [
-       "radiant:deathblade",
-       1
+        [
+          "component",
+          1
+        ]
       ],
       [
-       "golden",
-       1
+        [
+          "gold",
+          4
+        ]
+      ],
+      [
+        [
+          "component",
+          1
+        ]
+      ],
+      [
+        [
+          "gold",
+          5
+        ]
+      ],
+      [
+        [
+          "completed",
+          1
+        ]
+      ],
+      [
+        [
+          "gold",
+          5
+        ]
+      ],
+      [
+        [
+          "component",
+          1
+        ]
+      ],
+      [
+        [
+          "gold",
+          6
+        ]
+      ],
+      [
+        [
+          "component",
+          1
+        ]
+      ],
+      [
+        [
+          "completed",
+          1
+        ]
+      ],
+      [
+        [
+          "component",
+          1
+        ]
+      ],
+      [
+        [
+          "gold",
+          7
+        ]
+      ],
+      [
+        [
+          "component",
+          1
+        ]
+      ],
+      [
+        [
+          "gold",
+          8
+        ]
       ]
-     ]
     ],
-    [
-     1000000,
-     [
-      [
-       "dup",
-       9
+    "levelRewardsStatus": "training-model",
+    "levelRewardsNote": "열광 레벨 보상표는 공개 자료(위키 표 비어 있음)가 없어 모델: 홀수 레벨 골드(2+레벨/3), 짝수 레벨 재료 1개, 5의 배수 레벨 완성 아이템 1개."
+  },
+  "set19Model": {
+    "note": "Set 19 고유 메커니즘 중 공개 수치가 없는 부분의 훈련용 모델 값. status가 'official'인 항목은 위키/게임 텍스트 수치, 'training-model'은 추정치(실제 게임과 다를 수 있음).",
+    "eightBit": {
+      "status": "official",
+      "source": "LoL Wiki TFT:8-Bit (Set 19) 상품 표",
+      "scoreNote": "점수 = 팀이 입힌 피해량(미스 포츈 피해는 3배). 게임 전체 누적(모델: 위키에 '누적' 명시 없음 — 'Current Score' 표기 기준).",
+      "prizes": [
+        [
+          50000,
+          [
+            [
+              "gold",
+              4
+            ]
+          ]
+        ],
+        [
+          80000,
+          [
+            [
+              "lesser",
+              1
+            ],
+            [
+              "gold",
+              4
+            ]
+          ]
+        ],
+        [
+          125000,
+          [
+            [
+              "random-4cost",
+              1
+            ],
+            [
+              "random-5cost",
+              1
+            ]
+          ]
+        ],
+        [
+          175000,
+          [
+            [
+              "thiefs-gloves",
+              1
+            ]
+          ]
+        ],
+        [
+          275000,
+          [
+            [
+              "completed",
+              1
+            ],
+            [
+              "reforger",
+              1
+            ]
+          ]
+        ],
+        [
+          500000,
+          [
+            [
+              "artifact",
+              1
+            ]
+          ]
+        ],
+        [
+          700000,
+          [
+            [
+              "radiant:spear-of-shojin",
+              1
+            ],
+            [
+              "radiant:infinity-edge",
+              1
+            ],
+            [
+              "radiant:deathblade",
+              1
+            ],
+            [
+              "golden",
+              1
+            ]
+          ]
+        ],
+        [
+          1000000,
+          [
+            [
+              "dup",
+              9
+            ]
+          ]
+        ]
       ]
-     ]
-    ]
-   ]
-  },
-  "recordMogul": {
-   "status": "official",
-   "source": "게임 텍스트: 지금 + 4라운드마다 계약서, 계약 챔피언 피해 증폭 5%, 처치 시 문도 영구 체력 25"
-  },
-  "composer": {
-   "status": "training-model",
-   "source": "게임 텍스트: 악기는 등급(1~5)별 1개, 보유 1개당 아군 주문력 3%(말자하 2배), 60000 피해 + 5개 → 내셔 남작 해금",
-   "shopChance": 0.1,
-   "note": "상점 등장 확률과 악기 가격은 미공개 → 같은 등급 칸이 나올 때 10% 확률로 악기로 대체, 가격 = 등급 코스트(모델)."
-  },
-  "rockIdol": {
-   "status": "training-model",
-   "source": "게임 텍스트: 락 챔피언 별 합계에 따라 강해짐 / 3: 소환, 4: 락 피해 10% 회복, 5: 스킬 시 관통 폭발, 7: 3초마다 볼트 2개(락 피해 18% 반복)",
-   "hpBase": 700,
-   "hpPerStar": 110,
-   "adBase": 40,
-   "adPerStar": 7,
-   "as": 0.7,
-   "armor": 40,
-   "mr": 40,
-   "mana": 80,
-   "blast": {
-    "base": 150,
-    "perStar": 25
-   },
-   "note": "우상 기본 능력치·폭발 피해·볼트 분배는 미공개 → 모델."
-  },
-  "pentakill": {
-   "status": "training-model",
-   "source": "게임 텍스트: 처형된 적 자리에 아군 구울 소환, 7: 첫 처형은 강철의 여인",
-   "ghoulHpPct": 40,
-   "ghoulAdPct": 40,
-   "ironMaidenMult": 2.5,
-   "note": "구울/강철의 여인 능력치 미공개 → 처형된 적 최대 체력·공격력의 40%(강철의 여인 2.5배) 모델. 'MOSH PIT!!!!!!!' 변형의 발동 조건은 미공개라 미적용."
-  },
-  "boyBand": {
-   "status": "official",
-   "source": "LoL Wiki TFT:Boy Band — 분신 2/2/9개(성급별), 최대 체력 50%, 피해 30%, 완성·찬란한·상징 아이템 복사",
-   "placement": "자동 배치(라칸 주변 빈 칸) — 실제 게임은 직접 배치"
-  },
-  "oneMonsterBand": {
-   "status": "official",
-   "source": "게임 텍스트: 2칸 차지 · 저지 불가 · 첫 시전 후 모든 적의 공격력·주문력·공격 속도·치명타 확률 5% 강탈",
-   "note": "주문력·공격 속도 강탈은 5포인트로 처리(모델)."
-  },
-  "collab": {
-   "status": "training-model",
-   "source": "게임 텍스트: 피해를 8회 주거나 받으면 영감(공격력·주문력 12/22%), 플레이어 전투 중 영감 7회마다 콜라보 챔피언 복사본",
-   "countPerGame": 6,
-   "note": "게임마다 바뀌는 콜라보 챔피언 수는 미공개 → 1~5코스트 6명 무작위(모델). '복사본'은 보드의 콜라보 챔피언 중 1명 1성(모델)."
-  },
-  "indie": {
-   "status": "training-model",
-   "source": "게임 텍스트: 전투 후 무작위 챔피언 1명 / 3성 완성 시 떠오르는 별 + 구독자 보상 / 3성 4회 → 슈퍼스타",
-   "note": "추종자 챔피언 코스트는 현재 레벨 상점 확률로, 구독자 보상은 완성 아이템 1개로 모델링(보상 내용 미공개)."
-  },
-  "producer": {
-   "status": "official",
-   "source": "LoL Wiki TFT:Producer — 하트스틸·Ionic Spark·K/DA·펜타킬·True Damage 중 선택",
-   "note": "추가 공격력·공격 속도 → 주문력 전환 비율은 1:1(모델)."
-  },
-  "guFeng": {
-   "status": "official",
-   "source": "LoL Wiki TFT:Scroll of The Beast / Scroll of Heavenly Prayer",
-   "beast": {
-    "ad": 20,
-    "ap": 20,
-    "omnivamp": 15,
-    "manaRegen": 3,
-    "xpPctOfHp": 20,
-    "winXp": 4,
-    "winXpLv10": 200,
-    "lv11Xp": 999,
-    "loseRowDeath": 2
-   },
-   "note": "두루마리는 아이템 칸을 쓰지 않는 표시로 처리(실제는 고풍 전용 아이템). 11레벨 '천상의 힘' 세부 효과 미공개 → 11레벨(배치 11명)만 적용. Heavenly Prayer '추천 아이템'은 메타 데이터의 해당 챔피언 아이템 중 무작위(없으면 완성 아이템 무작위)."
-  },
-  "ionicSpark": {
-   "status": "training-model",
-   "source": "게임 텍스트: 7 — 플레이어 전투 2회마다 골드 + 소모품 / 10 — 'Fans rush the stage!' · 소모품 효과는 Blitz 아이템 피드(부적 15%/12%/10%, 대형 50%)",
-   "gold": 3,
-   "note": "7단계 골드 양과 10단계 효과 미공개 → 골드 3, 10단계는 매 플레이어 전투마다 대형 소모품(모델)."
-  },
-  "illbeats": {
-   "status": "training-model",
-   "source": "게임 텍스트: 데시벨 10/16/18, 팀은 믹스의 50%, 4단계 믹스 50% 강화",
-   "perDecibel": {
-    "adap": 1.5,
-    "as": 1.5,
-    "hp": 15,
-    "res": 1.5
-   },
-   "defaultMix": {
-    "adap": 0.5,
-    "as": 0.25,
-    "hp": 0.25
-   },
-   "note": "데시벨당 능력치 미공개 → 공격력·주문력 1.5% / 공격 속도 1.5% / 체력 15 / 방어력·마법 저항력 1.5(모델)."
-  },
-  "heartsteel": {
-   "status": "official",
-   "source": "게임 텍스트: 바이어스 선택기 #1(3명) #2(5명), 각 챔피언 'Heartsteel Upgrade' 문구, 하트스틸 상징 바이어스 효과 125%",
-   "note": "바이어스를 고르지 않으면 가장 강한 멤버를 자동 지정."
-  },
-  "trueDamageConvert": {
-   "status": "training-model",
-   "source": "게임 텍스트: 4라운드마다 블링을 보상으로 전환하거나 Keep Rising",
-   "blingPerGold": 5,
-   "note": "전환 보상표 미공개 → 블링 5당 1골드(모델). Keep Rising은 블링 유지."
+    },
+    "recordMogul": {
+      "status": "official",
+      "source": "게임 텍스트: 지금 + 4라운드마다 계약서, 계약 챔피언 피해 증폭 5%, 처치 시 문도 영구 체력 25"
+    },
+    "composer": {
+      "status": "training-model",
+      "source": "게임 텍스트: 악기는 등급(1~5)별 1개, 보유 1개당 아군 주문력 3%(말자하 2배), 60000 피해 + 5개 → 내셔 남작 해금",
+      "shopChance": 0.1,
+      "note": "상점 등장 확률과 악기 가격은 미공개 → 같은 등급 칸이 나올 때 10% 확률로 악기로 대체, 가격 = 등급 코스트(모델)."
+    },
+    "rockIdol": {
+      "status": "training-model",
+      "source": "게임 텍스트: 락 챔피언 별 합계에 따라 강해짐 / 3: 소환, 4: 락 피해 10% 회복, 5: 스킬 시 관통 폭발, 7: 3초마다 볼트 2개(락 피해 18% 반복)",
+      "hpBase": 700,
+      "hpPerStar": 110,
+      "adBase": 40,
+      "adPerStar": 7,
+      "as": 0.7,
+      "armor": 40,
+      "mr": 40,
+      "mana": 80,
+      "blast": {
+        "base": 150,
+        "perStar": 25
+      },
+      "note": "우상 기본 능력치·폭발 피해·볼트 분배는 미공개 → 모델."
+    },
+    "pentakill": {
+      "status": "training-model",
+      "source": "게임 텍스트: 처형된 적 자리에 아군 구울 소환, 7: 첫 처형은 강철의 여인",
+      "ghoulHpPct": 40,
+      "ghoulAdPct": 40,
+      "ironMaidenMult": 2.5,
+      "note": "구울/강철의 여인 능력치 미공개 → 처형된 적 최대 체력·공격력의 40%(강철의 여인 2.5배) 모델. 'MOSH PIT!!!!!!!' 변형의 발동 조건은 미공개라 미적용."
+    },
+    "boyBand": {
+      "status": "official",
+      "source": "LoL Wiki TFT:Boy Band — 분신 2/2/9개(성급별), 최대 체력 50%, 피해 30%, 완성·찬란한·상징 아이템 복사",
+      "placement": "자동 배치(라칸 주변 빈 칸) — 실제 게임은 직접 배치"
+    },
+    "oneMonsterBand": {
+      "status": "official",
+      "source": "게임 텍스트: 2칸 차지 · 저지 불가 · 첫 시전 후 모든 적의 공격력·주문력·공격 속도·치명타 확률 5% 강탈",
+      "note": "주문력·공격 속도 강탈은 5포인트로 처리(모델)."
+    },
+    "collab": {
+      "status": "training-model",
+      "source": "게임 텍스트: 피해를 8회 주거나 받으면 영감(공격력·주문력 12/22%), 플레이어 전투 중 영감 7회마다 콜라보 챔피언 복사본",
+      "countPerGame": 6,
+      "note": "게임마다 바뀌는 콜라보 챔피언 수는 미공개 → 1~5코스트 6명 무작위(모델). '복사본'은 보드의 콜라보 챔피언 중 1명 1성(모델)."
+    },
+    "indie": {
+      "status": "training-model",
+      "source": "게임 텍스트: 전투 후 무작위 챔피언 1명 / 3성 완성 시 떠오르는 별 + 구독자 보상 / 3성 4회 → 슈퍼스타",
+      "note": "추종자 챔피언 코스트는 현재 레벨 상점 확률로, 구독자 보상은 완성 아이템 1개로 모델링(보상 내용 미공개)."
+    },
+    "producer": {
+      "status": "official",
+      "source": "LoL Wiki TFT:Producer — 하트스틸·Ionic Spark·K/DA·펜타킬·True Damage 중 선택",
+      "note": "추가 공격력·공격 속도 → 주문력 전환 비율은 1:1(모델)."
+    },
+    "guFeng": {
+      "status": "official",
+      "source": "LoL Wiki TFT:Scroll of The Beast / Scroll of Heavenly Prayer",
+      "beast": {
+        "ad": 20,
+        "ap": 20,
+        "omnivamp": 15,
+        "manaRegen": 3,
+        "xpPctOfHp": 20,
+        "winXp": 4,
+        "winXpLv10": 200,
+        "lv11Xp": 999,
+        "loseRowDeath": 2
+      },
+      "note": "두루마리는 아이템 칸을 쓰지 않는 표시로 처리(실제는 고풍 전용 아이템). 11레벨 '천상의 힘' 세부 효과 미공개 → 11레벨(배치 11명)만 적용. Heavenly Prayer '추천 아이템'은 메타 데이터의 해당 챔피언 아이템 중 무작위(없으면 완성 아이템 무작위)."
+    },
+    "ionicSpark": {
+      "status": "training-model",
+      "source": "게임 텍스트: 7 — 플레이어 전투 2회마다 골드 + 소모품 / 10 — 'Fans rush the stage!' · 소모품 효과는 Blitz 아이템 피드(부적 15%/12%/10%, 대형 50%)",
+      "gold": 3,
+      "note": "7단계 골드 양과 10단계 효과 미공개 → 골드 3, 10단계는 매 플레이어 전투마다 대형 소모품(모델)."
+    },
+    "illbeats": {
+      "status": "training-model",
+      "source": "게임 텍스트: 데시벨 10/16/18, 팀은 믹스의 50%, 4단계 믹스 50% 강화",
+      "perDecibel": {
+        "adap": 1.5,
+        "as": 1.5,
+        "hp": 15,
+        "res": 1.5
+      },
+      "defaultMix": {
+        "adap": 0.5,
+        "as": 0.25,
+        "hp": 0.25
+      },
+      "note": "데시벨당 능력치 미공개 → 공격력·주문력 1.5% / 공격 속도 1.5% / 체력 15 / 방어력·마법 저항력 1.5(모델). 19.2 Gold chance 0–24%; Stage 4 kill gold 1; Stage 6+ kill gold 2."
+    },
+    "heartsteel": {
+      "status": "official",
+      "source": "게임 텍스트: 바이어스 선택기 #1(3명) #2(5명), 각 챔피언 'Heartsteel Upgrade' 문구, 하트스틸 상징 바이어스 효과 125%",
+      "note": "바이어스를 고르지 않으면 가장 강한 멤버를 자동 지정."
+    },
+    "trueDamageConvert": {
+      "status": "training-model",
+      "source": "게임 텍스트: 4라운드마다 블링을 보상으로 전환하거나 Keep Rising",
+      "blingPerGold": 5,
+      "note": "전환 보상표 미공개 → 블링 5당 1골드(모델). Keep Rising은 블링 유지."
+    }
   }
- }
 }
