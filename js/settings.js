@@ -14,6 +14,8 @@
       if (o.version === 2 && o.settings) return 'state';
       if (Array.isArray(o.champions) && o.traits && !Array.isArray(o.traits)) return 'legacy';
       if (o.schemaVersion && o.dataVersion) return 'patch-info';
+      if (o.meta && Array.isArray(o.arenas)) return 'arenas';
+      if (o.meta && Array.isArray(o.tacticians)) return 'tacticians';
       if (o.meta && Array.isArray(o.champions)) return 'champions';
       if (o.meta && Array.isArray(o.traits)) return 'traits';
       if (o.meta && Array.isArray(o.items)) return 'items';
@@ -65,7 +67,7 @@
       if (kind === 'bundle') { cand = o; touched = true; labels.push(f.name + ' (전체 번들)'); }
       else if (kind === 'legacy') { cand = TL.convert.legacy(o); touched = true; labels.push(f.name + ' (v0.1.0 데이터셋)'); }
       else if (kind === 'cdragon') { await cdragonDialog(o, f.name); return; }
-      else if (['patch-info', 'champions', 'traits', 'items', 'augments', 'shop-odds', 'game-rules', 'meta-comps', 'tier-decks'].includes(kind)) { cand[kind] = o; touched = true; labels.push(`${f.name} (${kind})`); }
+      else if (['patch-info', 'champions', 'traits', 'items', 'augments', 'shop-odds', 'game-rules', 'meta-comps', 'tier-decks', 'arenas', 'tacticians'].includes(kind)) { cand[kind] = o; touched = true; labels.push(`${f.name} (${kind})`); }
       else if (kind === 'state') { TL.toast('앱 기록 백업 파일이야 — 아래 "앱 기록 복원"을 사용해.', 'err'); }
       else TL.toast(`${f.name}: 알 수 없는 형식`, 'err');
     }
@@ -86,7 +88,7 @@
     const body = `<div class="tiny">${TL.esc(label)}</div>
       <h4>검증 결과</h4>${v.errors.length ? `<div class="notice red tiny">오류 ${v.errors.length}개 — 그대로는 적용할 수 없어. "자동 복구 후 적용"을 쓰거나 파일을 수정해.<br>${v.errors.slice(0, 15).map(TL.esc).join('<br>')}</div>` : '<div class="notice green tiny">오류 없음</div>'}${v.warnings.length ? `<details><summary>경고 ${v.warnings.length}개</summary><div class="tiny">${v.warnings.slice(0, 60).map(TL.esc).join('<br>')}</div></details>` : ''}
       <h4>변경 내역 (현재 → 가져올 데이터)</h4><div class="tiny gold-t">${TL.esc(TL.data.diffSummary(diff))}</div>
-      ${list('챔피언 추가:', diff.champions.added)}${list('챔피언 제거:', diff.champions.removed)}${list('챔피언 변경:', diff.champions.changed)}${list('특성 추가:', diff.traits.added)}${list('특성 제거:', diff.traits.removed)}${list('특성 단계 변경:', diff.traits.changed)}${list('아이템 +:', diff.items.added)}${list('아이템 −:', diff.items.removed)}${list('증강 +:', diff.augments.added.slice(0, 20))}${list('증강 −:', diff.augments.removed.slice(0, 20))}${list('상점 확률:', diff.odds)}${list('규칙:', diff.rules)}
+      ${list('챔피언 추가:', diff.champions.added)}${list('챔피언 제거:', diff.champions.removed)}${list('챔피언 변경:', diff.champions.changed)}${list('특성 추가:', diff.traits.added)}${list('특성 제거:', diff.traits.removed)}${list('특성 단계 변경:', diff.traits.changed)}${list('아이템 +:', diff.items.added)}${list('아이템 −:', diff.items.removed)}${list('증강 +:', diff.augments.added.slice(0, 20))}${list('증강 −:', diff.augments.removed.slice(0, 20))}${list('아레나 추가:', diff.arenas.added)}${list('아레나 제거:', diff.arenas.removed)}${list('전략가 추가:', diff.tacticians.added)}${list('전략가 제거:', diff.tacticians.removed)}${list('상점 확률:', diff.odds)}${list('규칙:', diff.rules)}
       <div class="notice blue tiny" style="margin-top:6px">적용 전 현재 데이터셋은 IndexedDB에 자동 백업돼(최근 8개 유지). 저장된 조합/기록에서 사라진 챔피언은 표시되지 않을 수 있어.</div>`;
     const btns = [{ label: '취소' }];
     if (v.errors.length) btns.push({ label: '자동 복구 후 적용', cls: 'gold', onClick: () => { const r = TL.data.repair(cand); doApply(r.fixed, label + ' (복구)', r.log); } });
@@ -102,7 +104,7 @@
   async function render() {
     const el = TL.$('#view-settings'); const b = TL.data.bundle(); const p = b['patch-info']; const s = TL.state.settings;
     const v = TL.data.validate(b);
-    const rows = [['patch-info', p.dataVersion, p.currentDataPatch, '-', p.built, '-'], ...TL.DATA_FILES.slice(1).map(f => { const m = b[f].meta || {}; const n = (b[f][f] || b[f].champions || b[f].traits || b[f].items || b[f].augments || []).length || (f === 'shop-odds' ? Object.keys(b[f].odds || {}).length + ' 레벨' : f === 'game-rules' ? Object.keys(b[f]).length - 1 + ' 항목' : ''); return [f, n, m.patch, Array.isArray(m.source) ? m.source.join(' · ') : m.source, m.updated, m.status]; })];
+    const rows = [['patch-info', p.dataVersion, p.currentDataPatch, '-', p.built, '-'], ...TL.DATA_FILES.slice(1).map(f => { const m = b[f].meta || {}; const n = (b[f][f] || b[f].champions || b[f].traits || b[f].items || b[f].augments || []).length || (f === 'shop-odds' ? Object.keys(b[f].odds || {}).length + ' 레벨' : f === 'game-rules' ? Object.keys(b[f]).length - 1 + ' 항목' : ''); return [f, n, m.patch, Array.isArray(m.source) ? m.source.join(' · ') : m.source, m.updated, m.status]; }), ...TL.OPTIONAL_DATA_FILES.map(f => { const d = b[f] || {}; const m = d.meta || {}; return [f, (d[f] || []).length ? (d[f] || []).length + '개' : '목록 준비 중', m.patch, Array.isArray(m.source) ? m.source.join(' · ') : m.source, m.updated, m.status]; })];
     const MC = TL.data.meta(); if (MC) rows.push(['meta-comps', MC.comps.length + ' 조합', MC.meta.scope, (MC.meta.source || []).join(' · '), MC.meta.computedAt, MC.meta.status]);
     const TD = TL.data.tierDecks(); if (TD) rows.push(['tier-decks', TD.decks.length + ' 덱', `${TD.meta.patch} · ${TD.meta.rank || ''}`, (TD.meta.source || []).join(' · '), (TD.meta.fetchedAt || '').slice(0, 16), TD.meta.status]);
     el.innerHTML = `<div class="view-head"><div><h2>데이터 · 설정 <span class="muted small">Data &amp; Settings</span></h2><p>패치가 바뀌면 data/*.json만 교체하면 돼. 앱 안에서 가져오기/검증/복구/백업까지 처리할 수 있어.</p></div><div class="row">${TL.data.isOverridden() ? '<span class="pill cyan">사용자 데이터 사용 중</span>' : '<span class="pill">내장 데이터</span>'}<span class="pill ${v.errors.length ? 'red' : 'green'}">검증 ${v.errors.length ? '오류 ' + v.errors.length : '통과'} · 경고 ${v.warnings.length}</span></div></div>
@@ -116,7 +118,7 @@
         <div class="panel"><h3>데이터 가져오기 / 내보내기</h3>
           <div class="tiny" style="margin-bottom:6px">지원 형식: ① 전체 번들(내보내기 파일) ② 개별 파일(champions.json 등, 여러 개 동시 선택 가능) ③ v0.1.0 데이터셋(tft-set19-dataset.json) ④ CommunityDragon <code>cdragon/tft/en_us.json</code> (약 24MB, PBE/라이브 반영 후 사용)</div>
           <div class="row"><button class="primary sm" id="dImportBtn">JSON 가져오기…</button><input type="file" id="dImport" accept="application/json,.json" multiple hidden/><button class="sm" id="dExportAll">전체 번들 내보내기</button></div>
-          <div class="row" style="margin-top:6px">${[...TL.DATA_FILES, ...(TL.data.meta() ? ['meta-comps'] : []), ...(TL.data.tierDecks() ? ['tier-decks'] : [])].map(f => `<button class="xs" data-exp="${f}">${f}.json</button>`).join('')}</div>
+          <div class="row" style="margin-top:6px">${[...TL.DATA_FILES, ...TL.OPTIONAL_DATA_FILES, ...(TL.data.meta() ? ['meta-comps'] : []), ...(TL.data.tierDecks() ? ['tier-decks'] : [])].map(f => `<button class="xs" data-exp="${f}">${f}.json</button>`).join('')}</div>
           <div class="tiny" style="margin-top:6px">데이터 원본 링크: <a href="https://raw.communitydragon.org/pbe/cdragon/tft/en_us.json" target="_blank" rel="noopener">CDragon PBE</a> · <a href="https://raw.communitydragon.org/latest/cdragon/tft/en_us.json" target="_blank" rel="noopener">CDragon Live</a> · <a href="https://teamfighttactics.leagueoflegends.com/ko-kr/news/game-updates/" target="_blank" rel="noopener">Riot 패치 노트</a> · <a href="https://wiki.leagueoflegends.com/en-us/TFT:Gold" target="_blank" rel="noopener">LoL Wiki</a> · <a href="https://namu.wiki/w/%EC%A0%84%EB%9E%B5%EC%A0%81%20%ED%8C%80%20%EC%A0%84%ED%88%AC" target="_blank" rel="noopener">나무위키</a></div>
         </div>
         <div class="panel"><h3>백업 (IndexedDB) <button class="xs" id="bkNow">지금 기록 백업</button></h3><div id="bkList" class="tiny">불러오는 중…</div></div>
@@ -155,7 +157,7 @@
   }
   function bind() {
     const s = TL.state.settings;
-    TL.$('#dValidate').onclick = () => { const v = TL.data.validate(TL.data.bundle()); TL.modal('데이터 검증 결과', `<div class="notice ${v.errors.length ? 'red' : 'green'} tiny">오류 ${v.errors.length} · 경고 ${v.warnings.length}</div>${v.errors.length ? '<h4>오류</h4><div class="tiny">' + v.errors.map(TL.esc).join('<br>') + '</div>' : ''}${v.warnings.length ? '<h4>경고</h4><div class="tiny">' + v.warnings.map(TL.esc).join('<br>') + '</div>' : ''}<h4>상태 분포</h4><div class="tiny">${['champions', 'traits', 'items', 'augments'].map(f => { const c = {}; (TL.data.bundle()[f][f] || []).forEach(x => c[x.status || '?'] = (c[x.status || '?'] || 0) + 1); return `${f}: ${Object.entries(c).map(([k, n]) => k + ' ' + n).join(', ')}`; }).join('<br>')}</div>`); };
+    TL.$('#dValidate').onclick = () => { const v = TL.data.validate(TL.data.bundle()); TL.modal('데이터 검증 결과', `<div class="notice ${v.errors.length ? 'red' : 'green'} tiny">오류 ${v.errors.length} · 경고 ${v.warnings.length}</div>${v.errors.length ? '<h4>오류</h4><div class="tiny">' + v.errors.map(TL.esc).join('<br>') + '</div>' : ''}${v.warnings.length ? '<h4>경고</h4><div class="tiny">' + v.warnings.map(TL.esc).join('<br>') + '</div>' : ''}<h4>상태 분포</h4><div class="tiny">${['champions', 'traits', 'items', 'augments', 'arenas', 'tacticians'].map(f => { const c = {}; (TL.data.bundle()[f]?.[f] || []).forEach(x => c[x.status || '?'] = (c[x.status || '?'] || 0) + 1); return `${f}: ${Object.entries(c).map(([k, n]) => k + ' ' + n).join(', ') || '목록 준비 중'}`; }).join('<br>')}</div>`); };
     TL.$('#dRepair').onclick = () => { const r = TL.data.repair(TL.data.bundle()); if (!r.log.length) return TL.toast('복구할 문제가 없어.', 'ok'); TL.confirm('자동 복구', '<div class="tiny">' + r.log.map(TL.esc).join('<br>') + '</div>', () => doApply(r.fixed, '자동 복구', r.log), '복구 적용'); };
     TL.$('#dReset').onclick = () => TL.confirm('내장 데이터로 되돌리기', '사용자 데이터셋을 지우고 내장 데이터(build 시점)로 되돌릴까? 현재 데이터셋은 백업돼.', async () => { await TL.data.resetToBuiltIn(); TL.refreshHeader(); render(); TL.toast('내장 데이터로 복원', 'ok'); });
     TL.$('#dImportBtn').onclick = () => TL.$('#dImport').click();
