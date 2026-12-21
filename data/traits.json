@@ -11,7 +11,7 @@
     "updated": "2026-12-21",
     "status": "partial-live",
     "count": 49,
-    "note": "공식 19.2에 기재된 특성 변경 수치와 Disco 발동 횟수를 반영. Illbeats 및 Ionic Spark의 시간/전리품 효과는 notes로 변경점을 표시.",
+    "note": "19.2 공식 변경을 반영. 4 Jazz는 재즈 챔피언이 기본 보너스를 50% 더 획득. Illbeats 보상은 별도 게임 로직 모델로 표시.",
     "koText": "official ko_kr client text (nameKo / *Ko fields)"
   },
   "traits": [
@@ -106,7 +106,7 @@
         {
           "min": 6,
           "effect": "AP 35%, AP 80% for Arcanists",
-          "effectKo": "주문력 30%, 비전 마법사는 주문력 75%"
+          "effectKo": "주문력 35%, 비전 마법사는 주문력 80%"
         }
       ],
       "champions": [
@@ -547,7 +547,7 @@
         {
           "min": 7,
           "effect": "Heartsteel champions gain an additional 140% of active Heartsteel bonuses.",
-          "effectKo": "HEARTSTEEL 챔피언이 활성화된 HEARTSTEEL 추가 효과 120% 더 획득"
+          "effectKo": "HEARTSTEEL 챔피언이 활성화된 HEARTSTEEL 추가 효과 140% 더 획득"
         }
       ],
       "champions": [
@@ -567,7 +567,7 @@
         "min": 7,
         "effect": "Heartsteel champions gain an additional 120% of active Heartsteel bonuses. Prismatic: Buckle up—HEARTSTEEL IS BACK!",
         "requires": "Prismatic Tour augment quest",
-        "effectKo": "HEARTSTEEL 챔피언이 활성화된 HEARTSTEEL 추가 효과 120% 더 획득 프리즘: 심쿵 주의, HEARTSTEEL 컴백!"
+        "effectKo": "HEARTSTEEL 챔피언이 활성화된 HEARTSTEEL 추가 효과 140% 더 획득 프리즘: 심쿵 주의, HEARTSTEEL 컴백!"
       },
       "prismaticEligible": true,
       "descriptionKo": "세트: 체력 75 케인: 공격력 7% 이즈리얼: 치명타 확률 10% 크산테: 방어력 마법 저항력 8 알룬: 주문력 7% 요네: 모든 피해 흡혈 5% 아펠리오스: 공격 속도 6% 상징: 내구력 3% 소나: 체력 회복/보호막 효과 5% 증가"
@@ -627,7 +627,7 @@
         {
           "min": 4,
           "effect": "2 Big Shots, AD 45%",
-          "effectKo": "거물 2명, 공격력 40%"
+          "effectKo": "거물 2명, 공격력 45%"
         }
       ],
       "champions": [
@@ -1520,7 +1520,7 @@
         {
           "min": 3,
           "effect": "A-Side: Win True Damage members deal 18% bonus true damage. Gain 2 Bling on kill + 15 if you win combat. / B-Side: Lose After losing, gain 22 Bling + 4 per consecutive loss on the B-Side. If you win, lose 10% of your Bling.",
-          "effectKo": "A면: 승리 True Damage 멤버가 18%의 추가 고정 피해를 입힘. 처치 시 블링 2개 획득, 전투 승리 시 15개 추가 획득 / B면: 패배 패배 후, 블링 20+B면 상태 연패당 4개 획득. 승리할 경우 블링 20% 상실"
+          "effectKo": "A면: 승리 True Damage 멤버가 18%의 추가 고정 피해를 입힘. 처치 시 블링 2개 획득, 전투 승리 시 15개 추가 획득 / B면: 패배 패배 후, 블링 22+B면 상태 연패당 4개 획득. 승리할 경우 블링 10% 상실"
         },
         {
           "min": 5,
@@ -1599,12 +1599,12 @@
         {
           "min": 4,
           "effect": "Damage Amp 20%; the Captivated throw roses on death, healing a Classical champion for Health 8%",
-          "effectKo": "피해 증폭 20%, 매료된 유닛 사망 시 장미를 던져 클래식 챔피언 체력 체력 10% 회복"
+          "effectKo": "피해 증폭 20%, 매료된 유닛 사망 시 장미를 던져 클래식 챔피언 체력 체력 8% 회복"
         },
         {
           "min": 6,
           "effect": "Damage Amp 38%; the Captivated have a 15% chance to join your bench on death.",
-          "effectKo": "피해 증폭 35%, 매료된 대상 사망 시 15% 확률로 아군 대기석 합류"
+          "effectKo": "피해 증폭 38%, 매료된 대상 사망 시 15% 확률로 아군 대기석 합류"
         }
       ],
       "champions": [
