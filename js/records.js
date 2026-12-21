@@ -73,7 +73,7 @@
     </div>`;
     bind();
   }
-  function statTable(rows) { if (!rows.length) return '<div class="tiny">데이터 없음</div>'; return `<table class="table"><thead><tr><th>항목</th><th>경기</th><th>평균</th><th>1등</th><th>TOP4</th><th>점수</th></tr></thead><tbody>${rows.map(r => `<tr><td>${TL.esc(r.k)}</td><td>${r.n}</td><td><b class="gold-t">${r.avg.toFixed(2)}</b></td><td>${r.wins}</td><td>${Math.round(r.top4 * 100)}%</td><td>${r.pts}</td></tr>`).join('')}</tbody></table>`; }
+  function statTable(rows) { if (!rows.length) return '<div class="tiny">데이터 없음</div>'; return `<table class="table"><thead><tr><th>항목</th><th>경기</th><th>평균</th><th>1등</th><th>TOP4</th></tr></thead><tbody>${rows.map(r => `<tr><td>${TL.esc(r.k)}</td><td>${r.n}</td><td><b class="gold-t">${r.avg.toFixed(2)}</b></td><td>${r.wins}</td><td>${Math.round(r.top4 * 100)}%</td></tr>`).join('')}</tbody></table>`; }
   function bind() {
     TL.$('#fEvent').onchange = e => { filt.event = e.target.value; render(); };
     TL.$('#fPatch').onchange = e => { filt.patch = e.target.value; render(); };
@@ -87,7 +87,7 @@
     const c = TL.$('#rCancel'); if (c) c.onclick = () => { editId = null; render(); };
     TL.$$('[data-redit]').forEach(b => b.onclick = () => { editId = b.dataset.redit; render(); window.scrollTo(0, 0); });
     TL.$$('[data-rdel]').forEach(b => b.onclick = () => TL.confirm('경기 삭제', '이 경기 기록을 삭제할까?', () => { R().games = R().games.filter(g => g.id !== b.dataset.rdel); TL.save(); render(); }, '삭제', 'danger'));
-    TL.$('#rCsv').onclick = () => { const rows = [['date', 'mode', 'game', 'patch', 'my_place', 'comp', 'augments', 'items', 'lobby', 'note']].concat(games().map(g => [g.date, g.event, g.gameNo, g.patch, g.myPlace, g.comp, (g.augments || []).join(' / '), g.items, (g.lobby || []).map(p => `${p.name}:${p.place}`).join(' / '), g.note])); TL.download('tft19-records.csv', '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv'); };
+    TL.$('#rCsv').onclick = () => { const rows = [['date', 'mode', 'game', 'patch', 'my_place', 'comp', 'augments', 'items', 'lobby', 'note']].concat(games().map(g => [g.date, g.event, g.gameNo, g.patch, g.myPlace, g.comp, (g.augments || []).join(' / '), g.items, (g.lobby || []).map(p => `${p.name}:${p.place}`).join(' / '), g.note])); TL.download('tft-match-history.csv', '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv'); };
   }
   V.render = render; V.agg = agg; V.standings = standings;
   TL.views.records = V;
