@@ -344,7 +344,12 @@
       if (u.champ === 'annie') { const mates = SIDE[u.side].units; const strongest = !mates.some(x => x !== u && x.champ === 'annie' && x.alive && x.star > u.star);
         if (strongest) mates.filter(x => x.alive && x.champ === 'tibbers' && x.atList).forEach(x => x.atList.forEach(a => { if (!a.done) { a.done = true; exec(x, a.ops, x.target); } })); }
       if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) stats[src.side].mogulHp += 25; // contracted kills grant Dr. Mundo 25 permanent Health
-      if (src && src !== u && src.side !== u.side) { const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++; if (src.augSpecials?.challengerGrace) refreshChallengerGrace(src); }
+      if (src && src !== u && src.side !== u.side) {
+        const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++;
+        SIDE[src.side].units.filter(a => a.alive && a.augSpecials?.challengerGrace).forEach(a => refreshChallengerGrace(a, true));
+        const orb = SIDE[src.side].units.find(a => a.augSpecials?.healingOrbs);
+        if (orb) { const ally = SIDE[src.side].units.filter(a => a.alive && !a.monster).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (ally) heal(ally, orb.augSpecials.healingOrbs.heal || 250); }
+      }
       if (isCapt(u)) { const C = SIDE[u.capt.side].classical; if (C && C.tier >= 1) { const a = SIDE[u.capt.side].units.filter(x => x.alive && x.classicalMem).sort((x, y) => hpPct(x) - hpPct(y))[0]; if (a) heal(a, a.maxHp * 0.1); }
         if (C && C.tier >= 2 && u.champ && Math.random() < 0.15) stats[u.capt.side].captJoin.push(u.champ); }
     }
@@ -556,11 +561,11 @@
     }
     const dtype = (u, o) => o.t === 'p' ? 'physical' : o.t === 'm' ? 'magic' : o.t === 'true' ? 'true' : u.defType;
     function temp(u, key, v, dur, decay) { u[key] = (u[key] || 0) + v; (u.temps = u.temps || []).push({ key, v, cur: v, until: t + dur, dur, decay }); if (key === 'asB') setAs(u); if (key === 'adp') setAd(u); }
-    function refreshChallengerGrace(u) {
+    function refreshChallengerGrace(u, dash = false) {
       const fx = u && u.augSpecials?.challengerGrace; if (!fx || !u.alive) return;
       if (!u.augGraceActive) { u.asB += fx.as || 30; setAs(u); u.augGraceActive = true; }
       u.augGraceUntil = t + (fx.duration || 4);
-      const next = pickTarget(u); if (next) { u.target = next; moveTo(u, next); }
+      if (dash) { const next = pickTarget(u); if (next) { u.target = next; moveTo(u, next); } }
     }
     function tumble(u) { u.tumble.cd = t; temp(u, 'drBase0', u.tumble.pct * u.ap / 100, 2); kite(u, u.target); } // Vayne passive (shared 4 s cooldown)
     function kite(u, T) { // "Dash to a nearby hex": stay in range of the target, step away from the closest enemies (ranged repositioning, not a gap-close)
@@ -773,11 +778,17 @@
     function second(sec) { // effects that tick every second
       ['P', 'E'].forEach(S => {
         const X = SIDE[S], fx = X.units.find(u => u.augSpecials?.theDrop)?.augSpecials?.theDrop;
-        if (!fx || X.theDropDone || sec < fx.after) return;
-        X.theDropDone = true;
-        const team = X.units.filter(u => u.alive && !u.monster), source = team[0];
-        team.forEach(u => heal(u, u.maxHp * fx.healPct / 100));
-        if (source) SIDE[S === 'P' ? 'E' : 'P'].units.filter(u => u.alive).forEach(v => direct(source, v, v.maxHp * fx.enemyPct / 100));
+        if (fx && !X.theDropDone && sec >= fx.after) {
+          X.theDropDone = true;
+          const team = X.units.filter(u => u.alive && !u.monster), source = team[0];
+          team.forEach(u => heal(u, u.maxHp * fx.healPct / 100));
+          if (source) SIDE[S === 'P' ? 'E' : 'P'].units.filter(u => u.alive).forEach(v => direct(source, v, v.maxHp * fx.enemyPct / 100));
+        }
+        const cor = X.units.find(u => u.augSpecials?.corrosion)?.augSpecials?.corrosion;
+        if (cor && sec % (cor.every || 2) === 0) SIDE[S === 'P' ? 'E' : 'P'].units.forEach(v => {
+          const row = v.side === 'P' ? v.r - 4 : 3 - v.r;
+          if (v.alive && row >= 0 && row < (cor.rows || 2)) { v.armor -= cor.armor || 3; v.mr -= cor.mr || 3; }
+        });
       });
       all.forEach(u => {
         if (!u.alive) return;
@@ -818,7 +829,7 @@
       if (u.missingScale) { const f = (pT.concat(eT).find(x => x.id === 'slayer' && u.traits.includes(x.name)) || {}).member || {}; u.slayerBase = { as: f.as || 0, vamp: f.vamp || 0 }; u.slayerVamp = 0; }
     });
     ['P', 'E'].forEach(S => { traitStart(S); kdaSongs(S, true); });
-    all.forEach(u => { if (u.augSpecials?.challengerGrace) refreshChallengerGrace(u); });
+    all.forEach(u => { if (u.augSpecials?.challengerGrace) refreshChallengerGrace(u, false); });
     if (rec) snap(0);
     let lastSec = 0;
     while (t < MAX_T) {
