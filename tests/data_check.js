@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const v = await p.evaluate(() => { const r = TL.data.validate(TL.data.bundle()); const pi = TL.data.patch(); return { e: r.errors, w: r.warnings.length, ch: TL.data.champs().length, tr: TL.data.traits().length, au: TL.data.augs().length, it: TL.data.items().length, arenas: TL.data.arenas().length, visibleArenas: TL.data.arenas().filter(x => !x.hidden).length, tacticians: TL.data.tacticians().length, ver: pi.dataVersion, patch: pi.currentDataPatch, status: TL.data.bundle().champions.meta.status }; });
   ok('데이터 검증 오류 0', !v.e.length, v.e.slice(0, 5).join('; '));
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
-  ok('앱 버전 2.37.0', await p.evaluate(() => TL.APP_VERSION === '2.37.0'));
+  ok('앱 버전 2.38.0', await p.evaluate(() => TL.APP_VERSION === '2.38.0'));
   ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
   ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
   console.log('INFO', JSON.stringify(v));
@@ -78,17 +78,29 @@ const { chromium } = require('playwright'); const path = require('path');
     ok('메타 덱 → 팀 빌더 불러오기', await p.evaluate(() => TL.current === 'builder' && TL.state.builder.board.length >= 5 && new Set(TL.state.builder.board.map(u => u.pos)).size === TL.state.builder.board.length));
   }
   // Both existing deck tabs must use current-patch data.
-  const currentMeta = await p.evaluate(() => ({
-    tierPatch: TL.data.tierDecks()?.meta?.patch,
-    statsPatch: TL.data.meta()?.meta?.patch,
-    tierCount: TL.data.tierDecks()?.decks?.length,
-    statsCount: TL.data.meta()?.comps?.length,
-    tierStatus: TL.data.tierDecks()?.meta?.status,
-    statsStatus: TL.data.meta()?.meta?.status,
-  }));
-  ok('기존 티어덱·통계덱 데이터 모두 19.2b', currentMeta.tierPatch === '19.2b' && currentMeta.statsPatch === '19.2b' && currentMeta.tierCount >= 10 && currentMeta.statsCount >= 20, JSON.stringify(currentMeta));
+  const currentMeta = await p.evaluate(() => {
+    const M = TL.data.meta(), T = TL.data.tierDecks();
+    const tiers = Object.fromEntries(['S','A','B','C','D'].map(k => [k, M.comps.filter(c => c.tier === k).length]));
+    const badUnits = [], badItems = [], badTraits = [];
+    M.comps.forEach(c => {
+      c.units.forEach(u => { if (!TL.data.champ(u.champ)) badUnits.push(u.champ); (u.items || []).forEach(i => { if (!TL.data.item(i)) badItems.push(i); }); });
+      (c.traits || []).forEach(t => { if (!TL.data.trait(t.name)) badTraits.push(t.name); });
+    });
+    return {
+      tierPatch: T?.meta?.patch, statsPatch: M?.meta?.patch,
+      tierCount: T?.decks?.length, statsCount: M?.comps?.length,
+      statsSource: M?.meta?.source?.[0], tiers,
+      lowPick: M.comps.filter(c => c.lowPick).length,
+      badUnits, badItems, badTraits
+    };
+  });
+  ok('기존 티어덱·통계덱 데이터 모두 19.2b', currentMeta.tierPatch === '19.2b' && currentMeta.statsPatch === '19.2b' && currentMeta.tierCount >= 10 && currentMeta.statsCount === 48, JSON.stringify(currentMeta));
+  ok('통계덱에 C/D 하위권 및 저픽률 조합 포함', currentMeta.tiers.C >= 5 && currentMeta.tiers.D >= 10 && currentMeta.lowPick >= 10, JSON.stringify({tiers:currentMeta.tiers,lowPick:currentMeta.lowPick}));
+  ok('통계덱 챔피언·아이템·특성 ID 전체 일치', !currentMeta.badUnits.length && !currentMeta.badItems.length && !currentMeta.badTraits.length, JSON.stringify({units:currentMeta.badUnits.slice(0,4),items:currentMeta.badItems.slice(0,4),traits:currentMeta.badTraits.slice(0,4)}));
   await p.evaluate(() => { TL.views.meta.setTab('tier'); TL.go('meta'); }); await p.waitForTimeout(150);
-  ok('기존 메타 화면은 티어덱/통계덱 두 탭만 표시', (await p.$$('[data-mtab]')).length === 2);
+  ok('기존 메타 화면은 티어덱/통계덱 두 탭만 표시', (await p.$('[data-mtab]')).length === 2);
+  await p.evaluate(() => TL.views.meta.setTab('stats')); await p.waitForTimeout(150);
+  ok('기존 통계덱 화면에 48개 조합 및 D급 표시', (await p.$('#mList .mc')).length === 48 && (await p.innerText('#mList')).includes('성적 하위'));
   // tier decks (Blitz): ids, positions, UI, load at level
   const td = await p.evaluate(() => { const T = TL.data.tierDecks(); if (!T) return null; const bad = []; let lv = 0, dup = 0;
     T.decks.forEach(d => { d.units.forEach(u => { if (!TL.data.champ(u.champ)) bad.push(u.champ); u.items.forEach(i => { if (i !== 'any-emblem' && !TL.data.item(i)) bad.push(i); }); });
