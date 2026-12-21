@@ -11,7 +11,7 @@
     "updated": "2026-12-21",
     "status": "partial-live",
     "count": 145,
-    "note": "19.2 공식 패치노트에 명시된 아이템·유물 밸런스 수치 반영. 상점 아이템 카탈로그는 기존 구성 유지.",
+    "note": "19.2 공식 패치노트에 명시된 완성 아이템·찬란한 아이템·유물 밸런스 수치 반영. 상점 아이템 카탈로그 구성은 기존 데이터 유지.",
     "koText": "official ko_kr client text (nameKo / *Ko fields)"
   },
   "items": [
@@ -1062,9 +1062,9 @@
       "type": "radiant",
       "recipe": null,
       "stats": "",
-      "description": "Gain an additional 30% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 80 Armor and Magic Resistance. Other Roles: Gain 35% Attack Damage and Ability Power.",
+      "description": "Gain an additional 30% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 85 Armor and Magic Resistance. Other Roles: Gain 35% Attack Damage and Ability Power.",
       "status": "live",
-      "descriptionKo": "모든 요소로부터 얻는 마나 30% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 80 획득 기타 역할군: 공격력 및 주문력 35% 획득"
+      "descriptionKo": "모든 요소로부터 얻는 마나 30% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 85 획득 기타 역할군: 공격력 및 주문력 35% 획득"
     },
     {
       "id": "radiant-archangels-staff",
