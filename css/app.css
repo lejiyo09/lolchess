@@ -553,7 +553,14 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .ts-xp i{display:block;height:100%;background:linear-gradient(90deg,#3e7bff,#7fd0ff)}
 .ts-odds{display:flex;gap:9px;justify-content:center;font-size:11px;font-weight:700;color:#d8dcef;flex-wrap:wrap}
 .ts-odds span{display:inline-flex;align-items:center;gap:3px}
+
 .ts-odds i{width:8px;height:8px;border-radius:50%;background:var(--cc);box-shadow:0 0 4px var(--cc)}
+.ts-odds .cost-1 i{border-radius:50%}
+.ts-odds .cost-2 i{border-radius:2px}
+.ts-odds .cost-3 i{clip-path:polygon(50% 0,0 100%,100% 100%);border-radius:0}
+.ts-odds .cost-4 i{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0}
+.ts-odds .cost-5 i{clip-path:polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%);border-radius:0}
+
 .ts-gold{font-size:16px;font-weight:800;padding:2px 10px;border-radius:12px;background:#000a;border:1px solid #6b5626}
 .ts-gold .coin{font-size:15px}
 .ts-streak{display:inline-flex;align-items:center;gap:2px;font-size:13px;color:#9aa6d6;min-width:30px;justify-content:center}
