@@ -768,7 +768,12 @@
     nextRound();
   }
   /* ---------- opponents: live tier decks, boards, matchmaking ---------- */
-  const decks = () => (TL.data.tierDecks() || { decks: [] }).decks;
+  const decks = () => {
+    const current = window.TFT_BOT_META;
+    return current && current.effectivePatch === '19.2b' && Array.isArray(current.decks) && current.decks.length
+      ? current.decks
+      : (TL.data.tierDecks() || { decks: [] }).decks;
+  };
   /* ---------- bots = 7 players that actually play the game ----------
      Every bot has its own gold / level / XP / streak, rolls a real 5-slot shop from the SHARED pool with the real
      odds for its level, buys, 2★/3★ merges, gets PvE loot and carousel picks, crafts items and fields `level` units.
@@ -824,7 +829,7 @@
   function botWants(b, cid) {
     const s = S(); const c = TL.data.champ(cid); if (!c) return 0; const d = deckOf(b);
     const own = botCopies(b, cid);
-    if (d) { const du = d.units.find(u => u.champ === cid); if (du) { const goal = E.copies(Math.max(2, du.star || 2)) + (d.carries.includes(cid) && d.styleGroup === 'reroll' ? 6 : 0); return own < goal ? (d.carries.includes(cid) ? 3 : 2) : 0; }
+    if (d) { const du = d.units.find(u => u.champ === cid); if (du) { const isRerollCarry = d.carries.includes(cid) && d.styleGroup === 'reroll'; const goal = isRerollCarry ? E.copies(3) : E.copies(Math.max(2, du.star || 2)); return own < goal ? (d.carries.includes(cid) ? 3 : 2) : 0; }
       // off-comp unit: people never leave a board slot empty — buy a filler (pairs / shared traits / higher cost first)
       const uniq0 = new Set(b.units.map(u => u.champ)).size; if (!own && uniq0 < b.level) return 1.5 + c.cost * 0.1;
       const fielded = (b.board || []).some(x => x.champ === cid); if (fielded && own < 3) return 2; // finish the 2★ of what is on the board (people do)
@@ -839,26 +844,58 @@
     const room = s.stage <= 2 ? b.level + 3 : b.level + 2;
     return b.units.length < room ? 0.7 + share * 0.5 + (c.cost >= 2 ? 0.25 : 0) + (c.cost >= 3 && b.level >= 5 ? 0.3 : 0) + (s.stage <= 2 && c.cost === 1 ? 0.25 : 0) : 0;
   }
-  function botChooseDeck(b) {
+  function botChooseDeck(b, allowPivot = false) {
     const s = S(); const D = decks(); if (!D.length) return;
+    const current = deckOf(b);
     const taken = {}; s.bots.forEach(x => { if (x !== b && x.alive && x.deck) taken[x.deck] = (taken[x.deck] || 0) + 1; });
     const comps = b.items.filter(i => TL.data.item(i)?.type === 'component');
-    const styles = { reroll: 0 }, carriesTaken = {}; s.bots.forEach(x => { const dx = x !== b && x.alive && deckOf(x); if (!dx) return; if (dx.styleGroup === 'reroll') styles.reroll++; dx.carries.forEach(c => { carriesTaken[c] = 1; }); });
+    const styles = { reroll: 0 }, carriesTaken = {};
+    s.bots.forEach(x => {
+      const dx = x !== b && x.alive && deckOf(x); if (!dx) return;
+      if (dx.styleGroup === 'reroll') styles.reroll++;
+      dx.carries.forEach(c => { carriesTaken[c] = (carriesTaken[c] || 0) + 1; });
+    });
     const score = d => {
-      let sc = 0; d.units.forEach(u => { const n = botCopies(b, u.champ); if (n) sc += n * (d.carries.includes(u.champ) ? 2 : 1) * (TL.data.champ(u.champ)?.cost || 1) * 0.5; });
-      const want = d.units.filter(u => d.carries.includes(u.champ)).flatMap(u => u.items).flatMap(i => TL.data.item(i)?.recipe || []);
+      let sc = 0;
+      d.units.forEach(u => {
+        const c = TL.data.champ(u.champ); const n = botCopies(b, u.champ);
+        if (n) sc += n * (d.carries.includes(u.champ) ? 2.2 : 1) * (c?.cost || 1) * 0.5;
+        if ((b.board || []).some(x => x.champ === u.champ)) sc += d.carries.includes(u.champ) ? 1.8 : 0.65;
+      });
+      const want = d.units.filter(u => d.carries.includes(u.champ)).flatMap(u => u.items || []).flatMap(i => TL.data.item(i)?.recipe || []);
       comps.forEach(cmp => { if (want.includes(cmp)) sc += 1.5; });
-      // play around your items (real players): completed items this deck's units actually use (Blitz unitStats / BiS)
       const doneIt = b.items.concat(b.units.flatMap(u => u.items || [])).filter(i => TL.data.item(i)?.type === 'completed');
-      doneIt.forEach(it => { const f = Math.max(0, ...d.units.map(u => itemFit(d, u.champ, it) * (d.carries.includes(u.champ) ? 1.5 : 1))); sc += f >= 3 ? 2.5 : f >= 1.4 ? 1.5 : 0; });
-      sc += ({ S: 3, A: 2, B: 1, C: 0, D: -1 }[d.tier] || 0) + Math.log10(Math.max(1, (d.pick || 0) * 1000)) - (taken[d.id] || 0) * 2.5 + Math.random() * 2;
-      if (d.styleGroup === 'reroll' && b.hp < 50) sc += 1; // low HP → stabilize with reroll comps
-      if (d.styleGroup === 'reroll') sc -= Math.max(0, styles.reroll - 1) * 2.5; // real lobbies: usually 1-3 rerollers, not everyone
-      sc -= d.carries.filter(c => carriesTaken[c]).length * 1.5; // contested carries share one pool
+      doneIt.forEach(it => {
+        const fit = Math.max(0, ...d.units.map(u => itemFit(d, u.champ, it) * (d.carries.includes(u.champ) ? 1.5 : 1)));
+        sc += fit >= 3 ? 2.5 : fit >= 1.4 ? 1.5 : 0;
+      });
+      // Current 19.2b data: use actual average placement / top-4 / win / pick signals, not just a static tier label.
+      if (Number.isFinite(d.avgPlace)) sc += Math.max(-1.5, Math.min(1.0, (4.5 - d.avgPlace) * 1.35));
+      if (Number.isFinite(d.top4)) sc += Math.max(-1.0, Math.min(1.0, (d.top4 - 0.5) * 5));
+      if (Number.isFinite(d.win)) sc += Math.max(-0.7, Math.min(0.7, (d.win - 0.1) * 2));
+      const mt = d.metaTier || d.tier;
+      sc += ({ S: 0.9, A: 0.45, B: 0, C: -0.3, D: -0.6 }[mt] ?? 0);
+      const coverage = new Set(d.sourceCoverage || []);
+      if (coverage.has('OP.GG') && coverage.has('MetaTFT')) sc += 0.25;
+      if (coverage.has('LoLCHESS.GG')) sc += 0.15;
+      sc += Math.log10(Math.max(1, (d.pick || 0) * 1000));
+      sc -= (taken[d.id] || 0) * 2.5;
+      sc += Math.random() * 0.45; // small variation: avoid identical lobbies without overriding the data
+      if (d.styleGroup === 'reroll' && b.hp < 50) sc += 1;
+      if (d.styleGroup === 'reroll') sc -= Math.max(0, styles.reroll - 1) * 2.5;
+      sc -= d.carries.reduce((sum, c) => sum + (carriesTaken[c] || 0) * 1.5, 0);
       return sc;
     };
-    const best = D.map(d => [d, score(d)]).sort((x, y) => y[1] - x[1])[0];
-    if (best) { b.deck = best[0].id; }
+    const ranked = D.map(d => [d, score(d)]).sort((x, y) => y[1] - x[1]);
+    const best = ranked[0]; if (!best) return;
+    if (current && best[0].id !== current.id) {
+      if (!allowPivot) return;
+      const currentScore = score(current);
+      const minGain = b.hp < 35 ? 1.25 : 2.25;
+      if (best[1] < currentScore + minGain) return; // pivot only when the new line is clearly better
+    }
+    b.deck = best[0].id;
+    b.deckSelectedAt = rid();
   }
   function botTargetLevel(b) {
     // deck's real Blitz level timings first; levels the deck data does not list (e.g. 9 for "fast_9", 8 for reroll comps
@@ -954,10 +991,35 @@
     b.board = out.map(o => ({ champ: o.u.champ, star: o.u.star, items: o.u.items.slice(0, 3), pos: o.p }));
     b.boardRound = rid();
   }
-  function botAugment(b) { // bots take an augment of this round's pool and get its immediate gold / XP / item rewards
+  function botAugment(b) { // choose an augment that supports the current comp, item plan and economy
     const s = S(); const r = rid(); const tier = weighted([['Silver', 1], ['Gold', 1.2], ['Prismatic', 0.6]], x => x[1])[0];
-    const own = new Set((b.augs || []).map(a => a.id)); const l = TL.data.augs().filter(a => a.tier === tier && (a.rounds || []).includes(r) && !own.has(a.id)); if (!l.length) return;
-    const a = TL.pick(l); b.augs = [...(b.augs || []), { id: a.id, at: r }];
+    const own = new Set((b.augs || []).map(a => a.id));
+    const l = TL.data.augs().filter(a => a.tier === tier && (a.rounds || []).includes(r) && !own.has(a.id)); if (!l.length) return;
+    const d = deckOf(b);
+    const champNames = new Set((d?.units || []).map(u => TL.data.champ(u.champ)).filter(Boolean).flatMap(c => [c.name, c.nameKo].filter(Boolean).map(x => String(x).toLowerCase())));
+    const traits = new Set((d?.units || []).flatMap(u => TL.data.champ(u.champ)?.traits || []).map(x => String(x).toLowerCase()));
+    const desiredItems = new Set((d?.units || []).flatMap(u => u.items || []).map(id => {
+      const it = TL.data.item(id); return [it?.name, it?.nameKo].filter(Boolean).map(x => String(x).toLowerCase());
+    }).flat());
+    const augScore = a => {
+      const text = [a.name, a.nameKo, a.description, a.descriptionKo].filter(Boolean).join(' ').toLowerCase();
+      const cats = new Set((a.categories || []).map(x => String(x).toLowerCase()));
+      let v = 0;
+      (a.relatedTraits || []).forEach(t => { if (traits.has(String(t).toLowerCase())) v += 2.2; });
+      champNames.forEach(n => { if (n.length > 2 && text.includes(n)) v += 1.3; });
+      desiredItems.forEach(n => { if (n.length > 2 && text.includes(n)) v += 1.1; });
+      if (d?.styleGroup === 'reroll' && /(reroll|refresh|three star|3-star|3 star)/.test(text)) v += 1.5;
+      if (d?.styleGroup === 'fast' && /(level|experience|xp|shop odds|level up)/.test(text)) v += 0.9;
+      if (cats.has('econ') && b.gold < 35) v += 0.8;
+      if (cats.has('items') && d) v += 0.5;
+      if (b.hp < 35 && /(combat|damage|health|shield|heal|armor)/.test(text)) v += 0.8;
+      if (a.kind === 'trait' && (a.relatedTraits || []).some(t => traits.has(String(t).toLowerCase()))) v += 1.0;
+      return v;
+    };
+    const ranked = l.map(a => ({ a, score: augScore(a) })).sort((x, y) => y.score - x.score);
+    const shortlist = ranked.slice(0, Math.min(8, ranked.length));
+    const a = weighted(shortlist, x => 1 + x.score).a;
+    b.augs = [...(b.augs || []), { id: a.id, at: r }];
     const P = TL.augGrant.parse(a); botGrants(b, P.grants);
     // ongoing effects (same parsed triggers the player gets): every round / stage / PvP / win / loss / level
     (P.triggers || []).forEach(t => { if (['round', 'rounds', 'stage', 'pvpRound', 'win', 'loss', 'pcombat', 'level', 'levelup', 'atRound'].includes(t.on)) (b.augTrig = b.augTrig || []).push({ ...t, cnt: 0, fired: 0, from: r }); });
@@ -1000,7 +1062,7 @@
     const now = s.stage * 10 + s.round;
     if (E.isAugmentRound(s.stage, s.round) && !(b.augs || []).some(a => a.at === rid())) botAugment(b);
     if (!b.deck && now >= 32) botChooseDeck(b);
-    if (b.deck && now === 41 && Math.random() < 0.5) botChooseDeck(b); // pivot window
+    if (b.deck && now === 41) botChooseDeck(b, true); // compare a pivot against the current line; do not reroll the plan randomly
     const d = deckOf(b);
     // level up to the deck's real timing (Blitz levelTiming) — buy XP 4g/4xp
     const tgt = botTargetLevel(b); let g = 0; const lv0 = b.level;
