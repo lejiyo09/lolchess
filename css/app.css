@@ -1378,3 +1378,133 @@ body.sim-imm main{padding:8px 10px 0}
   background-repeat:repeat!important;
   z-index:2!important;
 }
+
+
+/* Set 19.2: original TFT shop-card atlas sprites (CommunityDragon 16.23).
+   The atlas sprite contains BOTH the rarity frame and the matching cost-colored
+   name/price footer. Keep the text layer transparent so the original footer art shows. */
+#sShopPanel .card.tft-unit-card,
+#view-sim .carousel-shop .card.tft-unit-card{
+  --shop-footer-height:clamp(30px,2.3vw,42px)!important;
+  border:0!important;
+  border-image:none!important;
+  border-radius:2px!important;
+}
+#sShopPanel .card.tft-unit-card .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card .cd-cost-frame{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  z-index:3!important;
+  pointer-events:none!important;
+  background-image:url("https://raw.communitydragon.org/16.23/game/assets/ux/tft/tft_hud_texture_atlas.png")!important;
+  background-size:124.5vw auto!important;
+  background-repeat:repeat!important;
+  background-position-x:-1.02vw!important;
+  background-position-y:-88.43vw!important;
+}
+/* 1/2-cost row: grey and green cards */
+#sShopPanel .card.tft-unit-card.cost-1 .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-1 .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-2 .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-2 .cd-cost-frame{
+  background-position-y:-88.43vw!important;
+}
+/* 3/4-cost row: blue and purple cards */
+#sShopPanel .card.tft-unit-card.cost-3 .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-3 .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-4 .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-4 .cd-cost-frame{
+  background-position-y:-98.83vw!important;
+}
+/* 5-cost and Set 19's 7-cost units use the final gold/orange shop tier frame. */
+#sShopPanel .card.tft-unit-card.cost-5 .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-5 .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-7 .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-7 .cd-cost-frame{
+  background-position-y:-109.23vw!important;
+}
+/* Right-hand sprite column is used for the green and purple cost variants. */
+#sShopPanel .card.tft-unit-card.cost-2 .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-2 .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-4 .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-4 .cd-cost-frame{
+  background-position-x:-28.12vw!important;
+}
+/* Original hover/highlight frames from the second atlas column state. */
+#sShopPanel .card.tft-unit-card.cost-1:hover .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-3:hover .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-5:hover .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-7:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-1:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-3:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-5:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-7:hover .cd-cost-frame{
+  background-position-x:-14.57vw!important;
+}
+#sShopPanel .card.tft-unit-card.cost-2:hover .cd-cost-frame,
+#sShopPanel .card.tft-unit-card.cost-4:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-2:hover .cd-cost-frame,
+#view-sim .carousel-shop .card.tft-unit-card.cost-4:hover .cd-cost-frame{
+  background-position-x:-41.67vw!important;
+}
+
+/* Match the artwork window to the atlas footer; do not draw a second CSS footer. */
+#sShopPanel .card.tft-unit-card .cd-art-frame,
+#view-sim .carousel-shop .card.tft-unit-card .cd-art-frame{
+  inset:0 0 var(--shop-footer-height) 0!important;
+}
+#sShopPanel .card.tft-unit-card::after,
+#view-sim .carousel-shop .card.tft-unit-card::after{
+  inset:0 0 var(--shop-footer-height) 0!important;
+}
+#sShopPanel .card.tft-unit-card .cd-traits,
+#view-sim .carousel-shop .card.tft-unit-card .cd-traits{
+  bottom:var(--shop-footer-height)!important;
+  max-height:48px!important;
+}
+#sShopPanel .card.tft-unit-card .cd-bot,
+#view-sim .carousel-shop .card.tft-unit-card .cd-bot{
+  position:absolute!important;
+  right:0!important;bottom:0!important;left:0!important;
+  z-index:5!important;
+  display:flex!important;align-items:center!important;
+  justify-content:space-between!important;
+  width:100%!important;
+  height:var(--shop-footer-height)!important;
+  min-height:var(--shop-footer-height)!important;
+  max-height:var(--shop-footer-height)!important;
+  margin:0!important;padding:2px 7px!important;
+  box-sizing:border-box!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+#sShopPanel .card.tft-unit-card .cd-bot .nm,
+#view-sim .carousel-shop .card.tft-unit-card .cd-bot .nm{
+  color:#f6f4ed!important;
+  font-size:12px!important;
+  font-weight:800!important;
+  line-height:1.1!important;
+  text-shadow:0 1px 2px #000,0 0 3px #000!important;
+}
+#sShopPanel .card.tft-unit-card .cd-bot .coin,
+#view-sim .carousel-shop .card.tft-unit-card .cd-bot .coin{
+  display:inline-flex!important;
+  flex:none!important;
+  align-items:center!important;
+  margin:0!important;
+  color:#fff3c3!important;
+  font-size:12px!important;
+  text-shadow:0 1px 2px #000!important;
+}
+@media(max-width:520px){
+  #sShopPanel .card.tft-unit-card,
+  #view-sim .carousel-shop .card.tft-unit-card{
+    --shop-footer-height:24px!important;
+  }
+  #sShopPanel .card.tft-unit-card .cd-bot .nm,
+  #view-sim .carousel-shop .card.tft-unit-card .cd-bot .nm{font-size:10px!important}
+  #sShopPanel .card.tft-unit-card .cd-bot .coin,
+  #view-sim .carousel-shop .card.tft-unit-card .cd-bot .coin{font-size:10px!important}
+}
