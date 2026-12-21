@@ -172,14 +172,14 @@
               '<span>' + esc(model.label) + '</span><small>' + esc(model.group.toUpperCase()) +
               ' · ID ' + esc(model.id) + (model.alias ? ' · ' + esc(model.alias) : '') + '</small></button>'
             ).join('');
-          TL.$('[data-khada-index]', resultsEl).forEach(button => {
+          TL.$$('[data-khada-index]', resultsEl).forEach(button => {
             button.onclick = () => {
               const model = shown[Number(button.dataset.khadaIndex)];
               if (!model) return;
               viewerEl.innerHTML = '<iframe class="tc-khada-frame" title="' + esc(model.label) +
                 ' 3D 모델" src="' + esc(khadaEmbedUrl(model)) +
                 '" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-              TL.$('[data-khada-index]', resultsEl).forEach(item => item.classList.toggle('active', item === button));
+              TL.$$('[data-khada-index]', resultsEl).forEach(item => item.classList.toggle('active', item === button));
             };
           });
         }
