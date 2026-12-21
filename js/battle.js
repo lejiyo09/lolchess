@@ -248,10 +248,12 @@
     if (!buffs || !buffs.length) return;
     const has5 = units.some(u => u.cost === 5); const front = units.filter(u => (u.side === 'P' ? u.r === 4 : u.r === 3)).length;
     const activeTraits = (teamTraits || []).filter(t => t.trait && t.trait.type !== 'unique').length;
+    const bandIds = new Set(['heartsteel', 'k-da', 'pentakill', 'true-damage']);
+    const activeBands = (teamTraits || []).filter(t => bandIds.has(t.id)).length;
     const unlockableChampions = new Set(units.filter(u => !u.monster && TL.data.champ(u.champ)?.unlock).map(u => u.champ)).size;
     units.forEach(u => {
       if (u.monster) return; const row = u.side === 'P' ? u.r - 4 : 3 - u.r; // 0 = front row
-      buffs.forEach(b => { const c = b.cond || {}; let k = 1;
+      buffs.forEach(b => { if (b.special) { u.augSpecials = { ...(u.augSpecials || {}), [b.special]: { ...b } }; return; } const c = b.cond || {}; let k = 1;
         if (c.noItems && u.items.length) return; if (c.hasItem && !u.items.length) return;
         if (c.backRow && row !== 3) return; if (c.back2 && row < 2) return;
         if (c.centerFront && !(row === 0 && u.c === 3)) return;
@@ -264,6 +266,7 @@
         if (b.trait && !u.traits.some(x => x.toLowerCase() === b.trait.toLowerCase())) return;
         if (c.item && !u.items.some(i => (TL.data.item(i)?.name || '').toLowerCase() === c.item.toLowerCase())) return;
         if (c.cost3OrEmblem && !(u.cost === 3 || u.items.some(i => TL.data.item(i)?.type === 'emblem'))) return;
+        if (c.minBands && activeBands < c.minBands) return;
         if (c.perShared) k = units.filter(v => v !== u && !v.monster && v.traits.some(t => u.traits.includes(t))).length;
         if (c.perFront) k = front;
         if (c.adjacentAura) { const near = nbrs(u.r, u.c); k = units.filter(v => v !== u && !v.monster && near.some(([r, c]) => v.r === r && v.c === c)).length; if (!k) return; }
@@ -341,7 +344,7 @@
       if (u.champ === 'annie') { const mates = SIDE[u.side].units; const strongest = !mates.some(x => x !== u && x.champ === 'annie' && x.alive && x.star > u.star);
         if (strongest) mates.filter(x => x.alive && x.champ === 'tibbers' && x.atList).forEach(x => x.atList.forEach(a => { if (!a.done) { a.done = true; exec(x, a.ops, x.target); } })); }
       if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) stats[src.side].mogulHp += 25; // contracted kills grant Dr. Mundo 25 permanent Health
-      if (src && src !== u && src.side !== u.side) { const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++; }
+      if (src && src !== u && src.side !== u.side) { const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++; if (src.augSpecials?.challengerGrace) refreshChallengerGrace(src); }
       if (isCapt(u)) { const C = SIDE[u.capt.side].classical; if (C && C.tier >= 1) { const a = SIDE[u.capt.side].units.filter(x => x.alive && x.classicalMem).sort((x, y) => hpPct(x) - hpPct(y))[0]; if (a) heal(a, a.maxHp * 0.1); }
         if (C && C.tier >= 2 && u.champ && Math.random() < 0.15) stats[u.capt.side].captJoin.push(u.champ); }
     }
@@ -553,6 +556,12 @@
     }
     const dtype = (u, o) => o.t === 'p' ? 'physical' : o.t === 'm' ? 'magic' : o.t === 'true' ? 'true' : u.defType;
     function temp(u, key, v, dur, decay) { u[key] = (u[key] || 0) + v; (u.temps = u.temps || []).push({ key, v, cur: v, until: t + dur, dur, decay }); if (key === 'asB') setAs(u); if (key === 'adp') setAd(u); }
+    function refreshChallengerGrace(u) {
+      const fx = u && u.augSpecials?.challengerGrace; if (!fx || !u.alive) return;
+      if (!u.augGraceActive) { u.asB += fx.as || 30; setAs(u); u.augGraceActive = true; }
+      u.augGraceUntil = t + (fx.duration || 4);
+      const next = pickTarget(u); if (next) { u.target = next; moveTo(u, next); }
+    }
     function tumble(u) { u.tumble.cd = t; temp(u, 'drBase0', u.tumble.pct * u.ap / 100, 2); kite(u, u.target); } // Vayne passive (shared 4 s cooldown)
     function kite(u, T) { // "Dash to a nearby hex": stay in range of the target, step away from the closest enemies (ranged repositioning, not a gap-close)
       const oc = occ(); oc.delete(u.r * 7 + u.c); const F = foes(u); const tg = T && T.alive ? T : u.target;
@@ -762,8 +771,17 @@
       return near(tanks.length ? tanks : inR.length ? inR : F);
     }
     function second(sec) { // effects that tick every second
+      ['P', 'E'].forEach(S => {
+        const X = SIDE[S], fx = X.units.find(u => u.augSpecials?.theDrop)?.augSpecials?.theDrop;
+        if (!fx || X.theDropDone || sec < fx.after) return;
+        X.theDropDone = true;
+        const team = X.units.filter(u => u.alive && !u.monster), source = team[0];
+        team.forEach(u => heal(u, u.maxHp * fx.healPct / 100));
+        if (source) SIDE[S === 'P' ? 'E' : 'P'].units.filter(u => u.alive).forEach(v => direct(source, v, v.maxHp * fx.enemyPct / 100));
+      });
       all.forEach(u => {
         if (!u.alive) return;
+        if (u.augGraceActive && t >= u.augGraceUntil) { u.asB -= u.augSpecials.challengerGrace.as || 30; setAs(u); u.augGraceActive = false; }
         if (u.deb.burn && u.deb.burn.until > t) direct(u.deb.burn.src, u, u.maxHp * u.deb.burn.pct / 100);
         if (!u.alive) return;
         if (u.asRamp) { u.asB += u.asRamp; setAs(u); }
@@ -800,6 +818,7 @@
       if (u.missingScale) { const f = (pT.concat(eT).find(x => x.id === 'slayer' && u.traits.includes(x.name)) || {}).member || {}; u.slayerBase = { as: f.as || 0, vamp: f.vamp || 0 }; u.slayerVamp = 0; }
     });
     ['P', 'E'].forEach(S => { traitStart(S); kdaSongs(S, true); });
+    all.forEach(u => { if (u.augSpecials?.challengerGrace) refreshChallengerGrace(u); });
     if (rec) snap(0);
     let lastSec = 0;
     while (t < MAX_T) {
