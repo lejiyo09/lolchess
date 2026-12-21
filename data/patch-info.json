@@ -10,10 +10,11 @@
     "live": "라이브 서버 패치로 검증됨",
     "pbe": "PBE 데이터로 검증됨",
     "preview": "Riot 사전 공개(Dev Drop) — 수치 미공개/변경 가능",
-    "carryover": "이전 세트(Set 18) 라이브 값 — Set 19 미확인",
+    "carryover": "이전 패치 기준 유지 — 19.2에서 재검증되지 않음",
     "training-model": "이 앱의 단순화 모델",
     "unverified": "신뢰 가능한 출처 없음",
-    "partial-live": "공식 19.2 변경 반영 · 일부 엔진/메타 세부 검증 필요"
+    "partial-live": "공식 19.2 변경 반영 · 일부 엔진/메타 세부 검증 필요",
+    "historical-stats": "이전 패치 메타 통계 — 현재 패치 통계 아님"
   },
   "schedule": [
     {
