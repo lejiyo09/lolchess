@@ -133,6 +133,28 @@ const { chromium } = require('playwright'); const path = require('path');
   }
   const sim = await p.evaluate(() => ({ ph: TL.state.sim.phase, pl: TL.state.sim.placement, r: TL.state.sim.stage + '-' + TL.state.sim.round }));
   ok('시뮬레이터 1게임 완주', sim.ph === 'over' && sim.pl >= 1, JSON.stringify(sim));
+  const gnarPveAudit = await p.evaluate(() => {
+    const result = TL.battle.run(
+      [{ champ:'gnar', star:1, pos:0, items:[] }],
+      [{ pos:6, monster:{ name:'초반 미니언', hp:260, ad:22, as:0.7, armor:25, mr:25, range:1 } }],
+      { record:true }
+    );
+    const gnar = result.units.find(u => u.side === 'P' && u.champ === 'gnar');
+    const minion = result.units.find(u => u.side === 'E' && u.monster);
+    const events = result.frames.flatMap(frame => frame.e || []).filter(event => event[1] === gnar?.id);
+    const attacks = events.filter(event => event[0] === 'a').length;
+    const rockAttacks = events.filter(event => event[0] === 'c').length;
+    return {
+      maxMana: gnar?.maxMana,
+      dealt: gnar?.dealt || 0,
+      winner: result.winner,
+      minionAlive: !!minion?.alive,
+      attacks,
+      rockAttacks,
+      expectedRockAttacks: Math.floor(attacks / 3)
+    };
+  });
+  ok('나르 초반 미니언 PvE: 패시브 공격으로 처치 가능', gnarPveAudit.maxMana === 0 && gnarPveAudit.winner === 'P' && !gnarPveAudit.minionAlive && gnarPveAudit.attacks >= 3 && gnarPveAudit.rockAttacks === gnarPveAudit.expectedRockAttacks, JSON.stringify(gnarPveAudit));
   const specialMechanics = await p.evaluate(() => {
     const A = TL.views.sim._api;
     A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 30, level: 5, xp: 0, streak: 0 } });
@@ -355,7 +377,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const unlocks=TL.data.champs().filter(c=>c.unlock&&c.cost===5);
     const first=unlocks[0], second=unlocks.find(c=>c.id!==first?.id), itemStart=s.items.length;
     s.shop[0]=first.id; A.buy(0); s.shop[0]=second.id; A.buy(0);
-    const aimHigh={gold:s.gold,claimed:s.augFlags.aimHighBought||[],validItems:s.items.length===itemStart+2&&s.items.slice(itemStart).every(id=>TL.data.item(id))};
+    const aimHigh={gold:s.gold,claimed:s.trk.aimHighSeen||[],validItems:s.items.length===itemStart+2&&s.items.slice(itemStart).every(id=>TL.data.item(id))};
     s=start('it-s-me-baby');
     const taric=TL.data.champ('taric'); s.board=[{id:'championship-test',champ:'taric',star:1,pos:27,items:[]}]; s.bench=Array(9).fill(null);
     const bb=A.battleBoard(s.board), fx=bb[0]?.fx||{};
