@@ -1,11 +1,9 @@
-/* 3D layer over the battle board. World units are board pixels, so a unit's feet land exactly on its DOM hex. */
+/* 3D layer over the battle board, through the same camera as js/arena.js. World units are hex widths, origin at the board centre. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-const PITCH = THREE.MathUtils.degToRad(48), SIN = Math.sin(PITCH), COS = Math.cos(PITCH);
 const MOVE = 0.45; // same as the CSS transition of .ar-u, so health bars stay attached
-const HEAD = 0.15; // extra canvas above the board (share of its height; matches .ar-3d) for back-row heads
 const CACHE_MAX = 24;
 const protos = new Map(); // key → Promise<proto>, oldest first
 let renderer = null, active = null;
@@ -41,8 +39,8 @@ async function loadProto(url) {
     box.applyMatrix4(o.matrixWorld);
   }
   const size = box.isEmpty() ? new THREE.Vector3(1, 1, 1) : box.getSize(new THREE.Vector3());
-  // Keep the exports' own size differences, but compressed: a 2 m champion is 0.82 hexes tall, Teemo less, Baron over twice that.
-  const tall = THREE.MathUtils.clamp(0.82 * Math.sqrt(size.y / 2), 0.55, 1.9);
+  // Keep the exports' own size differences, but compressed: a 2 m champion is 0.95 hexes tall, Teemo less, Baron over twice that.
+  const tall = THREE.MathUtils.clamp(0.95 * Math.sqrt(size.y / 2), 0.62, 2.1);
   return { root, clips, height: size.y, fit: Math.min(tall / size.y, 1.35 * tall / Math.max(size.x, size.z)), floor: box.isEmpty() ? 0 : box.min.y };
 }
 function getProto(key, load) {
@@ -111,7 +109,7 @@ class Actor {
     this.from = { ...this.pos }; this.to = { x, y }; this.moving = MOVE; this.face(x, y, this.pos);
     if (this.state === 'idle') this.loop();
   }
-  face(x, y, from = this.to) { const dx = x - from.x, dz = (y - from.y) / SIN * 0.8533; if (dx || dz) this.want = Math.atan2(dx, dz); } // board rows are squashed on screen
+  face(x, y, from = this.to) { const dx = x - from.x, dz = y - from.y; if (dx || dz) this.want = Math.atan2(dx, dz); }
   update(dt, speed) {
     this.busy -= dt * speed;
     if (this.moving > 0) {
@@ -128,8 +126,8 @@ class Actor {
 }
 
 /* units: [{ id, side, star, key, load() → { url, release } }]; onReady(id, height) fires when a model replaces its portrait.
-   frame(positions, events, speed): positions = [[id, x, y, alive]] with x/y as 0..1 of the board (the unit's feet). */
-window.TFT_BATTLE_STAGE = function mount(field, units, { onReady, onFail } = {}) {
+   frame(positions, events, speed): positions = [[id, x, z, alive]] in hex widths (the unit's feet). view: from TL.arena.view() */
+window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail } = {}) {
   active?.stop();
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -139,19 +137,20 @@ window.TFT_BATTLE_STAGE = function mount(field, units, { onReady, onFail } = {})
   }
   const gl = renderer, canvas = gl.domElement; field.appendChild(canvas);
   const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x8888aa, 2.5));
-  const camera = new THREE.OrthographicCamera();
+  const { camera: cam, crop, unit } = view, pitch = THREE.MathUtils.degToRad(cam.pitch);
+  const camera = new THREE.PerspectiveCamera(cam.fov, cam.w / cam.h, 1, 60);
+  camera.setViewOffset(cam.w, cam.h, crop.x, crop.y, crop.w, crop.h);
+  const aim = new THREE.Vector3((cam.x - 2000) / unit, 0, (2000 - cam.z) / unit);
+  camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
   const actors = new Map(); let W = 0, H = 0, last = null, speed = 1, stopped = false, ended = false, lost = 0;
   const disc = new THREE.CircleGeometry(0.34, 28).rotateX(-Math.PI / 2);
   const discMat = { P: 0x4fd18a, E: 0xe5555f }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.32, depthWrite: false });
 
   const resize = () => {
     const w = field.clientWidth, h = field.clientHeight; if (!w || !h || (w === W && h === H)) return;
-    W = w; H = h; gl.setSize(W, H * (1 + HEAD), false);
-    Object.assign(camera, { left: -W / 2, right: W / 2, top: H * (0.5 + HEAD), bottom: -H / 2, near: 1, far: W * 8 });
-    const t = new THREE.Vector3(W / 2, 0, H / 2 / SIN);
-    camera.position.set(t.x, SIN * W * 4, t.z + COS * W * 4); camera.lookAt(t); camera.updateProjectionMatrix();
+    W = w; H = h; gl.setSize(W, H, false);
   };
-  const place = a => { a.group.position.set(a.pos.x * W, 0, a.pos.y * H / SIN); a.group.scale.setScalar(W / 7.5); a.body.scale.setScalar(a.fit * (1 + 0.1 * ((a.unit.star || 1) - 1))); };
+  const place = a => { a.group.position.set(a.pos.x, 0, a.pos.y); a.body.scale.setScalar(a.fit * (1 + 0.1 * ((a.unit.star || 1) - 1))); };
   const apply = (positions, events, instant) => {
     const at = new Map(positions.map(p => [p[0], p]));
     for (const [id, a] of actors) {
@@ -194,7 +193,7 @@ window.TFT_BATTLE_STAGE = function mount(field, units, { onReady, onFail } = {})
     const a = new Actor(proto, u); const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring);
     a.group.visible = false; actors.set(u.id, a); scene.add(a.group);
     if (last) apply(last, [], true); if (ended) party();
-    onReady?.(u.id, proto.height * proto.fit * (1 + 0.1 * ((u.star || 1) - 1)) * COS); // on-screen height in hex widths
+    onReady?.(u.id, proto.height * proto.fit * (1 + 0.1 * ((u.star || 1) - 1))); // height in hex widths
   });
   return stage;
 };

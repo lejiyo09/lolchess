@@ -1,12 +1,12 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
    Strategy: precache everything on install; network-first for navigations/data/code so updates arrive when online,
    cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.45.33';
+const VERSION = '2.45.34';
 const CACHE = 'tft-lab-' + VERSION;
 const ASSETS = [
-  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.45.33', './data/bundle.js?v=2.45.33', './data/cosmetics.js?v=2.45.33',
-  './assets/index.js?v=2.45.33', './assets/models/index.js?v=2.45.33', './assets/consumables.js?v=2.45.33', './js/core.js?v=2.45.33', './js/dashboard.js?v=2.45.33', './js/meta.js?v=2.45.33', './js/builder.js?v=2.45.33', './js/abilities.js?v=2.45.33', './js/battle.js?v=2.45.33', './js/vendor/peerjs.min.js?v=2.45.33', './js/mp.js?v=2.45.33', './js/sim.js?v=2.45.33', './js/ranked.js?v=2.45.33', './js/augments.js?v=2.45.33', './js/scout.js?v=2.45.33',
-  './js/drill.js?v=2.45.33', './js/records.js?v=2.45.33', './js/settings.js?v=2.45.33', './js/local-models.js?v=2.45.33', './js/arena.js?v=2.45.33', './js/battle3d.js?v=2.45.33', './js/collection.js?v=2.45.33', './js/vendor/model-viewer.min.js?v=2.45.33', './js/app.js?v=2.45.33',
+  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.45.34', './data/bundle.js?v=2.45.34', './data/cosmetics.js?v=2.45.34',
+  './assets/index.js?v=2.45.34', './assets/models/index.js?v=2.45.34', './assets/consumables.js?v=2.45.34', './js/core.js?v=2.45.34', './js/dashboard.js?v=2.45.34', './js/meta.js?v=2.45.34', './js/builder.js?v=2.45.34', './js/abilities.js?v=2.45.34', './js/battle.js?v=2.45.34', './js/vendor/peerjs.min.js?v=2.45.34', './js/mp.js?v=2.45.34', './js/sim.js?v=2.45.34', './js/ranked.js?v=2.45.34', './js/augments.js?v=2.45.34', './js/scout.js?v=2.45.34',
+  './js/drill.js?v=2.45.34', './js/records.js?v=2.45.34', './js/settings.js?v=2.45.34', './js/local-models.js?v=2.45.34', './js/arena.js?v=2.45.34', './js/battle3d.js?v=2.45.34', './js/collection.js?v=2.45.34', './js/vendor/model-viewer.min.js?v=2.45.34', './js/app.js?v=2.45.34',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
   // Official TFT Data Dragon art: cache champion icons/splashes, arenas and tacticians for offline use.
   const path = url.pathname.toLowerCase();
   const isTftImage = ((url.origin === 'https://ddragon.leagueoflegends.com' && path.startsWith('/cdn/16.24.1/img/tft-')) ||
-    (url.origin === 'https://raw.communitydragon.org' && path.startsWith('/latest/game/assets/maps/'))) &&
+    (url.origin === 'https://raw.communitydragon.org' && (path.startsWith('/latest/game/assets/maps/') || path.startsWith('/latest/game/assets/loadouts/tftmapskins/')))) &&
     ['.png', '.webp', '.jpg', '.jpeg'].some(ext => path.endsWith(ext));
   if (isTftImage) {
     e.respondWith((async () => {
