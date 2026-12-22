@@ -26,7 +26,7 @@
         validChampIds: new Set(champions.map(c => c.id)),
         unlockableChampions: champions.filter(c => c.unlock),
         traits,
-        traitChampions: new Map(traits.map(t => [t.id, new Map(champions.map(c => [c.name, c]))]))
+        champByName: new Map(champions.map(c => [c.name, c]))
       };
     }
     return plannerCache;
@@ -832,7 +832,7 @@
     let chosen = traits.find(t => t.id === targetInsightTrait) || traits[0];
     if (chosen) targetInsightTrait = chosen.id;
     const members = chosen ? (chosen.champions || [])
-      .map(name => plannerData().traitChampions.get(chosen.id)?.get(name))
+      .map(name => plannerData().champByName.get(name))
       .filter(Boolean)
       .sort((a,b) => a.cost-b.cost || TL.data.name(a).localeCompare(TL.data.name(b), 'ko')) : [];
     const traitButtons = traits.map(t => {
