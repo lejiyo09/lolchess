@@ -485,7 +485,14 @@
   const lockMsg = () => TL.toast('전투 중에는 보드 유닛을 바꿀 수 없어 (대기석·상점은 사용 가능).', 'err');
   function buy(slot) {
     const s = S(); if (!shopOK()) return;
-    const cid = s.shop[slot]; if (!cid) return; if (String(cid).startsWith('inst:')) return buyInstrument(slot); const c = TL.data.champ(cid);
+    const cid = s.shop[slot]; if (!cid) return;
+    if (String(cid).startsWith('inst:')) return buyInstrument(slot);
+    const c = TL.data.champ(cid);
+    if (!c) {
+      s.shop[slot] = null;
+      TL.save(); render();
+      return TL.toast('현재 세트 데이터에 없는 오래된 상점 카드라 제거했어.', 'err');
+    }
     if (s.gold < c.cost) return TL.toast('골드 부족', 'err');
     const oneStars = (boardLocked() ? s.bench.filter(Boolean) : units()).filter(u => u.champ === cid && u.star === 1).length;
     const free = benchFree();
@@ -795,7 +802,12 @@
     s.shop = buildInstrumentShop(s.shop, T.instruments, p);
   }
   function buyInstrument(slot) {
-    const s = S(); const k = +s.shop[slot].split(':')[1];
+    const s = S(); const raw = s.shop?.[slot]; const k = typeof raw === 'string' ? Number(raw.split(':')[1]) : NaN;
+    if (!Number.isInteger(k) || k < 1 || k > 5) {
+      if (Array.isArray(s.shop)) s.shop[slot] = null;
+      TL.save(); render();
+      return TL.toast('유효하지 않은 악기 상점 카드라 제거했어.', 'err');
+    }
     if (trk().instruments.includes(k)) { s.shop[slot] = null; TL.toast('이미 보유한 등급의 악기야.', 'err'); TL.save(); return render(); }
     // All five Mystical Instrument rarities are free in the source game.
     s.shop[slot] = null; trk().instruments.push(k); log(`신비로운 악기 (${k}등급) 무료 획득 · 보유 ${trk().instruments.length}/5 (아군 주문력 +${3 * trk().instruments.length}% · 말자하 2배)`, 'buy'); TL.save(); render();
