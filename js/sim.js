@@ -848,46 +848,40 @@
 
       const art = document.createElement('div');
       art.className = 'tft-unlock-art';
-      const splash = TL.img.champSplash ? TL.img.champSplash(c.id) : null;
-      const fallback = TL.img.champIcon ? TL.img.champIcon(c.id) : (TL.img.champ ? TL.img.champ(c.id) : null);
-      const imageUrl = splash || fallback;
-      if (imageUrl) {
+      // The unlock portrait window is square. Prefer Riot's square TFT champion icon;
+      // use the local square portrait next, and the wide splash only as a last resort.
+      const imageCandidates = [
+        { url: TL.img.champIcon ? TL.img.champIcon(c.id) : null, className: 'is-icon' },
+        { url: TL.img.champ ? TL.img.champ(c.id) : null, className: 'is-icon' },
+        { url: TL.img.champSplash ? TL.img.champSplash(c.id) : null, className: 'is-splash' }
+      ].filter((candidate, index, all) =>
+        candidate.url && all.findIndex(other => other.url === candidate.url) === index
+      );
+      if (imageCandidates.length) {
         const image = document.createElement('img');
-        let usingFallback = !splash && !!fallback;
-        image.src = imageUrl;
+        let imageIndex = 0;
         image.alt = TL.data.name(c);
         image.draggable = false;
         image.decoding = 'async';
-        if (usingFallback) image.classList.add('is-icon');
+        const loadCandidate = () => {
+          const candidate = imageCandidates[imageIndex];
+          image.className = candidate.className;
+          image.src = candidate.url;
+        };
         image.onerror = () => {
-          if (!usingFallback && fallback) {
-            usingFallback = true;
-            image.classList.add('is-icon');
-            image.src = fallback;
+          imageIndex += 1;
+          if (imageIndex < imageCandidates.length) {
+            loadCandidate();
           } else {
             image.remove();
             art.classList.add('no-art');
           }
         };
+        loadCandidate();
         art.appendChild(image);
-      } else art.classList.add('no-art');
-
-      // Scaled vector frame follows the original ceremony's 362×460 layout.
-      const frame = document.createElement('div');
-      frame.className = 'tft-unlock-frame';
-      frame.innerHTML = '<svg viewBox="0 0 362 460" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
-        '<defs>' +
-          '<linearGradient id="unlockGoldEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c1"/><stop offset=".24" stop-color="#c99d4f"/><stop offset=".52" stop-color="#f7e4a8"/><stop offset=".78" stop-color="#9d7130"/><stop offset="1" stop-color="#fff0bb"/></linearGradient>' +
-          '<linearGradient id="unlockBluePanel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#203e7b"/><stop offset=".52" stop-color="#11275f"/><stop offset="1" stop-color="#09183f"/></linearGradient>' +
-          '<linearGradient id="unlockInnerGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0b4"/><stop offset=".5" stop-color="#a77d36"/><stop offset="1" stop-color="#fff0b4"/></linearGradient>' +
-        '</defs>' +
-        '<path d="M181 5 C267 5 345 33 354 109 L354 352 C354 383 338 404 309 418 L181 455 L53 418 C24 404 8 383 8 352 L8 109 C17 33 95 5 181 5Z" fill="#0a173b" fill-opacity=".16" stroke="url(#unlockGoldEdge)" stroke-width="5"/>' +
-        '<path d="M181 15 C260 15 337 42 344 112 L344 302 L18 302 L18 112 C25 42 102 15 181 15Z" fill="none" stroke="#f4dfa0" stroke-opacity=".72" stroke-width="1.5"/>' +
-        '<path d="M14 303 L348 303 L344 360 C342 383 330 397 309 408 L181 448 L53 408 C32 397 20 383 18 360Z" fill="url(#unlockBluePanel)" stroke="url(#unlockGoldEdge)" stroke-width="4"/>' +
-        '<path d="M24 310 L338 310 L334 355 C332 376 320 389 302 399 L181 436 L60 399 C42 389 30 376 28 355Z" fill="none" stroke="#e9ce88" stroke-opacity=".8" stroke-width="1.5"/>' +
-        '<path d="M40 319 H322" stroke="url(#unlockInnerGold)" stroke-width="1.5" opacity=".8"/>' +
-        '<path d="M57 392 Q78 407 103 393 M305 392 Q284 407 259 393" fill="none" stroke="#d6b36b" stroke-width="2" opacity=".9"/>' +
-      '</svg>';
+      } else {
+        art.classList.add('no-art');
+      }
 
       const plaque = document.createElement('div');
       plaque.className = 'tft-unlock-plaque';
