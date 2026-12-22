@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const v = await p.evaluate(() => { const r = TL.data.validate(TL.data.bundle()); const pi = TL.data.patch(); return { e: r.errors, w: r.warnings.length, ch: TL.data.champs().length, tr: TL.data.traits().length, au: TL.data.augs().length, it: TL.data.items().length, arenas: TL.data.arenas().length, visibleArenas: TL.data.arenas().filter(x => !x.hidden).length, tacticians: TL.data.tacticians().length, ver: pi.dataVersion, patch: pi.currentDataPatch, status: TL.data.bundle().champions.meta.status }; });
   ok('데이터 검증 오류 0', !v.e.length, v.e.slice(0, 5).join('; '));
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
-  ok('앱 버전 2.44.0', await p.evaluate(() => TL.APP_VERSION === '2.44.0'));
+  ok('앱 버전 2.45.0', await p.evaluate(() => TL.APP_VERSION === '2.45.0'));
   ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
   ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
   const artifactAudit = await p.evaluate(() => {
