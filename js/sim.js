@@ -1121,23 +1121,97 @@
     while (ch) { ch = false; for (const st of [1, 2]) { const g = {}; b.units.forEach(u => { if (u.star === st) (g[u.champ] = g[u.champ] || []).push(u); }); for (const arr of Object.values(g)) if (arr.length >= 3) { const [h, x, y] = arr; h.star = st + 1; h.items = [...h.items, ...x.items, ...y.items].slice(0, 3); b.units = b.units.filter(u => u !== x && u !== y); ch = true; } } }
   }
   function botSell(b, u) { const s = S(); const c = TL.data.champ(u.champ); b.gold += E.sellValue(c.cost, u.star); s.pool[u.champ] = (s.pool[u.champ] || 0) + E.copies(u.star); b.items.push(...(u.items || [])); u.items = []; b.units = b.units.filter(x => x !== u); }
+  function botActiveTraits(board) {
+    return TRS(board || []).filter(t => t.active >= 0 && t.trait && t.trait.type !== 'unique');
+  }
+  function botActiveTraitCount(board) { return botActiveTraits(board).length; }
+  function botBoardValue(board, b) {
+    const list = TRS(board || []);
+    const active = list.filter(t => t.active >= 0 && t.trait && t.trait.type !== 'unique');
+    let value = power(board || [], list).p + active.length * 0.22
+      + TL.sum(active.map(t => Math.max(0, Number(t.active) || 0))) * 0.045;
+    // Small bonus for a 9-trait Smeech unlock, never enough to sacrifice a clearly stronger board.
+    if (b && b.level >= 9 && !b.unlocked?.smeech) {
+      value += Math.min(9, active.length) * 0.075;
+      if (active.length >= 9) value += 0.55;
+    }
+    return value;
+  }
+  function botFlexGain(b, cid) {
+    const c = TL.data.champ(cid); if (!c) return -Infinity;
+    const d = deckOf(b);
+    const source = Array.isArray(b.board) && b.board.length ? b.board : (b.units || []);
+    const seen = new Set();
+    const current = source.filter(u => u && !seen.has(u.champ) && seen.add(u.champ))
+      .slice(0, Math.max(1, b.level || 1)).map(u => ({ ...u, items: (u.items || []).slice() }));
+    if (!current.length) return 0;
+    const base = botBoardValue(current, b);
+    const candidate = { champ: cid, star: 1, items: [] };
+    const options = [];
+    if (current.length < Math.max(1, b.level || 1)) options.push([...current, candidate]);
+    else current.forEach(u => {
+      if (d && d.carries.includes(u.champ)) return;
+      options.push([...current.filter(x => x !== u), candidate]);
+    });
+    if (!options.length) return -1;
+    return Math.max(...options.map(board => botBoardValue(board, b))) - base;
+  }
+  function botFlexWant(b, cid) {
+    const c = TL.data.champ(cid); if (!c) return 0;
+    const own = botCopies(b, cid);
+    if (own >= 3) return 0;
+    if (own > 0) return 2.1;
+    if (b.units.length >= b.level + 7 && c.cost < 7) return 0;
+    const gain = botFlexGain(b, cid);
+    const skill = Number.isFinite(b.skill) ? b.skill : 0.75;
+    const threshold = c.cost === 7 ? -0.10 + skill * 0.10
+      : c.cost >= 4 ? 0.10 + skill * 0.12 : 0.22 + skill * 0.14;
+    if (gain < threshold) return 0;
+    return Math.max(1.0, Math.min(3.2, 1.0 + gain * 0.38 + (c.cost >= 5 ? 0.25 : 0)));
+  }
+  function botDeckEvidence(b, d) {
+    if (!d) return 0;
+    let score = 0;
+    (d.units || []).forEach(u => {
+      const copies = botCopies(b, u.champ);
+      if (copies) score += (d.carries || []).includes(u.champ) ? 1.45 : 0.55;
+      if ((b.board || []).some(x => x.champ === u.champ)) score += (d.carries || []).includes(u.champ) ? 0.55 : 0.2;
+    });
+    const recipes = (d.units || []).filter(u => (d.carries || []).includes(u.champ))
+      .flatMap(u => u.items || []).flatMap(id => TL.data.item(id)?.recipe || []);
+    (b.items || []).filter(id => TL.data.item(id)?.type === 'component')
+      .forEach(id => { if (recipes.includes(id)) score += 0.45; });
+    (b.items || []).filter(id => TL.data.item(id)?.type === 'completed').forEach(id => {
+      const fit = Math.max(0, ...(d.units || []).map(u => itemFit(d, u.champ, id) * ((d.carries || []).includes(u.champ) ? 1.5 : 1)));
+      if (fit >= 2.5) score += 0.55; else if (fit >= 1.4) score += 0.25;
+    });
+    return score;
+  }
   function botWants(b, cid) {
     const s = S(); const c = TL.data.champ(cid); if (!c) return 0; const d = deckOf(b);
     const own = botCopies(b, cid);
-    if (d) { const du = d.units.find(u => u.champ === cid); if (du) { const goal = E.copies(Math.max(2, Math.min(3, Number(du.star) || 2))); return own < goal ? (d.carries.includes(cid) ? 3 : 2) : 0; }
-      // off-comp unit: people never leave a board slot empty — buy a filler (pairs / shared traits / higher cost first)
-      const uniq0 = new Set(b.units.map(u => u.champ)).size; if (!own && uniq0 < b.level) return 1.5 + c.cost * 0.1;
-      const fielded = (b.board || []).some(x => x.champ === cid); if (fielded && own < 3) return 2; // finish the 2★ of what is on the board (people do)
-      return own > 0 && own < 3 && s.stage <= 3 ? 0.5 : own > 0 && own < 3 && uniq0 <= b.level ? 1.2 : 0; }
-    // flexible early game: pairs, upgrades, shared traits, higher cost
-    if (own > 0 && own < 9) return 2;
-    const traits = new Set(b.units.flatMap(u => TL.data.champ(u.champ)?.traits || []));
-    const share = c.traits.filter(t => traits.has(t)).length;
+    if (d) {
+      const du = d.units.find(u => u.champ === cid);
+      if (du) {
+        const goal = E.copies(Math.max(2, Math.min(3, Number(du.star) || 2)));
+        return own < goal ? (d.carries.includes(cid) ? 3 : 2) : 0;
+      }
+      const flex = botFlexWant(b, cid);
+      if (flex > 0) return flex;
+      const uniq0 = new Set(b.units.map(u => u.champ)).size;
+      if (!own && uniq0 < b.level) return 1.5 + c.cost * 0.1;
+      const fielded = (b.board || []).some(x => x.champ === cid);
+      if (fielded && own < 3) return 2;
+      return 0;
+    }
+    if (own > 0 && own < 3) return 2;
     const uniq = new Set(b.units.map(u => u.champ)).size;
-    if (uniq < b.level) return 2; // empty board slot → buy something to field (people never leave slots empty)
-    // early game people fill the bench with anything that can pair up or shares a trait (more copies seen → more 2★)
+    if (uniq < b.level) return 2;
     const room = s.stage <= 2 ? b.level + 3 : b.level + 2;
-    return b.units.length < room ? 0.7 + share * 0.5 + (c.cost >= 2 ? 0.25 : 0) + (c.cost >= 3 && b.level >= 5 ? 0.3 : 0) + (s.stage <= 2 && c.cost === 1 ? 0.25 : 0) : 0;
+    const base = b.units.length < room
+      ? 0.7 + (c.cost >= 2 ? 0.25 : 0) + (c.cost >= 3 && b.level >= 5 ? 0.3 : 0) + (s.stage <= 2 && c.cost === 1 ? 0.25 : 0)
+      : 0;
+    return Math.max(base, botFlexWant(b, cid));
   }
   function botChooseDeck(b, allowPivot = false) {
     const s = S(); const D = decks(); if (!D.length) return;
