@@ -1614,7 +1614,7 @@
       const res = TL.battle.run(battleBoard(s.board), eb, { pBuffs: augBuffs(s.augments), pLevel: s.level, eBuffs: augBuffs(ob.augs), eLevel: ob.level, ...myBattleOpts() });
       liveRes = res; livePlayer = null;
       const me = power(s.board, TRS(s.board)), op = power(eb, TRS(eb));
-      s.pendingBattle = { kind: 'pvp', r: rid(), winner: res.winner, surv: res.survivors.E, mySurv: res.survivors.P, time: res.time, opp: oi, oppName: ob.name, deck: `Lv${ob.level} · ${(ob.board || []).length}명`, me: me.p, op: op.p, trk: battleTrack(res, 'P') };
+      s.pendingBattle = { kind: 'pvp', r: rid(), winner: res.winner, surv: res.survivors.E, mySurv: res.survivors.P, time: res.time, opp: oi, oppName: ob.name, deck: `Lv${ob.level} · ${(ob.board || []).length}명`, me: me.p, op: op.p, trk: battleTrack(res, 'P'), botStats: res.stats?.E || null, botUnits: res.units.filter(u => u.side === 'E' && u.champ === 'malzahar').map(u => ({ side: u.side, champ: u.champ, dealt: u.dealt })) };
     }
     s.phase = 'combat'; TL.save(); render();
   }
@@ -1630,6 +1630,8 @@
     }
     const win = pb.winner === 'P';
     if (pb.mp && s.mp && s.mp.lastRes) { mpApplySeats(s.mp.lastRes); s.mp.lastRes = null; }
+    const opponentBot = s.bots[pb.opp];
+    if (opponentBot) botCombatProgress(opponentBot, pb.botStats, pb.botUnits || [], 'E');
     s.lastOpps = [...(s.lastOpps || []), pb.opp].slice(-4); s.nextOpp = null;
     resolvePvp(win, win ? 0 : Math.max(1, pb.surv), { me: pb.me, opp: pb.op, pWin: 1 / (1 + Math.exp(-(pb.me / Math.max(0.1, pb.op) - 1) * 6)), oppIdx: pb.opp, oppName: pb.oppName, mySurv: pb.mySurv, draw: pb.winner === 'draw', battle: true, mp: !!pb.mp });
   }
