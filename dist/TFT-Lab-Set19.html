@@ -7890,8 +7890,8 @@ window.TL = window.TL || {};
   }
   function detail(kind, x) {
     const src = image(kind, x);
-    const glb = TL.models[{ arenas: 'arena', tacticians: 'tactician', champions: 'champion' }[kind]](x.id);
-    const model = !glb && KHADA[kind]?.[x.id];
+    const model = KHADA[kind]?.[x.id]; // 강도깨비 GLB에는 몸통 색(전용 셰이더)이 없어 임베드를 우선한다
+    const glb = !model && TL.models[{ arenas: 'arena', tacticians: 'tactician', champions: 'champion' }[kind]](x.id);
     let facts = '';
     if (kind === 'arenas') {
       facts = '<div class="tc-fact"><span>Riot ID</span><b>' + esc(x.riotId) + '</b></div>' +

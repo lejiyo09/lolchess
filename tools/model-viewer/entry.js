@@ -29,13 +29,18 @@ window.TFT_MODEL_VIEWER = async function mount(el, url) {
   mixer.update(0); gltf.scene.updateMatrixWorld(true);
 
   // Skinned bounds must come from the posed skeleton, not the bind pose.
-  const box = new THREE.Box3();
+  // Parts parked far from the main mesh (hidden bullets etc.) must not affect framing.
+  const parts = [];
   gltf.scene.traverse(o => {
     o.frustumCulled = false;
     if (!o.isMesh) return;
-    if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); }
-    else box.expandByObject(o);
+    if (o.isSkinnedMesh) o.computeBoundingBox(); else o.geometry.computeBoundingBox();
+    parts.push({ n: o.geometry.attributes.position.count, box: (o.isSkinnedMesh ? o.boundingBox : o.geometry.boundingBox).clone().applyMatrix4(o.matrixWorld) });
   });
+  parts.sort((p, q) => q.n - p.n);
+  const box = parts.length ? parts[0].box.clone() : new THREE.Box3(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
+  const main = box.clone(), reach = main.getSize(new THREE.Vector3()).length() * 1.5;
+  for (const p of parts) if (main.distanceToPoint(p.box.getCenter(new THREE.Vector3())) < reach) box.union(p.box);
   const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
   const radius = Math.max(size.length() / 2, 1e-3);
   camera.near = radius / 100; camera.far = radius * 100;
@@ -60,7 +65,7 @@ window.TFT_MODEL_VIEWER = async function mount(el, url) {
   };
   renderer.setAnimationLoop(() => {
     // The modal is hidden or its body replaced without a close event, so clean up from here.
-    if (!el.isConnected || !el.offsetParent) return dispose();
+    if (!el.isConnected || !el.getClientRects().length) return dispose();
     mixer.update(clock.getDelta()); controls.update(); renderer.render(scene, camera);
   });
   return { animations: gltf.animations.map(a => a.name), initial: first && first.name, play, dispose };
