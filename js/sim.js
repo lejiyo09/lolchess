@@ -346,7 +346,23 @@
         if (count) got.push(`${TL.data.name(TL.data.champ(cid))}${count > 1 ? ` ×${count}` : ''}`);
       }
       else if (g.k === 'copyChamp') { const cid = why.champ; if (cid && grantChamp(cid, g.star || 2)) got.push(`${TL.data.name(TL.data.champ(cid))} ${g.star || 2}★`); }
-      else if (g.k === 'cloneRandomBoard') { const unique = new Set(s.board.map(u => u.champ)).size; if (unique >= 3 && s.board.length) { const target = TL.pick(s.board); if (grantChamp(target.champ, 1)) got.push(`${TL.data.name(TL.data.champ(target.champ))} 복제`); } else log('복제: 보드 고유 챔피언 3명 미만 — 대체 골드 보상은 미구현', 'sys'); }
+      else if (g.k === 'cloneRandomBoard') {
+        const unique = new Set(s.board.map(u => u.champ)).size;
+        if (s.board.length) {
+          const target = TL.pick(s.board);
+          const targetChamp = TL.data.champ(target.champ);
+          if (unique >= 3) {
+            if (grantChamp(target.champ, 1)) got.push(`${TL.data.name(targetChamp)} 복제`);
+          } else {
+            const gold = Math.max(0, Number(targetChamp?.cost) || 0);
+            if (gold > 0) {
+              s.gold += gold;
+              got.push(`복제 대신 ${gold}G`);
+              log(`복제 생성: 서로 다른 챔피언 3명 미만 → 복사 대상 ${TL.data.name(targetChamp)}의 코스트만큼 +${gold}G`, 'aug');
+            } else log('복제 생성: 골드 보상을 계산할 챔피언이 없어 보상을 건너뜀', 'sys');
+          }
+        } else log('복제 생성: 보드에 챔피언이 없어 보상을 건너뜀', 'sys');
+      }
       else if (g.k === 'hp') { s.hp += n; got.push(`체력 +${n}`); }
       else if (g.k === 'item') { for (let i = 0; i < n; i++) s.items.push(g.id); got.push(TL.data.itn(g.id) + (n > 1 ? ' ×' + n : '')); }
       else if (g.k === 'randComp') {
