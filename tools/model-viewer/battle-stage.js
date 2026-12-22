@@ -39,8 +39,8 @@ async function loadProto(url) {
     box.applyMatrix4(o.matrixWorld);
   }
   const size = box.isEmpty() ? new THREE.Vector3(1, 1, 1) : box.getSize(new THREE.Vector3());
-  // Keep the exports' own size differences, but compressed: a 2 m champion is 0.95 hexes tall, Teemo less, Baron over twice that.
-  const tall = THREE.MathUtils.clamp(0.95 * Math.sqrt(size.y / 2), 0.62, 2.1);
+  // Keep the exports' own size differences, but compressed: a 2 m champion is 1.05 hexes tall, as in the game, Teemo less, Baron over twice that.
+  const tall = THREE.MathUtils.clamp(1.05 * Math.sqrt(size.y / 2), 0.7, 2.25);
   return { root, clips, height: size.y, fit: Math.min(tall / size.y, 1.35 * tall / Math.max(size.x, size.z)), floor: box.isEmpty() ? 0 : box.min.y };
 }
 function getProto(key, load) {

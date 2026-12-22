@@ -1,20 +1,21 @@
 /* TFT Lab — the battle board seen through the in-game player camera.
-   Coordinates are the game's own (CommunityDragon: map22/base.materials.bin): the board is centred on 2000,2000, hexes are
-   178.3 apart in rows 154.8 apart, +z points at the enemy side. The arena geometry (.mapgeo) is not published, so the scenery is
+   Coordinates are the game's own (CommunityDragon: map22/base.materials.bin): the board is centred on 2000,2000
+   and +z points at the enemy side. Hexes are 212 apart: they fill the floor between the gold columns and the benches, which also
+   fits where units stand in game screenshots. The arena geometry (.mapgeo) is not published, so the scenery is
    Riot's render of the Default Arena re-projected to that camera, with the full-size floor texture on top. Both images load from
    CommunityDragon; nothing is stored here. Without them the board stays plain, in the same perspective. */
 'use strict';
 (function (TL) {
   const CD = 'https://raw.communitydragon.org/latest/game/assets/';
   const SCENE = CD + 'loadouts/tftmapskins/square_battlefield_lg_base.png', FLOOR = CD + 'maps/kitpieces/tft/textures/base/battlefield_a.png';
-  const HEX = 178.3, ROW = 154.8, MID = 2000;
+  const HEX = 212, ROW = HEX * Math.sqrt(3) / 2, MID = 2000;
   // Player camera: solved from the four brazier positions in a 1920×1080 game screenshot (within about 4 px).
   const GAME = { pitch: 48.1, fov: 30, dist: 3540, x: 1956, z: 1709, w: 1920, h: 1080 };
   // Camera of the 512×512 render, and the ground area covered by the floor texture: solved by matching the two images.
   const RENDER = { pitch: 42.076, fov: 32.839, dist: 4285.6, x: 2012.8, z: 1420.2, w: 512, h: 512 };
   const GROUND = { x0: 1044.6, x1: 2955.3, z0: 1088.8, z1: 2848.2 };
   // Visible part of the 1920×1080 game view; phones get a closer one.
-  const WIDE = { x: 270, y: -40, w: 1390, h: 940 }, NEAR = { x: 435, y: 70, w: 1070, h: 790 };
+  const WIDE = { x: 270, y: -40, w: 1390, h: 940 }, NEAR = { x: 395, y: 10, w: 1140, h: 850 };
   const FIRES = [[1036, 175, 999], [2892, 175, 995], [2971, 172, 3057], [1120, 170, 3055]];
 
   function project(cam, x, y, z) {
@@ -51,7 +52,7 @@
       // Height of a point h hex widths above a hex, in % of that hex's box (0 = top edge)
       head(r, c, h) { const [x, z] = centre(r, c), a = at(x, 0, z), b = at(x, h * HEX, z); return 50 - (a.y - b.y) / (HEX * a.scale * 0.8) * 100; },
       hexes() {
-        const R = HEX / Math.sqrt(3) * 0.95;
+        const R = HEX / Math.sqrt(3) * 0.92;
         return `<svg class="ar-grid" viewBox="0 0 ${crop.w} ${crop.h}" aria-hidden="true">${Array.from({ length: 56 }, (_, k) => {
           const r = Math.floor(k / 7), [x, z] = centre(r, k % 7);
           return `<polygon class="ar-hex ${r < 4 ? 'en' : 'me'}" points="${[0, 1, 2, 3, 4, 5].map(i => { const t = i * Math.PI / 3, p = at(x + R * Math.sin(t), 0, z + R * Math.cos(t)); return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ')}"/>`;
