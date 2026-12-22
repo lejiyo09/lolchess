@@ -1379,6 +1379,7 @@
     return out;
   }
   function botBoardBuild(b) {
+    b.units = (b.units || []).filter(u => u && u.champ && TL.data.champ(u.champ));
     const d = deckOf(b); const posOf = {}; (d ? (d.levels[String(b.level)]?.board || d.final) : []).forEach(x => { posOf[x.champ] = x.pos; }); (d?.final || []).forEach(x => { if (posOf[x.champ] == null) posOf[x.champ] = x.pos; });
     const seen = new Set();
     const pick0 = b.units.slice().sort((x, y) => { const dx = d && d.units.some(u => u.champ === x.champ), dy = d && d.units.some(u => u.champ === y.champ); return (dy - dx) || (y.star * 3 + TL.data.champ(y.champ).cost + y.items.length) - (x.star * 3 + TL.data.champ(x.champ).cost + x.items.length); })
@@ -1403,6 +1404,7 @@
     // Migrate older saved games lazily; assignDecks is not rerun when a live save is restored.
     b.unlocked = b.unlocked || {};
     b.guaranteed = Array.isArray(b.guaranteed) ? b.guaranteed : [];
+    b.units = (b.units || []).filter(u => u && u.champ && TL.data.champ(u.champ));
     b.instruments = Array.isArray(b.instruments) ? b.instruments : [];
     b.malzDmg = Number(b.malzDmg) || 0;
     b.sonaInsp = Number(b.sonaInsp) || 0;
