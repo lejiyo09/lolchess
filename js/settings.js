@@ -83,10 +83,24 @@
   }
   function previewApply(cand, label) {
     const v = TL.data.validate(cand);
-    const diff = TL.data.diff(TL.data.bundle(), cand);
+    let diff, diffError = '';
+    try { diff = TL.data.diff(TL.data.bundle(), cand); }
+    catch (e) {
+      diffError = e && e.message ? e.message : String(e);
+      diff = {
+        champions: { added: [], removed: [], changed: [] },
+        traits: { added: [], removed: [], changed: [] },
+        items: { added: [], removed: [] },
+        augments: { added: [], removed: [] },
+        arenas: { added: [], removed: [], changed: [] },
+        tacticians: { added: [], removed: [], changed: [] },
+        odds: [], rules: []
+      };
+    }
     const list = (t, arr) => arr.length ? `<div class="tiny"><b>${t}</b> ${arr.slice(0, 40).map(TL.esc).join(', ')}${arr.length > 40 ? ` 외 ${arr.length - 40}` : ''}</div>` : '';
     const body = `<div class="tiny">${TL.esc(label)}</div>
       <h4>검증 결과</h4>${v.errors.length ? `<div class="notice red tiny">오류 ${v.errors.length}개 — 그대로는 적용할 수 없어. "자동 복구 후 적용"을 쓰거나 파일을 수정해.<br>${v.errors.slice(0, 15).map(TL.esc).join('<br>')}</div>` : '<div class="notice green tiny">오류 없음</div>'}${v.warnings.length ? `<details><summary>경고 ${v.warnings.length}개</summary><div class="tiny">${v.warnings.slice(0, 60).map(TL.esc).join('<br>')}</div></details>` : ''}
+      ${diffError ? `<div class="notice tiny">변경 내역 계산을 생략했어: ${TL.esc(diffError)}</div>` : ''}
       <h4>변경 내역 (현재 → 가져올 데이터)</h4><div class="tiny gold-t">${TL.esc(TL.data.diffSummary(diff))}</div>
       ${list('챔피언 추가:', diff.champions.added)}${list('챔피언 제거:', diff.champions.removed)}${list('챔피언 변경:', diff.champions.changed)}${list('특성 추가:', diff.traits.added)}${list('특성 제거:', diff.traits.removed)}${list('특성 단계 변경:', diff.traits.changed)}${list('아이템 +:', diff.items.added)}${list('아이템 −:', diff.items.removed)}${list('증강 +:', diff.augments.added.slice(0, 20))}${list('증강 −:', diff.augments.removed.slice(0, 20))}${list('아레나 추가:', diff.arenas.added)}${list('아레나 제거:', diff.arenas.removed)}${list('전략가 추가:', diff.tacticians.added)}${list('전략가 제거:', diff.tacticians.removed)}${list('상점 확률:', diff.odds)}${list('규칙:', diff.rules)}
       <div class="notice blue tiny" style="margin-top:6px">적용 전 현재 데이터셋은 IndexedDB에 자동 백업돼(최근 8개 유지). 저장된 조합/기록에서 사라진 챔피언은 표시되지 않을 수 있어.</div>`;
