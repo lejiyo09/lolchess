@@ -1400,8 +1400,16 @@
   }
   function botUnlockCheck(b) {
     if (!b || b.mirror) return [];
+    // Migrate older saved games lazily; assignDecks is not rerun when a live save is restored.
     b.unlocked = b.unlocked || {};
     b.guaranteed = Array.isArray(b.guaranteed) ? b.guaranteed : [];
+    b.instruments = Array.isArray(b.instruments) ? b.instruments : [];
+    b.malzDmg = Number(b.malzDmg) || 0;
+    b.sonaInsp = Number(b.sonaInsp) || 0;
+    b.rakanWinStreak = Number(b.rakanWinStreak) || 0;
+    b.rakanLossStreak = Number(b.rakanLossStreak) || 0;
+    b.rakanWinDone = !!b.rakanWinDone;
+    b.rakanLossDone = !!b.rakanLossDone;
     const gained = [];
     const unlock = id => { if (b.unlocked[id]) return; b.unlocked[id] = true; b.guaranteed.push(id); gained.push(id); };
     const active = botActiveTraitCount(b.board || []);
