@@ -1051,11 +1051,11 @@
   }
   const deckOf = b => (b && b.deck ? decks().find(d => d.id === b.deck) || null : null);
   const deckName = d => (d ? (TL.views.meta?.deckTitle ? TL.views.meta.deckTitle(d) : d.id) : '덱 미정 (유동 운영)');
-  function botChampCandidates(b, cost, allowUnlocked = true, excludeCounts = {}) {
+  function botChampCandidates(b, cost, allowUnlocked = true, excludeCounts = {}, includeSeven = true) {
     const s = S(), plan = deckOf(b);
     const planUnlock = new Set(plan && s.stage >= 4 ? plan.units.map(u => u.champ) : []);
     return TL.data.champs().filter(c => {
-      if (!(c.cost === cost || (cost === 5 && c.cost === 7)) || c.formOf) return false;
+      if (!(c.cost === cost || (includeSeven && cost === 5 && c.cost === 7)) || c.formOf) return false;
       if (c.unlock) {
         if (!allowUnlocked) return false;
         if (c.cost === 7 && !b.unlocked?.[c.id]) return false;
@@ -1064,11 +1064,11 @@
       return Math.max(0, (s.pool[c.id] || 0) - (excludeCounts[c.id] || 0)) > 0;
     });
   }
-  function botDraw(b, level, costOnly, allowUnlocked = true, excludeCounts = {}) {
+  function botDraw(b, level, costOnly, allowUnlocked = true, excludeCounts = {}, includeSeven = true) {
     const odds = E.oddsRow(level);
     for (let t = 0; t < 12; t++) {
       const cost = costOnly || rollTier(odds);
-      const list = botChampCandidates(b, cost, allowUnlocked, excludeCounts);
+      const list = botChampCandidates(b, cost, allowUnlocked, excludeCounts, includeSeven);
       const weights = list.map(c => Math.max(0, (S().pool[c.id] || 0) - (excludeCounts[c.id] || 0)));
       const total = TL.sum(weights); if (!total) continue;
       let r = Math.random() * total;
@@ -1470,7 +1470,7 @@
       else if (g.k === 'randComp') for (let i = 0; i < n; i++) b.items.push(TL.pick(comps).id);
       else if (g.k === 'randDone' || g.k === 'randEmblem') for (let i = 0; i < n; i++) b.items.push(TL.pick(itemPool(g.k === 'randDone' ? 'completed' : 'emblem', g)).id);
       else if (g.k === 'choice') b.items.push(TL.pick(itemPool(g.pool, g)).id);
-      else if ((g.k === 'randChamp' || g.k === 'champ') && b.units.length < 18) for (let i = 0; i < n; i++) { const id = g.k === 'champ' ? g.id : botDraw(b, 9, g.cost); if (id && (s.pool[id] || 0) >= E.copies(g.star || 1)) { s.pool[id] -= E.copies(g.star || 1); b.units.push({ id: TL.uid('b'), champ: id, star: g.star || 1, items: [] }); } }
+      else if ((g.k === 'randChamp' || g.k === 'champ') && b.units.length < 18) for (let i = 0; i < n; i++) { const id = g.k === 'champ' ? g.id : botDraw(b, 9, g.cost, true, {}, false); if (id && (s.pool[id] || 0) >= E.copies(g.star || 1)) { s.pool[id] -= E.copies(g.star || 1); b.units.push({ id: TL.uid('b'), champ: id, star: g.star || 1, items: [] }); } }
       else if (g.k === 'reroll') b.freeRolls = (b.freeRolls || 0) + (g.perLevel ? b.level + 1 : n);
     });
     botMerge(b);
