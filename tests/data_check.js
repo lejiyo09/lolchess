@@ -224,6 +224,20 @@ const { chromium } = require('playwright'); const path = require('path');
     return { available:true, gold:s.gold, boardCount:s.board.length, benchCount:s.bench.filter(Boolean).length, expectedCost:3 };
   });
   ok('복제 생성: 고유 챔피언 3명 미만이면 복사 대신 대상 코스트만큼 골드', cloningAudit.available && cloningAudit.gold === cloningAudit.expectedCost && cloningAudit.benchCount === 0, JSON.stringify(cloningAudit));
+  const staleShopAudit = await p.evaluate(() => {
+    const A = TL.views.sim._api;
+    A.newGame({ encounter:'random', scenario:{ stage:3, round:2, hp:80, gold:30, level:5, xp:0, streak:0 } });
+    const s = TL.state.sim; s.phase = 'planning';
+    s.shop = ['champion-from-removed-set', null, null, null, null];
+    A.buy(0);
+    const staleChampionRemoved = s.shop[0] === null;
+    s.shop = ['inst:99', null, null, null, null];
+    A.buy(0);
+    const invalidInstrumentRemoved = s.shop[0] === null && !(s.trk.instruments || []).includes(99);
+    return { staleChampionRemoved, invalidInstrumentRemoved };
+  });
+  ok('오래된 세트의 상점 챔피언 구매 시 안전하게 카드 제거', staleShopAudit.staleChampionRemoved, JSON.stringify(staleShopAudit));
+  ok('잘못된 등급의 신비로운 악기 구매 차단', staleShopAudit.invalidInstrumentRemoved, JSON.stringify(staleShopAudit));
   const baronCheck = await p.evaluate(() => {
     const results = [1,2,3].map(star => {
       const r = TL.battle.run(
