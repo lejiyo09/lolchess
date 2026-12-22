@@ -170,13 +170,13 @@ const { chromium } = require('playwright'); const path = require('path');
   const augmentAudit = await p.evaluate(() => {
     const all = TL.data.augs(), active = all.filter(a => a.status !== 'disabled');
     const parse = id => TL.augGrant.parse(active.find(a => a.id === id));
-    const ids = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','cloning','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','soul-awakening','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice','stats-on-stats','stats-on-stats-ii','slice-of-life','no-scout-no-pivot'];
+    const ids = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','cloning','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','soul-awakening','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice','stats-on-stats','stats-on-stats-ii','slice-of-life','no-scout-no-pivot','aim-high','it-s-me-baby'];
     const parsed = Object.fromEntries(ids.map(id => { const p = parse(id); return [id, { grants:p.grants.length, triggers:p.triggers.length, buffs:p.buffs.length, flags:Object.keys(p.flags).length, skipped:p.skipped.length }]; }));
-    const okIds = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','soul-awakening','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice','stats-on-stats','stats-on-stats-ii','slice-of-life','no-scout-no-pivot'];
+    const okIds = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','soul-awakening','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice','stats-on-stats','stats-on-stats-ii','slice-of-life','no-scout-no-pivot','aim-high','it-s-me-baby'];
     return { total:all.length, active:active.length, parserNoThrow:active.every(a => { try { TL.augGrant.parse(a); return true; } catch (_) { return false; } }), supported:parsed, knownSupported:okIds.every(id => parsed[id] && parsed[id].grants+parsed[id].triggers+parsed[id].buffs+parsed[id].flags > 0 && parsed[id].skipped === 0) };
   });
   ok('증강 전체 파서 전수 실행: 367개 예외 없음', augmentAudit.parserNoThrow && augmentAudit.active === 367 && augmentAudit.total === 368);
-  ok('주요 증강 28종: 효과 정의 및 미해석 문장 0', augmentAudit.knownSupported, JSON.stringify(augmentAudit.supported));
+  ok('주요 증강 34종: 효과 정의 및 미해석 문장 0', augmentAudit.knownSupported, JSON.stringify(augmentAudit.supported));
   const augmentBattleAudit = await p.evaluate(() => {
     const arcane = TL.augGrant.parse(TL.data.aug('arcane-viktor-y'));
     const good = TL.augGrant.parse(TL.data.aug('good-for-something'));
@@ -217,6 +217,27 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('Stats On Stats: 즉시 2개 + 5라운드 후 2개 소모품', augmentEconomyEvents.statsNow===2 && augmentEconomyEvents.statsAfterFive===4, JSON.stringify(augmentEconomyEvents));
   ok('Slice of Life: 선택 즉시 2개 및 다음 스테이지 2개 챔피언 지급', augmentEconomyEvents.sliceNowCopies===2 && augmentEconomyEvents.sliceNow.every(x=>x.cost===2) && augmentEconomyEvents.sliceNextCopies===4 && augmentEconomyEvents.sliceNext.filter(x=>x.cost===3).reduce((n,x)=>n+x.copies,0)===2, JSON.stringify(augmentEconomyEvents));
   ok('NO SCOUT NO PIVOT: 전투 후 고정 및 영구 스탯 스택 전달', augmentEconomyEvents.locked.flag && augmentEconomyEvents.locked.stacks===1 && augmentEconomyEvents.locked.fx===1 && augmentEconomyEvents.stillOnBoard && augmentEconomyEvents.stillNotBenched && augmentEconomyEvents.stillNotSold, JSON.stringify(augmentEconomyEvents));
+  const augmentPurchaseAudit = await p.evaluate(() => {
+    const A = TL.views.sim._api;
+    const start = id => {
+      const a=TL.data.aug(id), [stage,round]=a.rounds[0].split('-').map(Number);
+      A.newGame({encounter:'random',scenario:{stage,round,hp:80,gold:100,level:5,xp:0,streak:0}});
+      const s=TL.state.sim; s.phase='augment'; s.augTier=a.tier; s.augOffer=[id]; A.pickAug(id); return s;
+    };
+    let s=start('aim-high');
+    const unlocks=TL.data.champs().filter(c=>c.unlock&&c.cost===5);
+    const first=unlocks[0], second=unlocks.find(c=>c.id!==first?.id);
+    s.shop[0]=first.id; A.buy(0); s.shop[0]=second.id; A.buy(0);
+    const aimHigh={gold:s.gold,claimed:s.augFlags.aimHighBought||[],validItems:s.items.length===2&&s.items.every(id=>TL.data.item(id))};
+    s=start('it-s-me-baby');
+    const taric=TL.data.champ('taric'); s.board=[{id:'championship-test',champ:'taric',star:1,pos:27,items:[]}]; s.bench=Array(9).fill(null);
+    const bb=A.battleBoard(s.board), fx=bb[0]?.fx||{};
+    const battle=TL.battle.run(bb,[{pos:0,monster:{name:'연습 허수아비',hp:5000000,ad:0,as:0.1,armor:0,mr:0,range:1}}],{record:false});
+    const u=battle.units.find(x=>x.side==='P'&&x.champ==='taric');
+    return {aimHigh,championship:{flag:!!fx.itsMeBaby,startPos:u?.startPos,asRatio:u?.as/u?.baseAs,carriedKills:fx.itsMeKills??null}};
+  });
+  ok('Aim High: 서로 다른 해금 5코스트 2회 구매 시 추천 아이템 2개 +14G', augmentPurchaseAudit.aimHigh.claimed.length===2 && new Set(augmentPurchaseAudit.aimHigh.claimed).size===2 && augmentPurchaseAudit.aimHigh.gold===104 && augmentPurchaseAudit.aimHigh.validItems, JSON.stringify(augmentPurchaseAudit.aimHigh));
+  ok('It’s Me, Baby: 우하단 헥스에서 공속 +15% 전투 적용', augmentPurchaseAudit.championship.flag && augmentPurchaseAudit.championship.startPos===27 && Math.abs(augmentPurchaseAudit.championship.asRatio-1.15)<0.01, JSON.stringify(augmentPurchaseAudit.championship));
   await p.evaluate(() => TL.go('augments')); await p.waitForTimeout(80);
   ok('비활성 증강 표시', await p.isVisible('.pill.red:has-text("19.2 일시 비활성화")'));
   ok('대회 전용 UI 제거', await p.evaluate(() => !/D-\d+|대회 대비|점수표/.test(document.body.innerText)));
