@@ -1058,6 +1058,31 @@
     while (b.level < (R.maxLevelByXp || 10)) { const need = E.xpToNext(b.level); if (need == null || b.xp < need) break; b.xp -= need; b.level++; if (b.augTrig) { botFire(b, 'levelup'); botFire(b, 'level', { level: b.level }); } }
   }
   const botCopies = (b, cid) => TL.sum(b.units.filter(u => u.champ === cid).map(u => E.copies(u.star)));
+  // Only units marked as 3-star targets by the actual deck data should keep a reroll bot at its roll level.
+  function botRerollTargets(b, d = deckOf(b)) {
+    if (!d || d.styleGroup !== 'reroll') return [];
+    return (d.units || []).filter(u => d.carries.includes(u.champ) && Math.max(2, Math.min(3, Number(u.star) || 2)) >= 3).map(u => u.champ);
+  }
+  function botRerollComplete(b, d = deckOf(b)) {
+    const targets = botRerollTargets(b, d);
+    return targets.length > 0 && targets.every(cid => b.units.some(u => u.champ === cid && u.star >= 3));
+  }
+  // Lower priority for comps whose required copies are no longer available in the shared champion pool.
+  function botDeckSupplyPenalty(b, d) {
+    const s = S(); let penalty = 0;
+    (d?.units || []).forEach(u => {
+      const target = E.copies(Math.max(2, Math.min(3, Number(u.star) || 2)));
+      const owned = botCopies(b, u.champ);
+      const needed = Math.max(0, target - owned);
+      if (!needed) return;
+      const remaining = Math.max(0, Number(s.pool?.[u.champ]) || 0);
+      const shortage = Math.max(0, needed - remaining) / needed;
+      if (!shortage) return;
+      const isCarry = (d.carries || []).includes(u.champ);
+      penalty += shortage * (isCarry ? (target >= 9 ? 3.2 : 1.8) : 0.55);
+    });
+    return penalty;
+  }
   function botMerge(b) {
     let ch = true;
     while (ch) { ch = false; for (const st of [1, 2]) { const g = {}; b.units.forEach(u => { if (u.star === st) (g[u.champ] = g[u.champ] || []).push(u); }); for (const arr of Object.values(g)) if (arr.length >= 3) { const [h, x, y] = arr; h.star = st + 1; h.items = [...h.items, ...x.items, ...y.items].slice(0, 3); b.units = b.units.filter(u => u !== x && u !== y); ch = true; } } }
@@ -1066,7 +1091,7 @@
   function botWants(b, cid) {
     const s = S(); const c = TL.data.champ(cid); if (!c) return 0; const d = deckOf(b);
     const own = botCopies(b, cid);
-    if (d) { const du = d.units.find(u => u.champ === cid); if (du) { const isRerollCarry = d.carries.includes(cid) && d.styleGroup === 'reroll'; const goal = isRerollCarry ? E.copies(3) : E.copies(Math.max(2, du.star || 2)); return own < goal ? (d.carries.includes(cid) ? 3 : 2) : 0; }
+    if (d) { const du = d.units.find(u => u.champ === cid); if (du) { const goal = E.copies(Math.max(2, Math.min(3, Number(du.star) || 2))); return own < goal ? (d.carries.includes(cid) ? 3 : 2) : 0; }
       // off-comp unit: people never leave a board slot empty — buy a filler (pairs / shared traits / higher cost first)
       const uniq0 = new Set(b.units.map(u => u.champ)).size; if (!own && uniq0 < b.level) return 1.5 + c.cost * 0.1;
       const fielded = (b.board || []).some(x => x.champ === cid); if (fielded && own < 3) return 2; // finish the 2★ of what is on the board (people do)
@@ -1121,6 +1146,7 @@
       if (d.styleGroup === 'reroll' && b.hp < 50) sc += 1;
       if (d.styleGroup === 'reroll') sc -= Math.max(0, styles.reroll - 1) * 2.5;
       sc -= d.carries.reduce((sum, c) => sum + (carriesTaken[c] || 0) * 1.5, 0);
+      sc -= botDeckSupplyPenalty(b, d); // avoid committing to a reroll/carry line whose target copies are already exhausted
       return sc;
     };
     const ranked = D.map(d => [d, score(d)]).sort((x, y) => y[1] - x[1]);
@@ -1141,7 +1167,7 @@
     Object.entries(lt).forEach(([L, r]) => { if (rnum(r) <= now) lv = Math.max(lv, +L); });
     const listed = Object.keys(lt).map(Number); const lastL = listed.length ? Math.max(...listed) : 1; const lastT = rnum(lt[lastL] || '1.1');
     const m = /^(fast|roll)_(\d+)/.exec(d?.style || ''); const reroll = m && m[1] === 'roll';
-    const hit = reroll ? d.carries.some(cid => b.units.some(u => u.champ === cid && u.star >= 3)) : true;
+    const hit = reroll ? botRerollComplete(b, d) : true;
     const cap = !d ? 9 : m ? (reroll ? (hit || s.stage >= 5 ? 8 : +m[2] + 1) : +m[2]) : 9;
     for (let L = lastL + 1; L <= cap; L++) { const tStd = rnum(STD_LV[L] || '6.2'); const tAfter = lastT + 3 * (L - lastL); const at = Math.max(tStd, tAfter % 10 > E.roundsInStage(Math.floor(tAfter / 10)) ? (Math.floor(tAfter / 10) + 1) * 10 + 1 : tAfter); if (at <= now) lv = Math.max(lv, L); }
     if (b.style === 'tempo' && s.stage >= 3 && !reroll) lv = Math.max(lv, Math.min(cap, lv + (s.round >= 3 ? 1 : 0)));
@@ -1326,7 +1352,7 @@
     const nextL = b.level + 1, nextAt = lvT[nextL] ? rnum(lvT[nextL]) : null;
     const behindCurve = b.level < tgt; // missed the deck's level timing → save the whole level (real players stop buying extras)
     const reserve = behindCurve ? Math.min(60, costToNext()) : nextAt && nextAt > now && nextAt - now <= 3 ? Math.max(0, costToNext() - (R.passiveXpPerRound ?? 2) * (nextAt - now) / xpPer * xpCost) : 0;
-    const hitCarry = d && d.carries.some(cid => b.units.some(u => u.champ === cid && u.star >= 3));
+    const hitCarry = !!d && d.styleGroup === 'reroll' && botRerollComplete(b, d);
     const reroll = /^roll_/.test(d?.style || '') && !hitCarry; // above 50g, fast/standard players (and rerollers who hit) spend the excess on XP
     while (!reroll && now >= 35 && b.level < 9 && b.gold - (R.xpBuyCost || 4) >= 50 && g++ < 40) { b.gold -= R.xpBuyCost || 4; b.st.xp += R.xpBuyCost || 4; botXp(b, R.xpPerBuy || 4); }
     // roll-down decision: deck roll rounds / reroll deck at its level / low HP
@@ -2364,6 +2390,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, augBuffs, income };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, augBuffs, income };
   TL.views.sim = V;
 })(window.TL);
