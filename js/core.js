@@ -384,8 +384,8 @@ window.TL = window.TL || {};
       const arrays = [
         ['champions.champions', b.champions.champions, true],
         ['traits.traits', b.traits.traits, true],
-        ['items.items', b.items.items, false],
-        ['augments.augments', b.augments.augments, false],
+        ['items.items', b.items.items, true],
+        ['augments.augments', b.augments.augments, true],
       ];
       arrays.forEach(([name, rows, nonEmpty]) => {
         if (!Array.isArray(rows) || (nonEmpty && !rows.length)) errors.push(name + (Array.isArray(rows) ? ' 배열이 비어 있음' : ' 배열 아님'));
@@ -449,12 +449,13 @@ window.TL = window.TL || {};
       b.items.items.forEach((item, i) => {
         if (!isObj(item)) { errors.push('items[' + i + '] 객체 아님'); return; }
         if (!item.id || !item.name) errors.push('아이템 id/name 없음');
-        else itIds.add(item.id);
+        if (!['component', 'completed', 'emblem', 'special', 'radiant', 'artifact', 'support'].includes(item.type)) errors.push('아이템 ' + (item.name || item.id || i) + ': type 누락 또는 지원하지 않는 형식');
+        if (item.id) itIds.add(item.id);
       });
       b.items.items.forEach(item => {
         if (!isObj(item)) return;
         if (item.recipe != null) {
-          if (!Array.isArray(item.recipe)) errors.push(item.name + ': 조합법 배열 아님');
+          if (!Array.isArray(item.recipe) || item.recipe.length !== 2) errors.push(item.name + ': 조합법은 재료 2개 배열이어야 함');
           else item.recipe.forEach(r => { if (!itIds.has(r)) errors.push(item.name + ': 재료 ' + r + ' 없음'); });
         }
         if (item.grantsTrait && !tn.has(item.grantsTrait)) warnings.push(item.name + ': 특성 ' + item.grantsTrait + ' 없음');
@@ -561,9 +562,16 @@ window.TL = window.TL || {};
       }
 
       const itemSeen = new Set();
+      const baseItems = new Map(base.items.items.map(item => [item.id, item]));
       const beforeItems = fixed.items.items.length;
       fixed.items.items = fixed.items.items.filter(item => {
         if (!isObj(item) || !item.id || !item.name || itemSeen.has(item.id)) return false;
+        const validTypes = ['component', 'completed', 'emblem', 'special', 'radiant', 'artifact', 'support'];
+        if (!validTypes.includes(item.type)) {
+          const baseItem = baseItems.get(item.id);
+          if (baseItem) { item.type = baseItem.type; log.push(item.name + ': 아이템 유형을 내장 데이터로 복구'); }
+          else return false;
+        }
         itemSeen.add(item.id); return true;
       });
       if (beforeItems !== fixed.items.items.length) log.push('잘못된/중복 아이템 ' + (beforeItems - fixed.items.items.length) + '개 제거');
@@ -574,7 +582,9 @@ window.TL = window.TL || {};
       const itemIds = new Set(fixed.items.items.map(item => item.id));
       fixed.items.items.forEach(item => {
         if (item.recipe != null && (!Array.isArray(item.recipe) || item.recipe.length !== 2 || item.recipe.some(id => !itemIds.has(id)))) {
-          item.recipe = null; log.push(item.name + ': 잘못된 조합법 제거');
+          const baseItem = baseItems.get(item.id);
+          item.recipe = baseItem && Array.isArray(baseItem.recipe) ? TL.clone(baseItem.recipe) : null;
+          log.push(item.name + ': 잘못된 조합법을 내장 값으로 복구');
         }
       });
 
