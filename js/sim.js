@@ -1140,10 +1140,12 @@
   function botFlexGain(b, cid) {
     const c = TL.data.champ(cid); if (!c) return -Infinity;
     const d = deckOf(b);
-    const source = Array.isArray(b.board) && b.board.length ? b.board : (b.units || []);
+    // Rebuild from the current bench so a purchase earlier in this same shop immediately changes the next decision.
+    const source = (b.units && b.units.length ? b.units : (b.board || []));
     const seen = new Set();
-    const current = source.filter(u => u && !seen.has(u.champ) && seen.add(u.champ))
-      .slice(0, Math.max(1, b.level || 1)).map(u => ({ ...u, items: (u.items || []).slice() }));
+    const unique = source.filter(u => u && !seen.has(u.champ) && seen.add(u.champ));
+    const current = botPickBoard(b, d, unique).slice(0, Math.max(1, b.level || 1))
+      .map(u => ({ ...u, items: (u.items || []).slice() }));
     if (!current.length) return 0;
     const base = botBoardValue(current, b);
     const candidate = { champ: cid, star: 1, items: [] };
