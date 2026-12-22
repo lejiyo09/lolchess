@@ -1090,7 +1090,7 @@
       const chance = Number(M19().composer?.shopChance ?? 0.1);
       const seen = new Set(b.instruments || []);
       shop.forEach((id, i) => {
-        if (!id || typeof id !== 'string') {
+        if (id && typeof id === 'string' && !id.startsWith('inst:')) {
           const c = TL.data.champ(id), tier = c ? Math.min(5, c.cost) : 0;
           if (tier >= 1 && tier <= 5 && !seen.has(tier) && Math.random() < chance) { shop[i] = 'inst:' + tier; seen.add(tier); }
         }
