@@ -12,7 +12,10 @@ function glb() {
 (async () => {
   let fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fail++; };
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const p = await b.newPage();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  let arenaUp = false; await p.route('https://raw.communitydragon.org/**', r => arenaUp ? r.fulfill({ body: png, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } }) : r.abort());
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
   const n3 = () => p.locator('#sArena .ar-u.is3d').count(), cv = () => p.locator('canvas.ar-3d').count();
   const fight = () => p.evaluate(() => { const s = TL.state.sim; s.phase = 'planning'; s.combatMode = 'battle'; s.stage = 3; s.round = 3; s.hp = 90; s.level = 6; s.gold = 50; s.bench = s.bench.map(() => null); s.board = [{ id: 'b1', champ: 'braum', star: 2, items: [], pos: 3 }, { id: 'b2', champ: 'jinx', star: 1, items: [], pos: 24 }]; TL.state.settings.battleSpeed = 1; TL.views.sim._api.fight(); });
   try {
@@ -20,10 +23,13 @@ function glb() {
     await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
     await fight(); await p.waitForTimeout(300);
     ok(await cv() === 0 && await p.locator('.ar-3dbtn').isHidden(), 'no models → portraits only, no 3D button');
+    ok(await p.locator('.ar-floor').count() === 0 && await p.locator('#sArena .ar-u').count() > 1, 'arena texture unavailable → plain board');
+    arenaUp = true;
     await p.evaluate(() => TL.views.sim._api.finishBattle());
     await p.evaluate(async b64 => { const u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); await TL.localModels.add([new File([u8], 'braum_(tft_set_19).glb')]); }, glb().toString('base64'));
     await fight(); ok(await p.evaluate(() => TL.state.sim.phase) === 'combat', 'second fight started'); await p.waitForSelector('#sArena .ar-u.is3d', { timeout: 15000 });
     ok(await cv() === 1, 'fight shows the 3D layer');
+    await p.waitForSelector('.ar-floor', { timeout: 5000 }); ok(true, 'default arena floor painted');
     ok(await p.locator('#sArena .ar-u.me:not(.is3d)').count() >= 1, 'unit without a model keeps its portrait');
     await p.evaluate(() => { document.querySelector('#sRoll')?.click(); }); await p.waitForTimeout(400);
     ok(await cv() === 1 && await n3() >= 1, 'layer survives a shop action during combat');

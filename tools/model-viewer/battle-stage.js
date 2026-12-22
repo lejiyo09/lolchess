@@ -5,7 +5,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 
 const PITCH = THREE.MathUtils.degToRad(48), SIN = Math.sin(PITCH), COS = Math.cos(PITCH);
 const MOVE = 0.45; // same as the CSS transition of .ar-u, so health bars stay attached
-const HEAD = 0.12; // extra canvas above the board (share of its height; matches .ar-3d) for back-row heads
+const HEAD = 0.15; // extra canvas above the board (share of its height; matches .ar-3d) for back-row heads
 const CACHE_MAX = 24;
 const protos = new Map(); // key → Promise<proto>, oldest first
 let renderer = null, active = null;
@@ -41,7 +41,9 @@ async function loadProto(url) {
     box.applyMatrix4(o.matrixWorld);
   }
   const size = box.isEmpty() ? new THREE.Vector3(1, 1, 1) : box.getSize(new THREE.Vector3());
-  return { root, clips, height: size.y, fit: Math.min(1.1 / size.y, 1.5 / Math.max(size.x, size.z)), floor: box.isEmpty() ? 0 : box.min.y };
+  // Keep the exports' own size differences, but compressed: a 2 m champion is 0.82 hexes tall, Teemo less, Baron over twice that.
+  const tall = THREE.MathUtils.clamp(0.82 * Math.sqrt(size.y / 2), 0.55, 1.9);
+  return { root, clips, height: size.y, fit: Math.min(tall / size.y, 1.35 * tall / Math.max(size.x, size.z)), floor: box.isEmpty() ? 0 : box.min.y };
 }
 function getProto(key, load) {
   let p = protos.get(key);
