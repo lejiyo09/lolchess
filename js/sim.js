@@ -484,7 +484,7 @@
       if (u.lockedUntil && !s.board.includes(u)) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) return TL.toast(`조우자 Star Attraction: ${u.lockedUntil}부터 배치할 수 있어.`, 'err'); }
       const occ = s.board.find(x => x.pos === target.pos);
       if (onBoard) { if (occ && occ !== u) occ.pos = u.pos; u.pos = target.pos; }
-      else { const si = s.bench.indexOf(u); if (si < 0) return; const projected = usedTeamSlots(s.board) - (occ ? slotCost(occ) : 0) + slotCost(u); if (projected > maxTeamSlots()) return TL.toast(`배치 인원 초과 (사용 ${projected}/${maxTeamSlots()} 슬롯${u.champ === BARON ? ' · 내셔 남작은 2칸' : ''})`, 'err'); if (occ) { s.bench[si] = occ; s.board.splice(s.board.indexOf(occ), 1); delete occ.pos; } else s.bench[si] = null; u.pos = target.pos; s.board.push(u); }
+      else { if (occ?.noScoutLocked) return TL.toast('NO SCOUT NO PIVOT: 전투 참가 챔피언은 다른 유닛과 교체해 벤치로 보낼 수 없어.', 'err'); const si = s.bench.indexOf(u); if (si < 0) return; const projected = usedTeamSlots(s.board) - (occ ? slotCost(occ) : 0) + slotCost(u); if (projected > maxTeamSlots()) return TL.toast(`배치 인원 초과 (사용 ${projected}/${maxTeamSlots()} 슬롯${u.champ === BARON ? ' · 내셔 남작은 2칸' : ''})`, 'err'); if (occ) { s.bench[si] = occ; s.board.splice(s.board.indexOf(occ), 1); delete occ.pos; } else s.bench[si] = null; u.pos = target.pos; s.board.push(u); }
     } else if (target.zone === 'bench') {
       if (onBoard && u.noScoutLocked) return TL.toast('NO SCOUT NO PIVOT: 플레이어 전투에 참가한 챔피언은 벤치로 이동할 수 없어.', 'err');
       const occ = s.bench[target.slot];
