@@ -29,7 +29,14 @@ function glb() {
     await p.evaluate(async b64 => { const u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); await TL.localModels.add([new File([u8], 'braum_(tft_set_19).glb')]); }, glb().toString('base64'));
     await fight(); ok(await p.evaluate(() => TL.state.sim.phase) === 'combat', 'second fight started'); await p.waitForSelector('#sArena .ar-u.is3d', { timeout: 15000 });
     ok(await cv() === 1, 'fight shows the 3D layer');
-    await p.waitForSelector('.ar-floor', { timeout: 5000 }); ok(true, 'default arena floor painted');
+    await p.waitForSelector('.ar-floor', { timeout: 5000 }); ok(await p.locator('.ar-floor .ar-scene').count() === 1 && await p.locator('.ar-floor .ar-ground').count() === 1, 'default arena painted');
+    const off = await p.evaluate(() => { // every living unit stands on a hex centre
+      const hex = [...document.querySelectorAll('.ar-hex')].map(e => e.getBoundingClientRect()).map(b => [b.x + b.width / 2, b.y + b.height / 2, b.width]);
+      const v = TL.arena.view(false), f = document.querySelector('.ar-field').getBoundingClientRect(); let worst = 0;
+      for (let k = 0; k < 56; k++) { const m = Object.fromEntries(v.style(Math.floor(k / 7), k % 7).split(';').map(x => x.split(':')).map(([a, b]) => [a, parseFloat(b) / 100]));
+        const x = f.x + (m.left + m.width / 2) * f.width, y = f.y + (m.top + m.height / 2) * f.height; worst = Math.max(worst, Math.hypot(x - hex[k][0], y - hex[k][1]) / hex[k][2]); }
+      return worst; });
+    ok(off < 0.06, 'unit positions match the hexes (' + off.toFixed(3) + ' hex)');
     ok(await p.locator('#sArena .ar-u.me:not(.is3d)').count() >= 1, 'unit without a model keeps its portrait');
     await p.evaluate(() => { document.querySelector('#sRoll')?.click(); }); await p.waitForTimeout(400);
     ok(await cv() === 1 && await n3() >= 1, 'layer survives a shop action during combat');

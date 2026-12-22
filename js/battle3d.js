@@ -15,22 +15,23 @@
     return url ? { key: url, load: async () => ({ url }) } : null;
   }
   const enabled = () => TL.state.settings.battle3d !== false;
-  // Feet position (0..1 of the board) of a unit standing on hex r,c
-  const spot = (r, c) => [(c + (r & 1 ? 0.5 : 0) + 0.5) / 7.5, (r + 0.8) / 8];
 
   TL.battle3d = {
-    attach(field, res, nodes, button) {
+    attach(field, view, res, nodes, button) {
       let stage = null, last = null, speed = 1, over = false, token = 0;
-      // a hex is 0.8 as tall as it is wide; draw() rewrites the node's own style, so --head goes on the bars
       const units = res.units.map(u => { const s = source(u); return s && { id: u.id, side: u.side, star: u.star, ...s }; }).filter(Boolean);
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(n => n.classList.remove('is3d')); };
-      const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...spot(r, c), al]);
+      const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...view.spot(r, c), al]);
       async function open() {
         const t = ++token;
         try {
           await TL.loadModelViewer(); if (t !== token) return;
           field.classList.add('has3d');
-          stage = window.TFT_BATTLE_STAGE(field, units, { onReady: (id, h) => { const n = nodes[id]; if (!n) return; n.classList.add('is3d'); n.querySelectorAll('.ar-hp,.ar-mp,.ar-st').forEach(x => x.style.setProperty('--head', ((0.8 - h / 0.8) * 100).toFixed(1) + '%')); }, onFail: clear });
+          stage = window.TFT_BATTLE_STAGE(field, view, units, { onReady: (id, h) => {
+            const n = nodes[id]; if (!n) return; n.classList.add('is3d');
+            // draw() rewrites the node's own style, so --head goes on the bars; the middle row is close enough for all of them
+            n.querySelectorAll('.ar-hp,.ar-mp,.ar-st').forEach(x => x.style.setProperty('--head', view.head(4, 3, h).toFixed(1) + '%'));
+          }, onFail: clear });
           if (last) over ? stage.end(conv(last)) : stage.frame(conv(last), [], speed);
         } catch (e) { stage = null; clear(); } // no WebGL or no viewer script → portraits
       }
