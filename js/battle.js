@@ -952,8 +952,9 @@
     const U = Object.fromEntries(res.units.map(u => [u.id, u]));
     el.innerHTML = `<div class="arena"><div class="ar-field">${Array.from({ length: 56 }, (_, k) => { const r = Math.floor(k / 7), c = k % 7; return `<span class="ar-hex ${r < 4 ? 'en' : 'me'}" style="${pos(r, c)}"></span>`; }).join('')}
       ${res.units.map(u => { const art = !u.monster && TL.img.champ(u.champ); return `<div class="ar-u ${u.side === 'P' ? 'me' : 'en'} cost-${u.cost || 1}" data-u="${u.id}">${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ar-mon">${TL.esc((u.name || '?').slice(0, 2))}</span>`}<span class="ar-st">${u.monster ? '' : '★'.repeat(u.star)}</span><span class="ar-hp"><i></i><b></b></span>${u.maxMana ? '<span class="ar-mp"><i></i></span>' : ''}</div>`; }).join('')}<div class="ar-fx"></div></div>
-      <div class="ar-bar"><span class="ar-time">0.0s</span><button class="xs" data-sp="1">1×</button><button class="xs" data-sp="2">2×</button><button class="xs" data-sp="4">4×</button><button class="xs" data-sp="skip">결과로 건너뛰기</button></div></div>`;
+      <div class="ar-bar"><span class="ar-time">0.0s</span><button class="xs" data-sp="1">1×</button><button class="xs" data-sp="2">2×</button><button class="xs" data-sp="4">4×</button><button class="xs" data-sp="skip">결과로 건너뛰기</button><button class="xs ar-3dbtn" type="button" hidden>3D</button></div></div>`;
     const fx = el.querySelector('.ar-fx'); const nodes = Object.fromEntries([...el.querySelectorAll('[data-u]')].map(n => [n.dataset.u, n]));
+    const view3d = TL.battle3d?.attach(el.querySelector('.ar-field'), res, nodes, el.querySelector('.ar-3dbtn'));
     function pos(r, c) { return `left:${(c + (r & 1 ? 0.5 : 0)) / 7.5 * 100}%;top:${r / 8 * 100}%`; }
     function draw(f) {
       const seen = new Set(f.u.map(x => x[0])); Object.keys(nodes).forEach(id => { nodes[id].style.visibility = seen.has(id) ? '' : 'hidden'; }); // summons appear mid-combat
@@ -966,13 +967,14 @@
         if (e[0] === 'd' && speed <= 2) { const n = nodes[e[1]]; if (!n) return; const s = document.createElement('span'); s.className = 'ar-dmg' + (e[3] ? ' crit' : '') + (e[4] ? ' ab' : ''); s.textContent = e[2]; s.style.cssText = n.style.cssText; fx.appendChild(s); setTimeout(() => s.remove(), 700); }
       });
       el.querySelector('.ar-time').textContent = f.t.toFixed(1) + 's' + (f.t > OT ? ' 연장전' : '');
+      if (!done) view3d?.frame(f, speed);
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
-    function finish() { if (done) return; done = true; clearInterval(timer); draw(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
+    function finish() { if (done) return; done = true; clearInterval(timer); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
     function start() { clearInterval(timer); timer = setInterval(step, 100 / speed); }
     el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; start(); });
     draw(res.frames[0]); start();
-    return { stop: () => clearInterval(timer), finish };
+    return { stop: () => { clearInterval(timer); view3d?.stop(); }, finish };
   }
   function meterHTML(res) {
     const side = s => res.units.filter(u => u.side === s).sort((a, b) => b.dealt - a.dealt);
