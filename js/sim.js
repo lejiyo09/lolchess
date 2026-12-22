@@ -709,10 +709,79 @@
   };
   const UNLOCK_PROG = { lulu: () => `${trk().hyperCasts}/10`, seraphine: () => `${trk().preRolls}/4`, tristana: () => `${trk().hyperKills}/5`, thresh: () => `${trk().captSec}/275초`, wukong: () => `${Math.round(trk().xayahDmg)}/25000`,
     'akali-true-damage': () => `${trk().blingEarned}/320`, sona: () => `영감 ${trk().sonaInsp}/20`, 'baron-nashor': () => `악기 ${trk().instruments.length}/5 · ${Math.round(trk().malzDmg / 1000)}k/60k`, rakan: () => `${trk().l8wDone ? '✔' : '✗'}4연승 ${trk().l8lDone ? '✔' : '✗'}3연패`, gwen: () => `${trk().cheers}/250`, janna: () => `${trk().xayahInterest}/25`, 'lee-sin': () => `${trk().xayahPlayerDmg}/40`, teemo: () => `${trk().hype}/900` };
+  // TFT-style center-screen unlock card. Queue simultaneous unlocks so notices never overlap.
+  const unlockNoticeQueue = [];
+  let unlockNoticeShowing = false;
+  function showChampionUnlock(champOrId) {
+    const id = typeof champOrId === 'string' ? champOrId : champOrId && champOrId.id;
+    const champion = id && TL.data.champ(id);
+    if (!champion) return;
+    unlockNoticeQueue.push(champion.id);
+    if (unlockNoticeShowing) return;
+    unlockNoticeShowing = true;
+    const showNext = () => {
+      const nextId = unlockNoticeQueue.shift();
+      const c = nextId && TL.data.champ(nextId);
+      if (!c) {
+        if (unlockNoticeQueue.length) return showNext();
+        unlockNoticeShowing = false;
+        return;
+      }
+      const overlay = document.createElement('div');
+      overlay.className = 'tft-unlock-overlay';
+      overlay.setAttribute('role', 'status');
+      overlay.setAttribute('aria-live', 'polite');
+      overlay.setAttribute('aria-label', TL.data.name(c) + ' Unlocked!');
+      const card = document.createElement('div');
+      card.className = 'tft-unlock-card';
+      card.dataset.cost = String(c.cost || 0);
+      const art = document.createElement('div');
+      art.className = 'tft-unlock-art';
+      const splash = TL.img.champSplash ? TL.img.champSplash(c.id) : null;
+      const fallback = TL.img.champIcon ? TL.img.champIcon(c.id) : (TL.img.champ ? TL.img.champ(c.id) : null);
+      const imageUrl = splash || fallback;
+      if (imageUrl) {
+        const image = document.createElement('img');
+        image.src = imageUrl;
+        image.alt = TL.data.name(c);
+        image.draggable = false;
+        let fallbackUsed = !splash || !fallback;
+        image.onerror = () => {
+          if (!fallbackUsed) { fallbackUsed = true; image.src = fallback; }
+          else { image.remove(); art.classList.add('no-art'); }
+        };
+        art.appendChild(image);
+      } else art.classList.add('no-art');
+      const plaque = document.createElement('div');
+      plaque.className = 'tft-unlock-plaque';
+      const name = document.createElement('div');
+      name.className = 'tft-unlock-name';
+      name.textContent = TL.data.name(c);
+      const unlocked = document.createElement('div');
+      unlocked.className = 'tft-unlock-label';
+      unlocked.textContent = 'Unlocked!';
+      const lock = document.createElement('span');
+      lock.className = 'tft-unlock-lock';
+      lock.setAttribute('aria-hidden', 'true');
+      plaque.append(name, unlocked, lock);
+      card.append(art, plaque);
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+      window.setTimeout(() => {
+        overlay.classList.add('is-out');
+        window.setTimeout(() => {
+          overlay.remove();
+          showNext();
+        }, 380);
+      }, 2500);
+    };
+    showNext();
+  }
+
   function checkUnlocks() {
     const s = S(); if (!s || s.phase === 'over') return; const B = s.board;
     TL.data.champs().forEach(c => { if (!c.unlock || c.formOf || s.unlocked[c.id]) return; const f = UNLOCK[c.id]; if (!f) return; let ok = false; try { ok = f(B); } catch (e) { ok = false; }
-      if (ok) { s.unlocked[c.id] = true; s.guaranteed.push(c.id); log(`🔓 해금: ${TL.data.name(c)} — ${c.unlockCondition} (다음 상점 1장 보장)`, 'star'); TL.toast(`해금! ${TL.data.name(c)}`, 'ok'); } });
+      if (ok) { s.unlocked[c.id] = true; s.guaranteed.push(c.id); log(`🔓 해금: ${TL.data.name(c)} — ${c.unlockCondition} (다음 상점 1장 보장)`, 'star'); showChampionUnlock(c); } });
   }
   function traitProgHTML(tr) {
     const s = S(); const T = trk(); const on = n => tr.some(x => x.name === n && x.active >= 0); const out = [];
@@ -2517,7 +2586,7 @@
     TL.$$('[data-pickc]').forEach(b => b.onclick = () => { const ch = s.choices.shift(); if (!ch) return; s.items.push(b.dataset.pickc); log(`${ch.title}: ${TL.data.itn(b.dataset.pickc)} 선택`, 'item'); TL.save(); render(); });
     TL.$$('#sItems [data-idx]').forEach(x => { x.onclick = () => { const k = +x.dataset.idx; if (selItem != null && selItem !== k) { const a = TL.data.item(s.items[selItem]), b = TL.data.item(s.items[k]); if (a?.type === 'component' && b?.type === 'component') { const i = selItem; selItem = null; return combineOnBench(i, k); } } selItem = selItem === k ? null : k; render(); }; x.ondragstart = e => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); });
     const us = TL.$('#sUnlockSel'); if (us) us.onchange = () => { const c = TL.data.champ(us.value); TL.$('#sUnlockCond').textContent = c ? '조건: ' + (c.unlockCondition || '미공개') : ''; };
-    q('#sUnlock', () => { const id = TL.$('#sUnlockSel').value; if (!id) return; s.unlocked[id] = true; s.guaranteed.push(id); log(`해금 처리: ${TL.data.name(TL.data.champ(id))} (다음 상점 1장 보장)`, 'sys'); TL.save(); render(); });
+    q('#sUnlock', () => { const id = TL.$('#sUnlockSel').value; const c = id && TL.data.champ(id); if (!c || s.unlocked[id]) return; s.unlocked[id] = true; s.guaranteed.push(id); log(`해금 처리: ${TL.data.name(c)} (다음 상점 1장 보장)`, 'sys'); showChampionUnlock(c); TL.save(); render(); });
     const cc = TL.$('#sContestC'), cn = TL.$('#sContestN'); if (cc) { const upd = () => { s.contest = { champ: cc.value || null, players: +cn.value }; botsTick(true); log(`경쟁 설정: ${cc.value ? TL.data.name(TL.data.champ(cc.value)) + ' × ' + cn.value + '명' : '없음'}`, 'sys'); TL.save(); render(); }; cc.onchange = upd; cn.onchange = upd; }
     const calcSel = TL.$('#sCalcC'); if (calcSel) calcSel.onchange = () => { calcTarget = calcSel.value; render(); };
     q('#sCalcRun', () => { const cid = TL.$('#sCalcC').value; const own = ownedCopies(cid); const need = own >= 3 ? 9 - own : 3 - own; const r = E.rolldown({ level: s.level, champId: cid, need, gold: +TL.$('#sCalcG').value || 0, otherHeld: (E.poolSize(TL.data.champ(cid).cost) || 0) - (s.pool[cid] || 0) - own, ownedHeld: own, sims: 2000 }); TL.$('#sCalcOut').innerHTML = r.error ? r.error : `${need}장 확보 확률 <b class="gold-t">${(r.p * 100).toFixed(1)}%</b>${r.avgGold != null ? ` · 성공 시 평균 ${r.avgGold.toFixed(0)}G / ${r.avgRolls.toFixed(1)}회` : ''} <span class="dim">(몬테카를로 ${r.sims}회, 같은 코스트 다른 챔피언 풀은 가득 찬 것으로 가정)</span>`; });
@@ -2581,6 +2650,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, augBuffs, income };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, augBuffs, income };
   TL.views.sim = V;
 })(window.TL);
