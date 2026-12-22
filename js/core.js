@@ -539,9 +539,10 @@ window.TL = window.TL || {};
       const tnames = new Set(fixed.traits.traits.map(t => t.name));
       const champSeen = new Set();
       const beforeChamps = fixed.champions.champions.length;
-      fixed.champions.champions = fixed.champions.champions.filter(c => {
+      fixed.champions.champions = fixed.champions.champions.filter((c, i) => {
         if (!isObj(c) || !c.name) return false;
-        c.id = c.id || String(c.name).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const generatedId = String(c.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        c.id = c.id || generatedId || ('repaired-champ-' + i);
         if (champSeen.has(c.id)) return false;
         champSeen.add(c.id);
         c.cost = Number(c.cost);
