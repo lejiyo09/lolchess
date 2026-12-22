@@ -1,12 +1,12 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
    Strategy: precache everything on install; network-first for navigations/data/code so updates arrive when online,
    cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.45.24';
+const VERSION = '2.45.25';
 const CACHE = 'tft-lab-' + VERSION;
 const ASSETS = [
-  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.45.24', './data/bundle.js?v=2.45.24', './data/cosmetics.js?v=2.45.24',
-  './assets/index.js?v=2.45.24', './assets/models/index.js?v=2.45.24', './assets/consumables.js?v=2.45.24', './js/core.js?v=2.45.24', './js/dashboard.js?v=2.45.24', './js/meta.js?v=2.45.24', './js/builder.js?v=2.45.24', './js/abilities.js?v=2.45.24', './js/battle.js?v=2.45.24', './js/vendor/peerjs.min.js?v=2.45.24', './js/mp.js?v=2.45.24', './js/sim.js?v=2.45.24', './js/ranked.js?v=2.45.24', './js/augments.js?v=2.45.24', './js/scout.js?v=2.45.24',
-  './js/drill.js?v=2.45.24', './js/records.js?v=2.45.24', './js/settings.js?v=2.45.24', './js/collection.js?v=2.45.24', './js/app.js?v=2.45.24',
+  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.45.25', './data/bundle.js?v=2.45.25', './data/cosmetics.js?v=2.45.25',
+  './assets/index.js?v=2.45.25', './assets/models/index.js?v=2.45.25', './assets/consumables.js?v=2.45.25', './js/core.js?v=2.45.25', './js/dashboard.js?v=2.45.25', './js/meta.js?v=2.45.25', './js/builder.js?v=2.45.25', './js/abilities.js?v=2.45.25', './js/battle.js?v=2.45.25', './js/vendor/peerjs.min.js?v=2.45.25', './js/mp.js?v=2.45.25', './js/sim.js?v=2.45.25', './js/ranked.js?v=2.45.25', './js/augments.js?v=2.45.25', './js/scout.js?v=2.45.25',
+  './js/drill.js?v=2.45.25', './js/records.js?v=2.45.25', './js/settings.js?v=2.45.25', './js/collection.js?v=2.45.25', './js/app.js?v=2.45.25',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
