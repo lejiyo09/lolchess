@@ -463,6 +463,9 @@ window.TL = window.TL || {};
       b.augments.augments.forEach((a, i) => {
         if (!isObj(a)) { errors.push('augments[' + i + '] 객체 아님'); return; }
         if (!a.id || !a.name) errors.push('증강 id/name 없음');
+        if (!Array.isArray(a.rounds)) errors.push('증강 ' + (a.name || a.id || i) + ': rounds 배열 아님');
+        if (!Array.isArray(a.categories)) errors.push('증강 ' + (a.name || a.id || i) + ': categories 배열 아님');
+        if (!Array.isArray(a.relatedTraits)) errors.push('증강 ' + (a.name || a.id || i) + ': relatedTraits 배열 아님');
         if (!['Silver', 'Gold', 'Prismatic'].includes(a.tier)) warnings.push('증강 ' + (a.name || a.id || i) + ': 등급 ' + a.tier);
       });
 
@@ -482,6 +485,7 @@ window.TL = window.TL || {};
       if (!isObj(ru)) errors.push('game-rules 객체 아님');
       else {
         if (!isObj(ru.xpToNext)) errors.push('game-rules.xpToNext 없음 또는 객체 아님');
+        if (!isObj(ru.rounds) || !Array.isArray(ru.rounds.stage1) || !Array.isArray(ru.rounds.stageN)) errors.push('game-rules.rounds 누락 또는 형식 오류');
         if (!isObj(ru.stageDamage)) warnings.push('game-rules.stageDamage 없음');
       }
       for (const f of FILES.slice(1)) {
@@ -563,6 +567,10 @@ window.TL = window.TL || {};
         itemSeen.add(item.id); return true;
       });
       if (beforeItems !== fixed.items.items.length) log.push('잘못된/중복 아이템 ' + (beforeItems - fixed.items.items.length) + '개 제거');
+      if (!fixed.items.items.length) {
+        fixed.items.items = TL.clone(base.items.items);
+        log.push('유효한 아이템이 없어 내장 아이템으로 복구');
+      }
       const itemIds = new Set(fixed.items.items.map(item => item.id));
       fixed.items.items.forEach(item => {
         if (item.recipe != null && (!Array.isArray(item.recipe) || item.recipe.length !== 2 || item.recipe.some(id => !itemIds.has(id)))) {
@@ -574,9 +582,17 @@ window.TL = window.TL || {};
       const beforeAugs = fixed.augments.augments.length;
       fixed.augments.augments = fixed.augments.augments.filter(a => {
         if (!isObj(a) || !a.id || !a.name || augSeen.has(a.id)) return false;
-        augSeen.add(a.id); return true;
+        augSeen.add(a.id);
+        if (!Array.isArray(a.rounds)) { a.rounds = []; log.push(a.name + ': rounds 배열 복구'); }
+        if (!Array.isArray(a.categories)) { a.categories = []; log.push(a.name + ': categories 배열 복구'); }
+        if (!Array.isArray(a.relatedTraits)) { a.relatedTraits = []; log.push(a.name + ': relatedTraits 배열 복구'); }
+        return true;
       });
       if (beforeAugs !== fixed.augments.augments.length) log.push('잘못된/중복 증강 ' + (beforeAugs - fixed.augments.augments.length) + '개 제거');
+      if (!fixed.augments.augments.length) {
+        fixed.augments.augments = TL.clone(base.augments.augments);
+        log.push('유효한 증강이 없어 내장 증강으로 복구');
+      }
 
       const baseOdds = isObj(base['shop-odds']?.odds) ? base['shop-odds'].odds : {};
       if (!isObj(fixed['shop-odds'].odds)) {
@@ -606,7 +622,9 @@ window.TL = window.TL || {};
         }
       }
 
-      if (!isObj(fixed['game-rules']) || !isObj(fixed['game-rules'].xpToNext)) {
+      if (!isObj(fixed['game-rules']) || !isObj(fixed['game-rules'].xpToNext) ||
+          !isObj(fixed['game-rules'].rounds) || !Array.isArray(fixed['game-rules'].rounds.stage1) ||
+          !Array.isArray(fixed['game-rules'].rounds.stageN)) {
         fixed['game-rules'] = TL.clone(base['game-rules']);
         log.push('게임 규칙 구조 손상 → 내장 규칙으로 복구');
       }
