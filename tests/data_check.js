@@ -209,6 +209,21 @@ const { chromium } = require('playwright'); const path = require('path');
   });
   ok('높은 곳을 향해: 첫 구매 골드 +7과 추천 아이템 1개만 지급', aimHighAudit.available && aimHighAudit.firstGoldDelta === 7 && aimHighAudit.firstItems === 1, JSON.stringify(aimHighAudit));
   ok('높은 곳을 향해: 같은 해금 챔피언 재구매 시 골드 +7만 지급', aimHighAudit.available && aimHighAudit.secondGoldDelta === 7 && aimHighAudit.secondItems === 1, JSON.stringify(aimHighAudit));
+  const cloningAudit = await p.evaluate(() => {
+    const A = TL.views.sim._api;
+    const boardChamps = TL.data.champs().filter(c => c.cost === 3 && !c.formOf && !c.unlock).slice(0, 2);
+    if (boardChamps.length !== 2) return { available:false };
+    A.newGame({ encounter:'random', scenario:{ stage:2, round:1, hp:80, gold:0, level:4, xp:0, streak:0 } });
+    const s = TL.state.sim; s.gold = 0;
+    s.board = boardChamps.map((c,i) => ({ id:'clone-test-'+i, champ:c.id, star:1, pos:i, items:[] }));
+    s.bench = Array(9).fill(null);
+    const aug = TL.data.aug('cloning');
+    const parsed = TL.augGrant.parse(aug);
+    A.registerAugmentEffects(aug, parsed);
+    A.fireAug('pcombat');
+    return { available:true, gold:s.gold, boardCount:s.board.length, benchCount:s.bench.filter(Boolean).length, expectedCost:3 };
+  });
+  ok('복제 생성: 고유 챔피언 3명 미만이면 복사 대신 대상 코스트만큼 골드', cloningAudit.available && cloningAudit.gold === cloningAudit.expectedCost && cloningAudit.benchCount === 0, JSON.stringify(cloningAudit));
   const baronCheck = await p.evaluate(() => {
     const results = [1,2,3].map(star => {
       const r = TL.battle.run(
