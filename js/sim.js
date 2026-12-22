@@ -1030,11 +1030,19 @@
   function assignDecks() { // (re)initialise bots — keeps old saves working
     const s = S();
     s.bots.forEach(b => {
-      if (b.gold != null) return;
-      Object.assign(b, { gold: 0, level: 1, xp: 0, streak: 0, lastResult: null, units: [], items: [], deck: null, board: [], style: TL.pick(['econ', 'econ', 'tempo', 'flex']) });
-      b.units.push({ id: TL.uid('b'), champ: botDraw(b, 1, 1), star: 1, items: [] });
+      if (b.gold == null) {
+        Object.assign(b, { gold: 0, level: 1, xp: 0, streak: 0, lastResult: null, units: [], items: [], deck: null, board: [], style: TL.pick(['econ', 'econ', 'tempo', 'flex']) });
+        b.units.push({ id: TL.uid('b'), champ: botDraw(b, 1, 1), star: 1, items: [] });
+      }
+      b.units = (b.units || []).filter(u => u.champ);
+      b.unlocked = b.unlocked || {};
+      b.guaranteed = Array.isArray(b.guaranteed) ? b.guaranteed : [];
+      b.rakanWinStreak = Number(b.rakanWinStreak) || 0;
+      b.rakanLossStreak = Number(b.rakanLossStreak) || 0;
+      b.rakanWinDone = !!b.rakanWinDone;
+      b.rakanLossDone = !!b.rakanLossDone;
+      b.sonaInsp = Number(b.sonaInsp) || 0;
     });
-    s.bots.forEach(b => b.units = b.units.filter(u => u.champ));
     const baseSkill = ({ normal: 0.82, hard: 0.88, max: 0.93 }[s.botDiff] ?? 0.82);
     s.bots.forEach(b => { if (!Number.isFinite(b.skill)) b.skill = baseSkill + (Math.random() - 0.5) * 0.08; if (typeof b.rankedBot !== 'boolean') b.rankedBot = false; });
     if (!s.lastOpps) s.lastOpps = [];
@@ -1047,9 +1055,9 @@
     return TL.data.champs().filter(c => {
       if (!(c.cost === cost || (cost === 5 && c.cost === 7)) || c.formOf) return false;
       if (c.unlock) {
+        if (!allowUnlocked) return false;
         if (c.cost === 7 && !b.unlocked?.[c.id]) return false;
-        if (c.cost !== 7 && allowUnlocked && !b.unlocked?.[c.id] && !planUnlock.has(c.id)) return false;
-        if (!allowUnlocked && !b.unlocked?.[c.id]) return false;
+        if (c.cost !== 7 && !b.unlocked?.[c.id] && !planUnlock.has(c.id)) return false;
       }
       return Math.max(0, (s.pool[c.id] || 0) - (excludeCounts[c.id] || 0)) > 0;
     });
