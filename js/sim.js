@@ -1370,6 +1370,23 @@
     b.board = out.map(o => ({ champ: o.u.champ, star: o.u.star, items: o.u.items.slice(0, 3), pos: o.p }));
     b.boardRound = rid();
   }
+  function botUnlockCheck(b) {
+    if (!b || b.mirror) return [];
+    b.unlocked = b.unlocked || {};
+    b.guaranteed = Array.isArray(b.guaranteed) ? b.guaranteed : [];
+    const gained = [];
+    const unlock = id => { if (b.unlocked[id]) return; b.unlocked[id] = true; b.guaranteed.push(id); gained.push(id); };
+    const active = botActiveTraitCount(b.board || []);
+    if (b.level >= 9 && active >= 9) unlock('smeech');
+    if (b.level >= 8 && b.rakanWinDone && b.rakanLossDone) unlock('rakan');
+    if (b.level >= 10 && b.sonaInsp >= 20) unlock('sona');
+    return gained;
+  }
+  function botCombatProgress(b, stats) {
+    if (!b || b.mirror) return;
+    if (b.level >= 10) b.sonaInsp = (Number(b.sonaInsp) || 0) + Math.max(0, Number(stats?.inspire) || 0);
+    botUnlockCheck(b);
+  }
   function botAugment(b) { // choose an augment that supports the current comp, item plan and economy
     const s = S(); const r = rid(); const tier = weighted([['Silver', 1], ['Gold', 1.2], ['Prismatic', 0.6]], x => x[1])[0];
     const own = new Set((b.augs || []).map(a => a.id));
@@ -1432,6 +1449,7 @@
   }
   function botTurn(b) { // one planning phase for one bot
     const s = S(); const R = TL.data.rules();
+    botUnlockCheck(b);
     // income (same formula as the player)
     b.st = b.st || { inc: 0, xp: 0, roll: 0, buy: 0, sell: 0 }; const g0 = b.gold;
     if (!(s.stage === 1 && s.round < 2)) b.gold += E.interest(b.gold) + E.passiveIncome(s.stage, s.round) + E.streakGold(b.streak) + (b.lastResult === 'win' ? (R.pvpWinGold ?? 1) : 0);
@@ -1662,11 +1680,25 @@
       const b = bi != null ? s.bots[bi] : s.bots[TL.pick(s.bots.map((x, i) => i).filter(i => i !== idx[k] && s.bots[i].alive)) ?? idx[k]]; // odd → ghost board
       const r = TL.battle.run(botBoard(a), botBoard(b), { collab: s.collab || [], record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level });
       if (r.winner !== 'P') hurt(a, r.survivors.E); else botResult(a, true);
-      if (bi != null) { if (r.winner !== 'E') hurt(b, r.survivors.P); else botResult(b, true); }
+      botCombatProgress(a, r.stats?.P);
+      if (bi != null) {
+        if (r.winner !== 'E') hurt(b, r.survivors.P); else botResult(b, true);
+        botCombatProgress(b, r.stats?.E);
+      }
     }
   }
   function botOut(b) { const s = S(); b.alive = false; b.hp = 0; b.out = rid(); b.units.forEach(u => { s.pool[u.champ] = (s.pool[u.champ] || 0) + E.copies(u.star); }); b.units = []; b.board = []; log(`${b.name} 탈락 (보유 챔피언 풀에 반환)`, 'sys'); }
-  function botResult(b, win) { if (!b) return; b.streak = win ? (b.streak > 0 ? b.streak + 1 : 1) : (b.streak < 0 ? b.streak - 1 : -1); b.lastResult = win ? 'win' : 'loss'; if (b.augTrig && !b.mirror) { botFire(b, 'pcombat'); botFire(b, win ? 'win' : 'loss'); } }
+  function botResult(b, win) {
+    if (!b) return;
+    b.streak = win ? (b.streak > 0 ? b.streak + 1 : 1) : (b.streak < 0 ? b.streak - 1 : -1);
+    b.lastResult = win ? 'win' : 'loss';
+    if (b.level >= 8) {
+      if (win) { b.rakanLossStreak = 0; b.rakanWinStreak = (b.rakanWinStreak || 0) + 1; if (b.rakanWinStreak >= 4) b.rakanWinDone = true; }
+      else { b.rakanWinStreak = 0; b.rakanLossStreak = (b.rakanLossStreak || 0) + 1; if (b.rakanLossStreak >= 3) b.rakanLossDone = true; }
+    } else { b.rakanWinStreak = 0; b.rakanLossStreak = 0; }
+    if (b.augTrig && !b.mirror) { botFire(b, 'pcombat'); botFire(b, win ? 'win' : 'loss'); }
+    botUnlockCheck(b);
+  }
   function releaseBot() { const s = S(); Object.keys(s.botsHeld || {}).forEach(id => { s.pool[id] = (s.pool[id] || 0) + s.botsHeld[id]; s.botsHeld[id] = 0; }); }
   function botsTick() {
     // contest scenario only: extra players stacking a chosen champion (other bots now play with the real shared pool)
@@ -2504,6 +2536,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, augBuffs, income };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, augBuffs, income };
   TL.views.sim = V;
 })(window.TL);
