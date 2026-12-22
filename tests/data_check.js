@@ -14,6 +14,8 @@ const { chromium } = require('playwright'); const path = require('path');
     bad['shop-odds'].odds['8'] = 'not-an-array';
     bad.items.items[0] = null;
     bad.traits.traits[0].tiers = [null];
+    bad.augments.augments[0].categories = null;
+    bad['game-rules'].rounds = null;
     bad.champions.champions[0] = null;
     let validation = null, validateError = '';
     try { validation = TL.data.validate(bad); } catch (e) { validateError = e.message; }
@@ -29,6 +31,12 @@ const { chromium } = require('playwright'); const path = require('path');
     let rosterValid = null;
     try { rosterValid = rosterRepair && TL.data.validate(rosterRepair.fixed); } catch (e) { rosterError = rosterError || e.message; }
 
+    const emptyCatalogs = TL.clone(TL.data.bundle());
+    emptyCatalogs.items.items = [null];
+    emptyCatalogs.augments.augments = [null];
+    const catalogRepair = TL.data.repair(emptyCatalogs);
+    const catalogValid = TL.data.validate(catalogRepair.fixed);
+
     const localized = TL.clone(TL.data.bundle());
     localized.champions.champions = [{ ...localized.champions.champions[0], id: null, name: '복구 대상' }];
     const localizedRepair = TL.data.repair(localized);
@@ -37,6 +45,7 @@ const { chromium } = require('playwright'); const path = require('path');
       repairSafe: !repairError && !!repaired && repaired.log.length > 0,
       repairedValid: !afterError && !!after && after.errors.length === 0,
       emptyRosterRestored: !rosterError && !!rosterRepair && rosterRepair.fixed.champions.champions.length > 0 && rosterValid?.errors.length === 0,
+      emptyCatalogsRestored: catalogRepair.fixed.items.items.length > 0 && catalogRepair.fixed.augments.augments.length > 0 && catalogValid.errors.length === 0,
       localizedIdGenerated: localizedRepair.fixed.champions.champions[0]?.id === 'repaired-champ-0',
       errors: [validateError, repairError, afterError, rosterError].filter(Boolean)
     };
@@ -44,6 +53,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('손상된 데이터도 검증이 중단되지 않음', repairAudit.validatorSafe, JSON.stringify(repairAudit));
   ok('비정상 아이템·특성·챔피언·상점 확률 자동 복구', repairAudit.repairSafe && repairAudit.repairedValid, JSON.stringify(repairAudit));
   ok('챔피언 목록 전체 손상 시 내장 목록 복구', repairAudit.emptyRosterRestored, JSON.stringify(repairAudit));
+  ok('아이템·증강 목록 전체 손상 시 내장 목록 복구', repairAudit.emptyCatalogsRestored, JSON.stringify(repairAudit));
   ok('한글 이름만 있는 챔피언에 유효한 ID 생성', repairAudit.localizedIdGenerated, JSON.stringify(repairAudit));
 
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
