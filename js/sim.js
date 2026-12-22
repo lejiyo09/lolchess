@@ -1041,16 +1041,41 @@
   }
   const deckOf = b => (b && b.deck ? decks().find(d => d.id === b.deck) || null : null);
   const deckName = d => (d ? (TL.views.meta?.deckTitle ? TL.views.meta.deckTitle(d) : d.id) : '덱 미정 (유동 운영)');
-  function botDraw(b, level, costOnly) {
-    const s = S(); const odds = E.oddsRow(level); const plan = deckOf(b);
-    const okUnlock = new Set(plan && s.stage >= 4 ? plan.units.map(u => u.champ) : []);
+  function botChampCandidates(b, cost, allowUnlocked = true, excludeCounts = {}) {
+    const s = S(), plan = deckOf(b);
+    const planUnlock = new Set(plan && s.stage >= 4 ? plan.units.map(u => u.champ) : []);
+    return TL.data.champs().filter(c => {
+      if (!(c.cost === cost || (cost === 5 && c.cost === 7)) || c.formOf) return false;
+      if (c.unlock) {
+        if (c.cost === 7 && !b.unlocked?.[c.id]) return false;
+        if (c.cost !== 7 && allowUnlocked && !b.unlocked?.[c.id] && !planUnlock.has(c.id)) return false;
+        if (!allowUnlocked && !b.unlocked?.[c.id]) return false;
+      }
+      return Math.max(0, (s.pool[c.id] || 0) - (excludeCounts[c.id] || 0)) > 0;
+    });
+  }
+  function botDraw(b, level, costOnly, allowUnlocked = true, excludeCounts = {}) {
+    const odds = E.oddsRow(level);
     for (let t = 0; t < 12; t++) {
       const cost = costOnly || rollTier(odds);
-      const list = TL.data.champs().filter(c => c.cost === cost && !c.formOf && (!c.unlock || okUnlock.has(c.id)));
-      const w = list.map(c => Math.max(0, s.pool[c.id] || 0)); const tot = TL.sum(w); if (!tot) continue;
-      let r = Math.random() * tot; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i].id; }
+      const list = botChampCandidates(b, cost, allowUnlocked, excludeCounts);
+      const weights = list.map(c => Math.max(0, (S().pool[c.id] || 0) - (excludeCounts[c.id] || 0)));
+      const total = TL.sum(weights); if (!total) continue;
+      let r = Math.random() * total;
+      for (let i = 0; i < list.length; i++) { r -= weights[i]; if (r < 0) return list[i].id; }
     }
     return null;
+  }
+  function botRollShop(b) {
+    const shown = {};
+    const shop = Array.from({ length: 5 }, () => {
+      const id = botDraw(b, b.level, null, true, shown);
+      if (id) shown[id] = (shown[id] || 0) + 1;
+      return id;
+    });
+    const guaranteed = (b.guaranteed || []).shift();
+    if (guaranteed && (S().pool[guaranteed] || 0) > 0) shop[TL.rand(shop.length)] = guaranteed;
+    return shop;
   }
   function botLevel(b) { return b.level || 1; }
   function botXp(b, n) {
