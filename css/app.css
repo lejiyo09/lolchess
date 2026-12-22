@@ -1921,68 +1921,95 @@ body.sim-imm main{padding:8px 10px 0}
   .champ-rec-list.compact .champ-rec-item{padding:4px}
 }
 
-/* TFT Set 19 unlock notification — centered collectible-card treatment. */
+/* TFT Set 19 unlock card — ornate shield portrait, blue nameplate, scrollwork and lock seal. */
 .tft-unlock-overlay{
   position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
   padding:18px;pointer-events:none;
-  background:radial-gradient(ellipse at center,rgba(4,10,24,.28) 0%,rgba(4,10,24,.10) 36%,transparent 66%);
+  background:radial-gradient(ellipse at center,rgba(4,10,24,.24) 0%,rgba(4,10,24,.08) 38%,transparent 68%);
   animation:tftUnlockBackdropIn .22s ease-out both;
 }
 .tft-unlock-card{
-  position:relative;width:clamp(180px,20vw,238px);height:clamp(250px,31vw,326px);
-  overflow:visible;clip-path:polygon(50% 0,94% 8%,97% 70%,100% 84%,50% 100%,0 84%,3% 70%,6% 8%);
-  background:linear-gradient(135deg,#fff2b8 0%,#6f9bc4 17%,#1b477d 30%,#f3d17b 49%,#315f91 68%,#ffedaf 100%);
-  filter:drop-shadow(0 12px 22px #000b);
+  position:relative;width:clamp(208px,21vw,236px);height:clamp(268px,29vw,292px);
+  overflow:visible;isolation:isolate;
+  clip-path:polygon(50% 0,87% 7%,96% 15%,100% 80%,91% 92%,50% 100%,9% 92%,0 80%,4% 15%,13% 7%);
+  background:linear-gradient(118deg,#fff0b0 0%,#96702d 7%,#d9e5f3 14%,#345d91 21%,#f5df9e 39%,#4e79a8 54%,#f7e4a7 72%,#98712f 86%,#fff0ba 100%);
+  filter:drop-shadow(0 12px 18px #000c) drop-shadow(0 0 7px #b8d9ff55);
   animation:tftUnlockCardIn .48s cubic-bezier(.16,.82,.22,1) both;
 }
 .tft-unlock-card:before{
-  content:"";position:absolute;inset:4px;z-index:4;pointer-events:none;
-  clip-path:polygon(50% 0,94% 8%,97% 70%,100% 84%,50% 100%,0 84%,3% 70%,6% 8%);
-  box-shadow:inset 0 0 0 1px #fff0b866;
+  content:"";position:absolute;inset:5px;z-index:4;pointer-events:none;
+  clip-path:polygon(50% 0,87% 7%,96% 15%,100% 80%,91% 92%,50% 100%,9% 92%,0 80%,4% 15%,13% 7%);
+  background:linear-gradient(135deg,#fff4c8aa,#8fb5df55 24%,transparent 48%,#f8e6ad88 76%,#fff1c5aa);
+  box-shadow:inset 0 0 0 1px #fff7d6aa,inset 0 0 14px #d9eaff66;
 }
 .tft-unlock-art{
-  position:absolute;inset:6px 6px 29%;overflow:hidden;
-  clip-path:polygon(50% 0,94% 8%,97% 70%,100% 84%,50% 100%,0 84%,3% 70%,6% 8%);
-  background:radial-gradient(circle at 50% 34%,#5d8ab4,#172e56 70%);
+  position:absolute;inset:8px 9px 29%;z-index:1;overflow:hidden;
+  clip-path:polygon(50% 0,85% 8%,93% 15%,97% 75%,50% 100%,3% 75%,7% 15%,15% 8%);
+  background:radial-gradient(circle at 50% 34%,#7398bf,#172e56 74%);
+  box-shadow:inset 0 0 0 2px #e9d28c;
 }
 .tft-unlock-art img{
-  display:block;width:100%;height:100%;object-fit:cover;object-position:center 17%;
-  filter:saturate(.94) contrast(1.04);transform:scale(1.04);
+  display:block;width:100%;height:100%;object-fit:cover;object-position:center 16%;
+  filter:saturate(.98) contrast(1.05);transform:scale(1.04);
 }
 .tft-unlock-art:after{
   content:"";position:absolute;inset:0;
-  background:linear-gradient(180deg,#06142a00 54%,#0c1d43d9 100%);
+  background:linear-gradient(180deg,#06142a00 48%,#0c1d43d9 100%);
 }
 .tft-unlock-art.no-art:before{
   content:"✦";position:absolute;inset:0;display:grid;place-items:center;
-  color:#d9c27f;font-size:58px;text-shadow:0 0 24px #77b9ff;
+  color:#f1d78b;font-size:58px;text-shadow:0 0 24px #77b9ff;
 }
 .tft-unlock-plaque{
-  position:absolute;left:6px;right:6px;bottom:6px;height:32%;z-index:2;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  padding:8px 10px 15px;box-sizing:border-box;text-align:center;
-  clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%);
-  border-top:1px solid #b9d8f5;
-  background:linear-gradient(180deg,#162e67 0%,#111b50 68%,#0b153c 100%);
-  box-shadow:inset 0 2px 0 #ffffff25,inset 0 0 18px #6797d533;
+  position:absolute;left:-4px;right:-4px;bottom:17px;height:34%;z-index:3;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:8px 30px 13px;box-sizing:border-box;text-align:center;
+  clip-path:polygon(7% 0,93% 0,100% 19%,96% 40%,100% 65%,86% 78%,68% 73%,50% 100%,32% 73%,14% 78%,0 65%,4% 40%,0 19%);
+  background:linear-gradient(145deg,#fff0b5 0%,#b38b42 18%,#f5db8b 38%,#a47a34 70%,#ffedb0 100%);
+  filter:drop-shadow(0 3px 4px #050c24aa);
 }
+.tft-unlock-plaque:before{
+  content:"";position:absolute;inset:3px;z-index:0;
+  clip-path:polygon(7% 0,93% 0,100% 19%,96% 40%,100% 65%,86% 78%,68% 73%,50% 100%,32% 73%,14% 78%,0 65%,4% 40%,0 19%);
+  background:radial-gradient(ellipse at 50% 0%,#345a98 0%,#1b326d 42%,#101b4a 100%);
+  box-shadow:inset 0 2px 0 #ffffff45,inset 0 0 18px #81b8ff33;
+}
+.tft-unlock-ornament{
+  position:absolute;top:4px;z-index:2;width:43px;height:58px;
+  display:flex;align-items:center;justify-content:center;
+  color:#f1d17c;font-family:Georgia,serif;font-size:55px;line-height:1;
+  text-shadow:0 1px 1px #5b3c12,0 0 5px #fff0b455;
+  pointer-events:none;
+}
+.tft-unlock-ornament.left{left:-2px;transform:scaleX(-1) rotate(-8deg)}
+.tft-unlock-ornament.right{right:-2px;transform:rotate(-8deg)}
+.tft-unlock-ornament:before{content:"❧"}
 .tft-unlock-name{
-  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  color:#fff5d8;font-size:clamp(14px,1.45vw,19px);font-weight:900;letter-spacing:.015em;
+  position:relative;z-index:2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#fff4d1;font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(15px,1.5vw,19px);font-weight:700;letter-spacing:.025em;
   text-shadow:0 2px 3px #08112d,0 0 9px #9ecfff66;
 }
 .tft-unlock-label{
-  color:#e9e3ff;font-size:clamp(11px,1.05vw,14px);font-weight:700;letter-spacing:.06em;
-  text-shadow:0 1px 3px #050d2b;
+  position:relative;z-index:2;color:#e8e7ff;
+  font-family:Georgia,"Times New Roman",serif;font-size:clamp(11px,1.05vw,13px);
+  font-weight:600;letter-spacing:.045em;text-shadow:0 1px 3px #050d2b;
 }
 .tft-unlock-lock{
-  position:relative;display:block;width:15px;height:11px;margin-top:2px;
-  border:1.5px solid #f3d37b;border-radius:2px;background:#17295b;
-  box-shadow:0 0 7px #f6d98755;
+  position:absolute;left:50%;bottom:3px;z-index:5;display:block;
+  width:31px;height:31px;transform:translateX(-50%);
+  border:2px solid #f5d98c;border-radius:50%;
+  background:radial-gradient(circle at 35% 28%,#41699e 0%,#1b3269 62%,#101a45 100%);
+  box-shadow:0 0 0 2px #172957,0 0 0 3px #d6af5a,0 2px 7px #0009;
 }
 .tft-unlock-lock:before{
-  content:"";position:absolute;left:3px;top:-8px;width:6px;height:7px;
-  border:1.5px solid #f3d37b;border-bottom:0;border-radius:6px 6px 0 0;
+  content:"";position:absolute;left:9px;top:5px;width:9px;height:10px;
+  border:2px solid #f8e7b3;border-bottom:0;border-radius:7px 7px 0 0;
+}
+.tft-unlock-lock:after{
+  content:"";position:absolute;left:8px;top:13px;width:13px;height:10px;
+  border:1px solid #fff0c0;border-radius:2px;background:linear-gradient(135deg,#d9bd74,#93713a);
+  box-shadow:inset 0 1px 2px #fff8;
 }
 .tft-unlock-overlay.is-out{animation:tftUnlockBackdropOut .38s ease-in both}
 .tft-unlock-overlay.is-out .tft-unlock-card{animation:tftUnlockCardOut .38s ease-in both}
@@ -1995,8 +2022,10 @@ body.sim-imm main{padding:8px 10px 0}
 }
 @keyframes tftUnlockCardOut{to{opacity:0;transform:translateY(-10px) scale(.92)}}
 @media(max-width:520px){
-  .tft-unlock-card{width:180px;height:250px}
-  .tft-unlock-name{max-width:158px}
+  .tft-unlock-card{width:190px;height:246px}
+  .tft-unlock-plaque{padding-left:24px;padding-right:24px}
+  .tft-unlock-ornament{width:38px;font-size:49px}
+  .tft-unlock-name{max-width:100%;font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){
   .tft-unlock-overlay,.tft-unlock-card,.tft-unlock-overlay.is-out,.tft-unlock-overlay.is-out .tft-unlock-card{animation-duration:.01ms!important}
