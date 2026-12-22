@@ -57,7 +57,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('한글 이름만 있는 챔피언에 유효한 ID 생성', repairAudit.localizedIdGenerated, JSON.stringify(repairAudit));
 
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
-  ok('앱 버전 2.45.7', await p.evaluate(() => TL.APP_VERSION === '2.45.7'));
+  ok('앱 버전 2.45.8', await p.evaluate(() => TL.APP_VERSION === '2.45.8'));
   ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
   ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
   const artifactAudit = await p.evaluate(() => {
@@ -162,6 +162,37 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('리롤 AI: 핵심 캐리 한 명이 아닌 목표 캐리 전원 3성 달성 후 종료', !botAiAudit.completeEarly && botAiAudit.completeAll);
   ok('리롤 AI: 2성 목표 바이에게 3성을 강요하지 않음', botAiAudit.viDemandAfterTwoStar === 0, JSON.stringify(botAiAudit));
   ok('덱 선택 AI: 공유 챔피언 풀이 고갈된 조합을 낮게 평가', botAiAudit.exhaustedPoolPenalty > botAiAudit.healthyPoolPenalty, JSON.stringify(botAiAudit));
+  const botFlexAudit = await p.evaluate(() => {
+    const A = TL.views.sim._api;
+    A.newGame({ encounter: 'random', scenario: { stage: 5, round: 1, hp: 75, gold: 65, level: 9, xp: 0, streak: 0 } });
+    const s = TL.state.sim, b = s.bots[0];
+    const lineup = ['k-sante','mel','jax','ziggs','vi','ekko','neeko','lucian','bard'];
+    b.level = 9; b.skill = 0.84; b.deck = null; b.unlocked = {}; b.guaranteed = [];
+    b.units = lineup.map((champ, i) => ({ id: 'flex-' + i, champ, star: 1, items: [] }));
+    b.board = b.units.map((u, i) => ({ champ: u.champ, star: u.star, items: [], pos: i }));
+    const activeTraits = A.botActiveTraitCount(b.board);
+    const newlyUnlocked = A.botUnlockCheck(b);
+    s.pool.smeech = 9;
+    const canDrawSmeech = A.botChampCandidates(b, 5, true).some(c => c.id === 'smeech');
+    const cannotDrawBeforeUnlock = A.botChampCandidates({ ...b, unlocked: {} }, 5, true).some(c => c.id === 'smeech');
+    const flexGain = A.botFlexGain(b, 'smeech');
+    const shop = A.botRollShop(b);
+    return { activeTraits, newlyUnlocked, smeechUnlocked: !!b.unlocked.smeech, canDrawSmeech, cannotDrawBeforeUnlock, flexGain, guaranteedShop: shop.includes('smeech'), botAlreadyBought: b.units.some(u => u.champ === 'smeech') };
+  });
+  ok('브론즈 특성 가치 평가: 실제 9개 특성 활성화 시 스미치 조건 달성', botFlexAudit.activeTraits >= 9 && botFlexAudit.smeechUnlocked && botFlexAudit.newlyUnlocked.includes('smeech'), JSON.stringify(botFlexAudit));
+  ok('7코스트 상점: 미해금 스미치는 제외하고 해금 후 5코스트 확률 풀에 편입', botFlexAudit.canDrawSmeech && !botFlexAudit.cannotDrawBeforeUnlock && botFlexAudit.guaranteedShop, JSON.stringify(botFlexAudit));
+  ok('7코스트는 상점에 등장할 뿐 자동 구매하지 않음', !botFlexAudit.botAlreadyBought, JSON.stringify(botFlexAudit));
+  const rankedSkillAudit = await p.evaluate(() => {
+    const A = TL.views.ranked._api, old = TL.state.ranked;
+    TL.state.ranked = { rankIndex: 20, lp: 0, placementsPlayed: 5, provisionalPoints: 0, mmr: 1500, history: [], stats: { games: 0, top4: 0, wins: 0, placeSum: 0 } };
+    const sim = { rankedSession: {}, bots: Array.from({ length: 7 }, () => ({})) };
+    A.assignBots(sim);
+    const ok = sim.bots.every(b => Math.abs(b.skill - A.skillForRank(b.rankIndex)) <= 0.013 && b.rankLabel === TL.views.ranked.rankLabel(b.rankIndex) && Math.abs(b.rankIndex - 20) <= 2);
+    const rows = sim.bots.map(b => ({ rank: b.rankIndex, skill: b.skill }));
+    TL.state.ranked = old; TL.save();
+    return { ok, rows };
+  });
+  ok('랭크 AI: 표시 티어와 실제 판단 정확도 일치', rankedSkillAudit.ok, JSON.stringify(rankedSkillAudit));
   ok('모든 아이템 조합법 해석 가능', await p.evaluate(() => TL.data.items().filter(i => i.recipe && i.recipe.length === 2).every(i => TL.data.combine(i.recipe[0], i.recipe[1]))));
   const artifactSpecs = await p.evaluate(() => {
     const rows = TL.data.items().filter(i => i.type === 'artifact');
