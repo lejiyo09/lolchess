@@ -1948,8 +1948,13 @@ body.sim-imm main{padding:8px 10px 0}
   user-select:none;-webkit-user-drag:none;
 }
 .tft-unlock-art img.is-icon{
-  object-fit:contain;object-position:center center;
-  padding:14%;box-sizing:border-box;background:radial-gradient(ellipse at center,#3b5c8b,#111d40 74%);
+  object-fit:cover;object-position:center center;
+  padding:0;box-sizing:border-box;
+  background:radial-gradient(ellipse at center,#3b5c8b,#111d40 74%);
+}
+.tft-unlock-art img.is-splash{
+  object-fit:contain;object-position:center center;padding:0;
+  box-sizing:border-box;background:radial-gradient(ellipse at center,#263e68,#101b3b 74%);
 }
 .tft-unlock-art:after{
   content:"";position:absolute;inset:0;pointer-events:none;
