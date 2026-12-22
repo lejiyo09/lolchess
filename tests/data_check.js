@@ -115,9 +115,9 @@ const { chromium } = require('playwright'); const path = require('path');
     const keepsExistingSlot = preserveSlot[0] === two[0] && preserveSlot[1] === 'inst:2';
     s.trk.instruments = []; s.shop = ['inst:2', two[0], null, null, null]; A.sanitizeInstrumentShop();
     const sanitizeKeepsFirst = s.shop[0] === 'inst:2';
-    s.trk.instruments = []; s.gold = 0; s.phase = 'planning'; s.shop = ['inst:1','inst:2','inst:3','inst:4','inst:5'];
+    s.trk.instruments = []; s.gold = 10; s.phase = 'planning'; s.shop = ['inst:1','inst:2','inst:3','inst:4','inst:5'];
     for (let slot = 0; slot < 5; slot++) A.buy(slot);
-    const instrumentPrices = { owned: [...s.trk.instruments].sort((a,b)=>a-b), goldAfter: s.gold };
+    const instrumentPrices = { owned: [...s.trk.instruments].sort((a,b)=>a-b), goldBefore: 10, goldAfter: s.gold };
     return { crown: crownResult, bias: { available, targetId }, instruments: { generated: generated.filter(x => x === 'inst:2').length, duplicates, ownedDuplicate, keepsExistingSlot, sanitizeKeepsFirst, instrumentPrices } };
   });
   ok('저주받은 왕관 선택 경로: 슬롯 +2 및 PvP 패배 피해 2배, 남작 2칸', specialMechanics.crown.selected && specialMechanics.crown.slots === 7 && specialMechanics.crown.loss === 18 && specialMechanics.crown.usedSlots === 3, JSON.stringify(specialMechanics.crown));
@@ -135,7 +135,7 @@ const { chromium } = require('playwright'); const path = require('path');
   });
   ok('하트스틸 3→2명 감소 및 벤치 이동 시 최애 전투 효과 제거', biasClear.cleared && biasClear.capacity === 0 && !biasClear.battleHasBias, JSON.stringify(biasClear));
   ok('Composer 악기: 중복 등급 1개만 유지, 보유 등급 재등장 차단, 상점 첫 악기 유지', specialMechanics.instruments.generated === 1 && specialMechanics.instruments.duplicates === 1 && specialMechanics.instruments.ownedDuplicate === 0 && specialMechanics.instruments.keepsExistingSlot && specialMechanics.instruments.sanitizeKeepsFirst, JSON.stringify(specialMechanics.instruments));
-  ok('말자하 신비로운 악기 1~5등급 모두 0골드 구매', JSON.stringify(specialMechanics.instruments.instrumentPrices.owned) === JSON.stringify([1,2,3,4,5]) && specialMechanics.instruments.instrumentPrices.goldAfter === 0, JSON.stringify(specialMechanics.instruments.instrumentPrices));
+  ok('말자하 신비로운 악기 1~5등급 모두 0골드 구매', JSON.stringify(specialMechanics.instruments.instrumentPrices.owned) === JSON.stringify([1,2,3,4,5]) && specialMechanics.instruments.instrumentPrices.goldAfter === specialMechanics.instruments.instrumentPrices.goldBefore && specialMechanics.instruments.instrumentPrices.goldAfter === 10, JSON.stringify(specialMechanics.instruments.instrumentPrices));
   const baronCheck = await p.evaluate(() => {
     const results = [1,2,3].map(star => {
       const r = TL.battle.run(
