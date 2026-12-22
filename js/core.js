@@ -493,10 +493,10 @@ window.TL = window.TL || {};
     },
     /* ---- repair: drop/patch invalid records so the app can still run ---- */
     repair(b) {
+      const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
       const fixed = TL.clone(isObj(b) ? b : {});
       const log = [];
       const base = D.base;
-      const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
       for (const f of FILES) {
         if (!isObj(fixed[f])) { fixed[f] = TL.clone(base[f]); log.push(f + ': 객체 누락/손상 → 내장 데이터로 복구'); }
       }
