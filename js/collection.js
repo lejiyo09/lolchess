@@ -70,8 +70,12 @@
     });
     TL.$$('img', grid).forEach(img => img.onerror = () => { img.style.opacity = '.15'; img.alt = '이미지 로드 실패'; });
   }
+  // Khada 모델은 약관상 공식 임베드로만 표시한다 (GLB 추출·저장 금지, 워터마크/하단 바 유지).
+  const KHADA = { tacticians: { 1: { id: '1', group: 'tft' } } };
+  const khadaUrl = m => 'https://modelviewer.lol/embed?' + new URLSearchParams({ id: m.id, group: m.group, lang: 'ko-KR', dark: 'true' });
   function detail(kind, x) {
     const src = image(kind, x);
+    const model = KHADA[kind]?.[x.id];
     let facts = '';
     if (kind === 'arenas') {
       facts = '<div class="tc-fact"><span>Riot ID</span><b>' + esc(x.riotId) + '</b></div>' +
@@ -92,8 +96,16 @@
       '<div class="tc-detail-art">' + (src ? '<img src="' + esc(src) + '" alt="' + esc(name(x)) + '">' : '') + '</div>' +
       '<div class="tc-detail-info"><div class="tc-detail-title">' + esc(name(x)) + '</div>' +
       (x.nameKo ? '<div class="tc-detail-en">' + esc(x.name) + '</div>' : '') +
-      facts + '</div></div>';
+      facts +
+      (model ? '<button id="tcModelLoad" class="sm primary" type="button">3D 모델 보기</button> <span class="muted small">Khada 제공 · 인터넷 필요</span>' : '') +
+      '</div>' + (model ? '<div id="tcModel" class="tc-model" hidden></div>' : '') + '</div>';
     TL.modal('콘텐츠 상세', html);
+    const load = TL.$('#tcModelLoad');
+    if (load) load.onclick = () => {
+      const box = TL.$('#tcModel');
+      box.innerHTML = '<iframe src="' + esc(khadaUrl(model)) + '" title="' + esc(name(x)) + ' 3D 모델 (Khada)" allowfullscreen></iframe>';
+      box.hidden = false; load.disabled = true;
+    };
     const art = TL.$('.tc-detail-art img');
     if (art) art.onerror = () => { art.style.opacity = '.12'; };
   }
