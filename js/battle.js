@@ -196,8 +196,8 @@
       dealt: 0, taken: 0, alive: true, target: null, traits: unitTraits(u, ch, collab), deb: {}, st: { atk: 0, casts: 0, titan: 0, kraken: 0, flail: [] }, flags: {},
     };
     x.hpBase = x.hp; x.isT = n => x.traits.includes(n); x.fx = u.fx || {}; x.startPos = pos; x.itsMeBaby = !!x.fx.itsMeBaby; x.itsMeKills = Math.max(0, Number(x.fx.itsMeKills) || 0);
-    if (x.itsMeBaby) { x.amp += 15; acc.as += 15; }
     const acc = { adp: 0, hpPct: 0, as: 0 };
+    if (x.itsMeBaby) { x.amp += 15; acc.as += 15; }
     const F = x.fx; // per-unit extras carried on the board unit (simulator): Record Contract, Mundo's permanent Health, Ionic Spark gifts, Gu Feng scroll
     if (F.permHp) x.hp += F.permHp;
     if (F.noScoutStacks) { acc.adp += F.noScoutStacks; x.ap += F.noScoutStacks; acc.hpPct += F.noScoutStacks; }
@@ -326,7 +326,12 @@
     applyBuffs(P, playerBoard, opts.pBuffs, opts.pLevel, pT); applyBuffs(Eb, enemyBoard, opts.eBuffs, opts.eLevel, eT);
     teamExtras(P, pT, opts.pTr || {}); teamExtras(Eb, eT, opts.eTr || {});
     const all = [...P, ...Eb]; const frames = [], ev = []; const rec = opts.record !== false;
-    all.forEach(u => { if (u.ab.everyN) u.maxMana = 0; u.ad = u.baseAd * (1 + u.adp / 100); u.as = u.baseAs * (1 + u.asB / 100); u.armor0 = u.armor; u.mr0 = u.mr; });
+    all.forEach(u => {
+      // Scripted passive-only abilities (notably Gnar's every-3rd-attack passive)
+      // must not enter the active cast loop with a dummy mana cost.
+      if (u.ab.everyN || (u.script?.passive?.everyN && !u.script?.cast)) u.maxMana = 0;
+      u.ad = u.baseAd * (1 + u.adp / 100); u.as = u.baseAs * (1 + u.asB / 100); u.armor0 = u.armor; u.mr0 = u.mr;
+    });
     let t = 0;
 
     /* ---------- trait mechanics written in the official trait / ability text (Set 19) ----------
