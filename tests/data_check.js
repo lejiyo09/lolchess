@@ -57,7 +57,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('한글 이름만 있는 챔피언에 유효한 ID 생성', repairAudit.localizedIdGenerated, JSON.stringify(repairAudit));
 
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
-  ok('앱 버전 2.45.4', await p.evaluate(() => TL.APP_VERSION === '2.45.4'));
+  ok('앱 버전 2.45.5', await p.evaluate(() => TL.APP_VERSION === '2.45.5'));
   ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
   ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
   const artifactAudit = await p.evaluate(() => {
