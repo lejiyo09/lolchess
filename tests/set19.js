@@ -32,13 +32,31 @@ const { chromium } = require('playwright'); const path = require('path');
     s.board = [{ id: 's', champ: 'seraphine', star: 2, items: [], pos: 3 }, { id: 'a', champ: 'garen', star: 2, items: [], pos: 4 }]; s.bench = Array(9).fill(null);
     s.bench[0] = { id: 'x1', champ: 'garen', star: 2, items: [] }; s.bench[1] = { id: 'x2', champ: 'garen', star: 2, items: [] }; TL.views.sim._api.merge(); o.risingStar = s.board.some(u => u.champ === 'seraphine-rising-star');
     // bot difficulty: default 'max' (training handicap), 'normal' = no bonus
+    // Consumable regression: without Heartsteel, selecting a normal consumable must remain armed through render.
+    s.board = [{ id: 'rm', champ: 'miss-fortune', star: 2, items: ['b-f-sword'], pos: 3 }]; s.bench = Array(9).fill(null);
+    s.cons.remover = 1; s.cons.bias = 0; TL.views.sim.render();
+    document.querySelector('[data-cons="remover"]')?.click();
+    const removerArmed = document.querySelector('[data-cons="remover"]')?.getAttribute('aria-pressed') === 'true';
+    document.querySelector('.hex.occ[data-uid="rm"]')?.click();
+    o.removerUse = removerArmed && s.cons.remover === 0 && s.board[0].items.length === 0 && s.items.includes('b-f-sword');
+    // Heartsteel 3 must grant one bias selector, and applying it must empower the chosen unit.
+    s.board = [
+      { id: 'hs1', champ: 'kayn', star: 2, items: [], pos: 3 },
+      { id: 'hs2', champ: 'sett', star: 2, items: [], pos: 4 },
+      { id: 'hs3', champ: 'ezreal', star: 2, items: [], pos: 5 }
+    ];
+    s.cons.remover = 0; TL.views.sim.render();
+    o.biasAvailable = s.cons.bias === 1 && !!document.querySelector('[data-cons="bias"]');
+    document.querySelector('[data-cons="bias"]')?.click();
+    document.querySelector('.hex.occ[data-uid="hs1"]')?.click();
+    o.biasUse = o.biasAvailable && s.board.find(u => u.id === 'hs1')?.bias === true;
     TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random' }); o.diffDefault = TL.state.sim.botDiff;
     TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random', botDiff: 'normal' }); o.diffNormal = TL.state.sim.botDiff;
     o.noErr = true; return o;
   });
   const checks = [['Infernal Idol summoned', r.idol], ['Pentakill ghouls', r.ghouls >= 1], ['Boy Band clones', r.clones === 2], ['K/DA GIRLS → 4-star', r.kda4],
     ['Collab inspiration', r.inspire >= 1], ["Mundo permanent Health", Math.round(r.permHp) === 500], ['Synthwave threshold not a flat HP bonus', r.synthNoHp], ['Collab set per game', r.collabSet > 0],
-    ['Record Contract granted', r.contract], ['Baron unlock (5 instruments + 60000)', r.baron], ['Baron takes 2 slots', r.baronSlots], ['8-Bit prize at 50,000', r.prize8], ['Indie Rising Star on 3-star', r.risingStar], ['bot difficulty default max / normal selectable', r.diffDefault === 'max' && r.diffNormal === 'normal'], ['no JS errors', !errs.length]];
+    ['Record Contract granted', r.contract], ['Remover works when Heartsteel is inactive', r.removerUse], ['3 Heartsteel grants and applies Bias', r.biasAvailable && r.biasUse], ['Baron unlock (5 instruments + 60000)', r.baron], ['Baron takes 2 slots', r.baronSlots], ['8-Bit prize at 50,000', r.prize8], ['Indie Rising Star on 3-star', r.risingStar], ['bot difficulty default max / normal selectable', r.diffDefault === 'max' && r.diffNormal === 'normal'], ['no JS errors', !errs.length]];
   let ok = 0; checks.forEach(([n, v]) => { console.log((v ? '  ✓ ' : '  ✗ ') + n); if (v) ok++; }); if (errs.length) console.log(errs);
   console.log(`set19: ${ok}/${checks.length}`); await b.close(); process.exit(ok === checks.length ? 0 : 1);
 })();
