@@ -9,8 +9,30 @@ const { chromium } = require('playwright'); const path = require('path');
   await p.evaluate(() => { TL.saveNow = () => {}; localStorage.clear(); }); await p.reload(); await p.waitForTimeout(500);
   const v = await p.evaluate(() => { const r = TL.data.validate(TL.data.bundle()); const pi = TL.data.patch(); return { e: r.errors, w: r.warnings.length, ch: TL.data.champs().length, tr: TL.data.traits().length, au: TL.data.augs().length, it: TL.data.items().length, arenas: TL.data.arenas().length, visibleArenas: TL.data.arenas().filter(x => !x.hidden).length, tacticians: TL.data.tacticians().length, ver: pi.dataVersion, patch: pi.currentDataPatch, status: TL.data.bundle().champions.meta.status }; });
   ok('데이터 검증 오류 0', !v.e.length, v.e.slice(0, 5).join('; '));
+  const repairAudit = await p.evaluate(() => {
+    const bad = TL.clone(TL.data.bundle());
+    bad['shop-odds'].odds['8'] = 'not-an-array';
+    bad.items.items[0] = null;
+    bad.traits.traits[0].tiers = [null];
+    bad.champions.champions[0] = null;
+    let validation = null, validateError = '';
+    try { validation = TL.data.validate(bad); } catch (e) { validateError = e.message; }
+    let repaired = null, repairError = '';
+    try { repaired = TL.data.repair(bad); } catch (e) { repairError = e.message; }
+    let after = null, afterError = '';
+    try { after = repaired && TL.data.validate(repaired.fixed); } catch (e) { afterError = e.message; }
+    return {
+      validatorSafe: !validateError && !!validation && validation.errors.length > 0,
+      repairSafe: !repairError && !!repaired && repaired.log.length > 0,
+      repairedValid: !afterError && !!after && after.errors.length === 0,
+      errors: [validateError, repairError, afterError].filter(Boolean)
+    };
+  });
+  ok('손상된 데이터도 검증이 중단되지 않음', repairAudit.validatorSafe, JSON.stringify(repairAudit));
+  ok('비정상 아이템·특성·챔피언·상점 확률 자동 복구', repairAudit.repairSafe && repairAudit.repairedValid, JSON.stringify(repairAudit));
+
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
-  ok('앱 버전 2.45.0', await p.evaluate(() => TL.APP_VERSION === '2.45.0'));
+  ok('앱 버전 2.45.2', await p.evaluate(() => TL.APP_VERSION === '2.45.2'));
   ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
   ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
   const artifactAudit = await p.evaluate(() => {
