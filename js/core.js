@@ -376,91 +376,239 @@ window.TL = window.TL || {};
     /* ---- validation (returns errors that block, warnings that inform) ---- */
     validate(b) {
       const errors = [], warnings = [];
-      if (!b || typeof b !== 'object') return { errors: ['데이터가 객체가 아님'], warnings };
-      for (const f of FILES) if (!b[f]) errors.push(`${f} 누락`);
+      const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+      if (!isObj(b)) return { errors: ['데이터가 객체가 아님'], warnings };
+      for (const f of FILES) if (!isObj(b[f])) errors.push(`${f} 객체 누락 또는 형식 오류`);
       if (errors.length) return { errors, warnings };
-      const ch = b.champions.champions, tr = b.traits.traits, it = b.items.items, au = b.augments.augments;
-      if (!Array.isArray(ch) || !ch.length) errors.push('champions.champions 배열이 비어 있음');
-      if (!Array.isArray(tr) || !tr.length) errors.push('traits.traits 배열이 비어 있음');
-      if (!Array.isArray(it)) errors.push('items.items 배열 아님');
-      if (!Array.isArray(au)) errors.push('augments.augments 배열 아님');
+
+      const arrays = [
+        ['champions.champions', b.champions.champions, true],
+        ['traits.traits', b.traits.traits, true],
+        ['items.items', b.items.items, false],
+        ['augments.augments', b.augments.augments, false],
+      ];
+      arrays.forEach(([name, rows, nonEmpty]) => {
+        if (!Array.isArray(rows) || (nonEmpty && !rows.length)) errors.push(name + (Array.isArray(rows) ? ' 배열이 비어 있음' : ' 배열 아님'));
+      });
       if (errors.length) return { errors, warnings };
+
       OPTIONAL_FILES.forEach(f => {
-        const catalog = b[f]; if (!catalog) return;
+        const catalog = b[f]; if (catalog == null) return;
+        if (!isObj(catalog)) { errors.push(f + ' 객체 형식 오류'); return; }
         const rows = catalog[f];
-        if (!Array.isArray(rows)) { errors.push(`${f}.${f} 배열 아님`); return; }
+        if (!Array.isArray(rows)) { errors.push(f + '.' + f + ' 배열 아님'); return; }
         const seen = new Set();
         rows.forEach((row, i) => {
-          if (!row || row.id == null || !row.name) errors.push(`${f}[${i}] id/name 없음`);
-          else { const id = String(row.id); if (seen.has(id)) errors.push(`${f} 중복 id: ${id}`); seen.add(id); }
-          if (row && !row.image && !row.assetPath) warnings.push(`${f}[${i}] ${row.name || row.id}: 이미지 연결 없음`);
+          if (!isObj(row) || row.id == null || !row.name) {
+            errors.push(f + '[' + i + '] id/name 없음'); return;
+          }
+          const id = String(row.id);
+          if (seen.has(id)) errors.push(f + ' 중복 id: ' + id);
+          seen.add(id);
+          if (!row.image && !row.assetPath) warnings.push(f + '[' + i + '] ' + (row.name || row.id) + ': 이미지 연결 없음');
         });
-        if (catalog.meta && catalog.meta.status === undefined) warnings.push(`${f}.meta.status 없음`);
+        if (catalog.meta && catalog.meta.status === undefined) warnings.push(f + '.meta.status 없음');
       });
+
       const tn = new Set(), ids = new Set();
-      tr.forEach((t, i) => {
-        if (!t.name) errors.push(`traits[${i}] name 없음`); if (tn.has(t.name)) warnings.push(`중복 특성: ${t.name}`); tn.add(t.name);
-        if (!Array.isArray(t.tiers) || !t.tiers.length) errors.push(`특성 ${t.name}: tiers 없음`);
-        else { let prev = 0; t.tiers.forEach(x => { if (!Number.isFinite(x.min) || x.min < 1) errors.push(`특성 ${t.name}: 잘못된 단계 ${x.min}`); if (x.min < prev) warnings.push(`특성 ${t.name}: 단계 오름차순 아님`); prev = x.min; }); }
+      b.traits.traits.forEach((t, i) => {
+        if (!isObj(t)) { errors.push('traits[' + i + '] 객체 아님'); return; }
+        if (typeof t.name !== 'string' || !t.name.trim()) errors.push('traits[' + i + '] name 없음');
+        else {
+          if (tn.has(t.name)) warnings.push('중복 특성: ' + t.name);
+          tn.add(t.name);
+        }
+        if (!Array.isArray(t.tiers) || !t.tiers.length) errors.push('특성 ' + (t.name || i) + ': tiers 없음');
+        else {
+          let prev = 0;
+          t.tiers.forEach((tier, j) => {
+            if (!isObj(tier) || !Number.isFinite(Number(tier.min)) || Number(tier.min) < 1) {
+              errors.push('특성 ' + (t.name || i) + ': 잘못된 단계(' + j + ')');
+              return;
+            }
+            if (Number(tier.min) < prev) warnings.push('특성 ' + t.name + ': 단계 오름차순 아님');
+            prev = Number(tier.min);
+          });
+        }
       });
-      ch.forEach((c, i) => {
-        if (!c.id || !c.name) errors.push(`champions[${i}] id/name 없음`);
-        if (ids.has(c.id)) errors.push(`중복 챔피언 id: ${c.id}`); ids.add(c.id);
-        if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(Number(c.cost))) errors.push(`${c.name}: 코스트 ${c.cost} 비정상`);
-        if (!Array.isArray(c.traits)) errors.push(`${c.name}: traits 배열 아님`);
-        else c.traits.forEach(t => { if (!tn.has(t)) errors.push(`${c.name}: 존재하지 않는 특성 "${t}"`); });
-        if (!c.status) warnings.push(`${c.name}: 검증 상태(status) 없음`);
+
+      b.champions.champions.forEach((c, i) => {
+        if (!isObj(c)) { errors.push('champions[' + i + '] 객체 아님'); return; }
+        if (!c.id || !c.name) errors.push('champions[' + i + '] id/name 없음');
+        else {
+          if (ids.has(c.id)) errors.push('중복 챔피언 id: ' + c.id);
+          ids.add(c.id);
+        }
+        if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(Number(c.cost))) errors.push((c.name || '챔피언') + ': 코스트 ' + c.cost + ' 비정상');
+        if (!Array.isArray(c.traits)) errors.push((c.name || '챔피언') + ': traits 배열 아님');
+        else c.traits.forEach(t => { if (!tn.has(t)) errors.push((c.name || '챔피언') + ': 존재하지 않는 특성 "' + t + '"'); });
+        if (!c.status) warnings.push((c.name || '챔피언') + ': 검증 상태(status) 없음');
       });
-      const itIds = new Set(it.map(i => i.id));
-      it.forEach(i => { if (!i.id || !i.name) errors.push('아이템 id/name 없음'); (i.recipe || []).forEach(r => { if (!itIds.has(r)) errors.push(`${i.name}: 재료 ${r} 없음`); }); if (i.grantsTrait && !tn.has(i.grantsTrait)) warnings.push(`${i.name}: 특성 ${i.grantsTrait} 없음`); });
-      au.forEach(a => { if (!a.id || !a.name) errors.push('증강 id/name 없음'); if (!['Silver', 'Gold', 'Prismatic'].includes(a.tier)) warnings.push(`증강 ${a.name}: 등급 ${a.tier}`); });
-      const od = b['shop-odds'].odds || {};
-      Object.entries(od).forEach(([lv, row]) => { const s = TL.sum(row); if (!Array.isArray(row) || Math.abs(s - 100) > 0.6) errors.push(`상점 확률 레벨 ${lv}: 합계 ${s} ≠ 100`); });
-      if (!Object.keys(od).length) errors.push('상점 확률(odds) 없음');
+
+      const itIds = new Set();
+      b.items.items.forEach((item, i) => {
+        if (!isObj(item)) { errors.push('items[' + i + '] 객체 아님'); return; }
+        if (!item.id || !item.name) errors.push('아이템 id/name 없음');
+        else itIds.add(item.id);
+      });
+      b.items.items.forEach(item => {
+        if (!isObj(item)) return;
+        if (item.recipe != null) {
+          if (!Array.isArray(item.recipe)) errors.push(item.name + ': 조합법 배열 아님');
+          else item.recipe.forEach(r => { if (!itIds.has(r)) errors.push(item.name + ': 재료 ' + r + ' 없음'); });
+        }
+        if (item.grantsTrait && !tn.has(item.grantsTrait)) warnings.push(item.name + ': 특성 ' + item.grantsTrait + ' 없음');
+      });
+
+      b.augments.augments.forEach((a, i) => {
+        if (!isObj(a)) { errors.push('augments[' + i + '] 객체 아님'); return; }
+        if (!a.id || !a.name) errors.push('증강 id/name 없음');
+        if (!['Silver', 'Gold', 'Prismatic'].includes(a.tier)) warnings.push('증강 ' + (a.name || a.id || i) + ': 등급 ' + a.tier);
+      });
+
+      const odds = b['shop-odds'].odds;
+      if (!isObj(odds)) errors.push('상점 확률 odds 객체 아님');
+      else {
+        Object.entries(odds).forEach(([lv, row]) => {
+          if (!Array.isArray(row) || !row.length) { errors.push('상점 확률 레벨 ' + lv + ': 배열 아님 또는 비어 있음'); return; }
+          if (row.some(x => !Number.isFinite(Number(x)) || Number(x) < 0)) { errors.push('상점 확률 레벨 ' + lv + ': 숫자가 아닌 값 또는 음수 포함'); return; }
+          const total = TL.sum(row.map(Number));
+          if (Math.abs(total - 100) > 0.6) errors.push('상점 확률 레벨 ' + lv + ': 합계 ' + total + ' ≠ 100');
+        });
+      }
+      if (!isObj(odds) || !Object.keys(odds).length) errors.push('상점 확률(odds) 없음');
+
       const ru = b['game-rules'];
-      if (!ru.xpToNext) errors.push('game-rules.xpToNext 없음');
-      if (!ru.stageDamage) warnings.push('game-rules.stageDamage 없음');
-      for (const f of FILES.slice(1)) { const m = b[f].meta; if (!m) warnings.push(`${f}: meta 없음`); else ['patch', 'source', 'updated', 'status'].forEach(k => { if (m[k] === undefined) warnings.push(`${f}.meta.${k} 없음`); }); }
+      if (!isObj(ru)) errors.push('game-rules 객체 아님');
+      else {
+        if (!isObj(ru.xpToNext)) errors.push('game-rules.xpToNext 없음 또는 객체 아님');
+        if (!isObj(ru.stageDamage)) warnings.push('game-rules.stageDamage 없음');
+      }
+      for (const f of FILES.slice(1)) {
+        const m = b[f].meta;
+        if (!isObj(m)) warnings.push(f + ': meta 없음');
+        else ['patch', 'source', 'updated', 'status'].forEach(k => { if (m[k] === undefined) warnings.push(f + '.meta.' + k + ' 없음'); });
+      }
       return { errors, warnings };
     },
     /* ---- repair: drop/patch invalid records so the app can still run ---- */
     repair(b) {
-      const fixed = TL.clone(b); const log = [];
+      const fixed = TL.clone(isObj(b) ? b : {});
+      const log = [];
       const base = D.base;
-      for (const f of FILES) if (!fixed[f]) { fixed[f] = TL.clone(base[f]); log.push(`${f}: 누락 → 내장 데이터로 복구`); }
-      ['champions', 'traits', 'items', 'augments'].forEach(f => { const k = f; if (!Array.isArray(fixed[f][k])) { fixed[f][k] = TL.clone(base[f][k]); log.push(`${f}.${k}: 배열 아님 → 내장 데이터로 복구`); } });
-      OPTIONAL_FILES.forEach(f => {
-        if (!fixed[f]) { fixed[f] = TL.clone(base[f]); log.push(`${f}: 누락 → 내장 카탈로그로 복구`); }
-        else if (!Array.isArray(fixed[f][f])) { fixed[f] = TL.clone(base[f]); log.push(`${f}.${f}: 배열 아님 → 내장 카탈로그로 복구`); }
-        else {
-          const before = fixed[f][f].length, seen = new Set();
-          fixed[f][f] = fixed[f][f].filter(x => {
-            if (!x || x.id == null || !x.name || seen.has(String(x.id))) return false;
-            seen.add(String(x.id)); return true;
-          });
-          if (before !== fixed[f][f].length) log.push(`${f}: 잘못된/중복 항목 ${before-fixed[f][f].length}개 제거`);
+      const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+      for (const f of FILES) {
+        if (!isObj(fixed[f])) { fixed[f] = TL.clone(base[f]); log.push(f + ': 객체 누락/손상 → 내장 데이터로 복구'); }
+      }
+      const arrayFields = [
+        ['champions', 'champions'], ['traits', 'traits'], ['items', 'items'], ['augments', 'augments']
+      ];
+      arrayFields.forEach(([file, key]) => {
+        if (!Array.isArray(fixed[file][key])) {
+          fixed[file][key] = TL.clone(base[file][key]);
+          log.push(file + '.' + key + ': 배열 아님 → 내장 데이터로 복구');
         }
       });
-      const tnames = new Set(fixed.traits.traits.filter(t => t && t.name && Array.isArray(t.tiers) && t.tiers.length).map(t => t.name));
-      const bt = fixed.traits.traits.length; fixed.traits.traits = fixed.traits.traits.filter(t => t && t.name && Array.isArray(t.tiers) && t.tiers.length);
-      if (bt !== fixed.traits.traits.length) log.push(`잘못된 특성 ${bt - fixed.traits.traits.length}개 제거`);
-      fixed.traits.traits.forEach(t => { t.tiers = t.tiers.filter(x => Number.isFinite(+x.min) && +x.min >= 1).map(x => ({ ...x, min: +x.min })).sort((a, b) => a.min - b.min); });
-      const seen = new Set();
+
+      OPTIONAL_FILES.forEach(f => {
+        if (!isObj(fixed[f]) || !Array.isArray(fixed[f][f])) {
+          fixed[f] = TL.clone(base[f]);
+          log.push(f + ': 카탈로그 구조 손상 → 내장 카탈로그로 복구');
+        } else {
+          const before = fixed[f][f].length, seen = new Set();
+          fixed[f][f] = fixed[f][f].filter(row => {
+            if (!isObj(row) || row.id == null || !row.name || seen.has(String(row.id))) return false;
+            seen.add(String(row.id)); return true;
+          });
+          if (before !== fixed[f][f].length) log.push(f + ': 잘못된/중복 항목 ' + (before - fixed[f][f].length) + '개 제거');
+        }
+      });
+
+      const traitSeen = new Set();
+      fixed.traits.traits = fixed.traits.traits.filter(t => {
+        if (!isObj(t) || !t.name || !Array.isArray(t.tiers) || traitSeen.has(t.name)) return false;
+        t.tiers = t.tiers.filter(x => isObj(x) && Number.isFinite(Number(x.min)) && Number(x.min) >= 1)
+          .map(x => ({ ...x, min: Number(x.min) })).sort((a, z) => a.min - z.min);
+        if (!t.tiers.length) return false;
+        traitSeen.add(t.name); return true;
+      });
+      if (!fixed.traits.traits.length) {
+        fixed.traits.traits = TL.clone(base.traits.traits);
+        log.push('유효한 특성이 없어 내장 특성으로 복구');
+      }
+      const tnames = new Set(fixed.traits.traits.map(t => t.name));
+      const champSeen = new Set();
+      const beforeChamps = fixed.champions.champions.length;
       fixed.champions.champions = fixed.champions.champions.filter(c => {
-        if (!c || !c.name) { log.push('이름 없는 챔피언 제거'); return false; }
-        c.id = c.id || c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'); if (seen.has(c.id)) { log.push(`중복 챔피언 제거: ${c.name}`); return false; } seen.add(c.id);
-        c.cost = Number(c.cost); if (!(c.cost >= 1 && c.cost <= 10)) { log.push(`코스트 비정상 챔피언 제거: ${c.name}`); return false; }
-        const before = (c.traits || []).length; c.traits = (c.traits || []).filter(t => { if (tnames.has(t)) return true; return false; });
-        if (c.traits.length !== before) log.push(`${c.name}: 없는 특성 참조 제거`);
+        if (!isObj(c) || !c.name) return false;
+        c.id = c.id || String(c.name).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        if (champSeen.has(c.id)) return false;
+        champSeen.add(c.id);
+        c.cost = Number(c.cost);
+        if (!(c.cost >= 1 && c.cost <= 10)) return false;
+        c.traits = (Array.isArray(c.traits) ? c.traits : []).filter(t => tnames.has(t));
         c.status = c.status || 'unverified'; return true;
       });
-      const ids = new Set(fixed.items.items.map(i => i.id));
-      fixed.items.items = fixed.items.items.filter(i => i && i.id && i.name).map(i => { if (i.recipe && i.recipe.some(r => !ids.has(r))) { log.push(`${i.name}: 잘못된 조합법 제거`); i.recipe = null; } return i; });
-      const od = fixed['shop-odds'].odds || {};
-      Object.keys(od).forEach(lv => { const row = (od[lv] || []).map(Number); const s = TL.sum(row); if (s > 0 && Math.abs(s - 100) > 0.6) { od[lv] = row.map(x => Math.round(x / s * 1000) / 10); log.push(`상점 확률 레벨 ${lv}: 합계 ${s} → 100으로 정규화`); } });
-      if (!Object.keys(od).length) { fixed['shop-odds'] = TL.clone(base['shop-odds']); log.push('상점 확률 없음 → 내장 데이터로 복구'); }
-      if (!fixed['game-rules'].xpToNext) { fixed['game-rules'] = TL.clone(base['game-rules']); log.push('게임 규칙 → 내장 데이터로 복구'); }
-      for (const f of FILES.slice(1)) { fixed[f].meta = Object.assign({ set: 19, patch: '?', source: '?', updated: '?', status: 'unverified' }, fixed[f].meta || {}); }
+      if (beforeChamps !== fixed.champions.champions.length) log.push('잘못된/중복 챔피언 ' + (beforeChamps - fixed.champions.champions.length) + '개 제거');
+
+      const itemSeen = new Set();
+      const beforeItems = fixed.items.items.length;
+      fixed.items.items = fixed.items.items.filter(item => {
+        if (!isObj(item) || !item.id || !item.name || itemSeen.has(item.id)) return false;
+        itemSeen.add(item.id); return true;
+      });
+      if (beforeItems !== fixed.items.items.length) log.push('잘못된/중복 아이템 ' + (beforeItems - fixed.items.items.length) + '개 제거');
+      const itemIds = new Set(fixed.items.items.map(item => item.id));
+      fixed.items.items.forEach(item => {
+        if (item.recipe != null && (!Array.isArray(item.recipe) || item.recipe.length !== 2 || item.recipe.some(id => !itemIds.has(id)))) {
+          item.recipe = null; log.push(item.name + ': 잘못된 조합법 제거');
+        }
+      });
+
+      const augSeen = new Set();
+      const beforeAugs = fixed.augments.augments.length;
+      fixed.augments.augments = fixed.augments.augments.filter(a => {
+        if (!isObj(a) || !a.id || !a.name || augSeen.has(a.id)) return false;
+        augSeen.add(a.id); return true;
+      });
+      if (beforeAugs !== fixed.augments.augments.length) log.push('잘못된/중복 증강 ' + (beforeAugs - fixed.augments.augments.length) + '개 제거');
+
+      const baseOdds = isObj(base['shop-odds']?.odds) ? base['shop-odds'].odds : {};
+      if (!isObj(fixed['shop-odds'].odds)) {
+        fixed['shop-odds'].odds = TL.clone(baseOdds);
+        log.push('상점 확률 구조 손상 → 내장 확률로 복구');
+      } else {
+        const odds = fixed['shop-odds'].odds;
+        Object.keys(odds).forEach(lv => {
+          const row = odds[lv];
+          const valid = Array.isArray(row) && row.length && row.every(x => Number.isFinite(Number(x)) && Number(x) >= 0);
+          const total = valid ? TL.sum(row.map(Number)) : 0;
+          if (!valid || total <= 0) {
+            if (Array.isArray(baseOdds[lv])) odds[lv] = TL.clone(baseOdds[lv]);
+            else delete odds[lv];
+            log.push('상점 확률 레벨 ' + lv + ': 잘못된 행 → 내장 값으로 복구');
+          } else if (Math.abs(total - 100) > 0.6) {
+            const normalized = row.map(x => Math.round(Number(x) / total * 1000) / 10);
+            const sum = TL.sum(normalized);
+            normalized[normalized.length - 1] = Math.round((normalized[normalized.length - 1] + 100 - sum) * 10) / 10;
+            odds[lv] = normalized;
+            log.push('상점 확률 레벨 ' + lv + ': 합계 ' + total + ' → 100으로 정규화');
+          } else odds[lv] = row.map(Number);
+        });
+        if (!Object.keys(odds).length) {
+          fixed['shop-odds'].odds = TL.clone(baseOdds);
+          log.push('상점 확률 없음 → 내장 데이터로 복구');
+        }
+      }
+
+      if (!isObj(fixed['game-rules']) || !isObj(fixed['game-rules'].xpToNext)) {
+        fixed['game-rules'] = TL.clone(base['game-rules']);
+        log.push('게임 규칙 구조 손상 → 내장 규칙으로 복구');
+      }
+      for (const f of FILES.slice(1)) {
+        if (!isObj(fixed[f].meta)) fixed[f].meta = {};
+        fixed[f].meta = Object.assign({ set: 19, patch: '?', source: '?', updated: '?', status: 'unverified' }, fixed[f].meta);
+      }
       return { fixed, log };
     },
     diff(a, b) {
