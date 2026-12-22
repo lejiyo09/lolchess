@@ -1128,12 +1128,12 @@
   function botBoardValue(board, b) {
     const list = TRS(board || []);
     const active = list.filter(t => t.active >= 0 && t.trait && t.trait.type !== 'unique');
-    let value = power(board || [], list).p + active.length * 0.22
-      + TL.sum(active.map(t => Math.max(0, Number(t.active) || 0))) * 0.045;
+    let value = power(board || [], list).p + active.length * 0.05
+      + TL.sum(active.map(t => Math.max(0, Number(t.active) || 0))) * 0.02;
     // Small bonus for a 9-trait Smeech unlock, never enough to sacrifice a clearly stronger board.
     if (b && b.level >= 9 && !b.unlocked?.smeech) {
-      value += Math.min(9, active.length) * 0.075;
-      if (active.length >= 9) value += 0.55;
+      value += Math.min(9, active.length) * 0.04;
+      if (active.length >= 9) value += 0.35;
     }
     return value;
   }
@@ -1461,7 +1461,7 @@
     if (b.deck && !deckOf(b)) b.deck = null;
     // Commit to a likely 19.2b line before the 3-2 augment so its trait/item synergies can be evaluated.
     if (!b.deck && now >= 32) botChooseDeck(b, false, now >= 41);
-    if (b.deck && now === 41) botChooseDeck(b, true, true);
+    else if (b.deck && now === 41) botChooseDeck(b, true, true);
     if (E.isAugmentRound(s.stage, s.round) && !(b.augs || []).some(a => a.at === rid())) botAugment(b);
     const d = deckOf(b);
     // level up to the deck's real timing (Blitz levelTiming) — buy XP 4g/4xp
