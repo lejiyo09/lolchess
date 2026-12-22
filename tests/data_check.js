@@ -57,7 +57,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('한글 이름만 있는 챔피언에 유효한 ID 생성', repairAudit.localizedIdGenerated, JSON.stringify(repairAudit));
 
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
-  ok('앱 버전 2.45.5', await p.evaluate(() => TL.APP_VERSION === '2.45.5'));
+  ok('앱 버전 2.45.6', await p.evaluate(() => TL.APP_VERSION === '2.45.6'));
   ok('공식 19.2 콘텐츠 목록 전체 로드', v.arenas === 140 && v.visibleArenas === 139 && v.tacticians === 2061 && v.ch === 101, JSON.stringify({ arenas:v.arenas, visible:v.visibleArenas, tacticians:v.tacticians, champions:v.ch }));
   ok('콘텐츠 데이터 검증 통과', !v.e.length, v.e.slice(0,5).join('; '));
   const artifactAudit = await p.evaluate(() => {
@@ -113,9 +113,25 @@ const { chromium } = require('playwright'); const path = require('path');
   });
   ok('실제 5경기 배치 시뮬레이션·중복 결과 방지', JSON.stringify(placementResults.map(x => x.rankIndex)) === JSON.stringify([12,10,6,4,3,2,1,0]) && placementResults.every(x => x.duplicateGuard && x.lp === 0 && (x.place <= 4 ? x.lpDelta > 0 : x.lpDelta === 0)), JSON.stringify(placementResults));
   await p.evaluate(() => TL.go('builder'));
-  const ids = await p.$$eval('#bRoster [data-champ]', e => e.slice(0, 6).map(x => x.dataset.champ));
-  for (const id of ids) await p.click(`#bRoster [data-champ="${id}"]`);
-  ok('팀 빌더 배치 + 특성 집계', await p.evaluate(() => TL.state.builder.board.length > 0 && TL.engine.traits(TL.state.builder.board).length > 0));
+  const ids = await p.$eval('#bRoster [data-champ]', e => e.slice(0, 6).map(x => x.dataset.champ));
+  await p.click('#bRoster [data-champ="jax"]');
+  const champInfoAudit = await p.evaluate(() => {
+    const box = document.querySelector('#modal.show .champion-info');
+    return { open: !!box, stats: box?.querySelectorAll('.champ-info-stat').length || 0,
+      items: box?.querySelectorAll('.champ-rec-item').length || 0,
+      skill: !!box?.querySelector('.champ-info-desc') };
+  });
+  ok('챔피언 클릭: 상세 정보·능력치·스킬·추천 아이템 표시', champInfoAudit.open && champInfoAudit.stats === 6 && champInfoAudit.items >= 1 && champInfoAudit.skill, JSON.stringify(champInfoAudit));
+  await p.click('#modalFoot button:has-text("팀에 추가")');
+  const sideRecAudit = await p.evaluate(() => ({ selected: TL.data.champ(TL.state.builder.board.find(u => u.id === TL.state.builder.selected)?.champ)?.id,
+    items: document.querySelectorAll('#bSel .champ-side-recs .champ-rec-item').length, infoButton: !!document.querySelector('#buInfo') }));
+  ok('보드 선택 패널에도 추천 아이템 표시', sideRecAudit.selected === 'jax' && sideRecAudit.items >= 1 && sideRecAudit.infoButton, JSON.stringify(sideRecAudit));
+  for (const id of ids) {
+    if (id === 'jax') continue;
+    await p.click(`#bRoster [data-champ="${id}"]`);
+    await p.click('#modalFoot button:has-text("팀에 추가")');
+  }
+  ok('팀 빌더 챔피언 추가 + 특성 집계', await p.evaluate(() => TL.state.builder.board.length > 0 && TL.engine.traits(TL.state.builder.board).length > 0));
   ok('모든 아이템 조합법 해석 가능', await p.evaluate(() => TL.data.items().filter(i => i.recipe && i.recipe.length === 2).every(i => TL.data.combine(i.recipe[0], i.recipe[1]))));
   const artifactSpecs = await p.evaluate(() => {
     const rows = TL.data.items().filter(i => i.type === 'artifact');
