@@ -11,11 +11,17 @@
       "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/tft-tactician.json",
       "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/ko_KR/tft-tactician.json"
     ],
-    "updated": "2026-12-21",
+    "updated": "2026-12-22",
     "sourceSnapshot": "2026-12-16",
     "status": "live",
-    "count": 2061,
-    "note": "Riot Data Dragon 전체 전략가 목록. 영문·한국어 데이터는 동일한 riotId로 대조."
+    "count": 2063,
+    "note": "Riot Data Dragon 전체 전략가 목록이며, Data Dragon 누락 글로벌 미니 챔피언 2종(미니 갈리오, 프레스티지 미니 불멸의 영웅 쉬바나)을 보완.",
+    "supplementalSources": [
+      "https://lolskin.info/en-us/tft/tactician/165001",
+      "https://lolskin.info/en-us/tft/tactician/176001",
+      "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/loadouts/companions/tooltip_chibigalio_base_base_tier1.chibi_galio_base.png",
+      "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/ux/tft/rotationalshop/content/chibishyvannaimmortaljourney/chibi_immortal-journey-shyvana-2x-pc.tft_rotashop_18_1.png"
+    ]
   },
   "tacticians": [
     {
@@ -28683,8 +28689,8 @@
     {
       "id": "68006",
       "riotId": "68006",
-      "name": "ChibiGwen IonicSpark CrowdFanForm",
-      "nameKo": "ChibiGwen IonicSpark CrowdFanForm",
+      "name": "Exalted Chibi Ionic Spark Gwen",
+      "nameKo": "고귀한 미니 아이오닉 스파크 그웬",
       "tier": "1",
       "image": {
         "full": "68006.png",
@@ -30010,7 +30016,7 @@
       "id": "75002",
       "riotId": "75002",
       "name": "Chibi Heartsteel Sett",
-      "nameKo": "미니 Heartsteel 세트",
+      "nameKo": "미니 하트스틸 세트",
       "tier": "1",
       "image": {
         "full": "75002.png",
@@ -33070,7 +33076,7 @@
       "id": "118004",
       "riotId": "118004",
       "name": "Chibi Ionic Spark Briar",
-      "nameKo": "미니 Ionic Spark 브라이어",
+      "nameKo": "미니 아이오닉 스파크 브라이어",
       "tier": "1",
       "image": {
         "full": "118004.png",
@@ -34937,6 +34943,24 @@
       }
     },
     {
+      "id": "165001",
+      "riotId": "165001",
+      "name": "Chibi Galio",
+      "nameKo": "미니 갈리오",
+      "tier": "1",
+      "image": {
+        "full": "165001.png",
+        "group": "tft-tactician",
+        "url": "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/loadouts/companions/tooltip_chibigalio_base_base_tier1.chibi_galio_base.png"
+      },
+      "imageUrl": "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/loadouts/companions/tooltip_chibigalio_base_base_tier1.chibi_galio_base.png",
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/tacticians/165001.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
       "id": "165003",
       "riotId": "165003",
       "name": "Chibi T1 Galio",
@@ -34974,7 +34998,7 @@
       "id": "167002",
       "riotId": "167002",
       "name": "Chibi Ionic Spark Aurora",
-      "nameKo": "미니 Ionic Spark 오로라",
+      "nameKo": "미니 아이오닉 스파크 오로라",
       "tier": "1",
       "image": {
         "full": "167002.png",
@@ -35052,6 +35076,24 @@
       "model3d": {
         "format": "glb",
         "path": "assets/models/tacticians/170004.glb",
+        "status": "awaiting-model"
+      }
+    },
+    {
+      "id": "176001",
+      "riotId": "176001",
+      "name": "Prestige Chibi Immortal Journey Shyvana",
+      "nameKo": "프레스티지 미니 불멸의 영웅 쉬바나",
+      "tier": "1",
+      "image": {
+        "full": "176001.png",
+        "group": "tft-tactician",
+        "url": "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/ux/tft/rotationalshop/content/chibishyvannaimmortaljourney/chibi_immortal-journey-shyvana-2x-pc.tft_rotashop_18_1.png"
+      },
+      "imageUrl": "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/ux/tft/rotationalshop/content/chibishyvannaimmortaljourney/chibi_immortal-journey-shyvana-2x-pc.tft_rotashop_18_1.png",
+      "model3d": {
+        "format": "glb",
+        "path": "assets/models/tacticians/176001.glb",
         "status": "awaiting-model"
       }
     }
