@@ -1053,6 +1053,18 @@ window.TL = window.TL || {};
       if (aug.id === 'good-for-something') {
         parsed.buffs.push({ special: 'goodForSomething', chance: 45, gold: 1 });
       }
+      if (aug.id === 'stats-on-stats' || aug.id === 'stats-on-stats-ii') {
+        const count = aug.id === 'stats-on-stats-ii' ? 3 : 2;
+        const reward = { k: 'randomStatCons', n: count };
+        parsed.grants.push({ ...reward });
+        parsed.triggers.push({ on: 'rounds', n: 5, every: true, grants: [{ ...reward }] });
+        parsed.skipped = parsed.skipped.filter(x => !/^now and after every 5 rounds, gain [23] stat boosting consumables/i.test(x));
+      }
+      if (aug.id === 'slice-of-life') {
+        parsed.grants.push({ k: 'sliceChampion', n: 2 });
+        parsed.triggers.push({ on: 'stage', every: true, grants: [{ k: 'sliceChampion', n: 2 }] });
+        parsed.skipped = parsed.skipped.filter(x => !/^twice per stage, gain a random champion/i.test(x));
+      }
       if (aug.id === 'luxury-subscription') {
         const bundle = [{ k: 'randChamp', n: 1, star: 1, cost: 5 }, { k: 'randChamp', n: 1, star: 2, cost: 1 }, { k: 'gold', n: 5 }];
         parsed.grants.push(...bundle.map(g => ({ ...g })));
