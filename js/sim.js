@@ -1143,9 +1143,12 @@
   function botBoardValue(board, b) {
     const list = TRS(board || []);
     const active = list.filter(t => t.active >= 0 && t.trait && t.trait.type !== 'unique');
-    let value = power(board || [], list).p + active.length * 0.05
+    const estimate = power(board || [], list);
+    const latent = TL.sum(list.filter(t => t.trait && t.trait.type !== 'unique' && t.active < 0 && t.next && t.count === t.next - 1)
+      .map(t => 0.06 * Math.min(1, Math.max(0, Number(t.count) || 0) / Math.max(2, Number(t.next) || 2))));
+    let value = estimate.p + estimate.base * latent + active.length * 0.05
       + TL.sum(active.map(t => Math.max(0, Number(t.active) || 0))) * 0.02;
-    // Small bonus for a 9-trait Smeech unlock, never enough to sacrifice a clearly stronger board.
+    // Near-breakpoint traits receive only potential value; the actual active breakpoint is worth much more.
     if (b && b.level >= 9 && !b.unlocked?.smeech) {
       value += Math.min(9, active.length) * 0.04;
       if (active.length >= 9) value += 0.35;
