@@ -1,0 +1,37 @@
+// 3D battle layer inside the real simulator flow. Uses a tiny generated GLB, so no game assets are needed.
+const { chromium } = require('playwright');
+const path = require('path');
+function glb() {
+  const bin = Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer);
+  let j = JSON.stringify({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] }], bufferViews: [{ buffer: 0, byteLength: bin.length }], buffers: [{ byteLength: bin.length }] });
+  j = Buffer.from(j.padEnd(Math.ceil(j.length / 4) * 4));
+  const u = (...n) => { const b = Buffer.alloc(4 * n.length); n.forEach((x, i) => b.writeUInt32LE(x, i * 4)); return b; };
+  return Buffer.concat([u(0x46546C67, 2, 28 + j.length + bin.length), u(j.length, 0x4E4F534A), j, u(bin.length, 0x004E4942), bin]);
+}
+(async () => {
+  let fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fail++; };
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const n3 = () => p.locator('#sArena .ar-u.is3d').count(), cv = () => p.locator('canvas.ar-3d').count();
+  const fight = () => p.evaluate(() => { const s = TL.state.sim; s.phase = 'planning'; s.combatMode = 'battle'; s.stage = 3; s.round = 3; s.hp = 90; s.level = 6; s.gold = 50; s.bench = s.bench.map(() => null); s.board = [{ id: 'b1', champ: 'braum', star: 2, items: [], pos: 3 }, { id: 'b2', champ: 'jinx', star: 1, items: [], pos: 24 }]; TL.state.settings.battleSpeed = 1; TL.views.sim._api.fight(); });
+  try {
+    await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForTimeout(300);
+    await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
+    await fight(); await p.waitForTimeout(300);
+    ok(await cv() === 0 && await p.locator('.ar-3dbtn').isHidden(), 'no models → portraits only, no 3D button');
+    await p.evaluate(() => TL.views.sim._api.finishBattle());
+    await p.evaluate(async b64 => { const u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); await TL.localModels.add([new File([u8], 'braum_(tft_set_19).glb')]); }, glb().toString('base64'));
+    await fight(); ok(await p.evaluate(() => TL.state.sim.phase) === 'combat', 'second fight started'); await p.waitForSelector('#sArena .ar-u.is3d', { timeout: 15000 });
+    ok(await cv() === 1, 'fight shows the 3D layer');
+    ok(await p.locator('#sArena .ar-u.me:not(.is3d)').count() >= 1, 'unit without a model keeps its portrait');
+    await p.evaluate(() => { document.querySelector('#sRoll')?.click(); }); await p.waitForTimeout(400);
+    ok(await cv() === 1 && await n3() >= 1, 'layer survives a shop action during combat');
+    await p.click('.ar-3dbtn'); ok(await cv() === 0 && await n3() === 0, 'toggle off returns portraits');
+    await p.click('.ar-3dbtn'); await p.waitForSelector('#sArena .ar-u.is3d'); ok(await cv() === 1, 'toggle on again');
+    await p.click('[data-sp=skip]'); await p.waitForTimeout(200); ok(await p.locator('#sBattleRes').isVisible(), 'skip to result works');
+    await p.evaluate(() => TL.views.sim._api.finishBattle()); await p.waitForTimeout(200); ok(await cv() === 0, 'layer removed after the round');
+    ok(!errs.length, 'no JS errors ' + errs.join(' | '));
+  } catch (e) { ok(false, e.message); }
+  await b.close(); console.log('battle3d: ' + (fail ? fail + ' failed' : 'all passed')); process.exit(fail ? 1 : 0);
+})();

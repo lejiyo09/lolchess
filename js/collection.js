@@ -73,19 +73,10 @@
   // Khada 모델은 약관상 공식 임베드로만 표시한다 (GLB 추출·저장 금지, 워터마크/하단 바 유지).
   const KHADA = { tacticians: { 1: { id: '1', group: 'tft' } } };
   const khadaUrl = m => 'https://modelviewer.lol/embed?' + new URLSearchParams({ id: m.id, group: m.group, lang: 'ko-KR', dark: 'true' });
-  let viewerLib = null; // three.js는 3D를 처음 열 때만 불러온다
-  function loadViewer() {
-    return viewerLib ||= new Promise((ok, no) => {
-      const s = document.createElement('script');
-      s.src = 'js/vendor/model-viewer.min.js'; s.onload = ok;
-      s.onerror = () => { viewerLib = null; s.remove(); no(new Error('viewer')); };
-      document.head.appendChild(s);
-    });
-  }
   async function showGlb(box, url) {
     box.innerHTML = '<div class="tc-stage"><span class="muted small">불러오는 중…</span></div>';
     const stage = box.firstChild;
-    await loadViewer();
+    await TL.loadModelViewer();
     const v = await window.TFT_MODEL_VIEWER(stage, url);
     stage.querySelector('span')?.remove();
     if (v.animations.length < 2) return;

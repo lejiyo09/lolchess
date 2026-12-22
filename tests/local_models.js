@@ -23,13 +23,13 @@ function glb() {
   const go = async () => { await p.goto(`http://127.0.0.1:${srv.address().port}/index.html#collection`); await p.waitForSelector('#tcGlbAdd'); await p.evaluate(() => TL.localModels.ready); };
   try {
     await go();
-    await p.setInputFiles('#tcGlbFile', [file('ahri_(tft_set_19).glb'), file('dr._mundo_(tft_set_19) (1).glb'), file('akali_(true_damage)_(tft_set_19).glb'), file('강도깨비.glb'.normalize('NFD')), file('elder_dragon_(tft_set_19).glb'), file('zoe_(tft_set_19).glb', Buffer.from('not a model, just some text'))]);
+    await p.setInputFiles('#tcGlbFile', [file('ahri_(tft_set_19).glb'), file('dr._mundo_(tft_set_19) (1).glb'), file('akali_(true_damage)_(tft_set_19).glb'), file('강도깨비.glb'.normalize('NFD')), file('elder_dragon_(tft_set_19).glb'), file('voidspawn_(tft_set_19).glb'), file('zoe_(tft_set_19).glb', Buffer.from('not a model, just some text'))]);
     await p.waitForFunction(() => document.querySelector('#modalTitle').textContent === 'GLB 불러오기 결과');
-    ok(await p.evaluate(() => TL.localModels.count) === 4, '4 files matched and saved');
-    ok(await p.evaluate(() => ['ahri', 'dr-mundo', 'akali-true-damage'].every(i => TL.localModels.has('champions', i)) && TL.localModels.has('tacticians', '1')), 'names mapped to ids');
-    const txt = await p.textContent('#modalBody'); ok(/elder_dragon/.test(txt) && /zoe/.test(txt), 'unmatched and broken files reported');
+    ok(await p.evaluate(() => TL.localModels.count) === 5, '5 files matched and saved');
+    ok(await p.evaluate(() => ['ahri', 'dr-mundo', 'akali-true-damage'].every(i => TL.localModels.has('champions', i)) && TL.localModels.has('tacticians', '1') && TL.localModels.has('monsters', 'elder-dragon') && !TL.localModels.has('tacticians', '135001')), 'names mapped to ids');
+    const txt = await p.textContent('#modalBody'); ok(/voidspawn/.test(txt) && !/elder_dragon/.test(txt) && /zoe/.test(txt), 'unmatched and broken files reported');
     await p.reload(); await go();
-    ok(await p.evaluate(() => TL.localModels.count) === 4, 'kept after reload');
+    ok(await p.evaluate(() => TL.localModels.count) === 5, 'kept after reload');
     await p.evaluate(() => { TL.closeModal(); document.querySelector('[data-tc-tab=champions]').click(); document.querySelector('[data-tc-id="ahri"]').click(); });
     await p.click('#tcModelLoad'); await p.waitForSelector('.tc-stage canvas', { timeout: 20000 }); ok(true, 'viewer opens saved model');
     await p.evaluate(() => TL.closeModal()); await p.click('#tcGlbClear'); await p.click('#modalFoot .danger');
