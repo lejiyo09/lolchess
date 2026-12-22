@@ -318,6 +318,20 @@
         const rewards = { 0: () => { s.freeRerolls = (s.freeRerolls || 0) + 1; return '무료 새로고침 +1'; }, 1: () => { addXp(2); return 'XP +2'; }, 2: () => { s.hp = Math.min(100, s.hp + 3); return '전략가 체력 +3'; } };
         for (let i = 0; i < n; i++) { const roll = TL.rand(3); got.push(rewards[roll]()); }
       }
+      else if (g.k === 'randomStatCons') {
+        const pool = ['is_ad', 'is_ap', 'is_as', 'is_crit', 'is_hp'];
+        for (let i = 0; i < n; i++) got.push(addCons(TL.pick(pool), 1));
+      }
+      else if (g.k === 'sliceChampion') {
+        s.augFlags = s.augFlags || {};
+        for (let i = 0; i < n && !s.augFlags.sliceOfLifeDone; i++) {
+          const cost = Math.min(5, Math.max(1, Number(s.stage) || 1));
+          const c = randChamp(cost);
+          if (!c || !grantChamp(c.id, 1)) continue;
+          got.push(`${TL.data.name(c)} (${cost}코스트)`);
+          if (cost >= 5) { s.augFlags.sliceOfLifeDone = true; log('인생의 한 조각: 5코스트 챔피언 획득으로 보상 종료', 'aug'); }
+        }
+      }
       else if (g.k === 'goldStoredPct') { const value = Math.floor(s.gold * (Math.max(0, g.n || 0) / 100)); s.gold += value; got.push(`보유 골드 ${g.n}% → +${value}G`); }
       else if (g.k === 'xp') { addXp(n); got.push(`XP +${n}`); }
       else if (g.k === 'reroll') { const k = g.perLevel ? s.level + 1 : n; s.freeRerolls = (s.freeRerolls || 0) + k; got.push(`무료 새로고침 ${k}회`); }
