@@ -195,7 +195,8 @@
       items, ab: script ? { parts: [], parsed: true } : TL.clone(ability(ch)), script, nums: TL.clone(numsOf(ch)), defType: /^Attack/.test(ch.role || '') ? 'physical' : 'magic',
       dealt: 0, taken: 0, alive: true, target: null, traits: unitTraits(u, ch, collab), deb: {}, st: { atk: 0, casts: 0, titan: 0, kraken: 0, flail: [] }, flags: {},
     };
-    x.hpBase = x.hp; x.isT = n => x.traits.includes(n); x.fx = u.fx || {};
+    x.hpBase = x.hp; x.isT = n => x.traits.includes(n); x.fx = u.fx || {}; x.startPos = pos; x.itsMeBaby = !!x.fx.itsMeBaby; x.itsMeKills = Math.max(0, Number(x.fx.itsMeKills) || 0);
+    if (x.itsMeBaby) { x.amp += 15; acc.as += 15; }
     const acc = { adp: 0, hpPct: 0, as: 0 };
     const F = x.fx; // per-unit extras carried on the board unit (simulator): Record Contract, Mundo's permanent Health, Ionic Spark gifts, Gu Feng scroll
     if (F.permHp) x.hp += F.permHp;
@@ -361,6 +362,7 @@
       if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) stats[src.side].mogulHp += 25; // contracted kills grant Dr. Mundo 25 permanent Health
       if (src && src !== u && src.side !== u.side) {
         const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++;
+        if (src.itsMeBaby) { src.itsMeKills++; if (src.itsMeKills % 5 === 0) st.augGold++; }
         SIDE[src.side].units.filter(a => a.alive && a.augSpecials?.challengerGrace).forEach(a => refreshChallengerGrace(a, true));
         const orb = SIDE[src.side].units.find(a => a.augSpecials?.healingOrbs);
         if (orb) { const ally = SIDE[src.side].units.filter(a => a.alive && !a.monster).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (ally) heal(ally, orb.augSpecials.healingOrbs.heal || 250); }
@@ -909,7 +911,7 @@
     const hpf = side => { const l = all.filter(u => u.side === side); return TL.sum(l.filter(u => u.alive).map(u => u.hp)) / Math.max(1, TL.sum(l.map(u => u.maxHp))); };
     const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : !pa.length && !ea.length ? (Math.random() < 0.5 ? 'P' : 'E') : hpf('P') >= hpf('E') ? 'P' : 'E';
     if (rec) snap(t);
-    return { winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
+    return { winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
   }
 
 
