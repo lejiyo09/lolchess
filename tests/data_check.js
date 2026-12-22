@@ -172,7 +172,7 @@ const { chromium } = require('playwright'); const path = require('path');
     return { total:all.length, active:active.length, parserNoThrow:active.every(a => { try { TL.augGrant.parse(a); return true; } catch (_) { return false; } }), supported:parsed, knownSupported:okIds.every(id => parsed[id] && parsed[id].grants+parsed[id].triggers+parsed[id].buffs+parsed[id].flags > 0 && parsed[id].skipped === 0) };
   });
   ok('증강 전체 파서 전수 실행: 367개 예외 없음', augmentAudit.parserNoThrow && augmentAudit.active === 367 && augmentAudit.total === 368);
-  ok('주요 증강 27종: 효과 정의 및 미해석 문장 0', augmentAudit.knownSupported, JSON.stringify(augmentAudit.supported));
+  ok('주요 증강 28종: 효과 정의 및 미해석 문장 0', augmentAudit.knownSupported, JSON.stringify(augmentAudit.supported));
   const augmentBattleAudit = await p.evaluate(() => {
     const arcane = TL.augGrant.parse(TL.data.aug('arcane-viktor-y'));
     const good = TL.augGrant.parse(TL.data.aug('good-for-something'));
