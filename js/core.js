@@ -1053,6 +1053,16 @@ window.TL = window.TL || {};
       if (aug.id === 'good-for-something') {
         parsed.buffs.push({ special: 'goodForSomething', chance: 45, gold: 1 });
       }
+      if (aug.id === 'luxury-subscription') {
+        const bundle = [{ k: 'randChamp', n: 1, star: 1, cost: 5 }, { k: 'randChamp', n: 1, star: 2, cost: 1 }, { k: 'gold', n: 5 }];
+        parsed.grants.push(...bundle.map(g => ({ ...g })));
+        parsed.triggers.push({ on: 'stage', times: 2, grants: bundle.map(g => ({ ...g })) });
+        parsed.skipped = parsed.skipped.filter(x => !/gain a package containing a 5-cost champion/i.test(x) && !/at the start of the next 2 stages, gain the package again/i.test(x));
+      }
+      if (aug.id === 'bundle-o-shrooms-gold' || aug.id === 'bundle-o-shrooms-ii') {
+        parsed.grants.push({ k: 'mushrooms', n: aug.id === 'bundle-o-shrooms-ii' ? 11 : 6 });
+        parsed.skipped = parsed.skipped.filter(x => !/gain 6 mushrooms|gain 11 mushrooms/i.test(x));
+      }
       if (aug.id === 'soul-awakening') {
         parsed.buffs.push({ special: 'soulAwakening', perSecond: 1.5, seconds: 10, trueDamage: 10 });
         parsed.skipped = parsed.skipped.filter(x => !/combat start: your team gains 1\.5% attack damage and ability power per second for 10 seconds/i.test(x) && !/at max stacks, deal 10% bonus true damage/i.test(x));
