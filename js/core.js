@@ -1053,6 +1053,10 @@ window.TL = window.TL || {};
       if (aug.id === 'good-for-something') {
         parsed.buffs.push({ special: 'goodForSomething', chance: 45, gold: 1 });
       }
+      if (aug.id === 'no-scout-no-pivot') {
+        parsed.flags.noScoutNoPivot = true;
+        parsed.skipped = parsed.skipped.filter(x => !/your champions gain 1% health, and 1% attack damage and ability power after player combat/i.test(x));
+      }
       if (aug.id === 'stats-on-stats' || aug.id === 'stats-on-stats-ii') {
         const count = aug.id === 'stats-on-stats-ii' ? 3 : 2;
         const reward = { k: 'randomStatCons', n: count };
