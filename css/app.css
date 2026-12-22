@@ -2195,3 +2195,5 @@ body.sim-imm main{padding:8px 10px 0}
   .ti-member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+
+.tools-deferred{padding:8px 10px;color:#8d9ab8;font-size:10px;text-align:center}
