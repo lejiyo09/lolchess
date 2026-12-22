@@ -1920,3 +1920,84 @@ body.sim-imm main{padding:8px 10px 0}
   .champ-rec-list.compact{grid-template-columns:repeat(3,minmax(0,1fr))}
   .champ-rec-list.compact .champ-rec-item{padding:4px}
 }
+
+/* TFT Set 19 unlock notification — centered collectible-card treatment. */
+.tft-unlock-overlay{
+  position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+  padding:18px;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(4,10,24,.28) 0%,rgba(4,10,24,.10) 36%,transparent 66%);
+  animation:tftUnlockBackdropIn .22s ease-out both;
+}
+.tft-unlock-card{
+  position:relative;width:clamp(180px,20vw,238px);height:clamp(250px,31vw,326px);
+  overflow:visible;clip-path:polygon(50% 0,94% 8%,97% 70%,100% 84%,50% 100%,0 84%,3% 70%,6% 8%);
+  background:linear-gradient(135deg,#fff2b8 0%,#6f9bc4 17%,#1b477d 30%,#f3d17b 49%,#315f91 68%,#ffedaf 100%);
+  filter:drop-shadow(0 12px 22px #000b);
+  animation:tftUnlockCardIn .48s cubic-bezier(.16,.82,.22,1) both;
+}
+.tft-unlock-card:before{
+  content:"";position:absolute;inset:4px;z-index:4;pointer-events:none;
+  clip-path:polygon(50% 0,94% 8%,97% 70%,100% 84%,50% 100%,0 84%,3% 70%,6% 8%);
+  box-shadow:inset 0 0 0 1px #fff0b866;
+}
+.tft-unlock-art{
+  position:absolute;inset:6px 6px 29%;overflow:hidden;
+  clip-path:polygon(50% 0,94% 8%,97% 70%,100% 84%,50% 100%,0 84%,3% 70%,6% 8%);
+  background:radial-gradient(circle at 50% 34%,#5d8ab4,#172e56 70%);
+}
+.tft-unlock-art img{
+  display:block;width:100%;height:100%;object-fit:cover;object-position:center 17%;
+  filter:saturate(.94) contrast(1.04);transform:scale(1.04);
+}
+.tft-unlock-art:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,#06142a00 54%,#0c1d43d9 100%);
+}
+.tft-unlock-art.no-art:before{
+  content:"✦";position:absolute;inset:0;display:grid;place-items:center;
+  color:#d9c27f;font-size:58px;text-shadow:0 0 24px #77b9ff;
+}
+.tft-unlock-plaque{
+  position:absolute;left:6px;right:6px;bottom:6px;height:32%;z-index:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:8px 10px 15px;box-sizing:border-box;text-align:center;
+  clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%);
+  border-top:1px solid #b9d8f5;
+  background:linear-gradient(180deg,#162e67 0%,#111b50 68%,#0b153c 100%);
+  box-shadow:inset 0 2px 0 #ffffff25,inset 0 0 18px #6797d533;
+}
+.tft-unlock-name{
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#fff5d8;font-size:clamp(14px,1.45vw,19px);font-weight:900;letter-spacing:.015em;
+  text-shadow:0 2px 3px #08112d,0 0 9px #9ecfff66;
+}
+.tft-unlock-label{
+  color:#e9e3ff;font-size:clamp(11px,1.05vw,14px);font-weight:700;letter-spacing:.06em;
+  text-shadow:0 1px 3px #050d2b;
+}
+.tft-unlock-lock{
+  position:relative;display:block;width:15px;height:11px;margin-top:2px;
+  border:1.5px solid #f3d37b;border-radius:2px;background:#17295b;
+  box-shadow:0 0 7px #f6d98755;
+}
+.tft-unlock-lock:before{
+  content:"";position:absolute;left:3px;top:-8px;width:6px;height:7px;
+  border:1.5px solid #f3d37b;border-bottom:0;border-radius:6px 6px 0 0;
+}
+.tft-unlock-overlay.is-out{animation:tftUnlockBackdropOut .38s ease-in both}
+.tft-unlock-overlay.is-out .tft-unlock-card{animation:tftUnlockCardOut .38s ease-in both}
+@keyframes tftUnlockBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes tftUnlockBackdropOut{to{opacity:0}}
+@keyframes tftUnlockCardIn{
+  0%{opacity:0;transform:translateY(18px) scale(.72);filter:brightness(1.8) drop-shadow(0 0 18px #78bfff)}
+  62%{opacity:1;transform:translateY(-4px) scale(1.045)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes tftUnlockCardOut{to{opacity:0;transform:translateY(-10px) scale(.92)}}
+@media(max-width:520px){
+  .tft-unlock-card{width:180px;height:250px}
+  .tft-unlock-name{max-width:158px}
+}
+@media(prefers-reduced-motion:reduce){
+  .tft-unlock-overlay,.tft-unlock-card,.tft-unlock-overlay.is-out,.tft-unlock-overlay.is-out .tft-unlock-card{animation-duration:.01ms!important}
+}
