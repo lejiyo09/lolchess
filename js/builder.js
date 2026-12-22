@@ -158,13 +158,13 @@
     const unlockCount = TL.data.champs().filter(c => c.unlock).length, unlocked = Object.values(b.unlocked).filter(Boolean).length;
     const totalCost = TL.sum(b.board.map(u => (TL.data.champ(u.champ)?.cost || 0) * TL.engine.copies(u.star)));
     el.innerHTML = `
-    <div class="view-head"><div><h2>덱 구성 연구실 <span class="muted small">Team Builder</span></h2><p>드래그 앤 드롭 또는 클릭으로 배치 · 우클릭 = 제거 · 아이템은 유닛 위로 드래그(완성 아이템 자동 조합) · 특성은 단계(브레이크포인트)를 계산하고, 데이터에 있으면 단계별 효과 수치를 보여 줘.</p></div>
+    <div class="view-head"><div><h2>덱 구성 연구실 <span class="muted small">Team Builder</span></h2><p>챔피언 카드를 클릭해 정보·추천 아이템을 확인하고 상세 창에서 팀에 추가 · 드래그하면 바로 배치 · 우클릭 = 제거 · 아이템은 유닛 위로 드래그(완성 아이템 자동 조합). 특성은 단계별 효과를 보여 줘.</p></div>
       <div class="row">${TL.statusPill(TL.data.bundle().champions.meta.status)}<span class="tiny">${TL.esc(TL.data.bundle().champions.meta.patch)}</span></div></div>
     <div class="split3">
       <div class="panel" id="bRosterPanel">
         <h3>챔피언 <span class="row"><span class="pill">${list.length} / ${TL.data.champs().length}</span><button class="xs ${unlockMode ? 'on' : ''}" id="bUnlockMode" title="켜면 카드 클릭이 해금 상태 토글이 돼">🔓 해금 관리</button></span></h3>
         ${TL.roster.filterHTML('b', b.filters)}
-        <div class="tiny" style="margin-bottom:6px">해금 완료 ${unlocked}/${unlockCount} · ${unlockMode ? '<b class="gold-t">해금 관리 모드: 해금형 카드를 클릭해 상태 전환</b>' : '카드 클릭 = 추가, 보드로 드래그 가능'}</div>
+        <div class="tiny" style="margin-bottom:6px">해금 완료 ${unlocked}/${unlockCount} · ${unlockMode ? '<b class="gold-t">해금 관리 모드: 해금형 카드를 클릭해 상태 전환</b>' : '카드 클릭 = 상세 정보 · 상세 창에서 팀에 추가 · 드래그 = 바로 배치'}</div>
         <div class="roster" id="bRoster">${TL.roster.cardsHTML(list, { unlocked: b.unlocked, dimLocked: true })}</div>
         <div class="divider"></div>
         <h3 style="margin-bottom:6px">아이템 ${TL.statusPill(TL.data.bundle().items.meta.status)}</h3>
