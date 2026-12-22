@@ -132,6 +132,36 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('#modalFoot button:has-text("팀에 추가")');
   }
   ok('팀 빌더 챔피언 추가 + 특성 집계', await p.evaluate(() => TL.state.builder.board.length > 0 && TL.engine.traits(TL.state.builder.board).length > 0));
+  const botAiAudit = await p.evaluate(() => {
+    const A = TL.views.sim._api;
+    A.newGame({ encounter: 'random', scenario: { stage: 4, round: 1, hp: 80, gold: 50, level: 6, xp: 0, streak: 0 } });
+    const s = TL.state.sim, b = s.bots[0];
+    const deck = TL.data.tierDecks().decks.find(x => x.id === 'bodyguard-jax');
+    b.deck = deck.id;
+    b.units = [
+      { id: 'ai-jax', champ: 'jax', star: 3, items: [] },
+      { id: 'ai-sera', champ: 'seraphine', star: 2, items: [] },
+      { id: 'ai-nasus', champ: 'nasus', star: 2, items: [] },
+      { id: 'ai-vi', champ: 'vi', star: 2, items: [] }
+    ];
+    const targets = A.botRerollTargets(b, deck);
+    const completeEarly = A.botRerollComplete(b, deck);
+    b.units.find(u => u.champ === 'seraphine').star = 3;
+    b.units.find(u => u.champ === 'nasus').star = 3;
+    const completeAll = A.botRerollComplete(b, deck);
+    const viDemandAfterTwoStar = A.botWants(b, 'vi');
+    deck.units.forEach(u => { s.pool[u.champ] = 30; });
+    b.units = [{ id: 'ai-jax-only', champ: 'jax', star: 1, items: [] }];
+    s.pool.jax = 0;
+    const exhaustedPoolPenalty = A.botDeckSupplyPenalty(b, deck);
+    s.pool.jax = 8;
+    const healthyPoolPenalty = A.botDeckSupplyPenalty(b, deck);
+    return { targets, completeEarly, completeAll, viDemandAfterTwoStar, exhaustedPoolPenalty, healthyPoolPenalty };
+  });
+  ok('리롤 AI: 덱 데이터의 3성 목표만 추적', JSON.stringify(botAiAudit.targets) === JSON.stringify(['jax', 'seraphine', 'nasus']));
+  ok('리롤 AI: 핵심 캐리 한 명이 아닌 목표 캐리 전원 3성 달성 후 종료', !botAiAudit.completeEarly && botAiAudit.completeAll);
+  ok('리롤 AI: 2성 목표 바이에게 3성을 강요하지 않음', botAiAudit.viDemandAfterTwoStar === 0, JSON.stringify(botAiAudit));
+  ok('덱 선택 AI: 공유 챔피언 풀이 고갈된 조합을 낮게 평가', botAiAudit.exhaustedPoolPenalty > botAiAudit.healthyPoolPenalty, JSON.stringify(botAiAudit));
   ok('모든 아이템 조합법 해석 가능', await p.evaluate(() => TL.data.items().filter(i => i.recipe && i.recipe.length === 2).every(i => TL.data.combine(i.recipe[0], i.recipe[1]))));
   const artifactSpecs = await p.evaluate(() => {
     const rows = TL.data.items().filter(i => i.type === 'artifact');
