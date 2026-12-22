@@ -464,6 +464,7 @@
     const s = S(); if (![...SHOP_PH, 'augment'].includes(s.phase)) return;
     const u = findU(uid); if (!u) return; const c = TL.data.champ(u.champ);
     if (boardLocked() && s.board.includes(u)) return lockMsg();
+    if (u.noScoutLocked) return TL.toast('NO SCOUT NO PIVOT: 플레이어 전투에 참가한 챔피언은 벤치로 이동하거나 판매할 수 없어.', 'err');
     const v = E.sellValue(c.cost, u.star); s.gold += v; const pid = c.formOf ? ((TL.data.champs().find(x => !x.formOf && x.name === c.formOf) || c).id) : u.champ; s.pool[pid] = (s.pool[pid] || 0) + E.copies(u.star); s.stats.sells++; // forms (Seraphine, Sona bands) go back to the base champion's pool
     (u.items || []).forEach(i => s.items.push(i)); if (u.contract) { s.cons.contract = (s.cons.contract || 0) + 1; log('음반 계약서 반환 (판매)', 'item'); }
     const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null;
@@ -478,6 +479,7 @@
       if (onBoard) { if (occ && occ !== u) occ.pos = u.pos; u.pos = target.pos; }
       else { const si = s.bench.indexOf(u); if (si < 0) return; const projected = usedTeamSlots(s.board) - (occ ? slotCost(occ) : 0) + slotCost(u); if (projected > maxTeamSlots()) return TL.toast(`배치 인원 초과 (사용 ${projected}/${maxTeamSlots()} 슬롯${u.champ === BARON ? ' · 내셔 남작은 2칸' : ''})`, 'err'); if (occ) { s.bench[si] = occ; s.board.splice(s.board.indexOf(occ), 1); delete occ.pos; } else s.bench[si] = null; u.pos = target.pos; s.board.push(u); }
     } else if (target.zone === 'bench') {
+      if (onBoard && u.noScoutLocked) return TL.toast('NO SCOUT NO PIVOT: 플레이어 전투에 참가한 챔피언은 벤치로 이동할 수 없어.', 'err');
       const occ = s.bench[target.slot];
       if (onBoard) { s.board.splice(s.board.indexOf(u), 1); const p = u.pos; delete u.pos; s.bench[target.slot] = u; if (occ) { occ.pos = p; s.board.push(occ); } }
       else { const si = s.bench.indexOf(u); s.bench[si] = occ || null; s.bench[target.slot] = u; }
@@ -525,6 +527,7 @@
   }
   function syncPersistentAugments() {
     const s = S(); if (!s) return; s.augFlags = s.augFlags || {};
+    if ((s.augments || []).some(a => a.id === 'no-scout-no-pivot')) s.augFlags.noScoutNoPivot = true;
     if ((s.augments || []).some(a => a.id === 'cursed-crown')) {
       s.augFlags.teamSize = Math.max(2, Number(s.augFlags.teamSize) || 0);
       s.augFlags.playerDamageMult = Math.max(2, Number(s.augFlags.playerDamageMult) || 0);
@@ -645,7 +648,7 @@
   function battleBoard(B) { // board copy with the per-unit extras the battle engine reads (u.fx)
     syncHeartsteelBias(); const T = trk(); const mundo = (B || []).filter(u => u.champ === 'dr-mundo').sort((a, b) => b.star - a.star)[0];
     return (B || []).map(u => { const fx = {};
-      if (u.contract) fx.contract = true; if (u.bias) fx.bias = true; if (u.gifts) fx.gifts = { ...u.gifts }; if (u.scroll) fx.scroll = u.scroll;
+      if (u.contract) fx.contract = true; if (u.bias) fx.bias = true; if (u.gifts) fx.gifts = { ...u.gifts }; if (u.scroll) fx.scroll = u.scroll; if (u.noScoutStacks) fx.noScoutStacks = u.noScoutStacks;
       if (u === mundo && T.mundoHp) fx.permHp = T.mundoHp;
       let items = (u.items || []).slice(); if (u.scroll === 'prayer') items = [...items, recommendedItem(u.champ)].slice(0, 4); // "Each round: equip 1 random recommended item"
       return { ...u, items, fx }; });
@@ -1374,6 +1377,10 @@
     s.history.push({ r: rid(), type: 'pvp', result: win ? 'win' : 'loss', dmg, me: +(+info.me || 0).toFixed(1), opp: +(+info.opp || 0).toFixed(1), p: +(+info.pWin || 0).toFixed(2), gold: s.gold, level: s.level, hp: s.hp, vs: oppName || null, oppIndex, battle: !!info.battle });
     const vs = info.oppName ? ` vs ${info.oppName}` : '';
     const crownDamageNote = !win && Number(s.augFlags?.playerDamageMult) > 1 ? ` · 저주받은 왕관 ×${s.augFlags.playerDamageMult}` : '';
+    if (s.augFlags?.noScoutNoPivot) {
+      s.board.forEach(u => { u.noScoutLocked = true; u.noScoutStacks = Math.max(0, Number(u.noScoutStacks) || 0) + 1; });
+      log('NO SCOUT NO PIVOT: 전투 참가 챔피언 고정 · 영구 능력치 +1% (체력/공격력/주문력)', 'aug');
+    }
     log(win ? `PvP 승리${vs}${info.battle ? '' : ` (추정 승률 ${(info.pWin * 100).toFixed(0)}%)`} · ${s.streak}연승` : `PvP ${info.draw ? '무승부(양측 패배)' : '패배'}${vs} −${dmg} (기본 ${E.stageDamage(s.stage)} + 생존 ${surv}${crownDamageNote}) · ${-s.streak}연패 · 체력 ${s.hp}`, win ? 'win' : 'loss');
     if (info.oppIdx != null && !info.mp) { const ob = s.bots[info.oppIdx]; if (ob) botResult(ob, !win && !info.draw); if (ob && ob.alive && (win || info.draw)) { const d2 = E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); ob.hp -= d2; log(`${ob.name} −${d2}`, 'sys'); if (ob.hp <= 0) botOut(ob); } }
     fireAug('pcombat'); fireAug(win ? 'win' : 'loss');
