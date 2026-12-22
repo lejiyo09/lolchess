@@ -73,9 +73,32 @@
   // Khada 모델은 약관상 공식 임베드로만 표시한다 (GLB 추출·저장 금지, 워터마크/하단 바 유지).
   const KHADA = { tacticians: { 1: { id: '1', group: 'tft' } } };
   const khadaUrl = m => 'https://modelviewer.lol/embed?' + new URLSearchParams({ id: m.id, group: m.group, lang: 'ko-KR', dark: 'true' });
+  let viewerLib = null; // three.js는 3D를 처음 열 때만 불러온다
+  function loadViewer() {
+    return viewerLib ||= new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = 'js/vendor/model-viewer.min.js'; s.onload = ok;
+      s.onerror = () => { viewerLib = null; s.remove(); no(new Error('viewer')); };
+      document.head.appendChild(s);
+    });
+  }
+  async function showGlb(box, url) {
+    box.innerHTML = '<div class="tc-stage"><span class="muted small">불러오는 중…</span></div>';
+    const stage = box.firstChild;
+    await loadViewer();
+    const v = await window.TFT_MODEL_VIEWER(stage, url);
+    stage.querySelector('span')?.remove();
+    if (v.animations.length < 2) return;
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', '애니메이션');
+    sel.innerHTML = v.animations.map(a => '<option' + (a === v.initial ? ' selected' : '') + '>' + esc(a) + '</option>').join('');
+    sel.onchange = () => v.play(sel.value);
+    box.appendChild(sel);
+  }
   function detail(kind, x) {
     const src = image(kind, x);
-    const model = KHADA[kind]?.[x.id];
+    const glb = TL.models[{ arenas: 'arena', tacticians: 'tactician', champions: 'champion' }[kind]](x.id);
+    const model = !glb && KHADA[kind]?.[x.id];
     let facts = '';
     if (kind === 'arenas') {
       facts = '<div class="tc-fact"><span>Riot ID</span><b>' + esc(x.riotId) + '</b></div>' +
@@ -97,12 +120,13 @@
       '<div class="tc-detail-info"><div class="tc-detail-title">' + esc(name(x)) + '</div>' +
       (x.nameKo ? '<div class="tc-detail-en">' + esc(x.name) + '</div>' : '') +
       facts +
-      (model ? '<button id="tcModelLoad" class="sm primary" type="button">3D 모델 보기</button> <span class="muted small">Khada 제공 · 인터넷 필요</span>' : '') +
-      '</div>' + (model ? '<div id="tcModel" class="tc-model" hidden></div>' : '') + '</div>';
+      (glb || model ? '<button id="tcModelLoad" class="sm primary" type="button">3D 모델 보기</button> <span class="muted small">' + (glb ? '드래그로 회전 · 휠로 확대' : 'Khada 제공 · 인터넷 필요') + '</span>' : '') +
+      '</div>' + (glb || model ? '<div id="tcModel" class="tc-model" hidden></div>' : '') + '</div>';
     TL.modal('콘텐츠 상세', html);
     const load = TL.$('#tcModelLoad');
     if (load) load.onclick = () => {
       const box = TL.$('#tcModel');
+      if (glb) { box.hidden = false; load.disabled = true; showGlb(box, glb).catch(() => { box.innerHTML = '<div class="tc-empty">3D 모델을 불러오지 못했어.</div>'; load.disabled = false; }); return; }
       box.innerHTML = '<iframe src="' + esc(khadaUrl(model)) + '" title="' + esc(name(x)) + ' 3D 모델 (Khada)" allowfullscreen></iframe>';
       box.hidden = false; load.disabled = true;
     };
