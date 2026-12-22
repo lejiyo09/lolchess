@@ -9,7 +9,7 @@
     champions: { label: '챔피언', desc: '초상화 · 스킬 · 기본 능력치', get: () => TL.data.champs() },
   };
   const esc = x => TL.esc(x == null ? '' : x);
-  const TACTICIAN_SERIES = /(?:poro|포로|pengu|penguin|펭구|sprite|도깨비|chibi|champion|챔피언)/i;
+  const TACTICIAN_SERIES = /(?:poro|포로|pengu|penguin|펭구|sprite|도깨비|chibi|champion|챔피언|unbound|해방된)/i;
   function collectionTacticians() {
     return TL.data.tacticians().filter(x => TACTICIAN_SERIES.test(String(x.name || '') + ' ' + String(x.nameKo || '')));
   }
