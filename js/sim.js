@@ -1566,7 +1566,7 @@
     }
     s.stage = keep[0]; s.round = keep[1]; s.bots.forEach(b => { b.hp = Math.max(5, Math.round(b.hp * 0.5 + hp * 0.5)); });
   }
-  function botsCarouselQuick() { const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); s.bots.forEach(b => { if (!b.alive || b.mirror) return; const id = botDraw(b, Math.min(b.level || 3, 7), null, false); if (id) { s.pool[id]--; b.units.push({ id: TL.uid('b'), champ: id, star: 1, items: [] }); botMerge(b); } b.items.push(botComp(b, comps)); }); }
+  function botsCarouselQuick() { const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); s.bots.forEach(b => { if (!b.alive || b.mirror) return; const id = botDraw(b, Math.min(b.level || 3, 7), null, true, {}, false); if (id) { s.pool[id]--; b.units.push({ id: TL.uid('b'), champ: id, star: 1, items: [] }); botMerge(b); } b.items.push(botComp(b, comps)); }); }
   function botsTurn() { const s = S(); (s.bots || []).forEach(b => { if (b.alive && !b.mirror) botTurn(b); }); }
   function botsLoot(kind) { // same PvE loot model as the player
     const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); const done = TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF);
