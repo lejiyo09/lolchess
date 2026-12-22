@@ -12,6 +12,25 @@
   const E = TL.engine;
   const S = () => TL.state.sim;
   let sel = null, selItem = null, calcTarget = null, liveRes = null, livePlayer = null, toolsOpen = false, scoutTarget = null, targetCostFilter = 'all', targetTraitFilter = 'all', targetTraitMenuOpen = false, targetInsightTab = 'progress', targetInsightTrait = 'arcanist';
+  let plannerCacheBundle = null, plannerCache = null;
+  function plannerData() {
+    const bundle = TL.data.bundle();
+    if (!plannerCache || plannerCacheBundle !== bundle) {
+      const champions = TL.data.champs().filter(c => !c.formOf);
+      const traits = TL.data.traits()
+        .filter(t => t.type !== 'unique' && Array.isArray(t.champions) && t.champions.length)
+        .sort((a,b) => TL.data.tn(a.name).localeCompare(TL.data.tn(b.name), 'ko'));
+      plannerCacheBundle = bundle;
+      plannerCache = {
+        champions,
+        validChampIds: new Set(champions.map(c => c.id)),
+        unlockableChampions: champions.filter(c => c.unlock),
+        traits,
+        traitChampions: new Map(traits.map(t => [t.id, new Map(champions.map(c => [c.name, c]))]))
+      };
+    }
+    return plannerCache;
+  }
   // 게임 화면 모드: 시뮬레이터에서 앱 헤더를 숨기고 사이드 메뉴를 아이콘 레일로 접어 실제 인게임처럼 넓게 쓴다 (기본 켜짐)
   const simImm = () => TL.state.settings.simImm !== false;
   const BOT_NAMES = ['Bot A', 'Bot B', 'Bot C', 'Bot D', 'Bot E', 'Bot F', 'Bot G'];
@@ -731,8 +750,10 @@
   };
   const targetParty = () => {
     const s=S(); if(!Array.isArray(s.targetParty)) s.targetParty=[];
-    const valid=new Set(TL.data.champs().filter(c=>!c.formOf).map(c=>c.id));
-    s.targetParty=[...new Set(s.targetParty)].filter(id=>valid.has(id)).slice(0,10);
+    const valid=plannerData().validChampIds;
+    if(s.targetParty.length>10 || s.targetParty.some(id=>!valid.has(id)) || new Set(s.targetParty).size!==s.targetParty.length) {
+      s.targetParty=[...new Set(s.targetParty)].filter(id=>valid.has(id)).slice(0,10);
+    }
     return s.targetParty;
   };
   const targetPartySlots = () => targetParty().reduce((n,id)=>n+(id===BARON?2:1),0);
@@ -785,11 +806,7 @@
       default: {const f=UNLOCK[c.id];let ok=false;try{ok=!!(f&&f(B));}catch(e){}return {text:ok?'조건 충족 · 다음 판정 대기':'조건 진행 중',pct:ok?100:null};}
     }
   }
-  function targetPlannerTraits() {
-    return TL.data.traits()
-      .filter(t => t.type !== 'unique' && Array.isArray(t.champions) && t.champions.length)
-      .sort((a,b) => TL.data.tn(a.name).localeCompare(TL.data.tn(b.name), 'ko'));
-  }
+  function targetPlannerTraits() { return plannerData().traits; }
   function targetUnlockTrackerHTML(mode = 'progress') {
     const s=S(), chosen=targetParty().map(id=>TL.data.champ(id)).filter(c=>c&&c.unlock&&!c.formOf);
     const rows=chosen.map(c=>{
@@ -814,8 +831,9 @@
     const traits = targetPlannerTraits();
     let chosen = traits.find(t => t.id === targetInsightTrait) || traits[0];
     if (chosen) targetInsightTrait = chosen.id;
-    const members = chosen ? TL.data.champs()
-      .filter(c => !c.formOf && (chosen.champions || []).includes(c.name))
+    const members = chosen ? (chosen.champions || [])
+      .map(name => plannerData().traitChampions.get(chosen.id)?.get(name))
+      .filter(Boolean)
       .sort((a,b) => a.cost-b.cost || TL.data.name(a).localeCompare(TL.data.name(b), 'ko')) : [];
     const traitButtons = traits.map(t => {
       const icon = TL.img.traitByName(t.name);
@@ -873,8 +891,8 @@
     const traits=targetPlannerTraits();
     const chosenTrait=traits.find(t=>t.id===targetTraitFilter) || null;
     if(targetTraitFilter!=='all'&&!chosenTrait) targetTraitFilter='all';
-    const roster=TL.data.champs()
-      .filter(c=>!c.formOf&&(targetCostFilter==='all'||String(c.cost)===targetCostFilter)&&(!chosenTrait||(c.traits||[]).includes(chosenTrait.name)))
+    const roster=plannerData().champions
+      .filter(c=>(targetCostFilter==='all'||String(c.cost)===targetCostFilter)&&(!chosenTrait||(c.traits||[]).includes(chosenTrait.name)))
       .sort((a,b)=>a.cost-b.cost||TL.data.name(a).localeCompare(TL.data.name(b),'ko'));
     const selectedCards=selected.map(id=>{
       const c=TL.data.champ(id);
@@ -905,7 +923,7 @@
     const filterName=chosenTrait?TL.data.tn(chosenTrait.name):'전체 특성';
     const traitMenu=targetTraitMenuOpen
       ? '<div class="tp-filter-menu">' +
-        '<button type="button" class="tp-filter-option all ' + (!chosenTrait?'active':'') + '" data-tp-trait-filter="all"><span class="tp-filter-icon">✦</span><b>전체 특성</b><small>' + TL.data.champs().filter(c=>!c.formOf).length + '</small></button>' +
+        '<button type="button" class="tp-filter-option all ' + (!chosenTrait?'active':'') + '" data-tp-trait-filter="all"><span class="tp-filter-icon">✦</span><b>전체 특성</b><small>' + plannerData().champions.length + '</small></button>' +
         traits.map(t=>{
           const icon=TL.img.traitByName(t.name);
           return '<button type="button" class="tp-filter-option ' + (chosenTrait&&chosenTrait.id===t.id?'active':'') + '" data-tp-trait-filter="' + TL.esc(t.id) + '">' +
@@ -1071,7 +1089,7 @@
 
   function checkUnlocks() {
     const s = S(); if (!s || s.phase === 'over') return; const B = s.board;
-    TL.data.champs().forEach(c => { if (!c.unlock || c.formOf || s.unlocked[c.id]) return; const f = UNLOCK[c.id]; if (!f) return; let ok = false; try { ok = f(B); } catch (e) { ok = false; }
+    plannerData().unlockableChampions.forEach(c => { if (s.unlocked[c.id]) return; const f = UNLOCK[c.id]; if (!f) return; let ok = false; try { ok = f(B); } catch (e) { ok = false; }
       if (ok) { s.unlocked[c.id] = true; s.guaranteed.push(c.id); log(`🔓 해금: ${TL.data.name(c)} — ${c.unlockCondition} (다음 상점 1장 보장)`, 'star'); showChampionUnlock(c); } });
   }
   function traitProgHTML(tr) {
@@ -1083,7 +1101,7 @@
     return out.length ? `<div class="divider"></div>${out.join('')}` : '';
   }
   function unlockHTML() {
-    const s = S(); const list = TL.data.champs().filter(c => c.unlock && !c.formOf);
+    const s = S(); const list = plannerData().unlockableChampions;
     return `<div class="unl-list">${list.map(c => { const done = s.unlocked[c.id]; const auto = !!UNLOCK[c.id]; const pr = !done && UNLOCK_PROG[c.id] ? UNLOCK_PROG[c.id]() : '';
       return `<div class="unl ${done ? 'done' : ''}" title="${TL.esc(c.unlockCondition || '')}">${TL.ui.champ(c, 'xs')}<span class="unl-n">${TL.esc(TL.data.name(c))}</span><span class="tiny">${done ? '<b class="green-t">해금됨</b>' : auto ? (pr ? `<b>${pr}</b>` : '자동') : '<span class="dim">수동 (조건 수치 미공개)</span>'}</span></div>`; }).join('')}</div>`;
   }
@@ -2502,7 +2520,7 @@
       <aside class="tft-right">${lobbyHTML()}</aside>
     </div>
     <details class="tft-tools" id="sTools" ${toolsOpen ? 'open' : ''}><summary>📋 도구 · 기록 · 규칙 <span class="tiny">롤다운 계산 · 해금 · 증강 수동 보정 · 로그 · 단축키</span></summary>
-      <div class="tools-grid">
+      ${toolsOpen ? `<div class="tools-grid">
         <div class="panel"><h3>규칙 · 단축키</h3><div class="tiny">단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 판매 · 드래그로 배치 · 상점으로 드래그 = 판매</div>
           <div class="notice purple tiny"><b>실제 규칙 적용 (${TL.esc(TL.data.patchLabel(TL.data.rules().meta?.patch || ''))})</b>: 1-1 조우자·증강 등급 순서·스테이지 피해·XP 표·상점 확률·풀 크기(7코 포함)·회전초밥 크기·조우자 효과표(골드 구독·비트 발사) — Set 19 표·Riot 19.1 노트 / 수입·이자·연속 보너스·판매가 — Set 18 값 유지. ${s.combatMode === 'battle' ? '<b>실전 전투</b>: 헥스 전투 엔진(실제 스탯·스킬 수치·아이템·특성 수치, 이동/마나 규칙은 모델) · 상대 7명 = 라이브 티어덱(Blitz) 레벨별 실제 배치 · 봇끼리도 전투. ' : ''}<b>훈련용 모델</b>: ${s.combatMode === 'battle' ? '' : '전투 결과 추정, '}봇의 성장(별·아이템 속도), PvE 전리품, 회전초밥 챔피언 구성, 시작 챔피언 선정(무작위 1코스트, 추론), 다른 플레이어의 풀 사용량.</div>
           <div class="tiny" style="margin-top:6px">이번 라운드 종료 예상 수입(지출 없음 가정): 기본 ${E.passiveIncome(s.stage, s.round + 1 > E.roundsInStage(s.stage) ? 1 : s.round + 1)} + 이자 ${nextInterest} + 연속 ${E.streakGold(s.streak + (s.streak >= 0 ? 1 : -1))}(결과에 따라)</div>
@@ -2521,7 +2539,7 @@
         <div class="panel"><h3>증강 (${s.augments.length})</h3>${s.augments.map(a => `<div class="tiny"><b class="tier-${a.tier}">${TL.esc(TL.data.augLabel(a.name))}</b> · ${a.at}${a.reason ? ' — ' + TL.esc(a.reason) : ''}</div>`).join('') || '<div class="tiny">아직 없음 (2-1 / 3-2 / 4-2)</div>'}
           <details><summary>수동 보정 (증강·특성 효과 반영)</summary><div class="tiny" style="margin:4px 0">증강/특성 효과(설명의 수치 참고)를 직접 반영. 모든 보정은 로그에 "수동"으로 기록돼.</div>
             <div class="row"><input type="number" id="adjG" placeholder="골드 ±" style="width:80px"/><button class="xs" id="adjGB">골드</button><input type="number" id="adjX" placeholder="XP +" style="width:70px"/><button class="xs" id="adjXB">XP</button><input type="number" id="adjH" placeholder="체력 ±" style="width:80px"/><button class="xs" id="adjHB">체력</button></div>
-            <div class="row" style="margin-top:4px"><select id="adjI" style="flex:1">${TL.data.items().filter(i => i.type !== 'emblem' || true).map(i => `<option value="${i.id}">${TL.esc(TL.data.name(i) + ' (' + ({ component: '재료', completed: '완성', emblem: '상징', special: '특수', artifact: '유물', radiant: '찬란한', support: '지원' }[i.type] || i.type) + ')')}</option>`).join('')}</select><button class="xs" id="adjIB">아이템 추가</button></div></details>
+            <div class="row" style="margin-top:4px"><select id="adjI" style="flex:1">${TL.data.items().filter(i => i.type !== 'emblem' || true).map(i => `<option value="${i.id}">${TL.esc(TL.data.name(i) + ' (' + ({ component: '재료', completed: '완성', emblem: '상징', special: '특수', artifact: '유물', radiant: '찬란한', support: '지원' }[i.type] || i.type) + ')')}</option>`).join('')}</select><button class="xs" id="adjIB">아이템 추가</button></div>` : '<div class="tools-deferred tiny">도구 패널을 열면 세부 도구와 기록을 불러와.</div>'}</details>
         </div>
         ${s.phase !== 'encounter' && enc0 ? encounterHTML(false) : ''}
         <div class="panel"><h3>로그 <button class="xs" id="sReview">복기 보기</button></h3><div class="log" id="sLog">${s.log.slice(0, 120).map(l => `<div><b>${l.r}</b><span class="${l.type === 'loss' ? 'red-t' : l.type === 'win' ? 'green-t' : l.type === 'star' ? 'gold-t' : ''}">${TL.esc(l.t)}</span></div>`).join('')}</div></div>
@@ -2726,7 +2744,8 @@
     const stk = s2.streak || 0;
     const xpCost = R2.xpBuyCost ?? 4, rollCost = R2.rerollCost ?? 2;
     const xpDisabled = !plan || !need;
-    const unlockTargets = targetParty().map(id => TL.data.champ(id)).filter(c => c && c.unlock && !c.formOf);
+    const party = targetParty();
+    const unlockTargets = party.map(id => TL.data.champ(id)).filter(c => c && c.unlock && !c.formOf);
     const unlockDone = unlockTargets.filter(c => s2.unlocked[c.id]).length;
     return `<div class="ts-shop-tools"><button class="ts-unlock-open" id="sUnlockTrack" type="button" title="목표 파티의 해금 조건·진행도·시너지 정보 보기" aria-label="목표 파티 정보 열기"><span class="ts-unlock-open-icon" aria-hidden="true">♟</span><span>팀 정보</span><b>${unlockDone}/${unlockTargets.length}</b></button></div><div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
       <div class="ts-top">
@@ -2826,7 +2845,7 @@
     const s = S();
     const q = (id, fn) => { const e = TL.$(id); if (e) e.onclick = fn; };
     q('#sImm', () => { TL.state.settings.simImm = !simImm(); TL.save(); render(); });
-    { const t = TL.$('#sTools'); if (t) t.addEventListener('toggle', () => { toolsOpen = t.open; }); }
+    { const t = TL.$('#sTools'); if (t) t.addEventListener('toggle', () => { const opened = t.open; if (opened && !toolsOpen) { toolsOpen = true; render(); } else toolsOpen = opened; }); }
     q('#sNew', () => TL.confirm('새 게임', '진행 중인 게임을 버리고 새로 시작할까?' + (mpOn() ? ' (멀티플레이 방에서도 나가)' : ''), () => { if (mpOn() && TL.mp) TL.mp.disconnect(true); TL.state.sim = null; TL.save(); render(); }, '새 게임', 'danger'));
     q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
     q('#sMode', () => { if (s.phase === 'combat') return; if (mpOn()) return TL.toast('멀티플레이 중에는 실전 전투 고정이야.'); s.combatMode = ({ battle: 'auto', auto: 'manual', manual: 'battle' })[s.combatMode] || 'battle'; TL.save(); render(); });
