@@ -535,6 +535,8 @@
   function syncPersistentAugments() {
     const s = S(); if (!s) return; s.augFlags = s.augFlags || {};
     if ((s.augments || []).some(a => a.id === 'no-scout-no-pivot')) s.augFlags.noScoutNoPivot = true;
+    if ((s.augments || []).some(a => a.id === 'aim-high')) s.augFlags.aimHigh = true;
+    if ((s.augments || []).some(a => a.id === 'it-s-me-baby')) s.augFlags.itsMeBaby = true;
     if ((s.augments || []).some(a => a.id === 'cursed-crown')) {
       s.augFlags.teamSize = Math.max(2, Number(s.augFlags.teamSize) || 0);
       s.augFlags.playerDamageMult = Math.max(2, Number(s.augFlags.playerDamageMult) || 0);
