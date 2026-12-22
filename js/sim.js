@@ -717,10 +717,19 @@
   }
   const actT = (name, B) => TRS(B || S().board).find(x => x.name === name && x.active >= 0);
   const onBoard = re => S().board.filter(u => re.test(u.champ));
-  function recommendedItem(cid) { // Heavenly Prayer "recommended item": item table of the meta data for this champion, else any completed item
+  function recommendedItem(cid) { // Heavenly Prayer: meta recommendation first, then any completed item.
     const M = TL.data.meta(); const its = [];
-    (M?.comps || []).forEach(c => c.units.forEach(u => { if (u.champ === cid) (u.items || []).forEach(i => { if (TL.data.item(i)?.type === 'completed') its.push(i); }); }));
-    return its.length ? TL.pick(its) : TL.pick(TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF)).id;
+    (M?.comps || []).forEach(c => {
+      if (!Array.isArray(c?.units)) return;
+      c.units.forEach(u => {
+        if (u?.champ === cid) (Array.isArray(u.items) ? u.items : []).forEach(i => {
+          if (TL.data.item(i)?.type === 'completed') its.push(i);
+        });
+      });
+    });
+    const fallback = TL.data.items().filter(i => i && i.type === 'completed' && i.id !== TL.THIEF).map(i => i.id);
+    const pool = its.length ? its : fallback;
+    return pool.length ? TL.pick(pool) : null;
   }
   function battleBoard(B) { // board copy with the per-unit extras the battle engine reads (u.fx)
     syncHeartsteelBias(); const T = trk(); const mundo = (B || []).filter(u => u.champ === 'dr-mundo').sort((a, b) => b.star - a.star)[0];
@@ -728,7 +737,11 @@
       if (u.contract) fx.contract = true; if (u.bias) fx.bias = true; if (u.gifts) fx.gifts = { ...u.gifts }; if (u.scroll) fx.scroll = u.scroll; if (u.noScoutStacks) fx.noScoutStacks = u.noScoutStacks;
       if (S().augFlags?.itsMeBaby && u.pos === 27) { fx.itsMeBaby = true; fx.itsMeKills = T.itsMeKills || 0; }
       if (u === mundo && T.mundoHp) fx.permHp = T.mundoHp;
-      let items = (u.items || []).slice(); if (u.scroll === 'prayer') items = [...items, recommendedItem(u.champ)].slice(0, 4); // "Each round: equip 1 random recommended item"
+      let items = (u.items || []).slice();
+      if (u.scroll === 'prayer' && items.length < 4) {
+        const recommended = recommendedItem(u.champ);
+        if (recommended) items.push(recommended);
+      } // "Each round: equip 1 random recommended item"
       return { ...u, items, fx }; });
   }
   /* Composer: Mystical Instruments in the shop (one of each rarity) */
