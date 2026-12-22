@@ -1084,12 +1084,14 @@
       return id;
     });
     const guaranteed = (b.guaranteed || []).shift();
-    if (guaranteed && (S().pool[guaranteed] || 0) > 0) shop[TL.rand(shop.length)] = guaranteed;
+    let guaranteedSlot = -1;
+    if (guaranteed && (S().pool[guaranteed] || 0) > 0) { guaranteedSlot = TL.rand(shop.length); shop[guaranteedSlot] = guaranteed; }
     const composer = TRS(b.board || []).some(t => t.name === 'Composer' && t.active >= 0);
     if (composer) {
       const chance = Number(M19().composer?.shopChance ?? 0.1);
       const seen = new Set(b.instruments || []);
       shop.forEach((id, i) => {
+        if (i === guaranteedSlot) return;
         if (id && typeof id === 'string' && !id.startsWith('inst:')) {
           const c = TL.data.champ(id), tier = c ? Math.min(5, c.cost) : 0;
           if (tier >= 1 && tier <= 5 && !seen.has(tier) && Math.random() < chance) { shop[i] = 'inst:' + tier; seen.add(tier); }
