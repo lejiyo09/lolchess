@@ -889,8 +889,8 @@
       const lock = document.createElement('span');
       lock.className = 'tft-unlock-lock';
       lock.setAttribute('aria-hidden', 'true');
-      plaque.append(flourishLeft, name, unlocked, flourishRight);
-      card.append(art, plaque, lock);
+      plaque.append(name, unlocked);
+      card.append(art, plaque, flourishLeft, flourishRight, lock);
       overlay.appendChild(card);
       document.body.appendChild(overlay);
       window.setTimeout(() => {
