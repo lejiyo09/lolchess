@@ -21,15 +21,30 @@ const { chromium } = require('playwright'); const path = require('path');
     try { repaired = TL.data.repair(bad); } catch (e) { repairError = e.message; }
     let after = null, afterError = '';
     try { after = repaired && TL.data.validate(repaired.fixed); } catch (e) { afterError = e.message; }
+
+    const emptyRoster = TL.clone(TL.data.bundle());
+    emptyRoster.champions.champions = [null];
+    let rosterRepair = null, rosterError = '';
+    try { rosterRepair = TL.data.repair(emptyRoster); } catch (e) { rosterError = e.message; }
+    let rosterValid = null;
+    try { rosterValid = rosterRepair && TL.data.validate(rosterRepair.fixed); } catch (e) { rosterError = rosterError || e.message; }
+
+    const localized = TL.clone(TL.data.bundle());
+    localized.champions.champions = [{ ...localized.champions.champions[0], id: null, name: '복구 대상' }];
+    const localizedRepair = TL.data.repair(localized);
     return {
       validatorSafe: !validateError && !!validation && validation.errors.length > 0,
       repairSafe: !repairError && !!repaired && repaired.log.length > 0,
       repairedValid: !afterError && !!after && after.errors.length === 0,
-      errors: [validateError, repairError, afterError].filter(Boolean)
+      emptyRosterRestored: !rosterError && !!rosterRepair && rosterRepair.fixed.champions.champions.length > 0 && rosterValid?.errors.length === 0,
+      localizedIdGenerated: localizedRepair.fixed.champions.champions[0]?.id === 'repaired-champ-0',
+      errors: [validateError, repairError, afterError, rosterError].filter(Boolean)
     };
   });
   ok('손상된 데이터도 검증이 중단되지 않음', repairAudit.validatorSafe, JSON.stringify(repairAudit));
   ok('비정상 아이템·특성·챔피언·상점 확률 자동 복구', repairAudit.repairSafe && repairAudit.repairedValid, JSON.stringify(repairAudit));
+  ok('챔피언 목록 전체 손상 시 내장 목록 복구', repairAudit.emptyRosterRestored, JSON.stringify(repairAudit));
+  ok('한글 이름만 있는 챔피언에 유효한 ID 생성', repairAudit.localizedIdGenerated, JSON.stringify(repairAudit));
 
   ok('Set 19.2 내장 데이터', v.ver === '19.2-live.20261221' && v.patch.includes('19.2'), v.ver);
   ok('앱 버전 2.45.2', await p.evaluate(() => TL.APP_VERSION === '2.45.2'));
@@ -158,6 +173,32 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('하트스틸 3→2명 감소 및 벤치 이동 시 최애 전투 효과 제거', biasClear.cleared && biasClear.capacity === 0 && !biasClear.battleHasBias, JSON.stringify(biasClear));
   ok('Composer 악기: 중복 등급 1개만 유지, 보유 등급 재등장 차단, 상점 첫 악기 유지', specialMechanics.instruments.generated === 1 && specialMechanics.instruments.duplicates === 1 && specialMechanics.instruments.ownedDuplicate === 0 && specialMechanics.instruments.keepsExistingSlot && specialMechanics.instruments.sanitizeKeepsFirst, JSON.stringify(specialMechanics.instruments));
   ok('말자하 신비로운 악기 1~5등급 모두 0골드 구매', JSON.stringify(specialMechanics.instruments.instrumentPrices.owned) === JSON.stringify([1,2,3,4,5]) && specialMechanics.instruments.instrumentPrices.goldAfter === specialMechanics.instruments.instrumentPrices.goldBefore && specialMechanics.instruments.instrumentPrices.goldAfter === 10, JSON.stringify(specialMechanics.instruments.instrumentPrices));
+  const aimHighAudit = await p.evaluate(() => {
+    const A = TL.views.sim._api;
+    const champion = TL.data.champs().find(c => c.unlock && c.cost === 5 && !c.formOf);
+    if (!champion) return { available:false };
+    A.newGame({ encounter:'random', scenario:{ stage:4, round:1, hp:80, gold:50, level:7, xp:0, streak:0 } });
+    const s = TL.state.sim;
+    s.phase = 'planning'; s.board = []; s.bench = Array(9).fill(null);
+    s.gold = 50; s.items = []; s.augFlags = { aimHigh:true };
+    s.unlocked[champion.id] = true; s.pool[champion.id] = 100;
+    s.shop = [champion.id, null, null, null, null];
+    A.buy(0);
+    const first = { gold:s.gold, itemCount:s.items.length, seen:(s.trk.aimHighSeen || []).slice() };
+    s.shop = [champion.id, null, null, null, null];
+    A.buy(0);
+    const second = { gold:s.gold, itemCount:s.items.length, seen:(s.trk.aimHighSeen || []).slice() };
+    return {
+      available:true, champ:champion.id,
+      firstGoldDelta:first.gold - 50 + champion.cost,
+      firstItems:first.itemCount,
+      secondGoldDelta:second.gold - first.gold + champion.cost,
+      secondItems:second.itemCount,
+      seen:first.seen
+    };
+  });
+  ok('높은 곳을 향해: 첫 구매 골드 +7과 추천 아이템 1개만 지급', aimHighAudit.available && aimHighAudit.firstGoldDelta === 7 && aimHighAudit.firstItems === 1, JSON.stringify(aimHighAudit));
+  ok('높은 곳을 향해: 같은 해금 챔피언 재구매 시 골드 +7만 지급', aimHighAudit.available && aimHighAudit.secondGoldDelta === 7 && aimHighAudit.secondItems === 1, JSON.stringify(aimHighAudit));
   const baronCheck = await p.evaluate(() => {
     const results = [1,2,3].map(star => {
       const r = TL.battle.run(
