@@ -567,14 +567,14 @@
   const heartsteelMember = u => memberOf(u, 'Heartsteel') || memberOf(u, 'HEARTSTEEL');
   function syncHeartsteelBias() {
     const s = S(); if (!s) return { available: 0, selected: 0 };
-    const hs = TRS(s.board).find(t => t.id === 'heartsteel');
+    const hs = TRS(s.board).find(t => t.trait?.id === 'heartsteel' || String(t.name || '').toLowerCase() === 'heartsteel' || String(t.ko || '').toLowerCase() === 'heartsteel');
     const available = hs && hs.active >= 2 ? 2 : hs && hs.active >= 1 ? 1 : 0;
     const eligible = s.board.filter(heartsteelMember);
     units().forEach(u => { if (u.bias && (!available || !s.board.includes(u) || !heartsteelMember(u))) u.bias = false; });
     const selected = eligible.filter(u => u.bias);
     selected.slice(available).forEach(u => { u.bias = false; });
     s.cons = s.cons || consInit(); s.cons.bias = available; trk().biasGiven = available;
-    if (!available) selCons = null;
+    if (!available && selCons === 'bias') selCons = null;
     return { available, selected: Math.min(selected.length, available) };
   }
   function syncPersistentAugments() {
