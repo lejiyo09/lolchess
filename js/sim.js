@@ -754,6 +754,12 @@
       } else art.classList.add('no-art');
       const plaque = document.createElement('div');
       plaque.className = 'tft-unlock-plaque';
+      const flourishLeft = document.createElement('span');
+      flourishLeft.className = 'tft-unlock-ornament left';
+      flourishLeft.setAttribute('aria-hidden', 'true');
+      const flourishRight = document.createElement('span');
+      flourishRight.className = 'tft-unlock-ornament right';
+      flourishRight.setAttribute('aria-hidden', 'true');
       const name = document.createElement('div');
       name.className = 'tft-unlock-name';
       name.textContent = TL.data.name(c);
@@ -763,8 +769,8 @@
       const lock = document.createElement('span');
       lock.className = 'tft-unlock-lock';
       lock.setAttribute('aria-hidden', 'true');
-      plaque.append(name, unlocked, lock);
-      card.append(art, plaque);
+      plaque.append(flourishLeft, name, unlocked, flourishRight);
+      card.append(art, plaque, lock);
       overlay.appendChild(card);
       document.body.appendChild(overlay);
       window.setTimeout(() => {
