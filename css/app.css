@@ -502,8 +502,12 @@ nav.side button.active{background:linear-gradient(90deg,#3a2c12,#1a2350);border-
 .ar-dmg{position:absolute;width:13.333%;text-align:center;font-weight:800;font-size:12px;color:#fff;text-shadow:0 1px 2px #000;animation:arDmg .7s forwards}
 .ar-dmg.ab{color:#b98cff}.ar-dmg.crit{color:#ffcf5a;font-size:14px}
 @keyframes arDmg{from{transform:translateY(0);opacity:1}to{transform:translateY(-22px);opacity:0}}
-.ar-field.has3d{overflow:visible;margin-top:9%}
-.ar-3d{position:absolute;left:0;top:-12%;width:100%;height:112%;z-index:2;pointer-events:none}
+.ar-field.hasfloor{overflow:visible;width:87%;margin:6.6% auto;border-color:transparent;background:none}
+.ar-floor{position:absolute;left:-7.333%;right:-7.333%;top:-8.594%;bottom:-8.594%;background:center/100% 100% no-repeat;border-radius:14px;filter:brightness(.72)}
+.hasfloor .ar-hex{background:rgba(10,20,34,.34)}
+.hasfloor .ar-hex.en{background:rgba(60,14,24,.38)}
+.ar-field.has3d{overflow:visible;margin-top:13%}
+.ar-3d{position:absolute;left:0;top:-15%;width:100%;height:115%;z-index:2;pointer-events:none}
 .ar-u.is3d{z-index:3}
 .ar-u.is3d img,.ar-u.is3d .ar-mon{visibility:hidden}
 .ar-u.is3d .ar-hp{position:absolute;top:calc(var(--head) - 10px);margin:0}

@@ -954,6 +954,7 @@
       ${res.units.map(u => { const art = !u.monster && TL.img.champ(u.champ); return `<div class="ar-u ${u.side === 'P' ? 'me' : 'en'} cost-${u.cost || 1}" data-u="${u.id}">${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ar-mon">${TL.esc((u.name || '?').slice(0, 2))}</span>`}<span class="ar-st">${u.monster ? '' : '★'.repeat(u.star)}</span><span class="ar-hp"><i></i><b></b></span>${u.maxMana ? '<span class="ar-mp"><i></i></span>' : ''}</div>`; }).join('')}<div class="ar-fx"></div></div>
       <div class="ar-bar"><span class="ar-time">0.0s</span><button class="xs" data-sp="1">1×</button><button class="xs" data-sp="2">2×</button><button class="xs" data-sp="4">4×</button><button class="xs" data-sp="skip">결과로 건너뛰기</button><button class="xs ar-3dbtn" type="button" hidden>3D</button></div></div>`;
     const fx = el.querySelector('.ar-fx'); const nodes = Object.fromEntries([...el.querySelectorAll('[data-u]')].map(n => [n.dataset.u, n]));
+    TL.arena?.paint(el.querySelector('.ar-field'));
     const view3d = TL.battle3d?.attach(el.querySelector('.ar-field'), res, nodes, el.querySelector('.ar-3dbtn'));
     function pos(r, c) { return `left:${(c + (r & 1 ? 0.5 : 0)) / 7.5 * 100}%;top:${r / 8 * 100}%`; }
     function draw(f) {
