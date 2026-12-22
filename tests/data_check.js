@@ -230,6 +230,23 @@ const { chromium } = require('playwright'); const path = require('path');
   }
   const sim = await p.evaluate(() => ({ ph: TL.state.sim.phase, pl: TL.state.sim.placement, r: TL.state.sim.stage + '-' + TL.state.sim.round }));
   ok('시뮬레이터 1게임 완주', sim.ph === 'over' && sim.pl >= 1, JSON.stringify(sim));
+  const unlockBannerAudit = await p.evaluate(() => {
+    const champ = TL.data.champs().find(c => c.unlock && !c.formOf);
+    if (!champ) return { available:false };
+    TL.views.sim._api.showChampionUnlock(champ.id);
+    const overlay = document.querySelector('.tft-unlock-overlay');
+    const card = overlay && overlay.querySelector('.tft-unlock-card');
+    const style = overlay && getComputedStyle(overlay);
+    return {
+      available:true, visible:!!overlay && style.display === 'flex' && style.position === 'fixed',
+      centered:!!overlay && style.alignItems === 'center' && style.justifyContent === 'center',
+      card:!!card, label:!!overlay && overlay.textContent.includes('Unlocked!'),
+      name:!!overlay && overlay.textContent.includes(TL.data.name(champ))
+    };
+  });
+  ok('챔피언 해금 중앙 카드 표시', unlockBannerAudit.available && unlockBannerAudit.visible && unlockBannerAudit.centered && unlockBannerAudit.card && unlockBannerAudit.label && unlockBannerAudit.name, JSON.stringify(unlockBannerAudit));
+  await p.waitForTimeout(3000);
+  ok('해금 카드 자동 종료', await p.evaluate(() => !document.querySelector('.tft-unlock-overlay')));
   const gnarPveAudit = await p.evaluate(() => {
     const result = TL.battle.run(
       [{ champ:'gnar', star:1, pos:0, items:[] }],
