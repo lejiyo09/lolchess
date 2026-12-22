@@ -110,11 +110,12 @@
     if (!sim || !sim.rankedSession) return;
     const p = P();
     const center = p.placementsPlayed < 5 ? 2 : p.rankIndex;
-    const target = skillForRank(center);
     sim.bots.forEach((b, i) => {
-      const jitter = (Math.random() - 0.5) * 0.18;
-      const skill = clamp(target + jitter, 0.12, 0.96);
-      const botRank = clamp(nearestRankForSkill(skill) + (Math.random() < 0.2 ? (Math.random() < 0.5 ? -1 : 1) : 0), 0, 30);
+      // Rank labels and actual decision accuracy must stay in sync.
+      const roll = Math.random();
+      const offset = roll < 0.06 ? -2 : roll < 0.12 ? 2 : roll < 0.27 ? -1 : roll < 0.42 ? 1 : 0;
+      const botRank = clamp(center + offset, 0, 30);
+      const skill = clamp(skillForRank(botRank) + (Math.random() - 0.5) * 0.025, 0.12, 0.96);
       b.skill = skill;
       b.rankedBot = true;
       b.rankIndex = botRank;
