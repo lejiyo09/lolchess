@@ -851,24 +851,35 @@
       const imageUrl = splash || fallback;
       if (imageUrl) {
         const image = document.createElement('img');
+        let usingFallback = !splash && !!fallback;
         image.src = imageUrl;
         image.alt = TL.data.name(c);
         image.draggable = false;
-        let fallbackUsed = !splash || !fallback;
+        image.decoding = 'async';
+        if (usingFallback) image.classList.add('is-icon');
         image.onerror = () => {
-          if (!fallbackUsed) { fallbackUsed = true; image.src = fallback; }
-          else { image.remove(); art.classList.add('no-art'); }
+          if (!usingFallback && fallback) {
+            usingFallback = true;
+            image.classList.add('is-icon');
+            image.src = fallback;
+          } else {
+            image.remove();
+            art.classList.add('no-art');
+          }
         };
         art.appendChild(image);
       } else art.classList.add('no-art');
       const plaque = document.createElement('div');
       plaque.className = 'tft-unlock-plaque';
+      const scrollwork = '<svg viewBox="0 0 52 64" aria-hidden="true" focusable="false"><path d="M43 54C28 62 11 52 12 37c1-11 13-17 22-10 7 6 3 17-5 17-6 0-9-6-5-10 2-2 5-2 7 0M13 38C3 31 2 19 10 12 19 5 32 10 32 19c0 6-6 9-11 6M16 51 5 59M37 13l9-8" fill="none" stroke="#f6d989" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 54c-10 1-16-4-17-11M10 12c3-4 8-5 12-3" fill="none" stroke="#fff0b4" stroke-width="1.2" stroke-linecap="round"/></svg>';
       const flourishLeft = document.createElement('span');
       flourishLeft.className = 'tft-unlock-ornament left';
       flourishLeft.setAttribute('aria-hidden', 'true');
+      flourishLeft.innerHTML = scrollwork;
       const flourishRight = document.createElement('span');
       flourishRight.className = 'tft-unlock-ornament right';
       flourishRight.setAttribute('aria-hidden', 'true');
+      flourishRight.innerHTML = scrollwork;
       const name = document.createElement('div');
       name.className = 'tft-unlock-name';
       name.textContent = TL.data.name(c);
