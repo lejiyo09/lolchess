@@ -58,6 +58,99 @@
   }
   function remove(uid) { detach(uid); if (B().selected === uid) B().selected = null; TL.save(); render(); }
 
+  // Recommended items are aggregated from current 19.2b stats comps and guide decks.
+  // Counts are deck appearances, not per-item win rates or match-level sample sizes.
+  function itemRecommendations(champId) {
+    const scores = new Map();
+    const add = (itemId, source, weight) => {
+      const item = TL.data.item(itemId);
+      if (!item || !['completed', 'artifact', 'radiant', 'support', 'emblem'].includes(item.type)) return;
+      if (!scores.has(itemId)) scores.set(itemId, { id: itemId, score: 0, metaCount: 0, guideCount: 0 });
+      const row = scores.get(itemId); row.score += weight; row[source === 'meta' ? 'metaCount' : 'guideCount']++;
+    };
+    const M = TL.data.meta();
+    (M?.comps || []).forEach(comp => {
+      const unit = (comp.units || []).find(x => x.champ === champId);
+      if (!unit) return;
+      const weight = ({ S: 5, A: 4, B: 3, C: 2, D: 1 })[comp.tier] || 1;
+      [...new Set(unit.items || [])].forEach(id => add(id, 'meta', weight));
+    });
+    const T = TL.data.tierDecks();
+    (T?.decks || []).forEach(deck => {
+      const unit = (deck.units || []).find(x => x.champ === champId);
+      if (!unit) return;
+      const weight = ({ S: 4, A: 3, B: 2, C: 1 })[deck.tier] || 1;
+      [...new Set(unit.items || [])].forEach(id => add(id, 'guide', weight));
+    });
+    return [...scores.values()].sort((a, b) => b.score - a.score || b.metaCount - a.metaCount || b.guideCount - a.guideCount || a.id.localeCompare(b.id)).slice(0, 3);
+  }
+
+  function recommendationHTML(champId, compact = false) {
+    const rows = itemRecommendations(champId);
+    if (!rows.length) return `<div class="champ-rec-empty">현재 19.2b 메타 조합·티어덱에 집계된 추천 아이템이 없어.</div>`;
+    return `<div class="champ-rec-list ${compact ? 'compact' : ''}">${rows.map((row, i) => {
+      const item = TL.data.item(row.id);
+      const sources = [row.metaCount ? `메타 ${row.metaCount}` : '', row.guideCount ? `티어덱 ${row.guideCount}` : ''].filter(Boolean).join(' · ');
+      return `<div class="champ-rec-item">
+        <span class="champ-rec-icon">${TL.ui.item(row.id, 'lg')}</span>
+        <span class="champ-rec-copy"><b><i>${i + 1}</i>${TL.esc(TL.data.name(item))}</b><small>${TL.esc(item?.stats || '')}</small><em>${TL.esc(sources)} 기록</em></span>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  function inspectChampion(champId) {
+    const c = TL.data.champ(champId); if (!c) return;
+    const stats = c.stats || {};
+    const skill = TL.data.abil(c) || {};
+    const splash = TL.img.champSplash(c.id);
+    const portrait = splash
+      ? `<img src="${TL.esc(splash)}" alt="${TL.esc(TL.data.name(c))}" loading="lazy"/>`
+      : TL.ui.champ(c, 'champ-info-fallback');
+    const traits = (c.traits || []).map(t => `<span class="champ-info-trait">${TL.ui.trait(t, 'none', 'xs')}<b>${TL.esc(TL.data.tn(t))}</b></span>`).join('');
+    const stat = (label, value) => `<div class="champ-info-stat"><small>${label}</small><b>${value ?? '-'}</b></div>`;
+    const unlock = c.unlock ? `<div class="champ-info-unlock">해금 조건 · ${TL.esc((TL.data.ko() && c.unlockConditionKo) || c.unlockCondition || '미공개')}</div>` : '';
+    const hero = c.heroVariant?.ability ? `<div class="champ-info-hero-variant"><b>영웅 증강 형태 · ${TL.esc((TL.data.ko() && c.heroVariant.ability.nameKo) || c.heroVariant.ability.name || '')}</b><p>${TL.esc((TL.data.ko() && c.heroVariant.ability.descKo) || c.heroVariant.ability.desc || '')}</p></div>` : '';
+    const html = `
+      <div class="champion-info">
+        <div class="champ-info-banner cost-${c.cost}">
+          <div class="champ-info-art">${portrait}</div>
+          <div class="champ-info-heading">
+            <span class="champ-info-cost">${c.cost}코스트</span>
+            <h2>${TL.esc(TL.data.name(c))}</h2>
+            <small>${TL.esc(TL.data.role(c))}</small>
+            <div class="champ-info-traits">${traits}</div>
+          </div>
+        </div>
+        ${unlock}
+        <section class="champ-info-section">
+          <h4>기본 능력치 <small>1성 기준</small></h4>
+          <div class="champ-info-stats">
+            ${stat('체력', stats.hp)}${stat('공격력', stats.ad)}${stat('공격 속도', stats.as)}${stat('방어력', stats.armor)}${stat('마법 저항력', stats.mr)}${stat('사거리', stats.range)}
+          </div>
+          <div class="champ-info-mana">마나 ${c.ability?.manaStart ?? 0} / ${c.ability?.manaCost ?? 0}</div>
+        </section>
+        <section class="champ-info-section">
+          <h4>스킬 <small>${TL.esc(skill.name || '')}</small></h4>
+          <p class="champ-info-desc">${TL.esc(skill.desc || '스킬 설명이 없어.')}</p>
+          ${hero}
+        </section>
+        <section class="champ-info-section">
+          <h4>추천 아이템 <small>19.2b 데이터 기반 · 상위 3개</small></h4>
+          ${recommendationHTML(c.id)}
+          <p class="champ-info-source">메타 조합과 티어덱에서 실제 채용된 아이템을 등급 가중치로 집계했어. 표본별 승률이 아니라 조합 채용 빈도 기준이야.</p>
+        </section>
+      </div>`;
+    TL.modal(`${TL.data.name(c)} · 챔피언 정보`, html, {
+      className: 'scout-detail-modal',
+      buttons: [{ label: '닫기' }, { label: '팀에 추가', cls: 'gold', onClick: () => addChamp(champId) }]
+    });
+  }
+
+  function rosterPick(champId) {
+    if (unlockMode) return addChamp(champId);
+    inspectChampion(champId);
+  }
+
   function render() {
     const el = TL.$('#view-builder'); const b = B();
     const list = TL.roster.list(b.filters, b.unlocked);
@@ -116,13 +209,15 @@
 
   function selHTML() {
     const b = B(); const u = findUnit(b.selected);
-    if (!u) return '<h3>선택 유닛</h3><div class="tiny">보드/대기석의 유닛을 클릭하면 별 레벨, 아이템, 역할(캐리/탱커)을 편집할 수 있어. 선택 상태에서 빈 칸을 클릭하면 이동.</div>';
+    if (!u) return '<h3>선택 유닛</h3><div class="tiny">보드/대기석의 유닛을 클릭하면 챔피언 정보·추천 아이템과 별 레벨, 아이템, 역할을 볼 수 있어. 선택 상태에서 빈 칸을 클릭하면 이동.</div>';
     const c = TL.data.champ(u.champ); const onBoard = b.board.includes(u);
-    return `<h3>${TL.esc(TL.data.name(c))} ${c.nameKo && TL.data.ko() ? `<span class="muted small">${TL.esc(c.name)}</span>` : ''} <span class="row"><span class="pill cost-${c.cost}" style="color:var(--cc)">${c.cost}코스트</span>${TL.statusPill(c.status)}</span></h3>
-      <div class="tiny">${TL.esc(TL.data.role(c))} · ${c.traits.map(t => TL.esc(TL.data.tn(t))).join(' / ')} ${c.effects?.length ? '· 효과: ' + c.effects.map(TL.data.effKo).join(', ') : ''}</div>
-      ${c.unlock ? `<div class="tiny gold-t">해금 조건: ${TL.esc((TL.data.ko() && c.unlockConditionKo) || c.unlockCondition || '미공개')}${c.unlockConditionStatus ? ` <span class="dim">(${TL.esc(c.unlockConditionStatus)})</span>` : ''}</div>` : ''}
-      ${c.stats && c.stats.hp ? `<div class="tiny">체력 ${c.stats.hp} · 공격력 ${c.stats.ad ?? '-'} · 공속 ${c.stats.as ?? '-'} · 방어 ${c.stats.armor ?? '-'} · 마저 ${c.stats.mr ?? '-'} · 사거리 ${c.stats.range ?? '-'}${c.ability && c.ability.manaCost != null ? ` · 마나 ${c.ability.manaStart ?? 0}/${c.ability.manaCost}` : ''} <span class="dim">(1성 기준)</span></div>` : ''}
-      ${c.ability && c.ability.desc ? `<details style="margin-top:4px"><summary>스킬: ${TL.esc(TL.data.abil(c).name)}</summary><div class="tiny">${TL.esc(TL.data.abil(c).desc)}</div>${c.heroVariant ? `<div class="tiny gold-t" style="margin-top:4px">영웅 증강 형태: ${TL.esc((TL.data.ko() && c.heroVariant.ability?.nameKo) || c.heroVariant.ability?.name || '')} — ${TL.esc((TL.data.ko() && c.heroVariant.ability?.descKo) || c.heroVariant.ability?.desc || '')}</div>` : ''}</details>` : ''}
+    return `<div class="champ-side-head">
+        <div><h3>${TL.esc(TL.data.name(c))} ${c.nameKo && TL.data.ko() ? `<span class="muted small">${TL.esc(c.name)}</span>` : ''}</h3><div class="tiny">${TL.esc(TL.data.role(c))} · ${c.traits.map(t => TL.esc(TL.data.tn(t))).join(' / ')}</div></div>
+        <span class="pill cost-${c.cost}" style="color:var(--cc)">${c.cost}코스트</span>
+        <button class="xs" id="buInfo">상세 정보</button>
+      </div>
+      ${c.stats && c.stats.hp ? `<div class="tiny">체력 ${c.stats.hp} · 공격력 ${c.stats.ad ?? '-'} · 공속 ${c.stats.as ?? '-'} · 방어 ${c.stats.armor ?? '-'} · 마저 ${c.stats.mr ?? '-'} · 사거리 ${c.stats.range ?? '-'} · 마나 ${c.ability?.manaStart ?? 0}/${c.ability?.manaCost ?? 0}</div>` : ''}
+      <div class="champ-side-recs"><b>추천 아이템</b>${recommendationHTML(c.id, true)}</div>
       <div class="row" style="margin-top:8px"><button class="sm" id="buDown">★−</button><span class="pill gold">${'★'.repeat(u.star)}</span><button class="sm" id="buUp">★+</button>
         <button class="sm ${u.role === 'carry' ? 'on' : ''}" id="buCarry">⚔ 핵심 딜러</button><button class="sm ${u.role === 'tank' ? 'on' : ''}" id="buTank">🛡 핵심 탱커</button>
         <button class="sm" id="buBench">${onBoard ? '대기석으로' : '보드로'}</button><button class="sm danger" id="buDel">제거</button></div>
@@ -131,9 +226,9 @@
 
   function bind(traits) {
     const b = B(), el = TL.$('#view-builder');
-    const refilter = () => { b.filters.q = TL.$('#bQ').value; b.filters.cost = TL.$('#bCost').value; b.filters.trait = TL.$('#bTrait').value; b.filters.unlock = TL.$('#bUnlock').value; TL.save(); const list = TL.roster.list(b.filters, b.unlocked); TL.$('#bRoster').innerHTML = TL.roster.cardsHTML(list, { unlocked: b.unlocked, dimLocked: true }); TL.roster.bind(TL.$('#bRoster'), id => addChamp(id)); };
+    const refilter = () => { b.filters.q = TL.$('#bQ').value; b.filters.cost = TL.$('#bCost').value; b.filters.trait = TL.$('#bTrait').value; b.filters.unlock = TL.$('#bUnlock').value; TL.save(); const list = TL.roster.list(b.filters, b.unlocked); TL.$('#bRoster').innerHTML = TL.roster.cardsHTML(list, { unlocked: b.unlocked, dimLocked: true }); TL.roster.bind(TL.$('#bRoster'), rosterPick); };
     TL.$('#bQ').oninput = TL.debounce(refilter, 120); ['#bCost', '#bTrait', '#bUnlock'].forEach(s => TL.$(s).onchange = refilter);
-    TL.roster.bind(TL.$('#bRoster'), id => addChamp(id));
+    TL.roster.bind(TL.$('#bRoster'), rosterPick);
     const rp = TL.$('#bRosterPanel'); rp.ondragover = e => e.preventDefault(); rp.ondrop = e => { let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } if (d.kind === 'unit') { remove(d.uid); TL.toast('유닛 제거'); } };
     TL.$('#bUnlockMode').onclick = () => { unlockMode = !unlockMode; render(); };
     TL.$$('[data-itab]').forEach(x => x.onclick = () => { itemTab = x.dataset.itab; render(); });
@@ -150,6 +245,7 @@
     TL.$('#bSel').innerHTML = selHTML();
     const u = findUnit(b.selected);
     if (u) {
+      TL.$('#buInfo').onclick = () => inspectChampion(u.champ);
       TL.$('#buDown').onclick = () => { u.star = Math.max(1, u.star - 1); TL.save(); render(); };
       TL.$('#buUp').onclick = () => { u.star = Math.min(3, u.star + 1); TL.save(); render(); };
       TL.$('#buCarry').onclick = () => { u.role = u.role === 'carry' ? null : 'carry'; TL.save(); render(); };
