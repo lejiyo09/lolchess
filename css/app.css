@@ -2033,7 +2033,7 @@ body.sim-imm main{padding:8px 10px 0}
   .tft-unlock-card{width:174px;height:264px}
   .tft-unlock-art{left:8px;right:8px;top:7px;bottom:21px}
   .tft-unlock-plaque{height:94px;bottom:8px;padding-left:36px;padding-right:36px}
-  .tft-unlock-ornament{width:43px;height:56px;top:16px}
+  .tft-unlock-ornament{width:46px;height:56px;top:auto;bottom:47px}
   .tft-unlock-name{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){
