@@ -1,0 +1,41 @@
+// GLB import → IndexedDB → viewer → survives reload → delete. Uses a tiny generated GLB, so no game assets are needed.
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+function glb() {
+  const bin = Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer);
+  let j = JSON.stringify({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] }], bufferViews: [{ buffer: 0, byteLength: bin.length }], buffers: [{ byteLength: bin.length }] });
+  j = Buffer.from(j.padEnd(Math.ceil(j.length / 4) * 4));
+  const u = (...n) => { const b = Buffer.alloc(4 * n.length); n.forEach((x, i) => b.writeUInt32LE(x, i * 4)); return b; };
+  return Buffer.concat([u(0x46546C67, 2, 28 + j.length + bin.length), u(j.length, 0x4E4F534A), j, u(bin.length, 0x004E4942), bin]);
+}
+(async () => {
+  let fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fail++; };
+  const srv = http.createServer((q, r) => {
+    const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream' }); r.end(d); });
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  const p = await (await b.newContext({ serviceWorkers: 'block' })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const file = (name, buffer = glb()) => ({ name, mimeType: 'model/gltf-binary', buffer });
+  const go = async () => { await p.goto(`http://127.0.0.1:${srv.address().port}/index.html#collection`); await p.waitForSelector('#tcGlbAdd'); await p.evaluate(() => TL.localModels.ready); };
+  try {
+    await go();
+    await p.setInputFiles('#tcGlbFile', [file('ahri_(tft_set_19).glb'), file('dr._mundo_(tft_set_19) (1).glb'), file('akali_(true_damage)_(tft_set_19).glb'), file('강도깨비.glb'.normalize('NFD')), file('elder_dragon_(tft_set_19).glb'), file('zoe_(tft_set_19).glb', Buffer.from('not a model, just some text'))]);
+    await p.waitForFunction(() => document.querySelector('#modalTitle').textContent === 'GLB 불러오기 결과');
+    ok(await p.evaluate(() => TL.localModels.count) === 4, '4 files matched and saved');
+    ok(await p.evaluate(() => ['ahri', 'dr-mundo', 'akali-true-damage'].every(i => TL.localModels.has('champions', i)) && TL.localModels.has('tacticians', '1')), 'names mapped to ids');
+    const txt = await p.textContent('#modalBody'); ok(/elder_dragon/.test(txt) && /zoe/.test(txt), 'unmatched and broken files reported');
+    await p.reload(); await go();
+    ok(await p.evaluate(() => TL.localModels.count) === 4, 'kept after reload');
+    await p.evaluate(() => { TL.closeModal(); document.querySelector('[data-tc-tab=champions]').click(); document.querySelector('[data-tc-id="ahri"]').click(); });
+    await p.click('#tcModelLoad'); await p.waitForSelector('.tc-stage canvas', { timeout: 20000 }); ok(true, 'viewer opens saved model');
+    await p.evaluate(() => TL.closeModal()); await p.click('#tcGlbClear'); await p.click('#modalFoot .danger');
+    await p.waitForFunction(() => TL.localModels.count === 0); await p.reload(); await go();
+    ok(await p.evaluate(() => TL.localModels.count) === 0, 'delete removes everything');
+    ok(!errs.length, 'no JS errors ' + errs.join(' | '));
+  } catch (e) { ok(false, e.message); }
+  await b.close(); srv.close(); console.log('local_models: ' + (fail ? fail + ' failed' : 'all passed')); process.exit(fail ? 1 : 0);
+})();

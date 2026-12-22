@@ -46,7 +46,7 @@
     return '<button type="button" class="tc-entry" data-tc-kind="' + kind + '" data-tc-id="' + esc(x.id) + '">' +
       '<span class="' + thumbClass + '">' + (src ? '<img loading="lazy" src="' + esc(src) + '" alt="' + esc(nm) + '" draggable="false">' : '<span class="tc-noart">IMAGE<br>READY</span>') + '</span>' +
       '<span class="tc-entry-name">' + esc(nm) + '</span>' +
-      '<span class="tc-entry-meta">' + meta + '</span>' +
+      '<span class="tc-entry-meta">' + meta + (TL.localModels.has(kind, x.id) ? ' · 3D' : '') + '</span>' +
       '</button>';
   }
   function renderGrid() {
@@ -95,10 +95,38 @@
     sel.onchange = () => v.play(sel.value);
     box.appendChild(sel);
   }
+  async function showLocal(box, kind, id) {
+    const url = URL.createObjectURL(await TL.localModels.get(kind, id));
+    try { await showGlb(box, url); } finally { URL.revokeObjectURL(url); }
+  }
+  function renderLocalBar() {
+    const el = TL.$('#tcLocal'); if (!el) return;
+    const n = TL.localModels.count;
+    el.innerHTML = '<button id="tcGlbAdd" class="sm" type="button">내 GLB 불러오기</button><input id="tcGlbFile" type="file" accept=".glb,model/gltf-binary" multiple hidden>' +
+      (n ? '<button id="tcGlbClear" class="sm danger" type="button">모두 삭제</button>' : '') +
+      '<span id="tcGlbState" class="muted small">' + (n ? '3D 모델 ' + n + '개 저장됨 · 이 브라우저에만 보관' : '여러 파일 선택 가능 · 이 브라우저에만 저장되고 업로드되지 않아') + '</span>';
+    const input = TL.$('#tcGlbFile');
+    TL.$('#tcGlbAdd').onclick = () => input.click();
+    input.onchange = async () => {
+      const files = [...input.files]; if (!files.length) return;
+      TL.$('#tcGlbAdd').disabled = true;
+      const r = await TL.localModels.add(files, (i, all) => { const s = TL.$('#tcGlbState'); if (s) s.textContent = '저장 중 ' + i + ' / ' + all; });
+      renderLocalBar(); if (TL.$('#tcGrid')) renderGrid();
+      const list = (label, a) => a.length ? '<p><b>' + label + ' ' + a.length + '개</b><br><span class="muted small">' + a.map(esc).join('<br>') + '</span></p>' : '';
+      TL.modal('GLB 불러오기 결과', '<p>' + r.saved + '개를 저장했어.</p>' + (r.full ? '<p>저장 공간이 부족해서 중간에 멈췄어.</p>' : '') +
+        list('이름이 맞는 항목이 없음', r.unmatched) + list('손상됐거나 저장하지 못한 파일', r.broken));
+    };
+    const clear = TL.$('#tcGlbClear');
+    if (clear) clear.onclick = () => TL.confirm('3D 모델 삭제', '이 브라우저에 저장된 3D 모델 ' + n + '개를 모두 지울까?', async () => {
+      try { await TL.localModels.clear(); } catch (e) { TL.toast('삭제하지 못했어', 'bad'); }
+      renderLocalBar(); renderGrid();
+    }, '삭제', 'danger');
+  }
   function detail(kind, x) {
     const src = image(kind, x);
     const model = KHADA[kind]?.[x.id]; // 강도깨비 GLB에는 몸통 색(전용 셰이더)이 없어 임베드를 우선한다
     const glb = !model && TL.models[{ arenas: 'arena', tacticians: 'tactician', champions: 'champion' }[kind]](x.id);
+    const local = !model && TL.localModels.has(kind, x.id);
     let facts = '';
     if (kind === 'arenas') {
       facts = '<div class="tc-fact"><span>Riot ID</span><b>' + esc(x.riotId) + '</b></div>' +
@@ -120,13 +148,13 @@
       '<div class="tc-detail-info"><div class="tc-detail-title">' + esc(name(x)) + '</div>' +
       (x.nameKo ? '<div class="tc-detail-en">' + esc(x.name) + '</div>' : '') +
       facts +
-      (glb || model ? '<button id="tcModelLoad" class="sm primary" type="button">3D 모델 보기</button> <span class="muted small">' + (glb ? '드래그로 회전 · 휠로 확대' : 'Khada 제공 · 인터넷 필요') + '</span>' : '') +
-      '</div>' + (glb || model ? '<div id="tcModel" class="tc-model" hidden></div>' : '') + '</div>';
+      (local || glb || model ? '<button id="tcModelLoad" class="sm primary" type="button">3D 모델 보기</button> <span class="muted small">' + (local || glb ? '드래그로 회전 · 휠로 확대' : 'Khada 제공 · 인터넷 필요') + '</span>' : '') +
+      '</div>' + (local || glb || model ? '<div id="tcModel" class="tc-model" hidden></div>' : '') + '</div>';
     TL.modal('콘텐츠 상세', html);
     const load = TL.$('#tcModelLoad');
     if (load) load.onclick = () => {
       const box = TL.$('#tcModel');
-      if (glb) { box.hidden = false; load.disabled = true; showGlb(box, glb).catch(() => { box.innerHTML = '<div class="tc-empty">3D 모델을 불러오지 못했어.</div>'; load.disabled = false; }); return; }
+      if (local || glb) { box.hidden = false; load.disabled = true; (local ? showLocal(box, kind, x.id) : showGlb(box, glb)).catch(() => { box.innerHTML = '<div class="tc-empty">3D 모델을 불러오지 못했어.</div>'; load.disabled = false; }); return; }
       box.innerHTML = '<iframe src="' + esc(khadaUrl(model)) + '" title="' + esc(name(x)) + ' 3D 모델 (Khada)" allowfullscreen></iframe>';
       box.hidden = false; load.disabled = true;
     };
@@ -149,7 +177,7 @@
         : S.tab === 'champions' ? '<option value="all">전체 코스트</option>' + [1,2,3,4,5,7].map(n => '<option value="' + n + '">' + n + '코스트</option>').join('')
         : '<option value="all">전체 아레나</option>') +
       '</select><span id="tcCount" class="tc-count"></span></div>' +
-      '<div id="tcGrid" class="tc-grid"></div>' +
+      '<div id="tcLocal" class="tc-local"></div><div id="tcGrid" class="tc-grid"></div>' +
       '<div class="tc-pagination"><button id="tcPrev" class="sm" type="button">이전</button><span id="tcPage"></span><button id="tcNext" class="sm" type="button">다음</button></div></div>' ;
 
     TL.$$('[data-tc-tab]', el).forEach(btn => btn.onclick = () => {
@@ -160,7 +188,8 @@
     TL.$('#tcFilter').onchange = e => { S.filter = e.target.value; S.page = 0; renderGrid(); };
     TL.$('#tcPrev').onclick = () => { S.page--; renderGrid(); };
     TL.$('#tcNext').onclick = () => { S.page++; renderGrid(); };
-    renderGrid();
+    renderGrid(); renderLocalBar();
+    TL.localModels.ready.then(() => { if (TL.localModels.count && TL.$('#tcGrid')) { renderGrid(); renderLocalBar(); } });
   }
   TL.views.collection = { render };
 })(window.TL);

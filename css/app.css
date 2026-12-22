@@ -1756,6 +1756,7 @@ body.sim-imm main{padding:8px 10px 0}
 .tc-toolbar input,.tc-toolbar select{height:36px;border:1px solid #384477;border-radius:7px;background:#0a1128;color:#e5ebff;padding:0 10px;min-width:0}
 .tc-toolbar input{flex:1;min-width:180px}
 .tc-toolbar select{min-width:130px}
+.tc-local{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .tc-count{font-size:11px;color:#aab6d8;margin-left:auto}
 .tc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}
 .tc-entry{display:flex;flex-direction:column;align-items:stretch;min-width:0;text-align:left;gap:0;border:1px solid #303d72;border-radius:9px;background:linear-gradient(180deg,#151f40,#0c132c);color:#e7ecff;padding:7px;cursor:pointer;transition:border-color .13s,transform .13s,background .13s}
