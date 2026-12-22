@@ -841,9 +841,11 @@
       overlay.setAttribute('role', 'status');
       overlay.setAttribute('aria-live', 'polite');
       overlay.setAttribute('aria-label', TL.data.name(c) + ' Unlocked!');
+
       const card = document.createElement('div');
       card.className = 'tft-unlock-card';
       card.dataset.cost = String(c.cost || 0);
+
       const art = document.createElement('div');
       art.className = 'tft-unlock-art';
       const splash = TL.img.champSplash ? TL.img.champSplash(c.id) : null;
@@ -869,9 +871,42 @@
         };
         art.appendChild(image);
       } else art.classList.add('no-art');
+
+      // Scaled vector frame follows the original ceremony's 362×460 layout.
+      const frame = document.createElement('div');
+      frame.className = 'tft-unlock-frame';
+      frame.innerHTML = '<svg viewBox="0 0 362 460" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+        '<defs>' +
+          '<linearGradient id="unlockGoldEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c1"/><stop offset=".24" stop-color="#c99d4f"/><stop offset=".52" stop-color="#f7e4a8"/><stop offset=".78" stop-color="#9d7130"/><stop offset="1" stop-color="#fff0bb"/></linearGradient>' +
+          '<linearGradient id="unlockBluePanel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#203e7b"/><stop offset=".52" stop-color="#11275f"/><stop offset="1" stop-color="#09183f"/></linearGradient>' +
+          '<linearGradient id="unlockInnerGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0b4"/><stop offset=".5" stop-color="#a77d36"/><stop offset="1" stop-color="#fff0b4"/></linearGradient>' +
+        '</defs>' +
+        '<path d="M181 5 C267 5 345 33 354 109 L354 352 C354 383 338 404 309 418 L181 455 L53 418 C24 404 8 383 8 352 L8 109 C17 33 95 5 181 5Z" fill="#0a173b" fill-opacity=".16" stroke="url(#unlockGoldEdge)" stroke-width="5"/>' +
+        '<path d="M181 15 C260 15 337 42 344 112 L344 302 L18 302 L18 112 C25 42 102 15 181 15Z" fill="none" stroke="#f4dfa0" stroke-opacity=".72" stroke-width="1.5"/>' +
+        '<path d="M14 303 L348 303 L344 360 C342 383 330 397 309 408 L181 448 L53 408 C32 397 20 383 18 360Z" fill="url(#unlockBluePanel)" stroke="url(#unlockGoldEdge)" stroke-width="4"/>' +
+        '<path d="M24 310 L338 310 L334 355 C332 376 320 389 302 399 L181 436 L60 399 C42 389 30 376 28 355Z" fill="none" stroke="#e9ce88" stroke-opacity=".8" stroke-width="1.5"/>' +
+        '<path d="M40 319 H322" stroke="url(#unlockInnerGold)" stroke-width="1.5" opacity=".8"/>' +
+        '<path d="M57 392 Q78 407 103 393 M305 392 Q284 407 259 393" fill="none" stroke="#d6b36b" stroke-width="2" opacity=".9"/>' +
+      '</svg>';
+
       const plaque = document.createElement('div');
       plaque.className = 'tft-unlock-plaque';
-      const scrollwork = '<svg viewBox="0 0 52 64" aria-hidden="true" focusable="false"><path d="M43 54C28 62 11 52 12 37c1-11 13-17 22-10 7 6 3 17-5 17-6 0-9-6-5-10 2-2 5-2 7 0M13 38C3 31 2 19 10 12 19 5 32 10 32 19c0 6-6 9-11 6M16 51 5 59M37 13l9-8" fill="none" stroke="#f6d989" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 54c-10 1-16-4-17-11M10 12c3-4 8-5 12-3" fill="none" stroke="#fff0b4" stroke-width="1.2" stroke-linecap="round"/></svg>';
+      const divider = document.createElement('span');
+      divider.className = 'tft-unlock-divider';
+      divider.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('div');
+      name.className = 'tft-unlock-name';
+      name.textContent = TL.data.name(c);
+      const unlocked = document.createElement('div');
+      unlocked.className = 'tft-unlock-label';
+      unlocked.textContent = 'Unlocked!';
+      plaque.append(divider, name, unlocked);
+
+      const scrollwork = '<svg viewBox="0 0 64 76" aria-hidden="true" focusable="false">' +
+        '<path d="M55 68 C35 77 13 66 14 47 C15 31 33 22 45 33 C55 42 48 58 37 57 C28 56 25 46 31 41 C35 38 40 39 42 43 M15 48 C1 36 2 17 15 9 C27 2 43 10 43 23 C43 33 33 38 25 32 M18 61 L5 72 M47 14 L59 4" fill="none" stroke="#f2d27d" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M55 68 C43 70 35 64 32 55 M15 9 C20 4 28 4 34 7" fill="none" stroke="#fff0bd" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<circle cx="9" cy="17" r="2" fill="#fff1be"/><circle cx="52" cy="57" r="2" fill="#fff1be"/>' +
+      '</svg>';
       const flourishLeft = document.createElement('span');
       flourishLeft.className = 'tft-unlock-ornament left';
       flourishLeft.setAttribute('aria-hidden', 'true');
@@ -880,17 +915,12 @@
       flourishRight.className = 'tft-unlock-ornament right';
       flourishRight.setAttribute('aria-hidden', 'true');
       flourishRight.innerHTML = scrollwork;
-      const name = document.createElement('div');
-      name.className = 'tft-unlock-name';
-      name.textContent = TL.data.name(c);
-      const unlocked = document.createElement('div');
-      unlocked.className = 'tft-unlock-label';
-      unlocked.textContent = 'Unlocked!';
+
       const lock = document.createElement('span');
       lock.className = 'tft-unlock-lock';
       lock.setAttribute('aria-hidden', 'true');
-      plaque.append(name, unlocked);
-      card.append(art, plaque, flourishLeft, flourishRight, lock);
+
+      card.append(art, frame, plaque, flourishLeft, flourishRight, lock);
       overlay.appendChild(card);
       document.body.appendChild(overlay);
       window.setTimeout(() => {
@@ -898,8 +928,8 @@
         window.setTimeout(() => {
           overlay.remove();
           showNext();
-        }, 380);
-      }, 2500);
+        }, 800);
+      }, 2800);
     };
     showNext();
   }
@@ -2347,7 +2377,7 @@
           <div class="tiny">해금 조건(게임 내 문구)을 자동으로 판정해. 보드 조건은 배치가 바뀔 때마다, 전투 조건(시전·처치·매혹 시간·응원·열광·블링 등)은 실전 전투 엔진 기록으로 누적돼. 해금되면 다음 상점에 1장 보장(Riot 공지). 조건 수치가 공개되지 않은 4명(나서스·레나타 글라스크·갈리오·신드라)만 아래에서 수동 처리.</div>
           ${unlockHTML()}
           <select id="sUnlockSel" style="width:100%;margin-top:6px"><option value="">해금형 챔피언 선택…</option>${TL.data.champs().filter(c => c.unlock && !c.formOf).map(c => `<option value="${c.id}" ${s.unlocked[c.id] ? 'disabled' : ''}>${c.cost}코 ${TL.esc(TL.data.name(c))}${s.unlocked[c.id] ? ' (해금됨)' : ''}</option>`).join('')}</select>
-          <div class="tiny" id="sUnlockCond" style="margin-top:4px"></div><button class="sm" id="sUnlock" style="margin-top:4px">해금 처리</button>
+          <div class="tiny" id="sUnlockCond" style="margin-top:4px"></div><div class="row" style="margin-top:4px"><button class="sm" id="sUnlock">해금 처리</button><button class="sm ghost" id="sUnlockPreview">카드 미리보기</button></div>
           <div class="tiny" style="margin-top:4px">7코스트: 해금 후 5코스트 칸에서 등장(19.1 노트: 전설 풀 9장) · 내셔 남작은 2칸 차지.</div>
           <div class="divider"></div>
           <div class="tiny">경쟁 시나리오: 다른 플레이어가 특정 챔피언을 모으는 상황</div>
@@ -2715,6 +2745,7 @@
     TL.$$('#sItems [data-idx]').forEach(x => { x.onclick = () => { const k = +x.dataset.idx; if (selItem != null && selItem !== k) { const a = TL.data.item(s.items[selItem]), b = TL.data.item(s.items[k]); if (a?.type === 'component' && b?.type === 'component') { const i = selItem; selItem = null; return combineOnBench(i, k); } } selItem = selItem === k ? null : k; render(); }; x.ondragstart = e => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); });
     const us = TL.$('#sUnlockSel'); if (us) us.onchange = () => { const c = TL.data.champ(us.value); TL.$('#sUnlockCond').textContent = c ? '조건: ' + (c.unlockCondition || '미공개') : ''; };
     q('#sUnlock', () => { const id = TL.$('#sUnlockSel').value; const c = id && TL.data.champ(id); if (!c || s.unlocked[id]) return; s.unlocked[id] = true; s.guaranteed.push(id); log(`해금 처리: ${TL.data.name(c)} (다음 상점 1장 보장)`, 'sys'); showChampionUnlock(c); TL.save(); render(); });
+    q('#sUnlockPreview', () => { const id = TL.$('#sUnlockSel')?.value; const c = id && TL.data.champ(id); if (!c) return TL.toast('먼저 미리 볼 챔피언을 선택해 줘.'); showChampionUnlock(c); });
     const cc = TL.$('#sContestC'), cn = TL.$('#sContestN'); if (cc) { const upd = () => { s.contest = { champ: cc.value || null, players: +cn.value }; botsTick(true); log(`경쟁 설정: ${cc.value ? TL.data.name(TL.data.champ(cc.value)) + ' × ' + cn.value + '명' : '없음'}`, 'sys'); TL.save(); render(); }; cc.onchange = upd; cn.onchange = upd; }
     const calcSel = TL.$('#sCalcC'); if (calcSel) calcSel.onchange = () => { calcTarget = calcSel.value; render(); };
     q('#sCalcRun', () => { const cid = TL.$('#sCalcC').value; const own = ownedCopies(cid); const need = own >= 3 ? 9 - own : 3 - own; const r = E.rolldown({ level: s.level, champId: cid, need, gold: +TL.$('#sCalcG').value || 0, otherHeld: (E.poolSize(TL.data.champ(cid).cost) || 0) - (s.pool[cid] || 0) - own, ownedHeld: own, sims: 2000 }); TL.$('#sCalcOut').innerHTML = r.error ? r.error : `${need}장 확보 확률 <b class="gold-t">${(r.p * 100).toFixed(1)}%</b>${r.avgGold != null ? ` · 성공 시 평균 ${r.avgGold.toFixed(0)}G / ${r.avgRolls.toFixed(1)}회` : ''} <span class="dim">(몬테카를로 ${r.sims}회, 같은 코스트 다른 챔피언 풀은 가득 찬 것으로 가정)</span>`; });
