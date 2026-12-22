@@ -793,6 +793,15 @@
     }).join('');
     return `<section class="ts-unlock-tracker"><div class="ts-unlock-head"><b>목표 파티 · 해금 진행</b><span>${chosen.filter(c=>s.unlocked[c.id]).length}/${chosen.length} 해금</span></div>${rows||`<div class="ts-unlock-empty">${targetParty().length?'목표 파티에 해금형 챔피언이 없어.':'팀 플래너에서 목표 파티를 설정하면 조건과 진행도가 표시돼.'}</div>`}</section>`;
   }
+  function openTargetUnlockTracker() {
+    const html = targetUnlockTrackerHTML().replace('ts-unlock-tracker','ts-unlock-tracker ts-unlock-modal');
+    TL.modal('목표 파티 · 해금 진행', html, {
+      buttons: [
+        { label: '목표 파티 수정', cls: 'ghost', onClick: () => { openTargetPartyPlanner(); return false; } },
+        { label: '닫기', cls: 'primary' }
+      ]
+    });
+  }
   function targetPartyPlannerHTML() {
     const s=S(), selected=targetParty(), costs=['all','1','2','3','4','5','7'];
     const roster=TL.data.champs().filter(c=>!c.formOf&&(targetCostFilter==='all'||String(c.cost)===targetCostFilter)).sort((a,b)=>a.cost-b.cost||TL.data.name(a).localeCompare(TL.data.name(b)));
@@ -2585,7 +2594,9 @@
     const stk = s2.streak || 0;
     const xpCost = R2.xpBuyCost ?? 4, rollCost = R2.rerollCost ?? 2;
     const xpDisabled = !plan || !need;
-    return `<div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
+    const unlockTargets = targetParty().map(id => TL.data.champ(id)).filter(c => c && c.unlock && !c.formOf);
+    const unlockDone = unlockTargets.filter(c => s2.unlocked[c.id]).length;
+    return `<div class="ts-shop-tools"><button class="ts-unlock-open" id="sUnlockTrack" type="button" title="목표 파티에 설정한 해금형 챔피언의 조건과 진행도 보기" aria-label="목표 파티 해금 진행 열기"><span class="ts-unlock-open-icon" aria-hidden="true">⌑</span><span>해금 진행</span><b>${unlockDone}/${unlockTargets.length}</b></button></div><div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
       <div class="ts-top">
         <div class="ts-lv"><b>${s2.level}레벨</b>${need ? `<span class="ts-xp"><i style="width:${Math.min(100, s2.xp / need * 100)}%"></i></span><small>${s2.xp}/${need}</small>` : '<small>최대</small>'}</div>
         <div class="ts-odds" title="Lv${s2.level} 상점 확률 (1~5코스트)">${E.oddsRow(s2.level).map((p, i) => `<span class="cost-${i + 1}"><i></i>${p}%</span>`).join('')}</div>
@@ -2593,7 +2604,7 @@
         <div class="ts-streak ${stk > 0 ? 'win' : stk < 0 ? 'loss' : 'zero'}" title="${stk > 0 ? stk + '연승' : stk < 0 ? -stk + '연패' : '연속 없음'} · 보너스 ${E.streakGold(stk)}G"><span class="ts-streak-icon" aria-hidden="true">${stk > 0 ? '<svg viewBox="0 0 24 24"><path d="M13.2 1.8c.5 3.2-1 4.5-2.2 6.1-.8-1.3-1.2-2.3-1.1-3.6C6.8 7.1 4.5 10 4.5 14a7.5 7.5 0 0 0 15 0c0-4.2-2.2-8-6.3-12.2ZM12 19.5a3.3 3.3 0 0 1-3.3-3.3c0-1.8 1.1-3.1 2.4-4.4.2 1.1.8 1.9 1.7 2.6.7-.8.9-1.5.9-2.4 1.1 1.2 1.6 2.4 1.6 4.1a3.3 3.3 0 0 1-3.3 3.4Z"/></svg>' : stk < 0 ? '<svg viewBox="0 0 24 24"><path d="M12 2v20M4.93 6l14.14 12M19.07 6 4.93 18M2 12h20M8 3.5l4 3.4 4-3.4M8 20.5l4-3.4 4 3.4M3.5 8l3.4 4-3.4 4M20.5 8l-3.4 4 3.4 4"/></svg>' : '<span>—</span>'}</span><b>${Math.abs(stk) || ''}</b></div>
         <button class="ts-lock ${s2.locked ? 'on' : ''}" id="sLock" title="${s2.locked ? '상점 잠김 — 다음 라운드에 유지' : '상점 잠금 (다음 라운드 유지)'}" aria-label="${s2.locked ? '상점 잠금 해제' : '상점 잠금'}"><span class="ts-lock-glyph" aria-hidden="true"></span></button>
       </div>
-      ${targetUnlockTrackerHTML()}
+      
       <div class="ts-main">
         <div class="ts-btns">
           <button class="ts-btn" id="sXp" ${xpDisabled ? 'disabled' : ''} title="경험치 ${R2.xpPerBuy ?? 4} 구매 (F)">
@@ -2696,7 +2707,7 @@
     const arena = TL.$('#sArena');
     if (arena && liveRes && !keptCombat) { const sp = TL.state.settings.battleSpeed || TL.data.rules().timers?.combatSpeed || 4; /* 전투 재생 기본 4배속 (사용자 요청 · 실제 게임보다 빠름) */ livePlayer = TL.battle.play(arena, liveRes, { speed: sp, onEnd: () => { const m = TL.$('#sMeter'); if (m) { m.innerHTML = TL.battle.meterHTML(liveRes); m.hidden = false; } const r = TL.$('#sBattleRes'); if (r) r.hidden = false; } }); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
     q('#sRestart', () => { if (mpOn()) return TL.toast('멀티플레이 중에는 되돌리기를 쓸 수 없어.'); if (!s.roundStart) return TL.toast('되돌릴 시작 상태가 없어.'); TL.confirm('라운드 시작으로 되돌리기', `${s.roundStart.stage}-${s.roundStart.round} 계획 단계 시작 상태로 되돌릴까? (같은 상황 반복 연습용 · 실제 게임엔 없는 기능)`, () => { const keepLog = s.log, keepHist = s.history; const rs = s.roundStart; TL.state.sim = TL.clone(rs); TL.state.sim.log = keepLog; TL.state.sim.history = keepHist; TL.state.sim.roundStart = TL.clone(rs); log('라운드 시작 상태로 되돌림(연습)', 'sys'); TL.save(); render(); }); });
-    q('#sTarget', openTargetPartyPlanner); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
+    q('#sTarget', openTargetPartyPlanner); q('#sUnlockTrack', openTargetUnlockTracker); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
     q('#sTdSide', () => { s.tdSide = (s.tdSide || 'A') === 'A' ? 'B' : 'A'; trk().bLoss = 0; log(`True Damage 레코드 ${s.tdSide}면으로 전환`, 'sys'); TL.save(); render(); });
     q('#sLock', () => { s.locked = !s.locked; TL.save(); render(); });
     q('#sReview', review); q('#sReview2', review);
