@@ -1031,7 +1031,7 @@
     const s = S();
     s.bots.forEach(b => {
       if (b.gold == null) {
-        Object.assign(b, { gold: 0, level: 1, xp: 0, streak: 0, lastResult: null, units: [], items: [], deck: null, board: [], style: TL.pick(['econ', 'econ', 'tempo', 'flex']) });
+        Object.assign(b, { gold: 0, level: 1, xp: 0, streak: 0, lastResult: null, units: [], items: [], deck: null, board: [], instruments: [], malzDmg: 0, style: TL.pick(['econ', 'econ', 'tempo', 'flex']) });
         b.units.push({ id: TL.uid('b'), champ: botDraw(b, 1, 1), star: 1, items: [] });
       }
       b.units = (b.units || []).filter(u => u.champ);
@@ -1042,6 +1042,8 @@
       b.rakanWinDone = !!b.rakanWinDone;
       b.rakanLossDone = !!b.rakanLossDone;
       b.sonaInsp = Number(b.sonaInsp) || 0;
+      b.instruments = Array.isArray(b.instruments) ? b.instruments : [];
+      b.malzDmg = Number(b.malzDmg) || 0;
     });
     const baseSkill = ({ normal: 0.82, hard: 0.88, max: 0.93 }[s.botDiff] ?? 0.82);
     s.bots.forEach(b => { if (!Number.isFinite(b.skill)) b.skill = baseSkill + (Math.random() - 0.5) * 0.08; if (typeof b.rankedBot !== 'boolean') b.rankedBot = false; });
@@ -1083,6 +1085,17 @@
     });
     const guaranteed = (b.guaranteed || []).shift();
     if (guaranteed && (S().pool[guaranteed] || 0) > 0) shop[TL.rand(shop.length)] = guaranteed;
+    const composer = TRS(b.board || []).some(t => t.name === 'Composer' && t.active >= 0);
+    if (composer) {
+      const chance = Number(M19().composer?.shopChance ?? 0.1);
+      const seen = new Set(b.instruments || []);
+      shop.forEach((id, i) => {
+        if (!id || typeof id !== 'string') {
+          const c = TL.data.champ(id), tier = c ? Math.min(5, c.cost) : 0;
+          if (tier >= 1 && tier <= 5 && !seen.has(tier) && Math.random() < chance) { shop[i] = 'inst:' + tier; seen.add(tier); }
+        }
+      });
+    }
     return shop;
   }
   function botLevel(b) { return b.level || 1; }
@@ -1294,7 +1307,15 @@
   }
   function botShopBuy(b, shop, budgetFloor, saving) {
     shop.forEach((cid, i) => {
-      if (!cid) return; const c = TL.data.champ(cid); const w = botWants(b, cid);
+      if (!cid) return;
+      if (typeof cid === 'string' && cid.startsWith('inst:')) {
+        const tier = Number(cid.slice(5));
+        if (Number.isInteger(tier) && tier >= 1 && tier <= 5 && !(b.instruments || []).includes(tier)) b.instruments.push(tier);
+        shop[i] = null;
+        botUnlockCheck(b);
+        return;
+      }
+      const c = TL.data.champ(cid); if (!c) return; const w = botWants(b, cid);
       const fl = saving ? (w >= 3 ? Math.max(0, budgetFloor - 10) : budgetFloor) : w >= 1.5 ? Math.max(0, budgetFloor - 10) : budgetFloor; /* saving for a level: only carries may dip into it */ if (w <= 0.9 || b.gold - c.cost < fl) return;
       if (b.units.length >= b.level + 9) { const junk = b.units.filter(u => botWants(b, u.champ) < 1 && u.star === 1).sort((x, y) => TL.data.champ(x.champ).cost - TL.data.champ(y.champ).cost)[0]; if (!junk) return; botSell(b, junk); }
       b.gold -= c.cost; if (b.st) b.st.buy += c.cost; S().pool[cid]--; b.units.push({ id: TL.uid('b'), champ: cid, star: 1, items: [] }); shop[i] = null; botMerge(b);
@@ -1382,11 +1403,16 @@
     if (b.level >= 9 && active >= 9) unlock('smeech');
     if (b.level >= 8 && b.rakanWinDone && b.rakanLossDone) unlock('rakan');
     if (b.level >= 10 && b.sonaInsp >= 20) unlock('sona');
+    if ((b.instruments || []).length >= 5 && b.malzDmg >= 60000) unlock('baron-nashor');
     return gained;
   }
-  function botCombatProgress(b, stats) {
+  function botCombatProgress(b, stats, units, side) {
     if (!b || b.mirror) return;
     if (b.level >= 10) b.sonaInsp = (Number(b.sonaInsp) || 0) + Math.max(0, Number(stats?.inspire) || 0);
+    if (TRS(b.board || []).some(t => t.name === 'Composer' && t.active >= 0)) {
+      const malz = (units || []).filter(u => u.side === side && u.champ === 'malzahar').sort((x, y) => (y.dealt || 0) - (x.dealt || 0))[0];
+      if (malz) b.malzDmg = (Number(b.malzDmg) || 0) + Math.max(0, Number(malz.dealt) || 0);
+    }
     botUnlockCheck(b);
   }
   function botAugment(b) { // choose an augment that supports the current comp, item plan and economy
@@ -1682,10 +1708,10 @@
       const b = bi != null ? s.bots[bi] : s.bots[TL.pick(s.bots.map((x, i) => i).filter(i => i !== idx[k] && s.bots[i].alive)) ?? idx[k]]; // odd → ghost board
       const r = TL.battle.run(botBoard(a), botBoard(b), { collab: s.collab || [], record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level });
       if (r.winner !== 'P') hurt(a, r.survivors.E); else botResult(a, true);
-      botCombatProgress(a, r.stats?.P);
+      botCombatProgress(a, r.stats?.P, r.units, 'P');
       if (bi != null) {
         if (r.winner !== 'E') hurt(b, r.survivors.P); else botResult(b, true);
-        botCombatProgress(b, r.stats?.E);
+        botCombatProgress(b, r.stats?.E, r.units, 'E');
       }
     }
   }
