@@ -1053,6 +1053,14 @@ window.TL = window.TL || {};
       if (aug.id === 'good-for-something') {
         parsed.buffs.push({ special: 'goodForSomething', chance: 45, gold: 1 });
       }
+      if (aug.id === 'aim-high') {
+        parsed.flags.aimHigh = true;
+        parsed.skipped = parsed.skipped.filter(x => !/the first 2 times you purchase a unique unlockable 5-cost champion/i.test(x) && !/also gain 7 gold when purchasing the unlocked champion/i.test(x));
+      }
+      if (aug.id === 'it-s-me-baby') {
+        parsed.flags.itsMeBaby = true;
+        parsed.skipped = parsed.skipped.filter(x => !/gain a championship hex in the bottom right corner/i.test(x) && !/the champion in it gains 15% damage amp and 15% attack speed/i.test(x) && !/drops 1 gold every 5 takedowns/i.test(x));
+      }
       if (aug.id === 'no-scout-no-pivot') {
         parsed.flags.noScoutNoPivot = true;
         parsed.skipped = parsed.skipped.filter(x => !/your champions gain 1% health, and 1% attack damage and ability power after player combat/i.test(x));
