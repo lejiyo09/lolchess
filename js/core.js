@@ -1022,6 +1022,48 @@ window.TL = window.TL || {};
         parsed.triggers.push({ on: 'atRound', r: '3-3', once: true, grants: [{ k: 'goldStoredPct', n: 100 }] });
         parsed.skipped = parsed.skipped.filter(x => !/on 3-3, gain gold equal to 100% of the stored gold/i.test(x));
       }
+      if (aug.id === 'capital-gains-ii') {
+        parsed.triggers.push({ on: 'atRound', r: '3-3', once: true, grants: [{ k: 'goldStoredPct', n: 125 }] });
+        parsed.skipped = parsed.skipped.filter(x => !/on 3-3, gain gold equal to 125% of the stored gold/i.test(x));
+      }
+      if (aug.id === 'level-up') {
+        parsed.grants.push({ k: 'xp', n: 10 });
+        parsed.skipped = parsed.skipped.filter(x => !/^gain 10 immediately\.?$/i.test(x.trim()));
+      }
+      if (aug.id === 'component-quest') {
+        const first = parsed.grants.find(g => g.k === 'randComp');
+        if (first) first.different = true;
+        parsed.triggers.push({ on: 'win', n: 1, every: true, times: 7, grants: [{ k: 'randComp', n: 1, different: true }] });
+        parsed.triggers.push({ on: 'win', n: 7, once: true, grants: [{ k: 'gold', n: 1 }] });
+        parsed.skipped = parsed.skipped.filter(x => !/the next 7 times you win a player combat/i.test(x) && !/^afterwards, gain 1 gold/i.test(x.trim()));
+      }
+      if (aug.id === 'carve-a-path') parsed.skipped = parsed.skipped.filter(x => !/after your champions deal 65000 physical damage/i.test(x));
+      if (aug.id === 'flowing-tears') parsed.skipped = parsed.skipped.filter(x => !/after your champions spend 7000 mana/i.test(x));
+      if (aug.id === 'death-by-a-thousand-cuts') parsed.skipped = parsed.skipped.filter(x => !/after 250 and 1000 swiftstriker attacks/i.test(x));
+      if (aug.id === 'woven-magic') parsed.skipped = parsed.skipped.filter(x => !/every 2200 mana spent by your champions/i.test(x));
+      if (aug.id === 'focused-fire') {
+        parsed.buffs.push({ special: 'focusedFire', every: 5, ad: 4 });
+        parsed.skipped = parsed.skipped.filter(x => !/every 5 seconds, they gain 4% more/i.test(x));
+      }
+      if (aug.id === 'early-learnings') {
+        parsed.buffs = [{ special: 'earlyLearnings', base: 3, perCombat: 1, doubleCost: 1 }];
+        parsed.skipped = parsed.skipped.filter(x => !/1-cost champions gain double/i.test(x));
+      }
+      if (aug.id === 'rock-all-nite') {
+        parsed.buffs.push({ special: 'rockAllNite', trait: 'Rock', every: 2, perSecond: 1 });
+        parsed.skipped = parsed.skipped.filter(x => !/every 2 seconds the infernal idol lives, they gain 1% more/i.test(x));
+      }
+      if (aug.id === 'aim-high') {
+        parsed.flags.aimHigh = true;
+        parsed.skipped = parsed.skipped.filter(x => !/the first 2 times you purchase a unique unlockable 5-cost champion/i.test(x) && !/also gain 7 gold when purchasing the unlocked champion/i.test(x));
+      }
+      if (aug.id === 'weight-the-worth') {
+        parsed.flags.weightTheWorth = true;
+        parsed.skipped = parsed.skipped.filter(x => !/the first time you 3-star a champion, gain a copy of them each round/i.test(x) && !/3-starring the same champion again grants additional copies/i.test(x));
+      }
+      if (aug.id === 'kingslayer') {
+        parsed.skipped = parsed.skipped.filter(x => !/if they had more health than you, gain 6 gold instead/i.test(x));
+      }
       if (aug.id === 'strange-duet') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 3, amp: 5 } });
       if (aug.id === 'strange-duet-ii') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 5, amp: 8 } });
       if (aug.id === 'strange-duet-iii') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 8, amp: 14 } });

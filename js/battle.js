@@ -335,7 +335,7 @@
        Disco Fever duration (rest of combat). Since v2.12 also simulated: Pentakill ghouls / Iron Maiden, Rock's Infernal Idol, Illbeats mixer,
        EDM upgrades, Heartsteel Bias, Boy Band clones, One Monster Band, Collab inspiration, Record Contract, Gu Feng scrolls. Stats without a
        published value come from data/game-rules.json set19Model (status training-model). 8-Bit prizes and Hype rewards are paid in js/sim.js. */
-    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, augGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0 });
+    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, augGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0, physicalDamage: 0, manaSpent: 0, swiftstrikerAttacks: 0 });
     const M19 = TL.data.rules().set19Model || {};
     let zc = 0; // summoned units (Infernal Idol, ghouls, Rakan's clones)
     function freeNear(r0, c0, S) { const oc = occ(); const rows = S === 'P' ? [4, 5, 6, 7] : [0, 1, 2, 3]; let best = null, bd = 99;
@@ -524,6 +524,7 @@
       const pre = post;
       for (const s of dst.shields) { const a = Math.min(s.v, post); s.v -= a; post -= a; if (post <= 0) break; }
       dst.hp -= post; src.dealt += raw; dst.taken += raw;
+      if (type === 'physical' && src.champ && !src.clone) stats[src.side].physicalDamage += Math.max(0, pre);
       if (!sub) [src, dst].forEach(c => { if (c.collabN == null || c.inspired) return; if (++c.collabN >= 8) { c.inspired = true; const p = SIDE[c.side].collab.pct; c.adp += p; c.ap += p; setAd(c); stats[c.side].inspire++; if (rec) ev.push(['c', c.id, null]); } }); // Collab inspiration
       { const R = SIDE[src.side].rock; if (R && src.isT && src.isT(R.name)) { R.dmg += post; if (R.tier >= 1 && R.idol && R.idol.alive) heal(R.idol, post * 0.1); } } // Rock: the Idol heals for 10% of damage dealt by Rock champions
       if (dst.rewindPct) dst.st.rewind = (dst.st.rewind || 0) + post * dst.rewindPct / 100;
@@ -732,7 +733,9 @@
     function cast(u) {
       const a = u.ab; const s = u.star - 1; const tgt = u.target && u.target.alive ? u.target : null; const spent = u.maxMana;
       if (rec) ev.push(['c', u.id, tgt ? tgt.id : null]);
-      u.st.casts++; onCast(u); const d0 = u.dealt; const ezB = u.bias && u.champ === 'ezreal'; if (ezB) u.amp += 25;
+      u.st.casts++; onCast(u);
+      if (u.champ && !u.clone) stats[u.side].manaSpent += spent;
+      const d0 = u.dealt; const ezB = u.bias && u.champ === 'ezreal'; if (ezB) u.amp += 25;
       if (u.champ === 'baron-nashor') castBaronEnsemble(u);
       else if (u.script && u.script.cast) exec(u, u.script.cast, tgt);
       else {
@@ -766,6 +769,7 @@
     }
     function attack(u) {
       const tg = u.target; u.st.atk++; u.chase = 0;
+      if (u.champ && !u.clone && u.isT && u.isT('Swiftstriker')) stats[u.side].swiftstrikerAttacks++;
       if (u.chakram && u.st.atk % u.chakram.every === 0 && u.chakram.have < u.chakram.max) { u.chakram.have++; if (u.chakram.have === u.chakram.max) { u.adp += 30; setAd(u); u.range = 8; } }
       if (u.next && u.next.k > 0) { exec(u, u.next.ops, tg); if (--u.next.k <= 0) { if (u.next.as) temp(u, 'asB', -u.next.as, 99); u.next = null; } if (rec) ev.push(['c', u.id, tg.id]); }
       else if (u.replaceAtk) exec(u, u.replaceAtk, tg);
@@ -799,6 +803,16 @@
         const fx = u.augSpecials.soulAwakening; u.augSoulStacks = (u.augSoulStacks || 0) + 1;
         u.adp += fx.perSecond || 1.5; u.ap += fx.perSecond || 1.5; setAd(u);
         if (u.augSoulStacks >= (fx.seconds || 10)) u.augSoulTrue = (fx.trueDamage || 10) / 100;
+      });
+      all.forEach(u => {
+        if (!u.alive) return;
+        const focused = u.augSpecials?.focusedFire;
+        if (focused && sec % (focused.every || 5) === 0) { u.adp += focused.ad || 4; setAd(u); }
+        const rockBonus = u.augSpecials?.rockAllNite;
+        const rock = SIDE[u.side].rock;
+        if (rockBonus && sec % (rockBonus.every || 2) === 0 && rock?.idol?.alive && u.isT?.(rockBonus.trait || 'Rock')) {
+          u.adp += rockBonus.perSecond || 1; u.ap += rockBonus.perSecond || 1; setAd(u);
+        }
       });
       ['P', 'E'].forEach(S => {
         const X = SIDE[S], fx = X.units.find(u => u.augSpecials?.theDrop)?.augSpecials?.theDrop;

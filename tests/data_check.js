@@ -163,6 +163,31 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('내셔 남작: 1·2성 5%, 3성 30%의 첫 스킬 능력치 강탈', baronStealOK, JSON.stringify(baronCheck));
   const baronTraitText = TL.data.eff(TL.data.trait('One Monster Band')?.tiers?.[0] || TL.data.trait('one-monster-band')?.tiers?.[0] || TL.data.trait('ONE MONSTER BAND')?.tiers?.[0]);
   ok('내셔 남작 원 몬스터 밴드 설명에 성급별 5%/5%/30% 표기', /5%\/5%\/30%/.test(baronTraitText));
+  const augmentFlowCheck = await p.evaluate(() => {
+    const A = TL.views.sim._api;
+    A.newGame({ encounter:'random', scenario:{ stage:3, round:2, hp:80, gold:0, level:5, xp:0, streak:0 } });
+    let s = TL.state.sim; s.shop = ['inst:1','inst:2','inst:3','inst:4','inst:5']; TL.views.sim.render();
+    const card = document.querySelector('.inst'); const freeUi = !!card && /무료/.test(card.title) && card.querySelector('.coin')?.textContent === '0';
+    [0,1,2,3,4].forEach(i => A.buy(i));
+    const instruments = s.trk?.instruments || [];
+    const freeBuy = s.gold === 0 && instruments.join(',') === '1,2,3,4,5';
+
+    A.newGame({ encounter:'random', scenario:{ stage:3, round:3, hp:80, gold:10, level:5, xp:0, streak:0 } });
+    s = TL.state.sim; s.augments = [{ id:'capital-gains-ii', name:'Capital Gains II' }]; s.augFlags = { capitalGainsStored:20 };
+    const cg = TL.data.aug('capital-gains-ii'); A.registerAugmentEffects(cg, TL.augGrant.parse(cg)); A.fireAug('atRound');
+    const capitalGains = { gold:s.gold, stored:s.augFlags.capitalGainsStored };
+
+    A.newGame({ encounter:'random', scenario:{ stage:3, round:2, hp:80, gold:10, level:5, xp:0, streak:0 } });
+    s = TL.state.sim; s.board = []; s.bench = Array(9).fill(null); s.items = []; s.choices = [];
+    s.augments = ['carve-a-path','flowing-tears','death-by-a-thousand-cuts','woven-magic'].map(id => ({ id, name:TL.data.name(TL.data.aug(id)) }));
+    A.applyTrack({ trk:{ physicalDamage:65000, manaSpent:7000, swiftstrikerAttacks:1000, units:[], dmg:0, beachCosts:[], captJoin:[] } }, true, true);
+    const counters = { swords:s.items.filter(id => id === 'b-f-sword').length, tears:s.items.filter(id => id === 'tear-of-the-goddess').length,
+      anvils:s.choices.filter(x => /완성 아이템 모루/.test(x.title)).length, gold:s.gold, woven:s.trk.wovenMagicClaims, mana:s.trk.augManaSpent, phys:s.trk.augPhysicalDamage, attacks:s.trk.augSwiftAttacks };
+    return { freeUi, freeBuy, instruments, capitalGains, counters };
+  });
+  ok('말자하 신비로운 악기 1~5등급 전부 무료: 0G 구매 및 UI 표시', augmentFlowCheck.freeUi && augmentFlowCheck.freeBuy, JSON.stringify({freeUi:augmentFlowCheck.freeUi,freeBuy:augmentFlowCheck.freeBuy,instruments:augmentFlowCheck.instruments}));
+  ok('Capital Gains II: 보유 골드가 아닌 누적 이자 20G의 125% 지급', augmentFlowCheck.capitalGains.gold === 35 && augmentFlowCheck.capitalGains.stored === 0, JSON.stringify(augmentFlowCheck.capitalGains));
+  ok('증강 누적 조건: 물리 피해·마나·Swiftstriker 공격 보상 전부 지급', augmentFlowCheck.counters.swords === 2 && augmentFlowCheck.counters.tears === 2 && augmentFlowCheck.counters.anvils === 2 && augmentFlowCheck.counters.gold === 34 && augmentFlowCheck.counters.woven === 3, JSON.stringify(augmentFlowCheck.counters));
   await p.click('#modalClose').catch(() => {});
   ok('상점 후보 챔피언 존재', await p.evaluate(() => TL.data.champs().some(c => c.cost <= 5 && !c.unlock)));
   const a19 = await p.evaluate(() => ({ total: TL.data.augs().length, slay: !!TL.data.aug('100-chance-of-slay'), star: TL.data.aug('star-power') }));
@@ -170,13 +195,13 @@ const { chromium } = require('playwright'); const path = require('path');
   const augmentAudit = await p.evaluate(() => {
     const all = TL.data.augs(), active = all.filter(a => a.status !== 'disabled');
     const parse = id => TL.augGrant.parse(active.find(a => a.id === id));
-    const ids = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','cloning','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','soul-awakening','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice','stats-on-stats','stats-on-stats-ii','slice-of-life','no-scout-no-pivot','aim-high','it-s-me-baby'];
+    const ids = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','cloning','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','soul-awakening','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice','stats-on-stats','stats-on-stats-ii','slice-of-life','no-scout-no-pivot','aim-high','it-s-me-baby','capital-gains-ii','component-quest','level-up','carve-a-path','flowing-tears','focused-fire','early-learnings','rock-all-nite','weight-the-worth','death-by-a-thousand-cuts','woven-magic','kingslayer'];
     const parsed = Object.fromEntries(ids.map(id => { const p = parse(id); return [id, { grants:p.grants.length, triggers:p.triggers.length, buffs:p.buffs.length, flags:Object.keys(p.flags).length, skipped:p.skipped.length }]; }));
-    const okIds = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','soul-awakening','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice','stats-on-stats','stats-on-stats-ii','slice-of-life','no-scout-no-pivot','aim-high','it-s-me-baby'];
+    const okIds = ['future-focused','three-steps-ahead','time-skip','crafted-crafting','giant-and-mighty','the-drop','the-drop-ii','battle-of-the-bands','challenger-s-grace','corrosion','healing-orbs','healing-orbs-ii','arcane-viktor-y','good-for-something','soul-awakening','capital-gains','strange-duet','strange-duet-ii','strange-duet-iii','mad-science','double-trouble','worth-the-wait','worth-the-wait-ii','augmented-power','invested-plus','prismatic-ticket','upward-mobility','loaded-dice','stats-on-stats','stats-on-stats-ii','slice-of-life','no-scout-no-pivot','aim-high','it-s-me-baby','capital-gains-ii','component-quest','level-up','carve-a-path','flowing-tears','focused-fire','early-learnings','rock-all-nite','weight-the-worth','death-by-a-thousand-cuts','woven-magic','kingslayer'];
     return { total:all.length, active:active.length, parserNoThrow:active.every(a => { try { TL.augGrant.parse(a); return true; } catch (_) { return false; } }), supported:parsed, knownSupported:okIds.every(id => parsed[id] && parsed[id].grants+parsed[id].triggers+parsed[id].buffs+parsed[id].flags > 0 && parsed[id].skipped === 0) };
   });
   ok('증강 전체 파서 전수 실행: 367개 예외 없음', augmentAudit.parserNoThrow && augmentAudit.active === 367 && augmentAudit.total === 368);
-  ok('주요 증강 34종: 효과 정의 및 미해석 문장 0', augmentAudit.knownSupported, JSON.stringify(augmentAudit.supported));
+  ok('주요 증강 47종: 효과 정의 및 미해석 문장 0', augmentAudit.knownSupported, JSON.stringify(augmentAudit.supported));
   const augmentBattleAudit = await p.evaluate(() => {
     const arcane = TL.augGrant.parse(TL.data.aug('arcane-viktor-y'));
     const good = TL.augGrant.parse(TL.data.aug('good-for-something'));
