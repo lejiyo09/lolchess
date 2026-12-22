@@ -550,6 +550,10 @@ window.TL = window.TL || {};
         c.status = c.status || 'unverified'; return true;
       });
       if (beforeChamps !== fixed.champions.champions.length) log.push('잘못된/중복 챔피언 ' + (beforeChamps - fixed.champions.champions.length) + '개 제거');
+      if (!fixed.champions.champions.length) {
+        fixed.champions.champions = TL.clone(base.champions.champions);
+        log.push('유효한 챔피언이 없어 내장 챔피언으로 복구');
+      }
 
       const itemSeen = new Set();
       const beforeItems = fixed.items.items.length;
