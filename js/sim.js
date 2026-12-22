@@ -477,19 +477,18 @@
     s.gold -= c.cost; s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - 1); s.shop[slot] = null; s.stats.buys++; s.boughtRound = rid();
     const u = { id: TL.uid('u'), champ: cid, star: 1, items: [] };
     if (free >= 0) s.bench[free] = u; else { s.bench.push(u); }
-    if (s.augFlags?.aimHigh && c.unlock && c.cost === 5) {
-      const claimed = Array.isArray(s.augFlags.aimHighBought) ? s.augFlags.aimHighBought : (s.augFlags.aimHighBought = []);
-      if (!claimed.includes(cid) && claimed.length < 2) {
-        claimed.push(cid); const item = recommendedItem(cid); if (item) s.items.push(item); s.gold += 7;
-        log(`조준 높이: ${TL.data.name(c)} 구매 보상 · 추천 아이템 ${item ? TL.data.itn(item) : '없음'} +7G`, 'aug');
-      }
-    }
     log(`${TL.data.name(c)} 구매 −${c.cost}G`, 'buy'); merge(); s.bench = s.bench.slice(0, TL.data.rules().benchSize || 9); while (s.bench.length < (TL.data.rules().benchSize || 9)) s.bench.push(null);
     if (s.augFlags?.aimHigh && c.cost === 5 && c.unlock && s.unlocked[cid]) {
-      const seen = trk().aimHighSeen || (trk().aimHighSeen = []);
+      const seen = Array.isArray(trk().aimHighSeen) ? trk().aimHighSeen : (trk().aimHighSeen = []);
       s.gold += 7;
-      if (!seen.includes(cid) && seen.length < 2) { seen.push(cid); const item = recommendedItem(cid); s.items.push(item); log(`목표 상향: ${TL.data.name(c)} 구매 → 추천 아이템 ${TL.data.itn(item)} + 7G`, 'aug'); }
-      else log('목표 상향: 해금 챔피언 구매 → +7G', 'aug');
+      if (!seen.includes(cid) && seen.length < 2) {
+        seen.push(cid);
+        const item = recommendedItem(cid);
+        if (item) {
+          s.items.push(item);
+          log(`높은 곳을 향해: ${TL.data.name(c)} 구매 → 추천 아이템 ${TL.data.itn(item)} + 7G`, 'aug');
+        } else log(`높은 곳을 향해: ${TL.data.name(c)} 구매 → 추천 아이템 데이터 없음 · +7G`, 'aug');
+      } else log('높은 곳을 향해: 해금 챔피언 구매 → +7G', 'aug');
     }
     TL.save(); render();
   }
