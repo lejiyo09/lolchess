@@ -11,7 +11,7 @@
   const V = {};
   const E = TL.engine;
   const S = () => TL.state.sim;
-  let sel = null, selItem = null, calcTarget = null, liveRes = null, livePlayer = null, toolsOpen = false, scoutTarget = null, targetCostFilter = 'all';
+  let sel = null, selItem = null, calcTarget = null, liveRes = null, livePlayer = null, toolsOpen = false, scoutTarget = null, targetCostFilter = 'all', targetTraitFilter = 'all', targetTraitMenuOpen = false, targetInsightTab = 'progress', targetInsightTrait = 'arcanist';
   // 게임 화면 모드: 시뮬레이터에서 앱 헤더를 숨기고 사이드 메뉴를 아이콘 레일로 접어 실제 인게임처럼 넓게 쓴다 (기본 켜짐)
   const simImm = () => TL.state.settings.simImm !== false;
   const BOT_NAMES = ['Bot A', 'Bot B', 'Bot C', 'Bot D', 'Bot E', 'Bot F', 'Bot G'];
@@ -785,32 +785,164 @@
       default: {const f=UNLOCK[c.id];let ok=false;try{ok=!!(f&&f(B));}catch(e){}return {text:ok?'조건 충족 · 다음 판정 대기':'조건 진행 중',pct:ok?100:null};}
     }
   }
-  function targetUnlockTrackerHTML() {
+  function targetPlannerTraits() {
+    return TL.data.traits()
+      .filter(t => t.type !== 'unique' && Array.isArray(t.champions) && t.champions.length)
+      .sort((a,b) => TL.data.tn(a.name).localeCompare(TL.data.tn(b.name), 'ko'));
+  }
+  function targetUnlockTrackerHTML(mode = 'progress') {
     const s=S(), chosen=targetParty().map(id=>TL.data.champ(id)).filter(c=>c&&c.unlock&&!c.formOf);
     const rows=chosen.map(c=>{
       const p=targetUnlockProgress(c),cond=UNLOCK_COND_KO[c.id]||c.unlockCondition||'조건 정보 없음';
-      return `<div class="ts-unlock-row ${p.done?'done':''}"><span class="ts-unlock-portrait">${TL.ui.champ(c,'xs')}</span><span class="ts-unlock-info"><span class="ts-unlock-name"><b>${TL.esc(TL.data.name(c))}</b><i>${c.cost}코</i></span><span class="ts-unlock-condition" title="${TL.esc(cond)}">${TL.esc(cond)}</span><span class="ts-unlock-meter"><small>${TL.esc(p.text)}</small>${p.pct==null?(p.unknown?'<i>요구 수치 미공개</i>':''): `<span class="ts-unlock-bar"><i style="width:${p.pct}%"></i></span>`}</span></span></div>`;
+      const detail = mode === 'conditions'
+        ? '<span class="ts-unlock-condition">' + TL.esc(cond) + '</span>'
+        : '<span class="ts-unlock-meter"><small>' + TL.esc(p.text) + '</small>' +
+          (p.pct==null ? (p.unknown ? '<i>요구 수치 미공개</i>' : '') : '<span class="ts-unlock-bar"><i style="width:' + p.pct + '%"></i></span>') +
+          '</span>';
+      return '<div class="ts-unlock-row ' + (p.done?'done':'') + '">' +
+        '<span class="ts-unlock-portrait">' + TL.ui.champ(c,'xs') + '</span>' +
+        '<span class="ts-unlock-info"><span class="ts-unlock-name"><b>' + TL.esc(TL.data.name(c)) + '</b><i>' + c.cost + '코</i></span>' +
+        detail + '</span></div>';
     }).join('');
-    return `<section class="ts-unlock-tracker"><div class="ts-unlock-head"><b>목표 파티 · 해금 진행</b><span>${chosen.filter(c=>s.unlocked[c.id]).length}/${chosen.length} 해금</span></div>${rows||`<div class="ts-unlock-empty">${targetParty().length?'목표 파티에 해금형 챔피언이 없어.':'팀 플래너에서 목표 파티를 설정하면 조건과 진행도가 표시돼.'}</div>`}</section>`;
+    const heading = mode === 'conditions' ? '해금 조건' : '해금 진행도';
+    return '<section class="ts-unlock-tracker ts-unlock-modal"><div class="ts-unlock-head"><b>' + heading + '</b><span>' +
+      chosen.filter(c=>s.unlocked[c.id]).length + '/' + chosen.length + ' 해금</span></div>' +
+      (rows || '<div class="ts-unlock-empty">' + (targetParty().length ? '목표 파티에 해금형 챔피언이 없어.' : '팀 플래너에서 목표 파티를 설정하면 해금 조건과 진행도가 표시돼.') + '</div>') +
+      '</section>';
   }
-  function openTargetUnlockTracker() {
-    const html = targetUnlockTrackerHTML().replace('ts-unlock-tracker','ts-unlock-tracker ts-unlock-modal');
-    TL.modal('목표 파티 · 해금 진행', html, {
+  function targetTraitExplorerHTML() {
+    const traits = targetPlannerTraits();
+    let chosen = traits.find(t => t.id === targetInsightTrait) || traits[0];
+    if (chosen) targetInsightTrait = chosen.id;
+    const members = chosen ? TL.data.champs()
+      .filter(c => !c.formOf && (chosen.champions || []).includes(c.name))
+      .sort((a,b) => a.cost-b.cost || TL.data.name(a).localeCompare(TL.data.name(b), 'ko')) : [];
+    const traitButtons = traits.map(t => {
+      const icon = TL.img.traitByName(t.name);
+      return '<button type="button" class="ti-trait ' + (chosen && chosen.id === t.id ? 'active' : '') + '" data-insight-trait="' + TL.esc(t.id) + '">' +
+        (icon ? '<img src="' + TL.esc(icon) + '" alt="" loading="lazy">' : '<span class="ti-trait-fallback">◇</span>') +
+        '<span>' + TL.esc(TL.data.tn(t.name)) + '</span><small>' + (t.champions || []).length + '</small></button>';
+    }).join('');
+    const thresholds = chosen && chosen.tiers ? chosen.tiers.map(t => t.min).join(' · ') : '';
+    const memberCards = members.map(c =>
+      '<div class="ti-member cost-' + c.cost + '">' + TL.ui.champ(c,'sm') +
+      '<span><b>' + TL.esc(TL.data.name(c)) + '</b><small>' + c.cost + '코</small></span></div>'
+    ).join('');
+    const desc = chosen ? TL.data.desc(chosen) : '';
+    return '<div class="ti-explorer">' +
+      '<div class="ti-trait-list">' + (traitButtons || '<div class="tp-empty-party">표시할 특성이 없어.</div>') + '</div>' +
+      '<section class="ti-trait-detail">' +
+        (chosen ? '<header><div class="ti-trait-title">' +
+          (TL.img.traitByName(chosen.name) ? '<img src="' + TL.esc(TL.img.traitByName(chosen.name)) + '" alt="">' : '') +
+          '<div><b>' + TL.esc(TL.data.tn(chosen.name)) + '</b><small>' + (chosen.traitClass === 'origin' ? '계열' : chosen.traitClass === 'class' ? '직업' : '특성') +
+          (thresholds ? ' · 활성 기준 ' + thresholds : '') + '</small></div></div>' +
+          '<p>' + TL.esc(desc) + '</p>' +
+          '<div class="ti-member-grid">' + (memberCards || '<div class="tp-empty-party">소속 챔피언 정보가 없어.</div>') + '</div></header>' :
+          '<div class="tp-empty-party">특성을 선택해.</div>') +
+      '</section></div>';
+  }
+  function openTargetUnlockTracker(tab) {
+    targetInsightTab = tab || targetInsightTab || 'progress';
+    const tabs = [
+      {id:'conditions',label:'해금 조건'},
+      {id:'progress',label:'진행도'},
+      {id:'synergy',label:'시너지'}
+    ];
+    const nav = '<div class="ti-tabs">' + tabs.map(t =>
+      '<button type="button" class="ti-tab ' + (targetInsightTab === t.id ? 'active' : '') + '" data-insight-tab="' + t.id + '">' + t.label + '</button>'
+    ).join('') + '</div>';
+    const content = targetInsightTab === 'synergy'
+      ? targetTraitExplorerHTML()
+      : targetUnlockTrackerHTML(targetInsightTab);
+    TL.modal('목표 파티 정보', nav + '<div class="ti-view">' + content + '</div>', {
       buttons: [
-        { label: '목표 파티 수정', cls: 'ghost', onClick: () => { openTargetPartyPlanner(); return false; } },
+        { label: '팀 플래너', cls: 'ghost', onClick: () => { openTargetPartyPlanner(); return false; } },
         { label: '닫기', cls: 'primary' }
-      ]
+      ],
+      onOpen: body => {
+        body.querySelectorAll('[data-insight-tab]').forEach(b => b.onclick = () => openTargetUnlockTracker(b.dataset.insightTab));
+        body.querySelectorAll('[data-insight-trait]').forEach(b => b.onclick = () => {
+          targetInsightTrait = b.dataset.insightTrait;
+          openTargetUnlockTracker('synergy');
+        });
+      }
     });
   }
   function targetPartyPlannerHTML() {
     const s=S(), selected=targetParty(), costs=['all','1','2','3','4','5','7'];
-    const roster=TL.data.champs().filter(c=>!c.formOf&&(targetCostFilter==='all'||String(c.cost)===targetCostFilter)).sort((a,b)=>a.cost-b.cost||TL.data.name(a).localeCompare(TL.data.name(b)));
-    const selectedCards=selected.map(id=>{const c=TL.data.champ(id);return c?`<div class="tp-selected-unit">${TL.ui.champ(c,'xs')}<span>${TL.esc(TL.data.name(c))}</span><button type="button" data-tp-remove="${id}">×</button></div>`:'';}).join('');
-    const choices=roster.map(c=>{const on=selected.includes(c.id),locked=!!c.unlock&&!s.unlocked[c.id];return `<button type="button" class="tp-champ cost-${c.cost} ${on?'selected':''} ${locked?'locked':''}" data-tp-pick="${c.id}" aria-pressed="${on}"><span class="tp-champ-art">${TL.ui.champ(c,'xs')}${locked?'<i class="tp-lock">⌑</i>':''}${on?'<i class="tp-check">✓</i>':''}</span><span class="tp-champ-name">${TL.esc(TL.data.name(c))}</span><small>${c.cost}코</small></button>`;}).join('');
-    return `<div class="target-planner"><div class="tp-toolbar"><div><b>목표 파티</b><small>챔피언을 눌러 추가하거나 제거해.</small></div><div class="tp-actions"><button type="button" class="sm" data-tp-snapshot>현재 보드 불러오기</button><button type="button" class="sm ghost" data-tp-clear>초기화</button></div></div><div class="tp-cost-tabs">${costs.map(v=>`<button type="button" class="tp-cost-tab ${targetCostFilter===v?'active':''}" data-tp-cost="${v}">${v==='all'?'전체':v+'코'}</button>`).join('')}</div><div class="tp-modal-layout"><div class="tp-roster">${choices}</div><aside class="tp-party-preview"><div class="tp-preview-head"><b>선택한 팀</b><strong>${selected.length}/10</strong></div><div class="tp-slot-count">팀 슬롯 ${targetPartySlots()}/10 · 내셔 남작은 2칸 사용</div><div class="tp-selected-list">${selectedCards||'<div class="tp-empty-party">챔피언을 선택해 팀을 구성해.</div>'}</div><div class="tp-preview-foot">해금형 챔피언은 자물쇠로 표시돼. 선택한 챔피언의 해금 조건은 상점 오른쪽 위에서 추적할 수 있어.</div></aside></div></div>`;
+    const traits=targetPlannerTraits();
+    const chosenTrait=traits.find(t=>t.id===targetTraitFilter) || null;
+    if(targetTraitFilter!=='all'&&!chosenTrait) targetTraitFilter='all';
+    const roster=TL.data.champs()
+      .filter(c=>!c.formOf&&(targetCostFilter==='all'||String(c.cost)===targetCostFilter)&&(!chosenTrait||(c.traits||[]).includes(chosenTrait.name)))
+      .sort((a,b)=>a.cost-b.cost||TL.data.name(a).localeCompare(TL.data.name(b),'ko'));
+    const selectedCards=selected.map(id=>{
+      const c=TL.data.champ(id);
+      return c ? '<div class="tp-selected-unit">' + TL.ui.champ(c,'xs') +
+        '<span>' + TL.esc(TL.data.name(c)) + '</span><button type="button" data-tp-remove="' + id + '" aria-label="' + TL.esc(TL.data.name(c)) + ' 제거">×</button></div>' : '';
+    }).join('');
+    const choices=roster.map(c=>{
+      const on=selected.includes(c.id),locked=!!c.unlock&&!s.unlocked[c.id];
+      return '<button type="button" class="tp-champ cost-' + c.cost + ' ' + (on?'selected ':'') + (locked?'locked':'') +
+        '" data-tp-pick="' + c.id + '" aria-pressed="' + on + '"><span class="tp-champ-art">' +
+        TL.ui.champ(c,'xs') + (locked?'<i class="tp-lock">⌑</i>':'') + (on?'<i class="tp-check">✓</i>':'') +
+        '</span><span class="tp-champ-name">' + TL.esc(TL.data.name(c)) + '</span><small>' + c.cost + '코</small></button>';
+    }).join('');
+    const selectedSynergies=traits.map(t=>{
+      const count=selected.reduce((n,id)=>{const c=TL.data.champ(id);return n+(c&&(c.traits||[]).includes(t.name)?1:0);},0);
+      if(!count) return null;
+      const next=(t.tiers||[]).find(x=>x.min>count);
+      const active=(t.tiers||[]).filter(x=>count>=x.min).pop();
+      const icon=TL.img.traitByName(t.name);
+      return {t,count,next,active,icon};
+    }).filter(Boolean).sort((a,b)=>(b.active?1:0)-(a.active?1:0)||b.count-a.count||TL.data.tn(a.t.name).localeCompare(TL.data.tn(b.t.name),'ko'));
+    const synergyRows=selectedSynergies.map(x=>
+      '<button type="button" class="tp-synergy-row ' + (x.active?'active':'') + '" data-tp-trait-use="' + TL.esc(x.t.id) + '" title="' + TL.esc(TL.data.desc(x.t)) + '">' +
+      '<span class="tp-synergy-icon">' + (x.icon?'<img src="' + TL.esc(x.icon) + '" alt="">':'◇') + '</span>' +
+      '<span class="tp-synergy-name">' + TL.esc(TL.data.tn(x.t.name)) + '<small>' + (x.t.tiers||[]).map(t=>t.min).join(' · ') + '</small></span>' +
+      '<b>' + x.count + (x.next?'<small>/' + x.next.min + '</small>':'') + '</b></button>'
+    ).join('');
+    const filterName=chosenTrait?TL.data.tn(chosenTrait.name):'전체 특성';
+    const traitMenu=targetTraitMenuOpen
+      ? '<div class="tp-filter-menu">' +
+        '<button type="button" class="tp-filter-option all ' + (!chosenTrait?'active':'') + '" data-tp-trait-filter="all"><span class="tp-filter-icon">✦</span><b>전체 특성</b><small>' + TL.data.champs().filter(c=>!c.formOf).length + '</small></button>' +
+        traits.map(t=>{
+          const icon=TL.img.traitByName(t.name);
+          return '<button type="button" class="tp-filter-option ' + (chosenTrait&&chosenTrait.id===t.id?'active':'') + '" data-tp-trait-filter="' + TL.esc(t.id) + '">' +
+            '<span class="tp-filter-icon">' + (icon?'<img src="' + TL.esc(icon) + '" alt="">':'◇') + '</span>' +
+            '<b>' + TL.esc(TL.data.tn(t.name)) + '</b><small>' + (t.champions||[]).length + '</small></button>';
+        }).join('') + '</div>'
+      : '';
+    return '<div class="target-planner">' +
+      '<div class="tp-toolbar"><div><b>TEAM PLANNER</b><small>특성을 고르면 해당 특성의 챔피언만 표시돼.</small></div>' +
+      '<div class="tp-actions"><button type="button" class="sm" data-tp-snapshot>현재 보드 불러오기</button>' +
+      '<button type="button" class="sm ghost" data-tp-clear>초기화</button></div></div>' +
+      '<div class="tp-filter-row"><div class="tp-filter-wrap"><button type="button" class="tp-filter-trigger" data-tp-filter-toggle aria-expanded="' + targetTraitMenuOpen + '">' +
+      '<span class="tp-filter-trigger-icon">☷</span><span>Filter</span><b>' + TL.esc(filterName) + '</b><small>▾</small></button>' + traitMenu + '</div>' +
+      '<div class="tp-cost-tabs">' + costs.map(v=>'<button type="button" class="tp-cost-tab ' + (targetCostFilter===v?'active':'') +
+      '" data-tp-cost="' + v + '">' + (v==='all'?'전체':v+'코') + '</button>').join('') + '</div>' +
+      '<span class="tp-roster-count">' + roster.length + '명</span></div>' +
+      '<div class="tp-modal-layout"><section class="tp-library"><div class="tp-library-head"><b>' +
+      (chosenTrait?TL.esc(filterName)+' 챔피언':'챔피언') + '</b><small>' + (chosenTrait?'선택한 시너지 소속':'코스트별 목록') + '</small></div>' +
+      '<div class="tp-roster">' + (choices || '<div class="tp-no-results">해당 조건의 챔피언이 없어. 필터를 바꿔 봐.</div>') + '</div></section>' +
+      '<aside class="tp-party-preview"><div class="tp-preview-head"><b>선택한 팀</b><strong>' + selected.length + '/10</strong></div>' +
+      '<div class="tp-slot-count">팀 슬롯 ' + targetPartySlots() + '/10 · 내셔 남작은 2칸 사용</div>' +
+      '<div class="tp-selected-list">' + (selectedCards || '<div class="tp-empty-party">챔피언을 선택해 팀을 구성해.</div>') + '</div>' +
+      '<div class="tp-synergy-panel"><div class="tp-synergy-head"><b>시너지</b><small>' + selectedSynergies.length + '개</small></div>' +
+      '<div class="tp-synergy-list">' + (synergyRows || '<div class="tp-empty-synergy">팀을 구성하면 시너지가 여기에 표시돼.</div>') + '</div>' +
+      '<small class="tp-synergy-hint">시너지를 누르면 해당 특성 챔피언으로 필터링돼.</small></div>' +
+      '<div class="tp-preview-foot">해금형 챔피언은 자물쇠로 표시돼. 선택하면 목표 파티와 해금 추적에 반영돼.</div></aside></div></div>';
   }
   function openTargetPartyPlanner() {
     TL.modal('팀 플래너',targetPartyPlannerHTML(),{buttons:[{label:'완료',cls:'primary'}],onOpen:body=>{
+      const filterToggle=body.querySelector('[data-tp-filter-toggle]');
+      if(filterToggle) filterToggle.onclick=()=>{targetTraitMenuOpen=!targetTraitMenuOpen;openTargetPartyPlanner();};
+      body.querySelectorAll('[data-tp-trait-filter]').forEach(b=>b.onclick=()=>{
+        targetTraitFilter=b.dataset.tpTraitFilter||'all';targetTraitMenuOpen=false;openTargetPartyPlanner();
+      });
+      body.querySelectorAll('[data-tp-trait-use]').forEach(b=>b.onclick=()=>{
+        targetTraitFilter=b.dataset.tpTraitUse||'all';targetTraitMenuOpen=false;openTargetPartyPlanner();
+      });
       body.querySelectorAll('[data-tp-cost]').forEach(b=>b.onclick=()=>{targetCostFilter=b.dataset.tpCost;openTargetPartyPlanner();});
       body.querySelectorAll('[data-tp-pick]').forEach(b=>b.onclick=()=>{
         const id=b.dataset.tpPick,list=targetParty();
@@ -2596,7 +2728,7 @@
     const xpDisabled = !plan || !need;
     const unlockTargets = targetParty().map(id => TL.data.champ(id)).filter(c => c && c.unlock && !c.formOf);
     const unlockDone = unlockTargets.filter(c => s2.unlocked[c.id]).length;
-    return `<div class="ts-shop-tools"><button class="ts-unlock-open" id="sUnlockTrack" type="button" title="목표 파티에 설정한 해금형 챔피언의 조건과 진행도 보기" aria-label="목표 파티 해금 진행 열기"><span class="ts-unlock-open-icon" aria-hidden="true">⌑</span><span>해금 진행</span><b>${unlockDone}/${unlockTargets.length}</b></button></div><div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
+    return `<div class="ts-shop-tools"><button class="ts-unlock-open" id="sUnlockTrack" type="button" title="목표 파티의 해금 조건·진행도·시너지 정보 보기" aria-label="목표 파티 정보 열기"><span class="ts-unlock-open-icon" aria-hidden="true">♟</span><span>팀 정보</span><b>${unlockDone}/${unlockTargets.length}</b></button></div><div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
       <div class="ts-top">
         <div class="ts-lv"><b>${s2.level}레벨</b>${need ? `<span class="ts-xp"><i style="width:${Math.min(100, s2.xp / need * 100)}%"></i></span><small>${s2.xp}/${need}</small>` : '<small>최대</small>'}</div>
         <div class="ts-odds" title="Lv${s2.level} 상점 확률 (1~5코스트)">${E.oddsRow(s2.level).map((p, i) => `<span class="cost-${i + 1}"><i></i>${p}%</span>`).join('')}</div>
