@@ -745,16 +745,27 @@
     const pack=(parts,unknown=false)=>({text:parts.map(x=>`${x.label} ${Math.min(x.v,x.max)}/${x.max}`).join(' · '),pct:unknown?null:Math.round(Math.min(...parts.map(x=>Math.min(1,x.v/x.max)))*100)});
     const lv=n=>p(`레벨 ${Math.min(s.level,n)}`,Math.min(s.level,n),n);
     if(s.unlocked[c.id]) return {text:'해금 완료',pct:100,done:true};
-    if(UNLOCK_PROG[c.id]) return {text:UNLOCK_PROG[c.id](),pct:null};
+    if(UNLOCK_PROG[c.id]) {
+      const pctById = {
+        lulu:T.hyperCasts/10, seraphine:T.preRolls/4, tristana:T.hyperKills/5,
+        thresh:T.captSec/275, wukong:T.xayahDmg/25000,
+        'akali-true-damage':T.blingEarned/320, sona:T.sonaInsp/20,
+        'baron-nashor':Math.min(T.instruments.length/5,T.malzDmg/60000),
+        rakan:(Math.min(4,Math.max(T.l8wDone?4:0,T.l8w||0))/4+Math.min(3,Math.max(T.l8lDone?3:0,T.l8l||0))/3)/2,
+        gwen:T.cheers/250, janna:T.xayahInterest/25, 'lee-sin':T.xayahPlayerDmg/40, teemo:T.hype/900
+      };
+      const value = pctById[c.id];
+      return {text:UNLOCK_PROG[c.id](),pct:Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value*100))):null};
+    }
     switch(c.id) {
       case 'kobuko': {const u=B.find(x=>x.champ==='ziggs');return pack([p(`직스 ★${u?.star||0}`,u?.star||0,2),p('아이템',u?realItems(u):0,1)]);}
       case 'ashe': return pack([p('비치 팝 아이템',best(u=>memberOf(u,'Beach Pop')),2)]);
-      case 'nasus': return {text:`클래식 아이템 ${best(u=>memberOf(u,'Classical'))}개 · 요구 수치 미공개`,pct:null};
-      case 'renata-glasc': return {text:`클래식/안무가 아이템 ${best(u=>memberOf(u,'Classical')||memberOf(u,'Choreographer'))}개 · 요구 수치 미공개`,pct:null};
+      case 'nasus': return {text:`클래식 아이템 ${best(u=>memberOf(u,'Classical'))}개 · 요구 수치 미공개`,pct:null,unknown:true};
+      case 'renata-glasc': return {text:`클래식/안무가 아이템 ${best(u=>memberOf(u,'Classical')||memberOf(u,'Choreographer'))}개 · 요구 수치 미공개`,pct:null,unknown:true};
       case 'samira': return pack([p('조건 특성 아이템',best(u=>['Classical','Renegade','Trickshot'].some(n=>memberOf(u,n))),2)]);
       case 'evelynn': return pack([p('고유 K/DA·배신자',count(['K/DA','Renegade']),3)]);
-      case 'galio': return {text:`관련 특성 ${TRS(B).filter(t=>['Bodyguard','Juggernaut','Frontman'].includes(t.name)&&t.active>=0).length}개 활성 · 요구 수치 미공개`,pct:null};
-      case 'syndra': return {text:`고유 별 등급 ${stars(['Beach Pop','Choreographer'])}단계 · 요구 수치 미공개`,pct:null};
+      case 'galio': return {text:`관련 특성 ${TRS(B).filter(t=>['Bodyguard','Juggernaut','Frontman'].includes(t.name)&&t.active>=0).length}개 활성 · 요구 수치 미공개`,pct:null,unknown:true};
+      case 'syndra': return {text:`고유 별 등급 ${stars(['Beach Pop','Choreographer'])}단계 · 요구 수치 미공개`,pct:null,unknown:true};
       case 'tibbers': {const u=B.find(x=>x.champ==='annie');return pack([p(`애니 ★${u?.star||0}`,u?.star||0,2),p('아이템',u?realItems(u):0,1)]);}
       case 'alistar': return pack([lv(7),p('쇠사슬 조끼',B.some(u=>/Caster|Marksman/.test(TL.data.champ(u.champ)?.role||'')&&(u.items||[]).includes('chain-vest'))?1:0,1)]);
       case 'alune': return pack([lv(7),p('하트스틸/신동 고유 챔피언',count(['Heartsteel','Prodigy']),4)]);
@@ -778,7 +789,7 @@
     const s=S(), chosen=targetParty().map(id=>TL.data.champ(id)).filter(c=>c&&c.unlock&&!c.formOf);
     const rows=chosen.map(c=>{
       const p=targetUnlockProgress(c),cond=UNLOCK_COND_KO[c.id]||c.unlockCondition||'조건 정보 없음';
-      return `<div class="ts-unlock-row ${p.done?'done':''}"><span class="ts-unlock-portrait">${TL.ui.champ(c,'xs')}</span><span class="ts-unlock-info"><span class="ts-unlock-name"><b>${TL.esc(TL.data.name(c))}</b><i>${c.cost}코</i></span><span class="ts-unlock-condition" title="${TL.esc(cond)}">${TL.esc(cond)}</span><span class="ts-unlock-meter"><small>${TL.esc(p.text)}</small>${p.pct==null?'<i>세부 수치 미공개</i>':`<span class="ts-unlock-bar"><i style="width:${p.pct}%"></i></span>`}</span></span></div>`;
+      return `<div class="ts-unlock-row ${p.done?'done':''}"><span class="ts-unlock-portrait">${TL.ui.champ(c,'xs')}</span><span class="ts-unlock-info"><span class="ts-unlock-name"><b>${TL.esc(TL.data.name(c))}</b><i>${c.cost}코</i></span><span class="ts-unlock-condition" title="${TL.esc(cond)}">${TL.esc(cond)}</span><span class="ts-unlock-meter"><small>${TL.esc(p.text)}</small>${p.pct==null?(p.unknown?'<i>요구 수치 미공개</i>':''): `<span class="ts-unlock-bar"><i style="width:${p.pct}%"></i></span>`}</span></span></div>`;
     }).join('');
     return `<section class="ts-unlock-tracker"><div class="ts-unlock-head"><b>목표 파티 · 해금 진행</b><span>${chosen.filter(c=>s.unlocked[c.id]).length}/${chosen.length} 해금</span></div>${rows||`<div class="ts-unlock-empty">${targetParty().length?'목표 파티에 해금형 챔피언이 없어.':'팀 플래너에서 목표 파티를 설정하면 조건과 진행도가 표시돼.'}</div>`}</section>`;
   }
