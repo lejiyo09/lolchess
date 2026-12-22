@@ -672,8 +672,10 @@
     s.shop = buildInstrumentShop(s.shop, T.instruments, p);
   }
   function buyInstrument(slot) {
-    const s = S(); const k = +s.shop[slot].split(':')[1]; if (s.gold < k) return TL.toast('골드 부족', 'err'); if (trk().instruments.includes(k)) { s.shop[slot] = null; TL.toast('이미 보유한 등급의 악기야.', 'err'); TL.save(); return render(); }
-    s.gold -= k; s.shop[slot] = null; trk().instruments.push(k); log(`신비로운 악기 (${k}등급) 구매 −${k}G · 보유 ${trk().instruments.length}/5 (아군 주문력 +${3 * trk().instruments.length}% · 말자하 2배)`, 'buy'); TL.save(); render();
+    const s = S(); const k = +s.shop[slot].split(':')[1];
+    if (trk().instruments.includes(k)) { s.shop[slot] = null; TL.toast('이미 보유한 등급의 악기야.', 'err'); TL.save(); return render(); }
+    // All five Mystical Instrument rarities are free in the source game.
+    s.shop[slot] = null; trk().instruments.push(k); log(`신비로운 악기 (${k}등급) 무료 획득 · 보유 ${trk().instruments.length}/5 (아군 주문력 +${3 * trk().instruments.length}% · 말자하 2배)`, 'buy'); TL.save(); render();
   }
   /* Indie: 3-star → Rising Star (+ subscriber reward), 4 → Superstar */
   function setSeraphine(id) { units().forEach(u => { if (/^seraphine/.test(u.champ)) u.champ = id; }); }
@@ -2023,7 +2025,7 @@
           if (!id) return '<div class="card empty"></div>';
           if (String(id).startsWith('inst:')) {
             const k = +id.split(':')[1];
-            return `<button class="card cost-${k} inst" data-buy="${i}" title="신비로운 악기 — 등급별 1개. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금. 등장 확률·가격은 모델"><span class="cd-inst"><img src="https://tftraits.com/assets/set19/traits/da_mysticinstrument19.png" alt="" draggable="false" style="width:42px;height:42px;object-fit:contain" onerror="this.onerror=null;this.style.display='none'" /></span><span class="cd-bot"><span class="nm">신비로운 악기 ${k}등급</span>${TL.ui.coin(k)}</span></button>`;
+            return `<button class="card cost-${k} inst" data-buy="${i}" title="신비로운 악기 — 1~5등급 모두 무료. 등급별 1개만 보유 가능. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금."><span class="cd-inst"><img src="https://tftraits.com/assets/set19/traits/da_mysticinstrument19.png" alt="" draggable="false" style="width:42px;height:42px;object-fit:contain" onerror="this.onerror=null;this.style.display='none'" /></span><span class="cd-bot"><span class="nm">신비로운 악기 ${k}등급</span>${TL.ui.coin(0)}</span></button>`;
           }
           const c = TL.data.champ(id);
           const own = ownedCopies(id);
