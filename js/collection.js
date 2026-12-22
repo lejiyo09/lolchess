@@ -9,21 +9,15 @@
     champions: { label: '챔피언', desc: '초상화 · 스킬 · 기본 능력치', get: () => TL.data.champs() },
   };
   const esc = x => TL.esc(x == null ? '' : x);
-  const TACTICIAN_SERIES = /(?:poro|포로|pengu|penguin|펭구|sprite|도깨비|chibi|champion|챔피언|\\bmini\\b|미니(?!언))/i;
+  const TACTICIAN_SERIES = /(?:poro|포로|pengu|penguin|펭구|sprite|도깨비|chibi|champion|챔피언|\bmini\b|미니(?!언))/i;
   const TACTICIAN_EXCLUDED = /(?:unbound|해방된)/i;
-  const COLLECTION_NAME_OVERRIDES = {
-    '68006': '미니 아이오닉 스파크 그웬',
-    '118004': '미니 아이오닉 스파크 브라이어',
-    '167002': '미니 아이오닉 스파크 오로라',
-    '75002': '미니 하트스틸 세트'
-  };
   function collectionTacticians() {
     return TL.data.tacticians().filter(x => {
       const label = String(x.name || '') + ' ' + String(x.nameKo || '');
       return !TACTICIAN_EXCLUDED.test(label) && TACTICIAN_SERIES.test(label);
     });
   }
-  const name = x => TL.data.ko() && COLLECTION_NAME_OVERRIDES[String(x?.id)] ? COLLECTION_NAME_OVERRIDES[String(x.id)] : TL.data.name(x);
+  const name = x => TL.data.name(x);
   const image = (kind, x) => {
     if (kind === 'arenas') return TL.img.arena(x.id);
     if (kind === 'tacticians') return TL.img.tactician(x.id);
