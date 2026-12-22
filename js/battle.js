@@ -199,6 +199,7 @@
     const acc = { adp: 0, hpPct: 0, as: 0 };
     const F = x.fx; // per-unit extras carried on the board unit (simulator): Record Contract, Mundo's permanent Health, Ionic Spark gifts, Gu Feng scroll
     if (F.permHp) x.hp += F.permHp;
+    if (F.noScoutStacks) { acc.adp += F.noScoutStacks; x.ap += F.noScoutStacks; acc.hpPct += F.noScoutStacks; }
     if (F.contract) x.amp += 5; // Record Contract text: "They gain 5% Damage Amp"
     if (F.gifts) { const g = F.gifts; acc.adp += g.ad || 0; x.ap += g.ap || 0; acc.as += g.as || 0; x.crit += g.crit || 0; acc.hpPct += g.hp || 0; }
     if (F.scroll === 'beast') { acc.adp += 20; x.ap += 20; x.vamp += 15; x.manaRegen += 3; } // Scroll of The Beast stats (LoL Wiki)
