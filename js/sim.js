@@ -2409,7 +2409,7 @@
     if (left > 0 || s.timer.fired) return;
     s.timer.fired = true; try { timeUp(); } catch (e) { console.error(e); }
   }
-  setInterval(timerTick, 250);
+  if (TL.bgEvery) TL.bgEvery(timerTick, 250); else setInterval(timerTick, 250); // worker ticker: the host keeps the round clock running in a hidden tab
 
   /* ---------- augments ---------- */
   function genAugOffer(tier) {
@@ -2483,7 +2483,7 @@
       <div class="tt-act">${mpOn() || timerOn() ? `<span class="tt-sync" title="실제 게임처럼 타이머가 끝나면 전투가 시작되고, 전투가 끝나면 자동으로 다음 라운드로 넘어가 (건너뛰기 없음 · ⚙에서 타이머를 끄면 연습용 수동 진행)">⏱ ${mpOn() ? '동시 진행' : '실전 타이머'}</span>` : `<button class="primary tt-fight" id="sFight" ${s.phase !== 'planning' ? 'disabled' : ''} title="Space">${type === 'pve' ? 'PvE 전투' : '전투 시작'} ▶</button>`}</div>
       <div class="tt-menu"><button class="sm ghost" id="sImm" title="앱 헤더·사이드 메뉴 접기/펴기 (게임 화면 넓게)">${simImm() ? '☰ 메뉴' : '⛶ 게임 화면'}</button><button class="sm ghost tt-team-plan" id="sTarget" title="목표 파티 설정"><span aria-hidden="true">♟</span><small>팀 플래너</small><b>${targetParty().length}</b></button><details class="tt-more"><summary class="btn sm" title="게임 설정">⚙</summary><div class="tt-pop"><span class="pill">${({ battle: '전투: 실전 전투 엔진', auto: '전투: 자동 추정', manual: '전투: 수동 입력' })[s.combatMode] || s.combatMode}</span><button class="sm" id="sMode">모드 전환</button>${s.mp ? '' : `<button class="sm ${s.timerOn ? 'on' : ''}" id="sTimer" title="실전처럼 라운드 제한 시간(계획 30초 · 증강 43/58초 · 회전초밥 6초/쌍). 시간이 끝나면 자동 진행">⏱ 타이머 ${s.timerOn ? '켜짐' : '꺼짐'}</button>`}<button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button></div></details></div>
     </div>
-    ${s.mp ? `<div class="notice ${s.mp.ended ? '' : 'purple'} tiny" style="margin:0 0 6px"><b>멀티플레이</b> · 방 ${TL.esc(s.mp.room)} · ${TL.esc(s.mp.name || '')}${s.mp.host ? ' (호스트)' : ''} · ${s.mp.ended ? '종료됨 — 다른 자리는 AI가 이어서 플레이' : TL.mp && TL.mp.connected() ? '연결됨' : '<b class="red-t">연결 끊김</b> <button class="xs" id="mpLocal">로컬 AI로 계속</button>'}${s.mp.spec ? ' · 관전(호스트 유지 중)' : ''}</div>` : ''}
+    ${s.mp ? `<div class="notice ${s.mp.ended ? '' : 'purple'} tiny" style="margin:0 0 6px"><b>멀티플레이</b> · 방 ${TL.esc(s.mp.room)} · ${TL.esc(s.mp.name || '')}${s.mp.host ? ' (호스트)' : ''} · ${s.mp.ended ? '종료됨 — 다른 자리는 AI가 이어서 플레이' : TL.mp && TL.mp.connected() ? '연결됨' : TL.mp && TL.mp.reconnecting && TL.mp.reconnecting() ? '<b class="gold-t">재연결 중…</b> (최대 60초 · 놓친 진행은 다시 받아)' : '<b class="red-t">연결 끊김</b> <button class="xs" id="mpLocal">로컬 AI로 계속</button>'}${s.mp.spec ? ' · 관전(호스트 유지 중)' : ''}</div>` : ''}
     <div class="hud tt-hud">
       <span class="tt-k" title="체력 · 패배 피해 ${E.stageDamage(s.stage)}+α"><i>❤</i><b class="${s.hp <= 30 ? 'red-t' : ''}">${s.hp}</b></span>
       <span class="tt-k" title="골드 · 이자 ${nextInterest}${toNextThreshold && s.gold < 50 ? ' · +' + toNextThreshold + 'G→다음 구간' : ' (최대)'}${s.freeRerolls ? ' · 무료 새로고침 ' + s.freeRerolls : ''}"><i class="gold-t">●</i><b class="gold-t">${s.gold}</b><small>+${nextInterest}</small></span>

@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def read(p):
+    p = p.split('?', 1)[0]  # cache-busting query (?v=x.y.z) is not part of the file name
     with open(os.path.join(ROOT, p), encoding='utf-8') as f:
         return f.read()
 

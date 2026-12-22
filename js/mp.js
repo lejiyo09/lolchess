@@ -16,6 +16,15 @@
     if (/^https?:$/.test(location.protocol) && !/github\.io$/i.test(location.hostname)) return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
     return '';
   }
+  /* background-safe ticker: Chrome throttles page timers in hidden tabs (down to once a minute), which stalled heartbeats
+     and round timers when a player switched tabs → false "host disconnected". Dedicated-worker timers keep running. */
+  const ticks = []; let wk = null;
+  function bgEvery(fn, ms) {
+    ticks.push({ fn, ms, last: 0 });
+    if (!wk) { try { const url = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},250)'], { type: 'text/javascript' })); wk = new Worker(url); wk.onmessage = run; } catch (e) { wk = 'none'; setInterval(run, 250); } }
+  }
+  function run() { const now = Date.now(); ticks.forEach(t => { if (now - t.last >= t.ms) { t.last = now; try { t.fn(); } catch (e) { console.error(e); } } }); }
+  TL.bgEvery = bgEvery;
   function emit(ev, data) { listeners.forEach(f => { try { f(ev, data); } catch (e) { console.error(e); } }); }
   /* messages from the "room server" (relay or the host's browser) — same protocol for both transports */
   function handle(m) {
@@ -28,17 +37,25 @@
 
   /* ---------- transport 1 (default): WebRTC P2P — the host's browser is the room server ----------
      Signaling only: PeerJS public broker (0.peerjs.com, free, no account / API key). Game data flows browser ↔ browser. */
-  const P = { peer: null, conns: new Map(), conn: null, members: new Map(), seen: 0, hb: null };
-  const HB = 3000, DEAD = 12000; // heartbeat: an abruptly closed tab does not always close the data channel
+  const P = { peer: null, conns: new Map(), conn: null, members: new Map(), seen: 0, hb: null, outq: [], rc: null };
+  // heartbeat: an abruptly closed tab does not always close the data channel. DEAD is generous (hidden tabs, slow Wi-Fi);
+  // a member that drops mid-game keeps its seat for AWAY_MAX and gets the messages it missed when it reconnects.
+  const HB = 3000, DEAD = 45000, AWAY_MAX = 90000, REJOIN_FOR = 60000, QMAX = 400, GONE_N = 3; // GONE_N re-dials (4 s apart) that the broker answers "no such peer" → the host closed its tab
+  let hbOn = false; const hbTick = () => { if (P.hbFn) P.hbFn(); };
+  function startHb(fn) { P.hbFn = fn; if (!hbOn) { hbOn = true; bgEvery(hbTick, HB); } }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; const now = Date.now(); P.seen = Math.max(P.seen, now - HB); P.members.forEach(m => { if (!m.self && m.conn) m.seen = Math.max(m.seen || 0, now - HB); }); }); // back from a hidden tab: judge from now on
   const peerOpts = () => Object.assign({ debug: 0 }, set().mpPeer || {});
   function p2pHost(room, name) {
     if (!window.Peer) { M.err = 'P2P 라이브러리를 불러오지 못했어.'; return emit('status'); }
     const peer = new window.Peer(PREFIX + room, peerOpts()); P.peer = peer;
-    peer.on('open', id => { const me = { id, name, send: handle, self: true }; P.members = new Map([[id, me]]); M.started = false; handle({ t: 'welcome', id, host: id, room }); hostRoster();
-      clearInterval(P.hb); P.hb = setInterval(() => { const now = Date.now(); P.members.forEach(m => { if (m.self) return; if (now - m.seen > DEAD) { try { m.conn.close(); } catch {} return hostLeave(m.id); } m.send({ t: 'ping' }); }); }, HB); });
+    peer.on('open', id => { if (P.members.has(id)) return; /* broker re-open after reconnect */ const me = { id, name, send: handle, self: true }; P.members = new Map([[id, me]]); M.started = false; handle({ t: 'welcome', id, host: id, room }); hostRoster();
+      startHb(() => { const now = Date.now(); P.members.forEach(m => { if (m.self) return;
+        if (m.away) { if (now - m.away > AWAY_MAX) hostLeave(m.id); return; }
+        if (now - m.seen > DEAD) { const c = m.conn; hostAway(m.id, c); try { c && c.close(); } catch {} return; }
+        m.send({ t: 'ping' }); }); }); });
     peer.on('connection', conn => {
       conn.on('data', m => hostMsg(conn, m));
-      conn.on('close', () => hostLeave(conn.peer)); conn.on('error', () => hostLeave(conn.peer));
+      conn.on('close', () => hostAway(conn.peer, conn)); conn.on('error', () => hostAway(conn.peer, conn));
     });
     peer.on('disconnected', () => { try { peer.reconnect(); } catch {} }); // broker link only; open data channels keep working
     peer.on('error', e => {
@@ -52,7 +69,12 @@
     if (!m || typeof m !== 'object') return;
     const mem = P.members.get(conn.peer); if (mem) mem.seen = Date.now(); if (m.t === 'ping') return;
     if (m.t === 'join') {
-      if (P.members.has(conn.peer)) return;
+      const old = P.members.get(conn.peer);
+      if (old) { // rejoin after a drop: same peer id → same seat; deliver what was missed while away
+        if (old.conn && old.conn !== conn) try { old.conn.close(); } catch {}
+        old.conn = conn; old.away = 0; old.seen = Date.now(); old.send = x => { try { conn.send(x); } catch {} };
+        conn.send({ t: 'welcome', id: conn.peer, host: M.id, room: M.room }); const q = old.outq || []; old.outq = []; q.forEach(x => old.send(x)); return hostRoster();
+      }
       if (M.started) { conn.send({ t: 'error', msg: '이미 시작한 게임이야.' }); return setTimeout(() => conn.close(), 300); }
       if (P.members.size >= 8) { conn.send({ t: 'error', msg: '방이 가득 찼어 (8명).' }); return setTimeout(() => conn.close(), 300); }
       P.members.set(conn.peer, { id: conn.peer, name: String(m.name || '').trim().slice(0, 16) || '플레이어', send: x => { try { conn.send(x); } catch {} }, conn, seen: Date.now() });
@@ -68,20 +90,41 @@
     else { const x = P.members.get(to); if (x) deliver(x); }
   }
   function hostLeave(id) { if (!P.members.has(id) || id === M.id) return; P.members.delete(id); hostRoster(); }
+  function hostAway(id, conn) { // data channel lost: before the game → leave; in game → keep the seat, queue messages
+    const m = P.members.get(id); if (!m || m.self || (conn && m.conn && m.conn !== conn)) return; // stale channel of a member that already rejoined
+    if (!M.started) return hostLeave(id);
+    if (m.away) return; m.away = Date.now(); m.conn = null; m.outq = []; m.send = x => { if (x && x.t === 'ping') return; m.outq.push(x); if (m.outq.length > QMAX) m.outq.shift(); };
+  }
   function p2pJoin(room, name) {
     if (!window.Peer) { M.err = 'P2P 라이브러리를 불러오지 못했어.'; return emit('status'); }
-    const peer = new window.Peer(peerOpts()); P.peer = peer; let opened = false;
+    const peer = new window.Peer(peerOpts()); P.peer = peer; let opened = false; P.outq = [];
     const fail = setTimeout(() => { if (!opened) { M.err = `방 ${room}에 연결하지 못했어. 코드를 확인하거나, 호스트가 방을 열어 두었는지 확인해.`; disconnect(true); emit('status'); } }, 15000);
-    peer.on('open', () => {
+    const dial = () => { // one data channel to the host (first join or a rejoin with the same peer id → same seat)
+      if (P.peer !== peer || peer.destroyed) return;
       const conn = peer.connect(PREFIX + room, { reliable: true, serialization: 'json' }); P.conn = conn;
-      conn.on('open', () => { opened = true; clearTimeout(fail); conn.send({ t: 'join', room, name }); });
-      conn.on('data', m => { P.seen = Date.now(); if (m && m.t !== 'ping') handle(m); });
-      P.seen = Date.now(); clearInterval(P.hb); P.hb = setInterval(() => { if (P.conn !== conn) return clearInterval(P.hb); if (Date.now() - P.seen > DEAD) { P.conn = null; try { conn.close(); } catch {} clearInterval(P.hb); return lost('호스트 응답이 없어 연결이 끊어졌어.'); } try { conn.send({ t: 'ping' }); } catch {} }, HB);
-      conn.on('close', () => { if (P.conn === conn) lost('호스트와 연결이 끊어졌어.'); });
-      conn.on('error', () => { if (P.conn === conn) lost('호스트와 연결이 끊어졌어.'); });
-    });
+      conn.on('open', () => { if (P.conn !== conn) return; const re = opened; opened = true; clearTimeout(fail); P.seen = Date.now(); conn.send({ t: 'join', room, name, rejoin: re });
+        if (P.rc) { clearInterval(P.rc.timer); P.rc = null; M.status = M.id ? 'lobby' : M.status; M.err = ''; const q = P.outq; P.outq = []; q.forEach(x => { try { conn.send(x); } catch {} }); emit('status'); } });
+      conn.on('data', m => { if (P.conn !== conn) return; P.seen = Date.now();
+        if (m && m.t === 'bye') { P.conn = null; if (P.rc) { clearInterval(P.rc.timer); P.rc = null; } try { conn.close(); } catch {} M.err = ''; return lost('호스트가 방을 닫았어.'); }
+        if (m && m.t !== 'ping') handle(m); });
+      conn.on('close', () => { if (P.conn === conn) dropped(); });
+      conn.on('error', () => { if (P.conn === conn) dropped(); });
+    };
+    const dropped = () => { // lost the host: retry with the same peer id for REJOIN_FOR before giving up (then local AI takes over)
+      if (!opened) return; P.conn = null; if (P.rc) return;
+      M.status = 'reconnecting'; M.err = '호스트와 연결이 끊겨 다시 연결하는 중…'; emit('status');
+      const t0 = Date.now(); P.rc = { gone: 0, timer: setInterval(() => {
+        if (P.peer !== peer) { clearInterval(P.rc.timer); P.rc = null; return; }
+        if (Date.now() - t0 > REJOIN_FOR) { clearInterval(P.rc.timer); P.rc = null; M.err = ''; return lost('호스트와 연결이 끊어졌어 (60초 동안 다시 연결하지 못함).'); }
+        if (peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch {} return; }
+        if (!P.conn || !P.conn.open) { try { P.conn && P.conn.close(); } catch {} dial(); }
+      }, 4000) };
+    };
+    peer.on('open', () => { if (!P.conn) dial(); });
+    P.seen = Date.now();
+    startHb(() => { const c = P.conn; if (!c || !c.open || P.peer !== peer) return; if (Date.now() - P.seen > DEAD) { try { c.close(); } catch {} return dropped(); } try { c.send({ t: 'ping' }); } catch {} });
     peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
-    peer.on('error', e => { if (e.type === 'peer-unavailable') { clearTimeout(fail); M.err = `방 ${room}을 찾을 수 없어. 코드를 확인해.`; disconnect(true); return emit('status'); } if (!opened) { clearTimeout(fail); M.err = '연결 실패 (' + e.type + '). 인터넷 연결을 확인해.'; disconnect(true); emit('status'); } });
+    peer.on('error', e => { if (e.type === 'peer-unavailable') { if (opened) { if (P.rc && ++P.rc.gone >= GONE_N) { clearInterval(P.rc.timer); P.rc = null; P.conn = null; M.err = ''; lost('호스트가 게임을 나갔어.'); } return; } clearTimeout(fail); M.err = `방 ${room}을 찾을 수 없어. 코드를 확인해.`; disconnect(true); return emit('status'); } if (!opened) { clearTimeout(fail); M.err = '연결 실패 (' + e.type + '). 인터넷 연결을 확인해.'; disconnect(true); emit('status'); } });
   }
 
   /* ---------- transport 2 (optional): own relay server (node server/relay.mjs) over ws:// or wss:// ---------- */
@@ -104,9 +147,12 @@
     if (M.mode === 'ws') return wsConnect(opt.url, opt.room, name);
     return opt.create ? p2pHost(opt.room, name) : p2pJoin(opt.room, name);
   }
+  function hostBye() { if (!P.peer || !M.id || M.id !== M.host) return; P.members.forEach(m => { if (!m.self && m.conn) try { m.conn.send({ t: 'bye' }); } catch {} }); }
+  window.addEventListener('pagehide', hostBye);
   function disconnect(silent) {
+    hostBye();
     const ws = M.ws; M.ws = null; if (ws) try { ws.close(); } catch {}
-    clearInterval(P.hb); P.hb = null; const pc = P.conn; P.conn = null; if (pc) try { pc.close(); } catch {}
+    clearInterval(P.hb); P.hb = null; P.hbFn = null; if (P.rc) { clearInterval(P.rc.timer); P.rc = null; } P.outq = []; const pc = P.conn; P.conn = null; if (pc) try { pc.close(); } catch {}
     const peer = P.peer; P.peer = null; P.members = new Map(); if (peer) try { peer.destroy(); } catch {}
     M.status = 'off'; M.members = []; M.id = null; M.host = null; if (!silent) emit('status');
   }
@@ -114,10 +160,13 @@
     if (M.mode === 'ws') { if (M.ws && M.ws.readyState === 1) { M.ws.send(JSON.stringify({ t: 'send', to, data })); return true; } return false; }
     if (!M.id) return false;
     if (M.id === M.host) { if (!P.peer) return false; route(M.id, to, data); return true; }
-    if (P.conn && P.conn.open) { P.conn.send({ t: 'send', to, data }); return true; } return false;
+    if (P.conn && P.conn.open) { P.conn.send({ t: 'send', to, data }); return true; }
+    if (P.rc) { P.outq.push({ t: 'send', to, data }); if (P.outq.length > QMAX) P.outq.shift(); return true; } // delivered after the rejoin
+    return false;
   }
   const isHost = () => !!M.id && M.id === M.host;
   const connected = () => !!M.id && (M.mode === 'ws' ? !!M.ws && M.ws.readyState === 1 : M.id === M.host ? !!P.peer : !!(P.conn && P.conn.open));
+  const reconnecting = () => !!P.rc;
   function code() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from({ length: 5 }, () => A[Math.floor(Math.random() * A.length)]).join(''); }
   function lock() { M.started = true; if (M.mode === 'ws' && M.ws && M.ws.readyState === 1) M.ws.send(JSON.stringify({ t: 'lock' })); }
   window.addEventListener('beforeunload', () => { try { disconnect(true); } catch {} });
@@ -145,5 +194,5 @@
     q('#mpLeave', () => { M.err = ''; disconnect(); });
     q('#mpStart', () => { if (!isHost()) return; const enc = TL.$('#mpEnc')?.value || 'random'; TL.views.sim._api.mpHostStart({ enc }); });
   }
-  TL.mp = { state: M, connect, disconnect, send, isHost, connected, on: f => listeners.push(f), panelHTML, bindPanel, defaultUrl, lock };
+  TL.mp = { state: M, connect, disconnect, send, isHost, connected, reconnecting, _drop: () => { try { P.conn && P.conn.close(); } catch {} } /* test hook: simulate a dropped data channel */, on: f => listeners.push(f), panelHTML, bindPanel, defaultUrl, lock };
 })(window.TL);

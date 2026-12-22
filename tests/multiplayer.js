@@ -112,6 +112,17 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     const replayMismatch = await G.evaluate(() => TL.state.sim.log.some(l => /호스트 계산과 달라/.test(l.t)));
     ok(!replayMismatch, 'guest replays every battle identically to the host (seeded)');
 
+    // dropped data channel mid-game → guest rejoins the same seat, no fallback to local AI
+    const pv0 = await pvps(G), seat0 = await G.evaluate(() => TL.state.sim.mp.seat);
+    await G.evaluate(() => TL.mp._drop());
+    await G.waitForFunction(() => TL.mp.reconnecting(), null, { timeout: 5000 }).catch(() => {});
+    await G.waitForFunction(() => !TL.mp.reconnecting() && TL.mp.connected(), null, { timeout: 30000 });
+    ok(await G.evaluate(s0 => !TL.state.sim.mp.ended && TL.state.sim.mp.seat === s0, seat0), 'dropped connection → guest rejoins the same seat and stays in multiplayer');
+    ok(await H.evaluate(() => TL.mp.state.members.length >= 2), 'host kept the guest in the room after the drop');
+    guard = 0;
+    while (guard++ < 800) { await H.evaluate(stepMP); await G.evaluate(stepMP); await H.waitForTimeout(150); if ((await pvps(G)) > pv0) break; }
+    ok((await pvps(G)) > pv0 && !(await G.evaluate(() => TL.state.sim.log.some(l => /호스트 계산과 달라/.test(l.t)))), 'game keeps going in sync after the rejoin');
+
     // host leaves → guest continues locally with AI
     await H.close();
     await G.waitForFunction(() => TL.state.sim.mp.ended, null, { timeout: 30000 });
