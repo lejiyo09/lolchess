@@ -2077,6 +2077,21 @@ body.sim-imm main{padding:8px 10px 0}
 .ts-unlock-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#5483bd,#e4c276)}
 .ts-unlock-row.done .ts-unlock-bar i{background:linear-gradient(90deg,#4d9b72,#b7e5a5)}
 .ts-unlock-empty{padding:5px 2px;color:#8997bb;font-size:10px;text-align:right}
+.ts-shop-tools{display:flex;justify-content:flex-end;align-items:center;min-height:25px;margin:0 2px 3px;pointer-events:none}
+.ts-unlock-open{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:25px;padding:3px 9px;border:1px solid #7d6a45;border-radius:4px;background:linear-gradient(180deg,#26334d,#111b30);color:#e9dfc5;font-size:10px;font-weight:700;line-height:1;box-shadow:inset 0 1px 0 #ffffff18,0 1px 3px #0008}
+.ts-unlock-open:hover{border-color:#e7c77d;background:linear-gradient(180deg,#374662,#18243b);color:#fff2ca}
+.ts-unlock-open-icon{display:grid;place-items:center;width:13px;height:13px;border:1px solid #c4a466;border-radius:50%;color:#f2d38e;font-size:11px;line-height:1}
+.ts-unlock-open b{min-width:16px;padding:2px 4px;border-radius:8px;background:#090f20;color:#e6cb88;font-size:9px;text-align:center}
+.ts-unlock-modal{width:100%;max-width:none;margin:0;padding:12px;gap:8px}
+.ts-unlock-modal .ts-unlock-head{font-size:13px;padding-bottom:8px}
+.ts-unlock-modal .ts-unlock-head span{font-size:11px}
+.ts-unlock-modal .ts-unlock-row{gap:10px;padding:7px 3px}
+.ts-unlock-modal .ts-unlock-portrait{width:42px;height:46px}
+.ts-unlock-modal .ts-unlock-name{font-size:12px}
+.ts-unlock-modal .ts-unlock-name i{font-size:10px}
+.ts-unlock-modal .ts-unlock-condition{font-size:11px}
+.ts-unlock-modal .ts-unlock-meter small{font-size:10px;max-width:75%}
+.ts-unlock-modal .ts-unlock-empty{padding:18px 8px;text-align:center;font-size:12px}
 .tft-shop .card.in-target-party{outline:1px solid #f4dc91;outline-offset:-4px}
 .tp-target-mark{position:absolute;right:4px;top:24px;z-index:5;display:grid;place-items:center;width:15px;height:15px;border:1px solid #f3d888;border-radius:50%;background:#101a37;color:#ffe59a;font-size:10px;font-weight:900;line-height:1}
 @media(max-width:860px){.ts-unlock-tracker{max-width:none;margin-left:0}.tp-modal-layout{grid-template-columns:minmax(0,1fr) 170px}}
