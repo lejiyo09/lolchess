@@ -2539,11 +2539,11 @@
         <div class="panel"><h3>증강 (${s.augments.length})</h3>${s.augments.map(a => `<div class="tiny"><b class="tier-${a.tier}">${TL.esc(TL.data.augLabel(a.name))}</b> · ${a.at}${a.reason ? ' — ' + TL.esc(a.reason) : ''}</div>`).join('') || '<div class="tiny">아직 없음 (2-1 / 3-2 / 4-2)</div>'}
           <details><summary>수동 보정 (증강·특성 효과 반영)</summary><div class="tiny" style="margin:4px 0">증강/특성 효과(설명의 수치 참고)를 직접 반영. 모든 보정은 로그에 "수동"으로 기록돼.</div>
             <div class="row"><input type="number" id="adjG" placeholder="골드 ±" style="width:80px"/><button class="xs" id="adjGB">골드</button><input type="number" id="adjX" placeholder="XP +" style="width:70px"/><button class="xs" id="adjXB">XP</button><input type="number" id="adjH" placeholder="체력 ±" style="width:80px"/><button class="xs" id="adjHB">체력</button></div>
-            <div class="row" style="margin-top:4px"><select id="adjI" style="flex:1">${TL.data.items().filter(i => i.type !== 'emblem' || true).map(i => `<option value="${i.id}">${TL.esc(TL.data.name(i) + ' (' + ({ component: '재료', completed: '완성', emblem: '상징', special: '특수', artifact: '유물', radiant: '찬란한', support: '지원' }[i.type] || i.type) + ')')}</option>`).join('')}</select><button class="xs" id="adjIB">아이템 추가</button></div>` : '<div class="tools-deferred tiny">도구 패널을 열면 세부 도구와 기록을 불러와.</div>'}</details>
+            <div class="row" style="margin-top:4px"><select id="adjI" style="flex:1">${TL.data.items().filter(i => i.type !== 'emblem' || true).map(i => `<option value="${i.id}">${TL.esc(TL.data.name(i) + ' (' + ({ component: '재료', completed: '완성', emblem: '상징', special: '특수', artifact: '유물', radiant: '찬란한', support: '지원' }[i.type] || i.type) + ')')}</option>`).join('')}</select><button class="xs" id="adjIB">아이템 추가</button></div></details>
         </div>
         ${s.phase !== 'encounter' && enc0 ? encounterHTML(false) : ''}
         <div class="panel"><h3>로그 <button class="xs" id="sReview">복기 보기</button></h3><div class="log" id="sLog">${s.log.slice(0, 120).map(l => `<div><b>${l.r}</b><span class="${l.type === 'loss' ? 'red-t' : l.type === 'win' ? 'green-t' : l.type === 'star' ? 'gold-t' : ''}">${TL.esc(l.t)}</span></div>`).join('')}</div></div>
-      </div></details>
+      </div>` : '<div class="tools-deferred tiny">도구 패널을 열면 세부 도구와 기록을 불러와.</div>'}</details>
     </div>
     ${shopOK() ? `<div class="shop-dock">${shopHTML()}</div>` : ''}`;
     if (keepCombat) { const fresh = el.querySelector('.combat-panel'); if (fresh) fresh.replaceWith(keepCombat); }
