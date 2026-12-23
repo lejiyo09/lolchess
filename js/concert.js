@@ -1,6 +1,7 @@
 /* TFT Lab — the round stage of Set 19: opening encounter (1-1) and carousel. Layout, camera, colours and pace measured in a Set 19 game
    (video supplied by the owner); positions are ground coordinates like the board's. The stage picture is that video's, cleaned and enlarged.
-   Everyone walks here: the player with a right-click, the others by themselves. In a carousel a player stays on their petal until their ring has run down. */
+   Everyone walks here: the player with a right-click, the others by themselves. In a carousel a player stays on their petal until their ring has run down;
+   a unit goes to whoever touches it first, and follows them wherever they walk from then on. */
 'use strict';
 (function (TL) {
   const PIC = 'assets/arenas/concert-stage.webp', C = 2000, ORBIT = 400, TURN = 19, WALK = 900, PETAL = 190, EDGE = 1290, TOUCH = 95;
@@ -26,7 +27,7 @@
     for (const u of s.units) {
       const by = L ? L.by[u.i] : null;
       if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, angle: o.angle }); continue; }
-      const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.node.classList.add('gone'); if (s.me?.chase === u) { s.me.chase = null; s.me.to = null; } /* somebody was faster */ if (p) { p.carry = u; p.chase = null; p.to = p.home.slice(); } } // taken: it follows its new owner home
+      const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.node.classList.add('gone'); if (p) { p.carry = u; if (!p.me) { p.to = null; p.idle = t + 1000 + Math.random() * 3000; } } } // taken: it follows its owner, who stays free to walk
       if (!p) { u.node.hidden = true; continue; }
       const d = far(u.at, p.at), go = d > 150; if (go) step(u, p.at, Math.min(d - 140, WALK * 1.15 * dt)); seat(s, u.node, u.at); s.d3.put(u.id, { at: u.at, run: go, angle: u.angle });
     }
@@ -37,11 +38,10 @@
       }
       let speed = WALK;
       if (g && out) { const o = orbit(s, s.units[g.k], t + Math.max(0, g.at - L.t) * 1000), dist = far(p.at, o.at); p.to = o.at; speed = TL.clamp(dist / Math.max(.15, g.at - L.t), 300, 1500); }
-      else if (!p.me && !p.to && t > p.idle) { p.idle = t + 1500 + Math.random() * 5000; const a = Math.random() * 7, r = Math.random() * PETAL * .75; p.to = [p.home[0] + Math.cos(a) * r, p.home[1] + Math.sin(a) * r]; speed = 420; }
-      if (p.chase) p.to = p.chase.at.slice();
+      else if (!p.me && !p.to && t > p.idle) { p.idle = t + 1500 + Math.random() * 5000; const a = Math.random() * 7, r = Math.random() * PETAL * .75, c = p.carry ? p.at : p.home; p.to = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; speed = 420; }
       const to = p.to && reach(s, p, L, p.to), run = !!to && far(p.at, to) > 2;
-      if (to) { if (step(p, to, speed * dt) && !p.chase) p.to = null; seat(s, p.node, p.at); s.d3.put(p.uid, { at: p.at, run, angle: p.angle }); }
-      if (p.me && L && out && !p.carry && !s.asked) { const u = s.units.filter(x => L.by[x.i] == null && far(x.at, p.at) < TOUCH).sort((a, b) => far(a.at, p.at) - far(b.at, p.at))[0]; if (u) { s.asked = true; p.chase = null; s.onPick?.(u.i); s.asked = false; } }
+      if (to) { if (step(p, to, speed * dt)) p.to = null; seat(s, p.node, p.at); s.d3.put(p.uid, { at: p.at, run, angle: p.angle }); }
+      if (p.me && L && out && !p.carry && !s.asked) { const u = s.units.filter(x => L.by[x.i] == null && far(x.at, p.at) < TOUCH).sort((a, b) => far(a.at, p.at) - far(b.at, p.at))[0]; if (u) { s.asked = true; s.onPick?.(u.i); s.asked = false; } }
     }
   }
   /* The end of the round: a portal opens under everyone, they leap across the stage into the one opposite and take what they carry with them */
@@ -74,7 +74,7 @@
       const c = TL.data.champ(x.champ), n = add(`<button type="button" class="cc-u cost-${c.cost}" data-car="${i}" aria-label="${TL.esc(TL.data.name(c) + ' · ' + TL.data.itn(x.item))}"><i class="cc-ring"></i><span class="cc-pic"><img src="${TL.img.champ(c.id) || ''}" alt="" draggable="false"></span><span class="cc-tag">${EYE}${TL.ui.item(x.item)}</span></button>`, [C, C]);
       const u = { i, id: 'c' + i, node: n, a: Math.PI / 2 - i / all.length * 2 * Math.PI, at: [C, C] }; u.at = orbit(s, u, t).at; s.units.push(u); list.push({ id: u.id, champ: c.id, star: 1, side: 'E', at: u.at, node: n });
       const who = o.live?.().by[i], q = who != null && s.players.find(p => p.id === who); if (q) u.at = [q.home[0] - 120, q.home[1] - 60]; // already taken when the stage is drawn again
-      n.onclick = e => { if (e.target.closest('.cc-eye')) { e.stopPropagation(); return s.onLook?.(x); } s.onLook?.(null); if (!u.by && s.me && !s.me.carry) { s.me.chase = u; s.me.to = u.at.slice(); } };
+      n.onclick = e => { if (e.target.closest('.cc-eye')) { e.stopPropagation(); return s.onLook?.(x); } s.onLook?.(null); }; // a click takes nothing: the tactician has to touch it
     });
     if (o.host) {
       const at = [C, C - 40], n = add(`<div class="cc-host">${o.host.champ ? `<span class="cc-pic"><img src="${TL.img.champ(o.host.champ) || ''}" alt="" draggable="false"></span>` : ''}</div>`, at);
@@ -98,7 +98,7 @@
     /* The player's tactician walks to a point of the screen */
     go(x, y) {
       const s = now; if (!s?.me || !s.el.isConnected) return; const b = s.field.getBoundingClientRect(), k = b.width / s.view.crop.w, L = s.o.live?.();
-      s.me.chase = null; s.me.to = reach(s, s.me, L, s.view.ground((x - b.left) / k, (y - b.top) / k)); TL.ingame.mark(s.layer, m => seat(s, m, s.me.to));
+      s.me.to = reach(s, s.me, L, s.view.ground((x - b.left) / k, (y - b.top) / k)); TL.ingame.mark(s.layer, m => seat(s, m, s.me.to));
     },
     get me() { return now?.me; },
   };

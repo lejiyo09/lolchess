@@ -2726,7 +2726,7 @@
       ${mpOn() || timerOn() ? '' : '<button class="ig-go" id="sBattleDone" title="Space · 재생 중에도 바로 적용 가능">다음 라운드</button>'}</div>`;
   }
   // everyone's picture is the tactician they play: the River Sprite for now
-  const avatar = () => TL.img.tactician('1') || '';
+  const avatar = () => TL.img.TACICON;
   function lobbyHTML() {
     const s = S(); if (!s.bots) return '';
     const candidates = new Set(possibleOpponents());
