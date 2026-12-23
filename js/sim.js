@@ -11,7 +11,7 @@
   const V = {};
   const E = TL.engine;
   const S = () => TL.state.sim;
-  let sel = null, selItem = null, calcTarget = null, liveRes = null, livePlayer = null, toolsOpen = false, scoutTarget = null, targetCostFilter = 'all', targetTraitFilter = 'all', targetTraitMenuOpen = false, targetInsightTab = 'progress', targetInsightTrait = 'arcanist';
+  let hypeFx = null, sel = null, selItem = null, calcTarget = null, liveRes = null, livePlayer = null, toolsOpen = false, scoutTarget = null, targetTraitFilter = 'all', targetInsightTab = 'progress', targetInsightTrait = 'arcanist';
   let plannerCacheBundle = null, plannerCache = null;
   function plannerData() {
     const bundle = TL.data.bundle();
@@ -682,7 +682,7 @@
         const hu = b.units.filter(u => { const c = TL.data.champ(u.champ); return c && c.traits.includes('Hyperpop'); });
         let base = TL.sum(hu.map(u => (H.hypeByStar || [3, 6, 12, 40])[Math.min(4, u.star) - 1] + u.kills * (H.perTakedown ?? 1)));
         const extra = man ? TL.sum(hu.map(u => Math.floor(u.dealt / every) + Math.floor(u.taken / every))) : 0;
-        const gain = Math.round(base * mult) + extra; T.hype += gain;
+        const gain = Math.round(base * mult) + extra; hypeFx = { was: T.hype, from: hu.map(u => ({ champ: u.champ, n: TL.clamp(Math.round((H.hypeByStar || [3, 6, 12, 40])[Math.min(4, u.star) - 1] / 3 + u.kills), 1, 7) })) }; T.hype += gain;
         const lv = (H.levels || []).filter(x => T.hype >= x).length; const up = lv > T.hypeLv; const lv0 = T.hypeLv; T.hypeLv = lv;
         log(`하이퍼팝 열광 +${gain} (총 ${T.hype}${extra ? ` · 바람잡이 저장 ${extra}` : ''})${up ? ` → 열광 레벨 ${lv} 도달` : ''}`, 'sys'); if (up) hypeRewards(lv0, lv); }
       const td = act('True Damage'); // True Damage Bling (tier text): A-Side win, B-Side lose
@@ -884,95 +884,91 @@
       }
     });
   }
+  /* Team Planner, laid out like the client's own window: units by cost on the left, the traits of the team, the team on splash cards.
+     Card frames, hexes and icons are the client's (teamplanner atlas on CommunityDragon). */
+  const traitIcon = n => { const i = TL.img.traitByName(n); return i ? `<img src="${TL.esc(i)}" alt="" title="${TL.esc(TL.data.tn(n))}">` : ''; };
   function targetPartyPlannerHTML() {
-    const s=S(), selected=targetParty(), costs=['all','1','2','3','4','5','7'];
-    const traits=targetPlannerTraits();
-    const chosenTrait=traits.find(t=>t.id===targetTraitFilter) || null;
-    if(targetTraitFilter!=='all'&&!chosenTrait) targetTraitFilter='all';
-    const roster=plannerData().champions
-      .filter(c=>(targetCostFilter==='all'||String(c.cost)===targetCostFilter)&&(!chosenTrait||(c.traits||[]).includes(chosenTrait.name)))
-      .sort((a,b)=>a.cost-b.cost||TL.data.name(a).localeCompare(TL.data.name(b),'ko'));
-    const selectedCards=selected.map(id=>{
-      const c=TL.data.champ(id);
-      return c ? '<div class="tp-selected-unit">' + TL.ui.champ(c,'xs') +
-        '<span>' + TL.esc(TL.data.name(c)) + '</span><button type="button" data-tp-remove="' + id + '" aria-label="' + TL.esc(TL.data.name(c)) + ' 제거">×</button></div>' : '';
-    }).join('');
-    const choices=roster.map(c=>{
-      const on=selected.includes(c.id),locked=!!c.unlock&&!s.unlocked[c.id];
-      return '<button type="button" class="tp-champ cost-' + c.cost + ' ' + (on?'selected ':'') + (locked?'locked':'') +
-        '" data-tp-pick="' + c.id + '" aria-pressed="' + on + '"><span class="tp-champ-art">' +
-        TL.ui.champ(c,'xs') + (locked?'<i class="tp-lock">⌑</i>':'') + (on?'<i class="tp-check">✓</i>':'') +
-        '</span><span class="tp-champ-name">' + TL.esc(TL.data.name(c)) + '</span><small>' + c.cost + '코</small></button>';
-    }).join('');
-    const selectedSynergies=traits.map(t=>{
-      const count=selected.reduce((n,id)=>{const c=TL.data.champ(id);return n+(c&&(c.traits||[]).includes(t.name)?1:0);},0);
-      if(!count) return null;
-      const next=(t.tiers||[]).find(x=>x.min>count);
-      const active=(t.tiers||[]).filter(x=>count>=x.min).pop();
-      const icon=TL.img.traitByName(t.name);
-      return {t,count,next,active,icon};
-    }).filter(Boolean).sort((a,b)=>(b.active?1:0)-(a.active?1:0)||b.count-a.count||TL.data.tn(a.t.name).localeCompare(TL.data.tn(b.t.name),'ko'));
-    const synergyRows=selectedSynergies.map(x=>
-      '<button type="button" class="tp-synergy-row ' + (x.active?'active':'') + '" data-tp-trait-use="' + TL.esc(x.t.id) + '" title="' + TL.esc(TL.data.desc(x.t)) + '">' +
-      '<span class="tp-synergy-icon">' + (x.icon?'<img src="' + TL.esc(x.icon) + '" alt="">':'◇') + '</span>' +
-      '<span class="tp-synergy-name">' + TL.esc(TL.data.tn(x.t.name)) + '<small>' + (x.t.tiers||[]).map(t=>t.min).join(' · ') + '</small></span>' +
-      '<b>' + x.count + (x.next?'<small>/' + x.next.min + '</small>':'') + '</b></button>'
-    ).join('');
-    const filterName=chosenTrait?TL.data.tn(chosenTrait.name):'전체 특성';
-    const traitMenu=targetTraitMenuOpen
-      ? '<div class="tp-filter-menu">' +
-        '<button type="button" class="tp-filter-option all ' + (!chosenTrait?'active':'') + '" data-tp-trait-filter="all"><span class="tp-filter-icon">✦</span><b>전체 특성</b><small>' + plannerData().champions.length + '</small></button>' +
-        traits.map(t=>{
-          const icon=TL.img.traitByName(t.name);
-          return '<button type="button" class="tp-filter-option ' + (chosenTrait&&chosenTrait.id===t.id?'active':'') + '" data-tp-trait-filter="' + TL.esc(t.id) + '">' +
-            '<span class="tp-filter-icon">' + (icon?'<img src="' + TL.esc(icon) + '" alt="">':'◇') + '</span>' +
-            '<b>' + TL.esc(TL.data.tn(t.name)) + '</b><small>' + (t.champions||[]).length + '</small></button>';
-        }).join('') + '</div>'
-      : '';
-    return '<div class="target-planner">' +
-      '<div class="tp-toolbar"><div><b>TEAM PLANNER</b><small>특성을 고르면 해당 특성의 챔피언만 표시돼.</small></div>' +
-      '<div class="tp-actions"><button type="button" class="sm" data-tp-snapshot>현재 보드 불러오기</button>' +
-      '<button type="button" class="sm ghost" data-tp-clear>초기화</button></div></div>' +
-      '<div class="tp-filter-row"><div class="tp-filter-wrap"><button type="button" class="tp-filter-trigger" data-tp-filter-toggle aria-expanded="' + targetTraitMenuOpen + '">' +
-      '<span class="tp-filter-trigger-icon">☷</span><span>Filter</span><b>' + TL.esc(filterName) + '</b><small>▾</small></button>' + traitMenu + '</div>' +
-      '<div class="tp-cost-tabs">' + costs.map(v=>'<button type="button" class="tp-cost-tab ' + (targetCostFilter===v?'active':'') +
-      '" data-tp-cost="' + v + '">' + (v==='all'?'전체':v+'코') + '</button>').join('') + '</div>' +
-      '<span class="tp-roster-count">' + roster.length + '명</span></div>' +
-      '<div class="tp-modal-layout"><section class="tp-library"><div class="tp-library-head"><b>' +
-      (chosenTrait?TL.esc(filterName)+' 챔피언':'챔피언') + '</b><small>' + (chosenTrait?'선택한 시너지 소속':'코스트별 목록') + '</small></div>' +
-      '<div class="tp-roster">' + (choices || '<div class="tp-no-results">해당 조건의 챔피언이 없어. 필터를 바꿔 봐.</div>') + '</div></section>' +
-      '<aside class="tp-party-preview"><div class="tp-preview-head"><b>선택한 팀</b><strong>' + selected.length + '/10</strong></div>' +
-      '<div class="tp-slot-count">팀 슬롯 ' + targetPartySlots() + '/10 · 내셔 남작은 2칸 사용</div>' +
-      '<div class="tp-selected-list">' + (selectedCards || '<div class="tp-empty-party">챔피언을 선택해 팀을 구성해.</div>') + '</div>' +
-      '<div class="tp-synergy-panel"><div class="tp-synergy-head"><b>시너지</b><small>' + selectedSynergies.length + '개</small></div>' +
-      '<div class="tp-synergy-list">' + (synergyRows || '<div class="tp-empty-synergy">팀을 구성하면 시너지가 여기에 표시돼.</div>') + '</div>' +
-      '<small class="tp-synergy-hint">시너지를 누르면 해당 특성 챔피언으로 필터링돼.</small></div>' +
-      '<div class="tp-preview-foot">해금형 챔피언은 자물쇠로 표시돼. 선택하면 목표 파티와 해금 추적에 반영돼.</div></aside></div></div>';
+    const s = S(), selected = targetParty(), traits = targetPlannerTraits(), filter = traits.find(t => t.id === targetTraitFilter) || null;
+    if (!filter) targetTraitFilter = 'all';
+    const roster = plannerData().champions.filter(c => !filter || (c.traits || []).includes(filter.name)).sort((a, b) => TL.data.name(a).localeCompare(TL.data.name(b), 'ko'));
+    const unit = c => { const on = selected.includes(c.id), art = TL.img.champ(c.id);
+      return `<button type="button" class="pl-u c${c.cost} ${on ? 'on' : ''}" data-tp-pick="${c.id}" aria-pressed="${on}" title="${TL.esc(TL.data.name(c))}"><span class="pl-pic">${art ? `<img src="${art}" alt="" loading="lazy">` : ''}${c.unlock ? `<i class="pl-lock ${s.unlocked[c.id] ? 'open' : ''}" title="${s.unlocked[c.id] ? '해금됨' : '해금 필요'}"></i>` : ''}<span class="pl-ti">${(c.traits || []).map(traitIcon).join('')}</span></span><b>${TL.esc(TL.data.name(c))}</b></button>`; };
+    const costs = [...new Set(roster.map(c => c.cost))].sort((a, b) => a - b);
+    const team = selected.map(id => TL.data.champ(id)).filter(Boolean).sort((a, b) => a.cost - b.cost), free = Math.max(0, 10 - targetPartySlots());
+    const cards = team.map(c => { const art = TL.img.champSplash(c.id) || TL.img.champ(c.id);
+      return `<button type="button" class="pl-card c${c.cost}" data-tp-remove="${c.id}" title="${TL.esc(TL.data.name(c))} 빼기">${art ? `<img src="${art}" alt="">` : ''}<span class="pl-ti">${(c.traits || []).map(traitIcon).join('')}</span><b>${TL.esc(TL.data.name(c))}</b></button>`; }).join('') + '<span class="pl-card none"></span>'.repeat(free);
+    const syn = traits.map(t => { const n = team.filter(c => (c.traits || []).includes(t.name)).length; if (!n) return null; const tiers = t.tiers || [], at = tiers.filter(x => n >= x.min).length; return { t, n, at, max: tiers.length, next: (tiers.find(x => x.min > n) || tiers[tiers.length - 1] || {}).min || n }; }).filter(Boolean).sort((a, b) => (b.at > 0) - (a.at > 0) || b.at / b.max - a.at / a.max || b.n - a.n);
+    const tone = x => !x.at ? 0 : x.max === 1 ? 5 : x.at === x.max && x.max > 3 ? 4 : Math.min(3, x.max === 2 ? x.at * 2 - 1 : x.at);
+    const code = TL.planner.encode(team.map(c => c.id)).code;
+    return `<div class="pl">
+      <button type="button" class="pl-back" data-close aria-label="뒤로"><i></i></button><h3>팀 플래너 <i class="pl-help" title="챔피언을 눌러 팀에 넣고, 팀 카드를 눌러 빼. 특성 육각형을 누르면 그 특성의 챔피언만 보여.">?</i></h3><button type="button" class="win-x" data-close aria-label="닫기"></button>
+      <div class="pl-list"><label class="pl-filter"><span>특성</span><select data-tp-filter><option value="all">전체</option>${traits.map(t => `<option value="${TL.esc(t.id)}" ${filter === t ? 'selected' : ''}>${TL.esc(TL.data.tn(t.name))}</option>`).join('')}</select></label>
+        ${costs.map(n => `<h4><i></i>${n}</h4><div class="pl-row">${roster.filter(c => c.cost === n).map(unit).join('')}</div>`).join('')}</div>
+      <div class="pl-syn">${syn.map(x => `<button type="button" class="t${tone(x)} ${filter === x.t ? 'on' : ''}" data-tp-trait-use="${TL.esc(x.t.id)}" title="${TL.esc(TL.data.tn(x.t.name) + '\n' + TL.data.desc(x.t))}"><i>${traitIcon(x.t.name)}</i>${x.n}/${x.next}</button>`).join('')}</div>
+      <div class="pl-team"><div class="pl-name"><label class="pl-pen" for="tpName"><i></i></label><input id="tpName" maxlength="24" value="${TL.esc(s.targetName || '')}" placeholder="새로운 팀" aria-label="팀 이름"/><button type="button" class="pl-tog ${s.targetOff ? '' : 'on'}" role="switch" aria-checked="${!s.targetOff}" data-tp-show title="상점에 목표 챔피언 표시"><i></i></button></div>
+        <div class="pl-cards">${cards}</div>
+        <div class="pl-foot"><button type="button" class="pl-btn" data-tp-clear>초기화</button><button type="button" class="pl-btn" data-tp-snapshot>현재 보드 불러오기</button>${team.length ? `<button type="button" class="pl-btn" data-tpcopy="${TL.esc(code)}">팀 코드 복사</button>` : ''}</div></div></div>`;
   }
+  // Windows are drawn at the client's size and scaled to the screen
+  const scaleWindow = () => { const m = TL.$('#modal .modal'), w = m?.classList.contains('planner-modal') ? [1533, 760] : m?.classList.contains('settings-modal') ? [1120, 626, 0.72, 0.86] : null; if (w) m.style.setProperty('--win', Math.max(Math.min(innerWidth * (w[2] || 0.97) / w[0], innerHeight * (w[3] || 0.95) / w[1]), Math.min(0.6, innerWidth * 0.97 / w[0]))); };
+  addEventListener('resize', scaleWindow);
   function openTargetPartyPlanner() {
-    TL.modal('팀 플래너',targetPartyPlannerHTML(),{buttons:[{label:'완료',cls:'primary'}],onOpen:body=>{
-      const filterToggle=body.querySelector('[data-tp-filter-toggle]');
-      if(filterToggle) filterToggle.onclick=()=>{targetTraitMenuOpen=!targetTraitMenuOpen;openTargetPartyPlanner();};
-      body.querySelectorAll('[data-tp-trait-filter]').forEach(b=>b.onclick=()=>{
-        targetTraitFilter=b.dataset.tpTraitFilter||'all';targetTraitMenuOpen=false;openTargetPartyPlanner();
+    const top = TL.$('#modalBody .pl-list')?.scrollTop || 0;
+    TL.modal('팀 플래너', targetPartyPlannerHTML(), { className: 'planner-modal', onOpen: body => {
+      scaleWindow(); body.querySelector('.pl-list').scrollTop = top;
+      const on = (q, fn) => body.querySelectorAll(q).forEach(b => b.onclick = () => fn(b)), redo = () => { TL.save(); render(); openTargetPartyPlanner(); };
+      on('[data-close]', TL.closeModal); TL.planner.bind(body);
+      body.querySelector('[data-tp-filter]').onchange = e => { targetTraitFilter = e.target.value; openTargetPartyPlanner(); TL.$('#modalBody .pl-list').scrollTop = 0; };
+      on('[data-tp-trait-use]', b => { targetTraitFilter = targetTraitFilter === b.dataset.tpTraitUse ? 'all' : b.dataset.tpTraitUse; openTargetPartyPlanner(); TL.$('#modalBody .pl-list').scrollTop = 0; });
+      body.querySelector('#tpName').onchange = e => { S().targetName = e.target.value.trim(); TL.save(); };
+      on('[data-tp-show]', () => { S().targetOff = !S().targetOff; redo(); });
+      on('[data-tp-pick]', b => {
+        const id = b.dataset.tpPick, list = targetParty();
+        if (list.includes(id)) S().targetParty = list.filter(x => x !== id);
+        else { const next = [...list, id]; if (next.reduce((n, x) => n + (x === BARON ? 2 : 1), 0) > 10) return TL.toast('팀은 최대 10명(내셔 남작은 2칸)이야.', 'err'); S().targetParty = next; }
+        redo();
       });
-      body.querySelectorAll('[data-tp-trait-use]').forEach(b=>b.onclick=()=>{
-        targetTraitFilter=b.dataset.tpTraitUse||'all';targetTraitMenuOpen=false;openTargetPartyPlanner();
+      on('[data-tp-remove]', b => { S().targetParty = targetParty().filter(x => x !== b.dataset.tpRemove); redo(); });
+      on('[data-tp-snapshot]', () => {
+        S().targetParty = [...new Set(S().board.map(u => u.champ))].filter(id => TL.data.champ(id) && !TL.data.champ(id).formOf).slice(0, 10);
+        while (targetPartySlots() > 10) S().targetParty.pop(); redo();
       });
-      body.querySelectorAll('[data-tp-cost]').forEach(b=>b.onclick=()=>{targetCostFilter=b.dataset.tpCost;openTargetPartyPlanner();});
-      body.querySelectorAll('[data-tp-pick]').forEach(b=>b.onclick=()=>{
-        const id=b.dataset.tpPick,list=targetParty();
-        if(list.includes(id)) S().targetParty=list.filter(x=>x!==id);
-        else {const next=[...list,id],slots=next.reduce((n,x)=>n+(x===BARON?2:1),0);if(next.length>10||slots>10)return TL.toast('목표 파티는 최대 10명(내셔 남작은 2칸)이야.','err');S().targetParty=next;}
-        TL.save();render();openTargetPartyPlanner();
-      });
-      body.querySelectorAll('[data-tp-remove]').forEach(b=>b.onclick=()=>{S().targetParty=targetParty().filter(x=>x!==b.dataset.tpRemove);TL.save();render();openTargetPartyPlanner();});
-      const snap=body.querySelector('[data-tp-snapshot]');if(snap)snap.onclick=()=>{
-        const seen=new Set();S().targetParty=S().board.map(u=>u.champ).filter(id=>{if(!id||seen.has(id)||!TL.data.champ(id)||TL.data.champ(id).formOf)return false;seen.add(id);return true;}).slice(0,10);
-        while(targetPartySlots()>10)S().targetParty.pop();TL.save();render();openTargetPartyPlanner();
-      };
-      const clear=body.querySelector('[data-tp-clear]');if(clear)clear.onclick=()=>{S().targetParty=[];TL.save();render();openTargetPartyPlanner();};
-    }});
+      on('[data-tp-clear]', () => { S().targetParty = []; redo(); });
+    } });
+  }
+
+  /* Settings window, laid out like the client's: categories on the left, buttons, switches and radio buttons on the right. */
+  let settingsTab = 'general';
+  function settingsHTML() {
+    const s = S(), set = TL.state.settings, enc0 = encOf(), me = power(s.board, TRS(s.board)), typ = typicalOpp(s.stage, s.round);
+    const btn = (id, t, cls = '') => `<button type="button" class="st-btn ${cls}" id="${id}">${t}</button>`;
+    const sw = (id, on, t, off = '') => `<div class="st-sw"><button type="button" role="switch" aria-checked="${on}" class="${on ? 'on' : ''}" id="${id}" ${off ? 'disabled' : ''} aria-label="${t}"><i></i></button><span>${t}${off ? `<small>${off}</small>` : ''}</span></div>`;
+    const radio = (name, t, list, cur) => `<div class="st-radio" role="radiogroup" aria-label="${t}"><b>${t}</b>${list.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(cur) === String(v) ? 'checked' : ''}/><i></i>${l}</label>`).join('')}</div>`;
+    const speed = set.battleSpeed || TL.data.rules().timers?.combatSpeed || 4;
+    const page = {
+      general: `<p>현재 게임 ${rid()}${enc0 ? ' · 조우자 ' + TL.esc(TL.data.name(enc0)) : ''} · 봇 ${TL.esc(diffOf().ko)}</p><div class="st-col">${btn('sNew', '새 게임')}${btn('sRestart', '라운드 처음으로')}${btn('sSetTools', '도구 · 기록 · 규칙')}${btn('sSetReview', '복기')}</div>
+        <small class="st-note" title="훈련용 전투력 (model): 내 보드 vs 이 라운드 표준 상대(Lv${typ.units})">전투력 ${me.p.toFixed(0)} · 이 라운드 표준 ${typ.p.toFixed(0)}</small>`,
+      graphics: sw('sSet3d', set.battle3d !== false, '3D 모델') + sw('sImm', simImm(), '전체 화면'),
+      play: radio('stSpeed', '전투 속도', [[1, '1×'], [2, '2×'], [4, '4×']], speed) + radio('stMode', '전투 방식', [['battle', '실전 전투'], ['auto', '자동 추정'], ['manual', '수동 입력']], s.combatMode) + sw('sTimer', timerOn(), '라운드 제한 시간', s.mp ? '멀티플레이 중에는 항상 켜져 있어' : ''),
+    }[settingsTab];
+    return `<div class="st"><header><h3>설정</h3><small>${TL.esc(TL.APP_VERSION)}</small><button type="button" class="win-x" data-close aria-label="닫기"></button></header>
+      <nav>${[['general', '일반'], ['graphics', '그래픽'], ['play', '게임플레이']].map(([k, t]) => `<button type="button" class="${settingsTab === k ? 'on' : ''}" data-st-tab="${k}">${t}</button>`).join('')}</nav>
+      <div class="st-page">${page}</div>${settingsTab === 'general' ? `<footer>${s.board.length ? `<button type="button" data-tpcopy="${TL.esc(TL.planner.encode(s.board.map(u => u.champ)).code)}">내 보드 팀 코드</button>` : ''}<button type="button" id="sSetApp">앱 설정</button></footer>` : ''}</div>`;
+  }
+  function openSettings() {
+    TL.modal('설정', settingsHTML(), { className: 'settings-modal', onOpen: body => {
+      scaleWindow(); const s = S(), q = (id, fn) => { const e = body.querySelector(id); if (e) e.onclick = fn; }, redo = () => { TL.save(); render(); openSettings(); };
+      body.querySelectorAll('[data-close]').forEach(b => b.onclick = TL.closeModal); TL.planner.bind(body);
+      body.querySelectorAll('[data-st-tab]').forEach(b => b.onclick = () => { settingsTab = b.dataset.stTab; openSettings(); });
+      q('#sNew', () => TL.confirm('새 게임', '진행 중인 게임을 버리고 새로 시작할까?' + (mpOn() ? ' (멀티플레이 방에서도 나가)' : ''), () => { if (mpOn() && TL.mp) TL.mp.disconnect(true); TL.state.sim = null; TL.save(); render(); }, '새 게임', 'danger'));
+      q('#sRestart', () => { if (mpOn()) return TL.toast('멀티플레이 중에는 되돌리기를 쓸 수 없어.'); if (!s.roundStart) return TL.toast('되돌릴 시작 상태가 없어.'); TL.confirm('라운드 시작으로 되돌리기', `${s.roundStart.stage}-${s.roundStart.round} 계획 단계 시작 상태로 되돌릴까? (같은 상황 반복 연습용 · 실제 게임엔 없는 기능)`, () => { const keepLog = s.log, keepHist = s.history; const rs = s.roundStart; TL.state.sim = TL.clone(rs); TL.state.sim.log = keepLog; TL.state.sim.history = keepHist; TL.state.sim.roundStart = TL.clone(rs); log('라운드 시작 상태로 되돌림(연습)', 'sys'); TL.save(); render(); }); });
+      q('#sSetTools', () => { TL.closeModal(); toolsOpen = true; render(); }); q('#sSetReview', review); q('#sSetApp', () => { TL.closeModal(); TL.go('settings'); });
+      q('#sSet3d', () => { TL.state.settings.battle3d = TL.state.settings.battle3d === false; TL.ingame.closeHome(true); redo(); });
+      q('#sImm', () => { TL.state.settings.simImm = !simImm(); redo(); });
+      q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; redo(); });
+      body.querySelectorAll('[name=stSpeed]').forEach(r => r.onchange = () => { TL.state.settings.battleSpeed = +r.value; TL.save(); });
+      body.querySelectorAll('[name=stMode]').forEach(r => r.onchange = () => { if (s.phase !== 'combat' && !mpOn()) s.combatMode = r.value; else TL.toast(mpOn() ? '멀티플레이 중에는 실전 전투 고정이야.' : '전투가 끝난 뒤에 바꿀 수 있어.'); redo(); });
+    } });
   }
 
   // TFT-style center-screen unlock card. Queue simultaneous unlocks so notices never overlap.
@@ -2306,20 +2302,29 @@
     while (usedTeamSlots(s.board) > maxTeamSlots()) { const u = s.board[s.board.length - 1]; const f = benchFree(); if (f >= 0) { s.board.pop(); delete u.pos; s.bench[f] = u; log(`시간 초과 — 배치 초과 유닛 ${TL.data.name(TL.data.champ(u.champ))} 대기석으로`, 'sys'); } else { sell(u.id); } }
     s.pendingCheckpoint = null; log('시간 초과 — 전투 시작', 'sys'); fight();
   }
-  function timerTick() {
+  /* Seconds and bars of the running phase. A bar shrinks on its own, frame by frame, until the clock ends; it is only set again when it is new or the clock moved. */
+  function paintTimer(left) {
+    const s = S(), el = document.getElementById('rTimer'); if (!el || !s.timer) return;
+    el.textContent = Math.ceil(left); el.classList.toggle('red-t', left <= 5); el.parentNode.classList.toggle('low', left <= 5); TL.$$('.t-sec').forEach(x => x.textContent = Math.ceil(left));
+    TL.$$('.t-bar, #rBar').forEach(x => {
+      if (x._clock === s.timer.at) return; x._clock = s.timer.at; x._run?.cancel(); x.style.transform = 'scaleX(0)';
+      if (left > 0) x._run = x.animate([{ transform: `scaleX(${Math.min(1, left / (s.timer.sec || 1))})` }, { transform: 'scaleX(0)' }], { duration: left * 1000 });
+    });
+  }
+  function timerTick(drawing) { // drawing: called by render(), which must not end a phase itself
     if (!TL.state) return; const s = S(); const el = document.getElementById('rTimer');
-    if (s && mpOn() && s.mp.host) mpHostTick();
+    if (!drawing && s && mpOn() && s.mp.host) mpHostTick();
     if (!timerOn()) { if (el) el.textContent = ''; return; }
     const d = phaseDur();
     if (!d) { if (el) el.textContent = s.phase === 'mpwait' ? '전투 준비' : s.phase === 'mpnext' ? '다음 단계 대기' : '-'; return; }
     if (!s.timer || s.timer.key !== d.key) s.timer = { key: d.key, at: Date.now() + d.sec * 1000, sec: d.sec };
     if (mpOn() && s.mp.clock && s.mp.clock.key === d.key && s.timer.at !== s.mp.clock.at && !s.timer.fired) { s.timer.at = s.mp.clock.at; s.timer.sec = Math.round((s.mp.clock.at - Date.now()) / 1000); }
     const left = Math.max(0, (s.timer.at - Date.now()) / 1000);
-    if (el) { el.textContent = Math.ceil(left); el.classList.toggle('red-t', left <= 5); el.parentNode.classList.toggle('low', left <= 5); TL.$$('.t-sec').forEach(x => x.textContent = Math.ceil(left)); TL.$$('.t-bar').forEach(x => x.style.transform = `scaleX(${Math.min(1, left / (s.timer.sec || 1))})`); const bar = document.getElementById('rBar'); if (bar) bar.style.transform = `scaleX(${Math.min(1, left / (s.timer.sec || 1))})`; }
+    paintTimer(left); if (drawing) return;
     if (left > 0 || s.timer.fired) return;
     s.timer.fired = true; try { timeUp(); } catch (e) { console.error(e); }
   }
-  if (TL.bgEvery) TL.bgEvery(timerTick, 250); else setInterval(timerTick, 250); // worker ticker: the host keeps the round clock running in a hidden tab
+  if (TL.bgEvery) TL.bgEvery(() => timerTick(), 250); else setInterval(() => timerTick(), 250); // worker ticker: the host keeps the round clock running in a hidden tab
 
   /* ---------- augments ---------- */
   function genAugOffer(tier) {
@@ -2419,12 +2424,7 @@
     <div class="hud-tools">
       <button class="ht-b" id="sTarget" title="팀 플래너 · 목표 파티 설정" aria-label="팀 플래너"><i></i>${targetParty().length ? `<b>${targetParty().length}</b>` : ''}</button>
       <button class="ht-b log" id="sToolsOpen" title="도구 · 기록 · 규칙" aria-label="도구 · 기록 · 규칙"><i></i></button>
-      <details class="tt-more"><summary class="ht-b gear" title="게임 설정" aria-label="게임 설정"><i></i></summary><div class="tt-pop">
-        ${enc0 ? `<span class="tiny" title="${TL.esc(TL.data.desc(enc0))}">조우자: ${TL.esc(TL.data.name(enc0))}</span>` : ''}
-        <span class="tiny">${({ battle: '전투: 실전 전투 엔진', auto: '전투: 자동 추정', manual: '전투: 수동 입력' })[s.combatMode] || s.combatMode} · 봇 ${TL.esc(diffOf().ko)}</span>
-        <span class="tiny" title="훈련용 전투력 (model): 내 보드 vs 이 라운드 표준 상대(Lv${typ.units})">전투력 ${me.p.toFixed(0)} vs 표준 ${typ.p.toFixed(0)}</span>
-        <button class="sm" id="sImm">${simImm() ? '앱 메뉴 보기' : '전체 화면으로'}</button><button class="sm" id="sMode">전투 방식 바꾸기</button>${s.mp ? '' : `<button class="sm ${s.timerOn ? 'on' : ''}" id="sTimer" title="실전처럼 라운드 제한 시간(계획 30초 · 증강 43/58초 · 회전초밥 6초/쌍). 시간이 끝나면 자동 진행">타이머 ${s.timerOn ? '켜짐' : '꺼짐'}</button>`}<button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button>
-        ${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</div></details>
+      <button class="ht-b gear" id="sGear" title="설정" aria-label="설정"><i></i></button>
     </div>
 
     ${scoutBot ? `<div class="scout-boardbar"><b>${TL.esc(scoutBot.name || '상대 플레이어')}</b><span>Lv${scoutBot.level || 1} · ${scoutBoard.length}명 배치</span><small>${scoutBoardRound === rid() ? '현재 라운드 배치' : '최근 배치 ' + TL.esc(scoutBoardRound)}</small><button class="igb" id="sScoutBack">내 전장</button></div>` : ''}
@@ -2463,7 +2463,7 @@
     </div>`;
     if (keepCombat) { const fresh = el.querySelector('.combat-panel'); if (fresh) fresh.replaceWith(keepCombat); }
     TL.ingame.attach(el.querySelector('.ig'), render);
-    bind(!!keepCombat);
+    bind(!!keepCombat); timerTick(true);
   }
   function combatHTML() {
     const s = S(); const pb = s.pendingBattle || {}; const win = pb.winner === 'P';
@@ -2688,7 +2688,7 @@
             const k = +id.split(':')[1];
             return `<button class="hb sc sc-r${k} inst" data-buy="${i}" title="신비로운 악기 — 1~5등급 모두 무료. 등급별 1개만 보유 가능. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금."><span class="sc-art"><img class="fb" src="https://tftraits.com/assets/set19/traits/da_mysticinstrument19.png" alt="" draggable="false" onerror="this.remove()"></span><span class="sc-fr"></span><span class="sc-nm">신비로운 악기 ${k}등급</span><span class="sc-cost">${cost(0)}</span></button>`;
           }
-          const own = ownedCopies(id), up = shopUpgradePreview(id), mine = targetParty().includes(id);
+          const own = ownedCopies(id), up = shopUpgradePreview(id), mine = !S().targetOff && targetParty().includes(id);
           return shopCard(TL.data.champ(id), {
             attr: `data-buy="${i}" ${s2.gold < TL.data.champ(id).cost ? 'data-poor="1"' : ''}`,
             cls: `${own ? 'owned' : ''} ${up ? 'upgrade-ready upgrade-' + up : ''}`, tip: ` · 보유 ${own}장 · 풀 ${s2.pool[id]}장`,
@@ -2753,14 +2753,11 @@
   function bind(keptCombat) {
     const s = S();
     const q = (id, fn) => { const e = TL.$(id); if (e) e.onclick = fn; };
-    q('#sImm', () => { TL.state.settings.simImm = !simImm(); TL.save(); render(); });
     { const t = TL.$('#sTools'); if (t) t.addEventListener('toggle', () => { const opened = t.open; if (opened && !toolsOpen) { toolsOpen = true; render(); } else toolsOpen = opened; }); }
     q('#sToolsOpen', () => { toolsOpen = true; render(); });
-    q('#sNew', () => TL.confirm('새 게임', '진행 중인 게임을 버리고 새로 시작할까?' + (mpOn() ? ' (멀티플레이 방에서도 나가)' : ''), () => { if (mpOn() && TL.mp) TL.mp.disconnect(true); TL.state.sim = null; TL.save(); render(); }, '새 게임', 'danger'));
     q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
-    q('#sMode', () => { if (s.phase === 'combat') return; if (mpOn()) return TL.toast('멀티플레이 중에는 실전 전투 고정이야.'); s.combatMode = ({ battle: 'auto', auto: 'manual', manual: 'battle' })[s.combatMode] || 'battle'; TL.save(); render(); });
     q('#sBattleDone', finishBattle);
-    q('#mpLocal', () => mpGoLocal('수동 전환')); q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; TL.save(); render(); });
+    q('#mpLocal', () => mpGoLocal('수동 전환'));
     TL.planner.bind(TL.$('#view-sim') || document);
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
     TL.$$('[data-scout-self]').forEach(b => b.onclick = () => scout(null));
@@ -2768,8 +2765,7 @@
     q('#sRecap', () => { const m = TL.$('#sMeter'); if (m && m.innerHTML) m.hidden = !m.hidden; else TL.toast('전투가 끝나면 볼 수 있어.'); });
     const arena = TL.$('#sArena');
     if (arena && liveRes && !keptCombat) { const sp = TL.state.settings.battleSpeed || TL.data.rules().timers?.combatSpeed || 4; /* 전투 재생 기본 4배속 (사용자 요청 · 실제 게임보다 빠름) */ livePlayer = TL.battle.play(arena, liveRes, { near: TL.ingame.isPortrait(), speed: sp, onEnd: () => { const m = TL.$('#sMeter'); if (m) { m.innerHTML = TL.battle.meterHTML(liveRes); m.hidden = false; } const r = TL.$('#sBattleRes'); if (r) r.hidden = false; } }); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
-    q('#sRestart', () => { if (mpOn()) return TL.toast('멀티플레이 중에는 되돌리기를 쓸 수 없어.'); if (!s.roundStart) return TL.toast('되돌릴 시작 상태가 없어.'); TL.confirm('라운드 시작으로 되돌리기', `${s.roundStart.stage}-${s.roundStart.round} 계획 단계 시작 상태로 되돌릴까? (같은 상황 반복 연습용 · 실제 게임엔 없는 기능)`, () => { const keepLog = s.log, keepHist = s.history; const rs = s.roundStart; TL.state.sim = TL.clone(rs); TL.state.sim.log = keepLog; TL.state.sim.history = keepHist; TL.state.sim.roundStart = TL.clone(rs); log('라운드 시작 상태로 되돌림(연습)', 'sys'); TL.save(); render(); }); });
-    q('#sTarget', openTargetPartyPlanner); q('#sUnlockTrack', openTargetUnlockTracker); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
+    q('#sTarget', openTargetPartyPlanner); q('#sGear', openSettings); q('#sUnlockTrack', openTargetUnlockTracker); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
     q('#sTdSide', () => { s.tdSide = (s.tdSide || 'A') === 'A' ? 'B' : 'A'; trk().bLoss = 0; log(`True Damage 레코드 ${s.tdSide}면으로 전환`, 'sys'); TL.save(); render(); });
     q('#sLock', () => { s.locked = !s.locked; TL.save(); render(); });
     q('#sReview', review); q('#sReview2', review);
@@ -2809,6 +2805,16 @@
     const count = TL.$('.ig-count'), used = usedTeamSlots(s.board), max = maxTeamSlots();
     if (s.phase === 'planning' && !viewBot) { count.hidden = false; count.innerHTML = `<i></i>${used}/${max}`; count.classList.toggle('over', used > max); }
     if (live) { if (!viewBot) livePlayer?.statics(units3d); } else homeStage.d3.statics(units3d);
+    { // what the player's own traits put on the arena
+      const mine = TRS(s.board), on = n => !viewBot && mine.some(x => x.name === n && x.active >= 0), T = trk(), levels = TL.data.rules().hyperpop?.levels || [];
+      const field = live ? TL.$('#sArena .ar-field') : homeStage.field, v = live && livePlayer ? livePlayer.view : view, spot = u => v.centre(4 + Math.floor(u.pos / 7), u.pos % 7);
+      const o = { hype: on('Hyperpop') ? T.hype : null, next: levels.find(x => x > T.hype), bling: on('True Damage') ? T.bling : null, ionic: on('Ionic Spark') ? 4 + 2 * mine.find(x => x.name === 'Ionic Spark').active + 2 : 0 };
+      if (field) TL.traitFx.props(field, v, o, live ? null : on('Pentakill') ? s.board.filter(u => TL.data.champ(u.champ)?.traits.includes('Pentakill')).map(spot) : []);
+      if (hypeFx && !live) {
+        const h = hypeFx; hypeFx = null;
+        if (o.hype != null) TL.traitFx.gather(field, v, h.from.map(f => { const u = s.board.find(b => b.champ === f.champ && b.pos != null); return u && { at: spot(u), n: f.n }; }).filter(Boolean), { was: h.was, hype: T.hype, levels });
+      }
+    }
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
     TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
     TL.$$('[data-cons-info]').forEach(b => b.onclick = () => {

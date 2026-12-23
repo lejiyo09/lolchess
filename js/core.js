@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.47.0';
+  const APP_VERSION = '2.48.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -139,8 +139,7 @@ window.TL = window.TL || {};
   };
   TL.modal = (title, html, opts = {}) => {
     TL.$('#modalTitle').textContent = title; TL.$('#modalBody').innerHTML = html;
-    const back = TL.$('#modal'); const modalBox = TL.$('.modal', back); if (modalBox) modalBox.classList.toggle('scout-modal', opts.className === 'scout-modal'); back.classList.add('show');
-    if (modalBox) modalBox.classList.toggle('scout-detail-modal', opts.className === 'scout-detail-modal');
+    const back = TL.$('#modal'); const modalBox = TL.$('.modal', back); if (modalBox) modalBox.className = 'modal ' + (opts.className || ''); back.classList.add('show');
     const foot = TL.$('#modalFoot'); foot.innerHTML = '';
     (opts.buttons || []).forEach(b => {
       const btn = document.createElement('button'); btn.textContent = b.label; if (b.cls) btn.className = b.cls;

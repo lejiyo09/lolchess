@@ -45,7 +45,7 @@
       el.append(home.field); if (live) home.d3.stop();
       return home;
     },
-    closeHome() { home.d3?.stop(); },
+    closeHome(reset) { home.d3?.stop(); if (reset) home.field = null; }, // reset: build it again (3D switched on or off)
     /* 28 hexes of one player. flip: shown as the opponent on the far side */
     board(el, units, view, opts = {}) {
       const at = pos => opts.flip ? [3 - Math.floor(pos / 7), 6 - pos % 7] : [4 + Math.floor(pos / 7), pos % 7];

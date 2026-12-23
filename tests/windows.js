@@ -1,0 +1,41 @@
+/* 타이머 막대 · 팀 플래너 · 설정 창 · 특성 소품과 이펙트. node tests/windows.js */
+const { chromium } = require('playwright'), path = require('path');
+(async () => {
+  let bad = 0; const ok = (c, m) => { console.log(`  ${c ? '✓' : '✗'} ${m}`); if (!c) bad++; };
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/^https?:/, r => r.abort());
+  await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => window.TL?.state && TL.views?.sim);
+  await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.click('#ngStart');
+  const board = (traits, level = 10) => p.evaluate(([traits, level]) => {
+    const s = TL.state.sim, seen = new Set(), L = traits.flatMap(([t, n]) => TL.data.champs().filter(c => c.traits.includes(t) && !c.formOf && c.cost < 6).slice(0, n)).filter(c => !seen.has(c.id) && seen.add(c.id));
+    Object.assign(s, { phase: 'planning', stage: 4, round: 2, level, combatMode: 'battle', choices: [], pendingBattle: null, board: L.map((c, i) => ({ id: 'z' + i, champ: c.id, star: 2, items: [], pos: (i * 5) % 28 })) }); TL.state.settings.battle3d = false; TL.views.sim.render();
+  }, [traits, level]);
+  const count = q => p.locator(q).count(), S = f => p.evaluate(f);
+
+  await board([['Hyperpop', 4], ['Ionic Spark', 3], ['True Damage', 3]]);
+  await p.waitForTimeout(400); const w = () => S(() => +getComputedStyle(document.querySelector('#rBar')).transform.match(/[\d.]+/)[0]), at = []; for (let i = 0; i < 6; i++) { at.push(await w()); await p.waitForTimeout(40); }
+  ok(at.every((x, i) => !i || x < at[i - 1]), 'the timer bar shrinks between ticks, not in steps ' + at.join(' '));
+  await S(() => TL.views.sim.render()); const again = await w(); ok(again < at[5] && at[5] - again < 0.03, 'redrawing the page does not make it jump');
+
+  ok(await count('.ig-home .fx-device') === 1 && await count('.ig-home .fx-table') === 1 && await count('.ig-home .fx-pad') === 1 && await count('.fx-fan') === 6, 'Hyperpop device, record player, star stage with fans');
+  await S(() => { const s = TL.state.sim; s.timerOn = false; TL.views.sim.render(); TL.views.sim._api.fight(); }); await p.click('#sArena [data-sp=skip]'); ok(await count('#sArena .fx-device') === 1, 'the props stay during the fight');
+  await S(() => TL.views.sim._api.finishBattle()); ok(await count('.ar-gather') === 1, 'Hype flies into the device after the fight'); await p.waitForTimeout(3800);
+  const [txt, hype] = await S(() => [document.querySelector('.ig-home [data-hype]').textContent, (t => t.hype)(Object.values(TL.state.sim).find(x => x && x.hype != null) || {})]); ok(hype > 0 && txt.startsWith(hype + ' / ') && await count('.ar-gather') === 0, 'the counter ends on ' + txt);
+
+  await board([['Pentakill', 4], ['Disco', 1]]); ok(await count('.ig-home .fx-lava') >= 3 && await count('.fx-device') === 0, 'lava under Pentakill units only');
+  const fx = await S(() => { // both effects on a bare field, without waiting for a fight to reach them
+    const f = document.createElement('div'); f.className = 'ar-field'; const v = TL.arena.view(false); f.innerHTML = v.hexes(); document.body.append(f); const t = TL.traitFx.battle(f, v, { units: [] });
+    t.on(['x', 'omb']); t.frame({ u: [], b: [['n', 3, 3]] }); const r = [f.querySelectorAll('.fx-disco polygon').length, f.querySelectorAll('.fx-band').length, !!f.querySelector('.fx-ball:not([hidden])')]; t.frame({ u: [] }); r.push(!!f.querySelector('.fx-ball[hidden]')); f.remove(); return r; });
+  ok(fx.join() === '100,2,true,true', 'dance floor, ring of notes, mirror ball ' + fx);
+
+  await p.click('#sTarget'); ok(await count('.pl-u') > 50, 'Team Planner'); const pick = await p.locator('.pl-u').nth(3).getAttribute('data-tp-pick');
+  await p.click(`[data-tp-pick="${pick}"]`); ok(await count('.pl-card:not(.none)') === 1 && await count('.pl-u.on') === 1 && await count('.pl-syn button') > 0, 'a champion joins the team with its traits');
+  const all = await count('.pl-u'); await p.locator('.pl-syn button').first().click(); ok(await count('.pl-u') < all, 'a trait hex filters the list'); await p.locator('.pl-syn button').first().click(); ok(await count('.pl-u') === all, 'and again shows all');
+  await p.click('[data-tp-snapshot]'); ok(await count('.pl-card:not(.none)') >= 4, 'current board'); await p.click('[data-tp-show]'); ok(await S(() => TL.state.sim.targetOff), 'marks in the shop can be turned off');
+  await p.click('[data-tp-clear]'); ok(await count('.pl-card.none') === 10, 'clear'); await p.click('.pl .win-x'); ok(!await p.locator('.pl').isVisible(), 'close');
+
+  await p.click('#sGear'); ok(await count('.st nav button') === 3 && await count('.modal.settings-modal') === 1, 'settings'); await p.click('[data-st-tab=play]');
+  await p.locator('.st-radio label', { hasText: '2×' }).click(); ok(await S(() => TL.state.settings.battleSpeed) === 2, 'combat speed'); await p.locator('.st-radio label', { hasText: '자동 추정' }).click(); ok(await S(() => TL.state.sim.combatMode) === 'auto', 'combat mode');
+  await p.click('#sTimer'); ok(await S(() => TL.state.sim.timerOn) === true && await count('#rBar') === 1, 'timer switch'); await p.click('[data-st-tab=general]'); await p.click('#sNew'); ok(!await count('.modal.settings-modal') && await p.locator('#modalFoot button.danger').isVisible(), 'other windows keep their own look');
+  ok(!errs.length, 'no page errors ' + errs.join()); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('✗', e.message); process.exit(1); });
