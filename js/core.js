@@ -1490,7 +1490,7 @@ window.TL = window.TL || {};
 
   /* ---------------- trait (synergy) hover tooltip: description, breakpoints, member champions ---------------- */
   TL.traitTip = (() => {
-    const SEL = '.trait[data-trait]';
+    const SEL = '.trait[data-trait], .ht[data-trait]';
     const CLS = { origin: '계열', class: '직업' };
     let tip = null, cur = null;
     function html(el) {

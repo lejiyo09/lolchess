@@ -9,13 +9,13 @@
   const CD = 'https://raw.communitydragon.org/latest/game/assets/';
   const SCENE = CD + 'loadouts/tftmapskins/square_battlefield_lg_base.png', FLOOR = CD + 'maps/kitpieces/tft/textures/base/battlefield_a.png';
   const HEX = 212, ROW = HEX * Math.sqrt(3) / 2, MID = 2000;
-  // Player camera: solved from the four brazier positions in a 1920×1080 game screenshot (within about 4 px).
-  const GAME = { pitch: 48.1, fov: 30, dist: 3540, x: 1956, z: 1709, w: 1920, h: 1080 };
+  // Player camera: solved by matching the floor texture with a Set 19 game screenshot; units there stand in the centre of these hexes.
+  const GAME = { pitch: 44.6, fov: 28.24, dist: 3840, x: 2057.6, z: 1666.5, w: 1920, h: 1080 };
   // Camera of the 512×512 render, and the ground area covered by the floor texture: solved by matching the two images.
   const RENDER = { pitch: 42.076, fov: 32.839, dist: 4285.6, x: 2012.8, z: 1420.2, w: 512, h: 512 };
   const GROUND = { x0: 1044.6, x1: 2955.3, z0: 1088.8, z1: 2848.2 };
-  // Visible part of the 1920×1080 game view; phones get a closer one.
-  const WIDE = { x: 270, y: -40, w: 1390, h: 940 }, NEAR = { x: 395, y: 10, w: 1140, h: 850 };
+  // The whole 1920×1080 game view; phones get the part with the board and benches.
+  const WIDE = { x: 0, y: 0, w: 1920, h: 1080 }, NEAR = { x: 325, y: 60, w: 1170, h: 800 };
   const FIRES = [[1036, 175, 999], [2892, 175, 995], [2971, 172, 3057], [1120, 170, 3055]];
 
   function project(cam, x, y, z) {
@@ -71,7 +71,14 @@
           const d = document.createElement('div'); d.className = 'ar-floor'; const { x0, x1, z0, z1 } = GROUND;
           const corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], xy = p => [p.x, p.y], onView = corners.map(([x, z]) => xy(at(x, 0, z)));
           const add = (img, w, h, from, cls) => { img.className = cls; img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.transform = matrix(from, onView); d.append(img); };
-          add(scene, 512, 512, corners.map(([x, z]) => xy(project(RENDER, x, 0, z))), 'ar-scene');
+          // The render is square and the game view is wide: its sides are mirrored outwards (darker), so forest and water run on to the
+          // edges, and the sky goes on upwards for tall phone screens.
+          const wide = document.createElement('canvas'), g = wide.getContext('2d'), P = 170, SKY = 110, W = 512 + 2 * P; wide.width = W; wide.height = 512 + SKY;
+          g.drawImage(scene, P, SKY, 512, 512); g.save(); g.scale(-1, 1); g.drawImage(scene, -P, SKY, 512, 512); g.drawImage(scene, -P - 1024, SKY, 512, 512); g.restore();
+          const sky = document.createElement('canvas'); sky.width = 6; sky.height = 1; sky.getContext('2d').drawImage(wide, 0, SKY, W, 4, 0, 0, 6, 1); g.drawImage(sky, 0, 0, W, SKY + 1);
+          const shade = (x0, y0, x1, y1, a) => { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, `rgba(6,14,12,${a})`); l.addColorStop(1, 'rgba(6,14,12,0)'); g.fillStyle = l; g.fillRect(0, 0, W, SKY + 512); };
+          shade(0, 0, P + 30, 0, 0.75); shade(W, 0, W - P - 30, 0, 0.75); shade(0, 0, 0, SKY, 0.95);
+          add(wide, W, 512 + SKY, corners.map(([x, z]) => { const p = project(RENDER, x, 0, z); return [p.x + P, p.y + SKY]; }), 'ar-scene');
           if (floor) add(floor, 1024, 1024, [[0, 0], [1024, 0], [1024, 1024], [0, 1024]], 'ar-ground');
           FIRES.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); });
           d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d);

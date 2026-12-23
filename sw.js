@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
   // Official TFT Data Dragon art: cache champion icons/splashes, arenas and tacticians for offline use.
   const path = url.pathname.toLowerCase();
   const isTftImage = ((url.origin === 'https://ddragon.leagueoflegends.com' && path.startsWith('/cdn/16.24.1/img/tft-')) ||
-    (url.origin === 'https://raw.communitydragon.org' && (path.startsWith('/latest/game/assets/maps/') || path.startsWith('/latest/game/assets/loadouts/tftmapskins/')))) &&
+    (url.origin === 'https://raw.communitydragon.org' && (path.startsWith('/latest/game/assets/maps/') || path.startsWith('/latest/game/assets/loadouts/tftmapskins/') || path.startsWith('/latest/game/assets/ux/tft/') || path.startsWith('/latest/game/uiautoatlas/')))) &&
     ['.png', '.webp', '.jpg', '.jpeg'].some(ext => path.endsWith(ext));
   if (isTftImage) {
     e.respondWith((async () => {

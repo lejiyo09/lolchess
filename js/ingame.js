@@ -7,7 +7,9 @@
   const portrait = () => { const w = root?.clientWidth || innerWidth, h = root?.clientHeight || innerHeight; return w < h * 1.02; };
   function fit() {
     if (!root?.isConnected) return; const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
-    const p = portrait(); root.style.setProperty('--z', p ? TL.clamp(w / 430, 0.8, 1.7) : TL.clamp(Math.min(w / 1560, h / 900), 0.42, 2));
+    const p = portrait(), g = p ? w / 1110 : Math.min(h / 1200, w / 1600), set = (k, v) => root.style.setProperty(k, v);
+    set('--g', g); set('--z', p ? TL.clamp(w / 430, 0.8, 1.7) : TL.clamp(g * 4 / 3, 0.42, 3)); set('--u', p ? w / 1170 * 1.25 : Math.min(h, w * 0.75) / 1080);
+    const dock = root.querySelector('.hud-dock'); if (p && dock) set('--dock', dock.offsetHeight + 'px');
     if (root.classList.contains('ig-port') !== p) { root.classList.toggle('ig-port', p); onFlip?.(); }
   }
   addEventListener('resize', fit);
@@ -18,9 +20,10 @@
       ${TL.ui.unitBar({ star, maxHp: (ch.stats?.hp || 0) * (TL.battle.STAR_HP[star] || 1), mana: ch.ability?.manaCost ? (ch.ability.manaStart || 0) / ch.ability.manaCost : 0, items: u.items })}<span class="ig-name">${TL.esc(TL.data.name(ch))}</span>`;
   }
   const tip = u => { const ch = TL.data.champ(u.champ); return TL.esc(TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')); };
-  const attrs = (u, o) => u ? `data-uid="${u.id}" draggable="${!o.readOnly}" title="${tip(u)}"` : '';
+  const attrs = (u, o) => u ? `data-uid="${u.id}" data-sell="${TL.esc(TL.data.name(TL.data.champ(u.champ)))} ${TL.engine.sellValue(TL.data.champ(u.champ).cost, u.star || 1)}골드에 판매" draggable="${!o.readOnly}" title="${tip(u)}"` : '';
   function onDrag(e, node) { // the portrait follows the pointer; the 3D model itself cannot
     const img = node.querySelector('.ig-face img'); if (img) { const i = new Image(56, 56); i.src = img.src; if (i.complete) e.dataTransfer.setDragImage(i, 28, 28); }
+    const label = root?.querySelector('.hs-sell span'); if (label) label.textContent = node.dataset.sell || '여기에 놓아 판매';
     drag = node; root?.classList.add('is-drag');
   }
   addEventListener('dragend', () => { drag = null; root?.classList.remove('is-drag'); });

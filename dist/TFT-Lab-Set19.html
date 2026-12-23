@@ -1586,7 +1586,7 @@ window.TL = window.TL || {};
 
   /* ---------------- trait (synergy) hover tooltip: description, breakpoints, member champions ---------------- */
   TL.traitTip = (() => {
-    const SEL = '.trait[data-trait]';
+    const SEL = '.trait[data-trait], .ht[data-trait]';
     const CLS = { origin: '계열', class: '직업' };
     let tip = null, cur = null;
     function html(el) {
@@ -4372,7 +4372,6 @@ window.TL = window.TL || {};
     lulu:'하이퍼팝 활성화 중 10회 시전',
     samira:'클래식/배신자/명사수 챔피언에게 아이템 2개',seraphine:'2단계 회전초밥 전 새로고침 4회',
     tristana:'하이퍼팝 활성화 중 처치 5회',evelynn:'K/DA/배신자 고유 챔피언 3명',
-    galio:'수호자/난동꾼/선봉대 특성 활성화 (수치 미공개)',syndra:'비치 팝/안무가 고유 별 등급 충족 (수치 미공개)',
     tibbers:'아이템을 든 2성 애니',alistar:'7레벨 + 주문술사/명사수에게 쇠사슬 조끼',
     alune:'7레벨 + 하트스틸/신동 고유 챔피언 4명',jinx:'7레벨 + 이오니아 스파크/히트메이커 아이템 3개',
     kayle:'7레벨 + 펜타킬/날렵한 타격대 고유 챔피언 4명',thresh:'클래식 매혹 시간 275초',
@@ -5932,7 +5931,7 @@ window.TL = window.TL || {};
     if (!s.timer || s.timer.key !== d.key) s.timer = { key: d.key, at: Date.now() + d.sec * 1000, sec: d.sec };
     if (mpOn() && s.mp.clock && s.mp.clock.key === d.key && s.timer.at !== s.mp.clock.at && !s.timer.fired) { s.timer.at = s.mp.clock.at; s.timer.sec = Math.round((s.mp.clock.at - Date.now()) / 1000); }
     const left = Math.max(0, (s.timer.at - Date.now()) / 1000);
-    if (el) { el.textContent = Math.ceil(left) + '초'; el.classList.toggle('red-t', left <= 5); }
+    if (el) { el.textContent = Math.ceil(left); el.classList.toggle('red-t', left <= 5); el.parentNode.classList.toggle('low', left <= 5); const bar = document.getElementById('rBar'); if (bar) bar.style.transform = `scaleX(${Math.min(1, left / (s.timer.sec || 1))})`; }
     if (left > 0 || s.timer.fired) return;
     s.timer.fired = true; try { timeUp(); } catch (e) { console.error(e); }
   }
@@ -6008,35 +6007,26 @@ window.TL = window.TL || {};
     <div class="ig ${simImm() ? 'ig-full' : ''} ${port ? 'ig-port' : ''} ph-${s.phase} ${scoutBot ? 'ig-scout' : ''} ${live ? 'ig-live' : ''}">
     <div class="ig-stage ig-home"></div>
     ${s.phase === 'combat' ? combatHTML() : ''}
-    <div class="gf-board ig-stage ${scoutBot ? 'is-scouting' : ''}"><div class="ig-golds"></div><div class="ig-count" hidden></div><div id="sBoard"></div><div id="sBench"></div></div>
+    <div class="gf-board ig-stage ${scoutBot ? 'is-scouting' : ''}"><div class="ig-golds"></div><div class="ig-count" hidden></div>${scoutBot ? '' : `<div class="ig-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" title="${TL.esc(TL.data.augLabel(a.name) + ' · ' + a.at + (a.reason ? ' — ' + a.reason : ''))}"></span>`).join('')}</div>`}<div id="sBoard"></div><div id="sBench"></div></div>
 
-    <header class="ig-top">
-      <div class="igt-stage"><b>${rid()}</b><small>${typeKo}${E.isAugmentRound(s.stage, s.round) ? ' · 증강' : ''}</small></div>
-      <div class="igt-track">${stageTrackHTML()}</div>
-      ${timerOn() ? '<div class="igt-timer"><b id="rTimer"></b></div>' : ''}
-      ${enc0 ? `<div class="igt-enc" title="${TL.esc(TL.data.name(enc0) + ' — ' + TL.data.desc(enc0))}">${TL.esc(TL.data.name(enc0))}</div>` : ''}
-    </header>
+    <header class="hud-top"><div class="ht-l" title="${typeKo}"><i></i><b>${rid()}</b></div><div class="ht-m">${stageTrackHTML()}</div>
+      <div class="ht-r">${timerOn() ? '<i></i><b id="rTimer"></b>' : `<small>${typeKo}</small>`}</div>${timerOn() ? '<div class="ht-bar"><i id="rBar"></i></div>' : ''}</header>
     ${oppName && !scoutBot ? `<div class="ig-vs">vs <b>${TL.esc(oppName)}</b></div>` : ''}
     ${s.mp ? `<div class="ig-mp"><b>방 ${TL.esc(s.mp.room)}</b> · ${s.mp.ended ? '종료됨 — 다른 자리는 AI가 이어서 플레이' : TL.mp && TL.mp.connected() ? '연결됨' : TL.mp && TL.mp.reconnecting && TL.mp.reconnecting() ? '재연결 중…' : '<b class="red-t">연결 끊김</b> <button class="xs" id="mpLocal">로컬 AI로 계속</button>'}${s.mp.spec ? ' · 관전' : ''}</div>` : ''}
 
-    <aside class="ig-left">
-      <div class="ig-inv item-rail" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}">
-        <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}">${TL.ui.item(i)}</span>`; }).join('')}${'<span class="ig-slot"></span>'.repeat(Math.max(0, 10 - s.items.length))}</div>
-        ${consHTML()}
-      </div>
-      <div class="ig-traits">${viewedTraits.length ? E.traitsHTML(viewedTraits, false) : ''}
-        <div class="ig-extra">${traitProgHTML(viewedTraits)}${set19HTML(viewedTraits)}</div>
-        ${scoutBot ? '' : `<div class="ig-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" title="${TL.esc(TL.data.augLabel(a.name) + ' · ' + a.at + (a.reason ? ' — ' + a.reason : ''))}">${TL.esc(TL.data.augLabel(a.name))}</span>`).join('')}</div>`}
-      </div>
-    </aside>
-    <aside class="ig-right">${lobbyHTML()}</aside>
-
-    <div class="ig-tools">
-      <button class="igb" id="sTarget" title="목표 파티 설정">팀 플래너 <b>${targetParty().length}</b></button>
-      <details class="tt-more"><summary class="igb" title="게임 설정">⚙</summary><div class="tt-pop">
+    <div class="hud-inv" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}"><i></i><i></i><i></i><div class="hud-items">
+        <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}">${TL.ui.item(i)}</span>`; }).join('')}</div>${consHTML()}
+        ${'<span class="ig-slot"></span>'.repeat(Math.max(0, 10 - s.items.length - Object.keys(CONS_KO).filter(k => s.cons[k] > 0).length))}</div></div>
+    <div class="hud-traits">${hudTraitsHTML(viewedTraits, port)}<div class="ig-extra">${traitProgHTML(viewedTraits)}${set19HTML(viewedTraits)}</div></div>
+    ${lobbyHTML()}
+    <div class="hud-tools">
+      <button class="ht-b" id="sTarget" title="팀 플래너 · 목표 파티 설정" aria-label="팀 플래너"><i></i>${targetParty().length ? `<b>${targetParty().length}</b>` : ''}</button>
+      <button class="ht-b log" id="sToolsOpen" title="도구 · 기록 · 규칙" aria-label="도구 · 기록 · 규칙"><i></i></button>
+      <details class="tt-more"><summary class="ht-b gear" title="게임 설정" aria-label="게임 설정"><i></i></summary><div class="tt-pop">
+        ${enc0 ? `<span class="tiny" title="${TL.esc(TL.data.desc(enc0))}">조우자: ${TL.esc(TL.data.name(enc0))}</span>` : ''}
         <span class="tiny">${({ battle: '전투: 실전 전투 엔진', auto: '전투: 자동 추정', manual: '전투: 수동 입력' })[s.combatMode] || s.combatMode} · 봇 ${TL.esc(diffOf().ko)}</span>
         <span class="tiny" title="훈련용 전투력 (model): 내 보드 vs 이 라운드 표준 상대(Lv${typ.units})">전투력 ${me.p.toFixed(0)} vs 표준 ${typ.p.toFixed(0)}</span>
-        <button class="sm" id="sImm">${simImm() ? '앱 메뉴 보기' : '전체 화면으로'}</button><button class="sm" id="sToolsOpen">도구 · 기록 · 규칙</button><button class="sm" id="sMode">전투 방식 바꾸기</button>${s.mp ? '' : `<button class="sm ${s.timerOn ? 'on' : ''}" id="sTimer" title="실전처럼 라운드 제한 시간(계획 30초 · 증강 43/58초 · 회전초밥 6초/쌍). 시간이 끝나면 자동 진행">타이머 ${s.timerOn ? '켜짐' : '꺼짐'}</button>`}<button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button>
+        <button class="sm" id="sImm">${simImm() ? '앱 메뉴 보기' : '전체 화면으로'}</button><button class="sm" id="sMode">전투 방식 바꾸기</button>${s.mp ? '' : `<button class="sm ${s.timerOn ? 'on' : ''}" id="sTimer" title="실전처럼 라운드 제한 시간(계획 30초 · 증강 43/58초 · 회전초밥 6초/쌍). 시간이 끝나면 자동 진행">타이머 ${s.timerOn ? '켜짐' : '꺼짐'}</button>`}<button class="sm" id="sRestart">라운드 시작으로 되돌리기</button><button class="sm danger" id="sNew">새 게임</button>
         ${TL.planner.chipHTML(s.board.map(u => u.champ), '내 보드 팀 코드')}</div></details>
     </div>
 
@@ -6047,7 +6037,7 @@ window.TL = window.TL || {};
     </div>
     <div class="ig-sel" id="sSel"></div>
     ${auto ? '' : `<button class="ig-go" id="sFight" ${s.phase !== 'planning' ? 'hidden' : ''} title="Space">${type === 'pve' ? 'PvE 전투' : '전투 시작'}</button>`}
-    ${shopOK() ? `<div class="shop-dock">${shopHTML()}</div>` : ''}
+    ${shopOK() ? `<div class="hud-dock">${shopHTML()}</div>` : ''}
     <details class="tft-tools" id="sTools" ${toolsOpen ? 'open' : ''}><summary>도구 · 기록 · 규칙 <span class="tiny">롤다운 계산 · 해금 · 증강 수동 보정 · 로그 · 단축키</span><b>닫기</b></summary>
       ${toolsOpen ? `<div class="tools-grid">
         <div class="panel"><h3>규칙 · 단축키</h3><div class="tiny">단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 판매 · 드래그로 배치 · 상점으로 드래그 = 판매</div>
@@ -6056,7 +6046,7 @@ window.TL = window.TL || {};
           <div class="tiny" style="margin-top:4px">훈련용 전투력: 내 보드 <b>${me.p.toFixed(1)}</b> · 이 라운드 표준 상대 <b>${typ.p.toFixed(1)}</b> (Lv${typ.units} 기준)</div></div>
         <div class="panel"><h3>롤다운 확률 계산 <span class="pill st st-training-model">model</span></h3>${calcHTML()}</div>
         <div class="panel"><h3>해금 · 경쟁 설정</h3>
-          <div class="tiny">해금 조건(게임 내 문구)을 자동으로 판정해. 보드 조건은 배치가 바뀔 때마다, 전투 조건(시전·처치·매혹 시간·응원·열광·블링 등)은 실전 전투 엔진 기록으로 누적돼. 해금되면 다음 상점에 1장 보장(Riot 공지). 조건 수치가 공개되지 않은 4명(나서스·레나타 글라스크·갈리오·신드라)만 아래에서 수동 처리.</div>
+          <div class="tiny">해금 조건(게임 내 문구)을 자동으로 판정해. 보드 조건은 배치가 바뀔 때마다, 전투 조건(시전·처치·매혹 시간·응원·열광·블링 등)은 실전 전투 엔진 기록으로 누적돼. 해금되면 다음 상점에 1장 보장(Riot 공지). 자동 판정과 다르면 아래에서 직접 해금할 수 있어.</div>
           ${unlockHTML()}
           <select id="sUnlockSel" style="width:100%;margin-top:6px"><option value="">해금형 챔피언 선택…</option>${TL.data.champs().filter(c => c.unlock && !c.formOf).map(c => `<option value="${c.id}" ${s.unlocked[c.id] ? 'disabled' : ''}>${c.cost}코 ${TL.esc(TL.data.name(c))}${s.unlocked[c.id] ? ' (해금됨)' : ''}</option>`).join('')}</select>
           <div class="tiny" id="sUnlockCond" style="margin-top:4px"></div><div class="row" style="margin-top:4px"><button class="sm" id="sUnlock">해금 처리</button><button class="sm ghost" id="sUnlockPreview">카드 미리보기</button></div>
@@ -6088,21 +6078,29 @@ window.TL = window.TL || {};
       <div id="sMeter" hidden></div>
       ${mpOn() || timerOn() ? '' : '<button class="ig-go" id="sBattleDone" title="Space · 재생 중에도 바로 적용 가능">다음 라운드</button>'}</div>`;
   }
+  // stand-in avatars for the seven rivals: little legends of the client
+  const AVATARS = ['balldragon', 'bigknifedog', 'bunny', 'chibiahri', 'chibiekko', 'chibiakali', 'chibiteemo'];
+  const avatar = k => `https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/loadouts/companions/tooltip_${k}_base_classic_tier1.png`;
   function lobbyHTML() {
     const s = S(); if (!s.bots) return '';
     const candidates = new Set(possibleOpponents());
     const rows = [
-      { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', hp: Math.max(0, s.hp), alive: s.hp > 0 },
+      { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', hp: Math.max(0, s.hp), alive: s.hp > 0, level: s.level },
       ...s.bots.map((b, i) => ({ ...b, i }))
     ].sort((a, b) => (b.alive - a.alive) || b.hp - a.hp);
-    const aliveCount = rows.filter(r => r.alive).length;
-    return `<div class="panel lobby tft-scoreboard"><div class="scoreboard-head"><b>플레이어</b><small>${aliveCount}/8 생존</small></div><div class="scoreboard-list">${rows.map(r => {
-      const possible = !r.me && r.alive && candidates.has(r.i);
+    return `<div class="hud-score"><i></i><i></i><i></i><button type="button" class="hb hc-recap" id="sRecap" title="전투 기록" aria-label="전투 기록"></button><div class="hc">${rows.map(r => {
+      const possible = !r.me && r.alive && candidates.has(r.i), hp = r.alive ? r.hp : 0;
       const selected = r.me ? scoutTarget == null : scoutTarget === r.i;
       const label = r.me ? '내 전장으로 돌아가기' : (r.name + ' 정찰');
-      const avatarText = r.me ? '나' : (String(r.name || 'B').replace(/^Bot\s*/i, '').slice(0, 1) || 'B');
-      return `<button type="button" class="lb-row ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${possible ? 'possible' : ''} ${selected ? 'scouted' : ''}" ${r.me ? 'data-scout-self' : 'data-scout="' + r.i + '"'} title="${TL.esc(label + (possible ? ' · 다음 전투 후보' : ''))}" aria-label="${TL.esc(label)}"><span class="lb-avatar ${r.me ? 'self' : ''}">${TL.esc(avatarText)}</span><span class="lb-info"><span class="lb-n">${TL.esc(r.name)}</span><span class="lb-hp"><i style="width:${Math.max(0, r.hp)}%"></i></span></span><b class="lb-hpval">${r.alive ? r.hp : 0}</b>${possible ? '<span class="matchup-sword" aria-label="다음 상대 후보" title="다음 상대 후보">⚔</span>' : '<span class="matchup-placeholder"></span>'}</button>`;
+      return `<button type="button" class="hb hp ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${possible ? 'possible' : ''} ${selected ? 'scouted' : ''}" style="--hp:${TL.clamp(hp / 100, 0, 1)}" ${r.me ? 'data-scout-self' : 'data-scout="' + r.i + '"'} title="${TL.esc(label + (possible ? ' · 다음 전투 후보' : ''))}" aria-label="${TL.esc(label + ' · 체력 ' + hp)}"><span class="hp-fr"></span><span class="hp-ic" style="background-image:url(${r.me ? avatar('chibiyasuo') : avatar(AVATARS[r.i % AVATARS.length])})"></span><span class="hp-ring"></span><span class="hp-nm">${TL.esc(r.name)}</span><b class="hp-hp">${hp}</b><span class="hp-lv">${r.level || ''}</span>${possible ? `<img class="hp-vs" src="${RICON}swordscurrent.png" alt="다음 상대 후보" draggable="false">` : ''}</button>`;
     }).join('')}</div></div>`;
+  }
+  let traitPage = 0;
+  function hudTraitsHTML(list, all) {
+    const PER = 9, pages = all ? 1 : Math.max(1, Math.ceil(list.length / PER)); traitPage %= pages;
+    const shown = all ? list : list.slice(traitPage * PER, traitPage * PER + PER);
+    return `<div class="htl">${shown.map(x => { const src = TL.img.traitByName(x.name);
+      return `<div class="ht t-${x.style}" data-trait="${TL.esc(x.name)}" data-tcount="${x.count}" data-tact="${x.active}" data-tstyle="${x.style}" data-tmem="${TL.esc((x.members || []).join(','))}"><p>${TL.esc(x.ko)}<small>${x.active < 0 ? `${x.count} / ${x.tiers[0]}` : x.tiers.map((m, i) => i === x.active ? `<b>${m}</b>` : m).join(' › ')}</small></p><i>${src ? `<img src="${src}" alt="" draggable="false">` : `<b>${TL.esc(x.ko.slice(0, 2))}</b>`}</i><u>${x.count}</u></div>`; }).join('')}</div>${pages > 1 ? `<button type="button" class="hb ht-more" id="sTraitMore" title="다른 특성 보기">${traitPage ? '‹' : (list.length - PER) + '+'}</button>` : ''}`;
   }
 
   function scoutBench(b, brd) {
@@ -6242,15 +6240,16 @@ window.TL = window.TL || {};
     else if (S().bots[i]) scoutTarget = i;
     render();
   }
-  const RICON = { // drawn for this app
-    pvp: 'M5 3l7 8 7-8 1 4-6 6 5 5-2 2-5-5-5 5-2-2 5-5-6-6z', pve: 'M12 3c5 0 8 3 8 7 0 3-2 4-2 6v3h-3v-2h-2v2h-2v-2H9v2H6v-3c0-2-2-3-2-6 0-4 3-7 8-7zM8 9a2 2 0 100 4 2 2 0 000-4zm8 0a2 2 0 100 4 2 2 0 000-4z',
-    carousel: 'M12 4a8 8 0 108 8h-3a5 5 0 11-5-5v3l5-4-5-4z', encounter: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z' };
+  const RICON = 'https://raw.communitydragon.org/latest/game/assets/ux/tft/stageicons/';
   function stageTrackHTML() {
     const s = S();
     return Array.from({ length: E.roundsInStage(s.stage) }, (_, i) => {
       const r = i + 1, id = `${s.stage}-${r}`, t = E.roundType(s.stage, r), h = s.history.find(x => x.r === id), aug = E.isAugmentRound(s.stage, r);
       const ko = ({ pvp: 'PvP', pve: 'PvE', carousel: '회전초밥', encounter: '조우자' })[t] || t;
-      return `<span class="${r === s.round ? 'cur' : ''} ${h ? 'done ' + (h.result === 'win' ? 'w' : h.result === 'loss' ? 'l' : '') : ''} ${aug ? 'has-aug' : ''}" title="${id} ${ko}${aug ? ' · 증강' : ''}"><svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="${RICON[t] || RICON.pvp}"/></svg></span>`;
+      const st = r === s.round ? 'current' : r > s.round ? 'upcoming' : h?.result === 'loss' ? 'defeat' : h?.result === 'win' ? 'victory' : 'defeat';
+      const pve = ({ 1: 'minions', 2: 'krugs', 3: 'wolves', 4: 'raptors', 5: 'dragon', 6: 'elder' })[s.stage] || 'herald';
+      const icon = t === 'pve' ? pve + st : t === 'carousel' ? 'draft' + (st === 'victory' ? 'defeat' : st) : t === 'encounter' ? 'encounter_' + (st === 'defeat' ? 'victory' : st) : 'swords' + st;
+      return `<span class="${r === s.round ? 'cur' : ''} ${aug ? 'has-aug' : ''}" title="${id} ${ko}${aug ? ' · 증강' : ''}"><img src="${RICON}${icon}.png" alt="${ko}" draggable="false">${aug ? `<img class="aug-ic" src="${RICON}augment_${st === 'upcoming' ? 'up_coming' : st}.png" alt="증강" draggable="false">` : ''}</span>`;
     }).join('');
   }
   function phaseHTML() {
@@ -6261,60 +6260,46 @@ window.TL = window.TL || {};
     if (s.phase === 'mpnext') return `<div class="panel"><h3>${rid()} 라운드 종료 — 다음 단계 대기</h3><div class="small">다른 플레이어의 전투·선택이 끝나면 로비 전체가 함께 다음 라운드로 넘어가.</div></div>`;
     if (s.phase === 'carousel') return `<div class="panel"><h3>${rid()} 회전초밥 <span class="tiny">${s.carouselLayout ? `${s.carouselLayout.size}명 · 챔피언 배열 ${TL.esc(s.carouselLayout.champLay)} · 아이템 배열 ${TL.esc(s.carouselLayout.itemLay)}` : ''}</span></h3>
       ${s.carouselOrder ? `<div class="tiny" style="margin-bottom:6px">선택 순서(체력 낮은 순, 2명씩): ${s.carouselOrder.map((w, k) => `${k % 2 === 0 && k ? ' │ ' : k ? ', ' : ''}${w === 'me' ? '<b class="gold-t">나</b>' : TL.esc(s.bots[w].name) + ` (${s.bots[w].hp})`}`).join('')}</div>` : ''}
-      <div class="shop carousel-shop">${s.carousel.map((o, i) => { const c = TL.data.champ(o.champ), it = TL.data.item(o.item); return o.takenBy ? `<div class="cd" style="opacity:.35;pointer-events:none" title="${TL.esc(o.takenBy)}가 먼저 가져감">${shopCard(c, { attr: '', extra: `<span class="own">${TL.esc(o.takenBy)} 선택</span>`, noCoin: true })}</div>` : shopCard(c, { attr: `data-car="${i}"`, extra: `<span class="own" style="display:flex;align-items:center;gap:3px">${TL.ui.item(o.item)}${TL.esc(it ? TL.data.name(it) : '')}</span>`, noCoin: true }); }).join('')}</div><div class="tiny" style="margin-top:6px">실제 규칙: 체력 낮은 플레이어부터 2명씩 입장 → 나보다 먼저 들어간 플레이어가 가져간 칸은 비어 있어. 크기·챔피언/아이템 배열 확률 = Set 19 회전초밥 표(tftflow), "Normal" 배열의 코스트 구성은 미공개라 근사.</div></div>`;
+      <div class="shop carousel-shop">${s.carousel.map((o, i) => { const c = TL.data.champ(o.champ), it = TL.data.item(o.item); return o.takenBy ? `<div class="cd" style="opacity:.35;pointer-events:none" title="${TL.esc(o.takenBy)}가 먼저 가져감">${shopCard(c, { attr: '', extra: `<span class="sc-tag">${TL.esc(o.takenBy)} 선택</span>`, noCoin: true })}</div>` : shopCard(c, { attr: `data-car="${i}"`, extra: `<span class="sc-tag">${TL.ui.item(o.item)}${TL.esc(it ? TL.data.name(it) : '')}</span>`, noCoin: true }); }).join('')}</div><div class="tiny" style="margin-top:6px">실제 규칙: 체력 낮은 플레이어부터 2명씩 입장 → 나보다 먼저 들어간 플레이어가 가져간 칸은 비어 있어. 크기·챔피언/아이템 배열 확률 = Set 19 회전초밥 표(tftflow), "Normal" 배열의 코스트 구성은 미공개라 근사.</div></div>`;
     if (s.phase === 'augment') {
       if (!s.augOffer.length) return `<div class="panel"><h3>${rid()} 증강 선택</h3><div class="tiny" style="margin-bottom:6px">증강 등급 출현 확률은 공개되지 않아 직접 고르거나 무작위(동일 확률)로 뽑아. (training-model)</div><div class="row">${['Silver', 'Gold', 'Prismatic'].map(t => `<button class="sm" data-augt="${t}"><span class="tier-${t}">${TL.data.tierKo(t)}</span></button>`).join('')}<button class="sm" data-augt="">무작위</button></div></div>`;
       return `<div class="panel"><h3>${rid()} 증강 선택 · <span class="tier-${s.augTier}">${TL.data.tierKo(s.augTier)}</span> <span class="row"><span class="tiny">등급 순서 ${(s.augPlan || []).map(t => t ? `<span class="tier-${t}">${TL.data.tierKo(t)}</span>` : '?').join('→')}</span><button class="xs" id="sAugRe" ${(s.augRerolls || 0) >= (s.augRerollsMax || 1) ? 'disabled' : ''}>선택지 새로고침 (${(s.augRerollsMax || 1) - (s.augRerolls || 0)}회 남음)</button></span></h3><div class="grid g3">${s.augOffer.map(id => { const a = TL.data.aug(id); return `<button class="aug ${a.tier}" data-aug="${id}"><span class="an">${TL.esc(TL.data.name(a))}</span><span class="tiny">${TL.esc(TL.data.desc(a))}</span><span class="chips">${a.categories.map(c => `<span class="chip">${({ econ: '경제', items: '아이템', trait: '특성', combat: '전투', units: '챔피언', hp: '체력' }[c] || c)}</span>`).join('')}${a.relatedTraits.map(t => `<span class="chip">${TL.esc(TL.data.tn(t))}</span>`).join('')}</span></button>`; }).join('')}</div><textarea id="sAugReason" rows="2" style="margin-top:8px" placeholder="선택 이유 (현재 체력/골드/보드/아이템 관점)"></textarea><div class="tiny">증강 연구실에서 같은 선택지를 상황별로 비교할 수 있어. 설명은 현재 데이터(${TL.esc(TL.data.patchLabel(TL.data.bundle().augments.meta.patch))}) 게임 내 한글 문구. 이 라운드에 등장 가능한 증강만 제시(데이터에 등장 라운드가 있을 때).</div></div>`;
     }
     return '';
   }
-  /* 실제 게임 하단 HUD 형태의 상점: 위쪽 줄 = 레벨·XP 바 / 코스트별 확률 / 골드 / 연속 / 잠금, 아래 = XP 구매·새로고침 + 카드 5장 */
+  /* 하단 상점: 클라이언트 tftunitshop 화면의 텍스처와 좌표 그대로 (css/ingame.css .hshop) */
   function shopHTML() {
     const s2 = S();
     const R2 = TL.data.rules(); const need = E.xpToNext(s2.level); const plan = shopOK();
-    const stk = s2.streak || 0;
+    const stk = s2.streak || 0, bonus = E.streakGold(stk);
     const xpCost = R2.xpBuyCost ?? 4, rollCost = R2.rerollCost ?? 2;
-    const xpDisabled = !plan || !need;
-    const party = targetParty();
-    const unlockTargets = party.map(id => TL.data.champ(id)).filter(c => c && c.unlock && !c.formOf);
-    const unlockDone = unlockTargets.filter(c => s2.unlocked[c.id]).length;
-    return `<div class="ts-shop-tools"><button class="ts-unlock-open" id="sUnlockTrack" type="button" title="목표 파티의 해금 조건·진행도·시너지 정보 보기" aria-label="목표 파티 정보 열기"><span class="ts-unlock-open-icon" aria-hidden="true">♟</span><span>팀 정보</span><b>${unlockDone}/${unlockTargets.length}</b></button></div><div class="tft-shop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
-      <div class="ts-top">
-        <div class="ts-lv"><b>${s2.level}레벨</b>${need ? `<span class="ts-xp"><i style="width:${Math.min(100, s2.xp / need * 100)}%"></i></span><small>${s2.xp}/${need}</small>` : '<small>최대</small>'}</div>
-        <div class="ts-odds" title="Lv${s2.level} 상점 확률 (1~5코스트)">${E.oddsRow(s2.level).map((p, i) => `<span class="cost-${i + 1}"><i></i>${p}%</span>`).join('')}</div>
-        <div class="ts-gold" title="보유 골드">${TL.ui.coin(s2.gold)}</div>
-        <div class="ts-streak ${stk > 0 ? 'win' : stk < 0 ? 'loss' : 'zero'}" title="${stk > 0 ? stk + '연승' : stk < 0 ? -stk + '연패' : '연속 없음'} · 보너스 ${E.streakGold(stk)}G"><span class="ts-streak-icon" aria-hidden="true">${stk > 0 ? '<svg viewBox="0 0 24 24"><path d="M13.2 1.8c.5 3.2-1 4.5-2.2 6.1-.8-1.3-1.2-2.3-1.1-3.6C6.8 7.1 4.5 10 4.5 14a7.5 7.5 0 0 0 15 0c0-4.2-2.2-8-6.3-12.2ZM12 19.5a3.3 3.3 0 0 1-3.3-3.3c0-1.8 1.1-3.1 2.4-4.4.2 1.1.8 1.9 1.7 2.6.7-.8.9-1.5.9-2.4 1.1 1.2 1.6 2.4 1.6 4.1a3.3 3.3 0 0 1-3.3 3.4Z"/></svg>' : stk < 0 ? '<svg viewBox="0 0 24 24"><path d="M12 2v20M4.93 6l14.14 12M19.07 6 4.93 18M2 12h20M8 3.5l4 3.4 4-3.4M8 20.5l4-3.4 4 3.4M3.5 8l3.4 4-3.4 4M20.5 8l-3.4 4 3.4 4"/></svg>' : '<span>—</span>'}</span><b>${Math.abs(stk) || ''}</b></div>
-        <button class="ts-lock ${s2.locked ? 'on' : ''}" id="sLock" title="${s2.locked ? '상점 잠김 — 다음 라운드에 유지' : '상점 잠금 (다음 라운드 유지)'}" aria-label="${s2.locked ? '상점 잠금 해제' : '상점 잠금'}"><span class="ts-lock-glyph" aria-hidden="true"></span></button>
-      </div>
-      
-      <div class="ts-main">
-        <div class="ts-btns">
-          <button class="ts-btn" id="sXp" ${xpDisabled ? 'disabled' : ''} title="경험치 ${R2.xpPerBuy ?? 4} 구매 (F)">
-            <span class="ts-copy"><span class="ts-t">경험치 구매</span><small>${TL.ui.coin(xpCost)}</small></span><span class="ts-ic"><img class="ts-ic-img" src="https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/boost_default.png" alt="" draggable="false"></span>
-          </button>
-          <button class="ts-btn ${s2.freeRerolls > 0 ? 'free-reroll' : ''}" id="sRoll" ${!plan ? 'disabled' : ''} title="상점 새로고침 (D)">
-            <span class="ts-copy"><span class="ts-t">새로고침</span><small>${s2.freeRerolls > 0 ? '<b class="ts-free">무료</b>' : TL.ui.coin(rollCost)}</small></span><span class="ts-ic"><img class="ts-ic-img" src="https://raw.communitydragon.org/latest/game/assets/ux/tft/shopbuttonicons/reroll_default.png" alt="" draggable="false"></span>
-          </button>
-        </div>
-        <div class="shop">${s2.shop.map((id, i) => {
-          if (!id) return '<div class="card empty"></div>';
+    const unlockTargets = targetParty().map(id => TL.data.champ(id)).filter(c => c && c.unlock && !c.formOf);
+    const cost = n => `<span class="hud-coin s"></span>${n}`;
+    return `<div class="hshop" id="sShopPanel" title="유닛을 여기로 드래그하면 판매">
+      <span class="hs-bg"></span><span class="hs-oddsbg"></span>
+      <button class="hb hs-quest" id="sUnlockTrack" type="button" title="목표 파티의 해금 조건 · 진행도 · 시너지" aria-label="목표 파티 정보 열기">${unlockTargets.length ? `<b>${unlockTargets.filter(c => s2.unlocked[c.id]).length}/${unlockTargets.length}</b>` : ''}</button>
+      <div class="hs-lv" style="--xp:${need ? Math.min(1, s2.xp / need) : 1};--n:${need ? Math.max(1, Math.min(20, Math.ceil(need / (R2.xpPerBuy ?? 4)))) : 1}"><b>${s2.level}레벨</b><small>${need ? s2.xp + '/' + need : '최대'}</small><i></i></div>
+      <div class="hs-odds" title="Lv${s2.level} 상점 확률 (1~5코스트)">${E.oddsRow(s2.level).map(p => `<span><i></i>${p}%</span>`).join('')}</div>
+      <div class="hs-gold" title="보유 골드"><span class="hud-coin"></span>${s2.gold}</div>
+      <div class="hs-streak ${stk > 0 ? 'win' : stk < 0 ? 'loss' : ''} ${stk && !bonus ? 'soft' : ''}" title="${stk > 0 ? stk + '연승' : stk < 0 ? -stk + '연패' : '연속 없음'} · 보너스 ${bonus}G">${Math.abs(stk) || ''}</div>
+      <button class="hb hs-lock ${s2.locked ? 'on' : ''}" id="sLock" title="${s2.locked ? '상점 잠김 — 다음 라운드에 유지' : '상점 잠금 (다음 라운드 유지)'}" aria-label="${s2.locked ? '상점 잠금 해제' : '상점 잠금'}"></button>
+      <button class="hb hs-btn hs-xp" id="sXp" ${!plan || !need ? 'disabled' : ''} title="경험치 ${R2.xpPerBuy ?? 4} 구매 (F)"><b>경험치 구매</b><small>${cost(xpCost)}</small></button>
+      <button class="hb hs-btn hs-roll" id="sRoll" ${!plan ? 'disabled' : ''} title="상점 새로고침 (D)"><b>새로고침</b><small>${s2.freeRerolls > 0 ? '무료' : cost(rollCost)}</small></button>
+      <div class="hs-cards">${s2.shop.map((id, i) => {
+          if (!id) return '<div class="sc-empty"></div>';
           if (String(id).startsWith('inst:')) {
             const k = +id.split(':')[1];
-            return `<button class="card cost-${k} inst" data-buy="${i}" title="신비로운 악기 — 1~5등급 모두 무료. 등급별 1개만 보유 가능. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금."><span class="cd-inst"><img src="https://tftraits.com/assets/set19/traits/da_mysticinstrument19.png" alt="" draggable="false" style="width:42px;height:42px;object-fit:contain" onerror="this.onerror=null;this.style.display='none'" /></span><span class="cd-bot"><span class="nm">신비로운 악기 ${k}등급</span>${TL.ui.coin(0)}</span></button>`;
+            return `<button class="hb sc sc-r${k} inst" data-buy="${i}" title="신비로운 악기 — 1~5등급 모두 무료. 등급별 1개만 보유 가능. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금."><span class="sc-art"><img class="fb" src="https://tftraits.com/assets/set19/traits/da_mysticinstrument19.png" alt="" draggable="false" onerror="this.remove()"></span><span class="sc-fr"></span><span class="sc-nm">신비로운 악기 ${k}등급</span><span class="sc-cost">${cost(0)}</span></button>`;
           }
-          const c = TL.data.champ(id);
-          const own = ownedCopies(id);
-          const upgradeStar = shopUpgradePreview(id);
-          const upgradeIndicator = upgradeStar ? `<span class="up-beam"></span><span class="up-stars" role="img" aria-label="구매하면 ${upgradeStar}성 완성" title="구매하면 ${upgradeStar}성 완성">${'<svg viewBox="0 0 24 24"><path d="M12 1.5l3.1 6.9 7.4.8-5.5 5 1.5 7.4L12 17.9l-6.5 3.7L7 14.2l-5.5-5 7.4-.8z"/></svg>'.repeat(upgradeStar)}</span>` : '';
-          const inTarget = targetParty().includes(id);
-          const cls = [own ? 'owned' : '', upgradeStar ? `upgrade-ready upgrade-${upgradeStar}` : '', inTarget ? 'in-target-party' : ''].filter(Boolean).join(' ');
-          return shopCard(c, {
-            attr: `data-buy="${i}" ${s2.gold < c.cost ? 'data-poor="1"' : ''}`,
-            cls,
-            extra: `${upgradeIndicator}${inTarget ? '<span class="tp-target-mark" title="목표 파티">✦</span>' : ''}${own ? `<span class="own" title="보유 ${own}장">${own >= 2 ? '★' : ''}보유 ${own}</span>` : ''}<span class="pool" title="풀 남은 수">풀 ${s2.pool[id]}</span>`
+          const own = ownedCopies(id), up = shopUpgradePreview(id), mine = targetParty().includes(id);
+          return shopCard(TL.data.champ(id), {
+            attr: `data-buy="${i}" ${s2.gold < TL.data.champ(id).cost ? 'data-poor="1"' : ''}`,
+            cls: `${own ? 'owned' : ''} ${up ? 'upgrade-ready upgrade-' + up : ''}`, tip: ` · 보유 ${own}장 · 풀 ${s2.pool[id]}장`,
+            extra: `${up ? `<span class="up-beam"></span><span class="up-stars" role="img" aria-label="구매하면 ${up}성 완성"></span>` : ''}${mine ? '<span class="sc-mark" title="목표 파티">✦</span>' : ''}`
           });
         }).join('')}</div>
-      </div></div>`;
+      <div class="hs-sell"><i></i><i></i><i></i><u></u><span>여기에 놓아 판매</span></div>
+    </div>`;
   }
   function encounterHTML(full) {
     const s = S(); const e = encOf(); const meta = TL.data.encountersMeta();
@@ -6347,11 +6332,8 @@ window.TL = window.TL || {};
   }
 
   function shopCard(c, o = {}) {
-    const art = TL.img.champSplash(c.id), fallback = TL.img.champ(c.id);
-    const artHTML = art
-      ? `<span class="cd-art-frame"><img class="cd-art" src="${art}" data-fallback="${TL.esc(fallback || '')}" alt="" draggable="false" loading="eager" decoding="async" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback;this.classList.add('cd-art-fallback')}else{this.remove();}"></span>`
-      : fallback ? `<span class="cd-art-frame"><img class="cd-art cd-art-fallback" src="${fallback}" alt="" draggable="false" loading="eager" decoding="async"></span>` : '<span class="cd-art-frame cd-art-missing"></span>';
-    return `<button class="card tft-unit-card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${artHTML}<span class="cd-traits" aria-label="시너지">${(c.traits || []).map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}<span class="trait-name">${TL.esc(TL.data.tn(t))}</span></span>`).join('')}</span>${TL.unlockCard.gemSVG(c.cost)}${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span><span class="cd-cost-frame" aria-hidden="true"></span></button>`;
+    const art = TL.img.champSplash(c.id), small = TL.img.champ(c.id), nm = TL.data.name(c);
+    return `<button class="hb sc sc-r${c.cost} ${o.cls || ''}" ${o.attr || ''} title="${TL.esc(nm + ' · ' + c.cost + '코스트' + (o.tip || ''))}"><span class="sc-art">${art || small ? `<img class="${art ? '' : 'fb'}" src="${art || small}" alt="" draggable="false" decoding="async" onerror="this.onerror=null;${art && small ? `this.className='fb';this.src='${small}'` : 'this.remove()'}">` : ''}</span><span class="sc-tr">${(c.traits || []).map(t => { const i = TL.img.traitByName(t), k = TL.esc(TL.data.tn(t)); return `<span><i>${i ? `<img src="${i}" alt="" draggable="false">` : `<b>${k.slice(0, 1)}</b>`}</i>${k}</span>`; }).join('')}</span><span class="sc-fr"></span>${o.extra || ''}<span class="sc-nm">${TL.esc(nm)}</span>${o.noCoin ? '' : `<span class="sc-cost"><span class="hud-coin s"></span>${c.cost}</span>`}</button>`;
   }
   function calcHTML() {
     const s = S(); const opts = TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && (!c.unlock || s.unlocked[c.id]));
@@ -6385,7 +6367,8 @@ window.TL = window.TL || {};
     TL.planner.bind(TL.$('#view-sim') || document);
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
     TL.$$('[data-scout-self]').forEach(b => b.onclick = () => scout(null));
-    q('#sScoutBack', () => scout(null));
+    q('#sScoutBack', () => scout(null)); q('#sTraitMore', () => { traitPage++; render(); });
+    q('#sRecap', () => { const m = TL.$('#sMeter'); if (m && m.innerHTML) m.hidden = !m.hidden; else TL.toast('전투가 끝나면 볼 수 있어.'); });
     const arena = TL.$('#sArena');
     if (arena && liveRes && !keptCombat) { const sp = TL.state.settings.battleSpeed || TL.data.rules().timers?.combatSpeed || 4; /* 전투 재생 기본 4배속 (사용자 요청 · 실제 게임보다 빠름) */ livePlayer = TL.battle.play(arena, liveRes, { near: TL.ingame.isPortrait(), speed: sp, onEnd: () => { const m = TL.$('#sMeter'); if (m) { m.innerHTML = TL.battle.meterHTML(liveRes); m.hidden = false; } const r = TL.$('#sBattleRes'); if (r) r.hidden = false; } }); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
     q('#sRestart', () => { if (mpOn()) return TL.toast('멀티플레이 중에는 되돌리기를 쓸 수 없어.'); if (!s.roundStart) return TL.toast('되돌릴 시작 상태가 없어.'); TL.confirm('라운드 시작으로 되돌리기', `${s.roundStart.stage}-${s.roundStart.round} 계획 단계 시작 상태로 되돌릴까? (같은 상황 반복 연습용 · 실제 게임엔 없는 기능)`, () => { const keepLog = s.log, keepHist = s.history; const rs = s.roundStart; TL.state.sim = TL.clone(rs); TL.state.sim.log = keepLog; TL.state.sim.history = keepHist; TL.state.sim.roundStart = TL.clone(rs); log('라운드 시작 상태로 되돌림(연습)', 'sys'); TL.save(); render(); }); });
@@ -6426,7 +6409,7 @@ window.TL = window.TL || {};
     }
     TL.$('.ig-golds').innerHTML = TL.ingame.gold(view, s.gold, viewBot ? viewBot.gold || 0 : null);
     const count = TL.$('.ig-count'), used = usedTeamSlots(s.board), max = maxTeamSlots();
-    if (s.phase === 'planning' && !viewBot && used !== max) { count.hidden = false; count.textContent = used + '/' + max; count.classList.toggle('over', used > max); }
+    if (s.phase === 'planning' && !viewBot) { count.hidden = false; count.innerHTML = `<i></i>${used}/${max}`; count.classList.toggle('over', used > max); }
     if (live) { if (!viewBot) livePlayer?.statics(units3d); } else homeStage.d3.statics(units3d);
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
     TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
@@ -7798,13 +7781,13 @@ window.TL = window.TL || {};
   const CD = 'https://raw.communitydragon.org/latest/game/assets/';
   const SCENE = CD + 'loadouts/tftmapskins/square_battlefield_lg_base.png', FLOOR = CD + 'maps/kitpieces/tft/textures/base/battlefield_a.png';
   const HEX = 212, ROW = HEX * Math.sqrt(3) / 2, MID = 2000;
-  // Player camera: solved from the four brazier positions in a 1920×1080 game screenshot (within about 4 px).
-  const GAME = { pitch: 48.1, fov: 30, dist: 3540, x: 1956, z: 1709, w: 1920, h: 1080 };
+  // Player camera: solved by matching the floor texture with a Set 19 game screenshot; units there stand in the centre of these hexes.
+  const GAME = { pitch: 44.6, fov: 28.24, dist: 3840, x: 2057.6, z: 1666.5, w: 1920, h: 1080 };
   // Camera of the 512×512 render, and the ground area covered by the floor texture: solved by matching the two images.
   const RENDER = { pitch: 42.076, fov: 32.839, dist: 4285.6, x: 2012.8, z: 1420.2, w: 512, h: 512 };
   const GROUND = { x0: 1044.6, x1: 2955.3, z0: 1088.8, z1: 2848.2 };
-  // Visible part of the 1920×1080 game view; phones get a closer one.
-  const WIDE = { x: 270, y: -40, w: 1390, h: 940 }, NEAR = { x: 395, y: 10, w: 1140, h: 850 };
+  // The whole 1920×1080 game view; phones get the part with the board and benches.
+  const WIDE = { x: 0, y: 0, w: 1920, h: 1080 }, NEAR = { x: 325, y: 60, w: 1170, h: 800 };
   const FIRES = [[1036, 175, 999], [2892, 175, 995], [2971, 172, 3057], [1120, 170, 3055]];
 
   function project(cam, x, y, z) {
@@ -7860,7 +7843,14 @@ window.TL = window.TL || {};
           const d = document.createElement('div'); d.className = 'ar-floor'; const { x0, x1, z0, z1 } = GROUND;
           const corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], xy = p => [p.x, p.y], onView = corners.map(([x, z]) => xy(at(x, 0, z)));
           const add = (img, w, h, from, cls) => { img.className = cls; img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.transform = matrix(from, onView); d.append(img); };
-          add(scene, 512, 512, corners.map(([x, z]) => xy(project(RENDER, x, 0, z))), 'ar-scene');
+          // The render is square and the game view is wide: its sides are mirrored outwards (darker), so forest and water run on to the
+          // edges, and the sky goes on upwards for tall phone screens.
+          const wide = document.createElement('canvas'), g = wide.getContext('2d'), P = 170, SKY = 110, W = 512 + 2 * P; wide.width = W; wide.height = 512 + SKY;
+          g.drawImage(scene, P, SKY, 512, 512); g.save(); g.scale(-1, 1); g.drawImage(scene, -P, SKY, 512, 512); g.drawImage(scene, -P - 1024, SKY, 512, 512); g.restore();
+          const sky = document.createElement('canvas'); sky.width = 6; sky.height = 1; sky.getContext('2d').drawImage(wide, 0, SKY, W, 4, 0, 0, 6, 1); g.drawImage(sky, 0, 0, W, SKY + 1);
+          const shade = (x0, y0, x1, y1, a) => { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, `rgba(6,14,12,${a})`); l.addColorStop(1, 'rgba(6,14,12,0)'); g.fillStyle = l; g.fillRect(0, 0, W, SKY + 512); };
+          shade(0, 0, P + 30, 0, 0.75); shade(W, 0, W - P - 30, 0, 0.75); shade(0, 0, 0, SKY, 0.95);
+          add(wide, W, 512 + SKY, corners.map(([x, z]) => { const p = project(RENDER, x, 0, z); return [p.x + P, p.y + SKY]; }), 'ar-scene');
           if (floor) add(floor, 1024, 1024, [[0, 0], [1024, 0], [1024, 1024], [0, 1024]], 'ar-ground');
           FIRES.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); });
           d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d);
@@ -7886,12 +7876,15 @@ window.TL = window.TL || {};
     const m = /^PvE 몬스터 (\d+)-/.exec(name || ''); const st = m ? +m[1] : 0;
     return st >= 7 ? 'elder-dragon' : st >= 5 ? 'dragon' : st === 4 ? 'razorbeak' : null;
   }
+  // skinScale of the champions in League; the exported models come without it. Forms (sona-k-da …) use the plain champion's.
+  const SCALE = { elise: 1.25, gnar: .9, katarina: 1.25, kayn: 1.1, kobuko: .75, lillia: 1.2, neeko: 1.1, olaf: 1.2, sett: 1.25, taric: .95, varus: 1.55, yunara: 1.1, ashe: 1.1, camille: 1.3, ezreal: 1.1, gragas: 1.25, illaoi: 1.3, jax: .9, karthus: .95, lucian: 1.05, lulu: 1.1, lux: 1.5, nasus: 1.23, renekton: 1.61, seraphine: 1.1, tristana: .95, amumu: 1.8, bard: .9, braum: 1.15, briar: 1.15, draven: 1.1, ekko: 1.1, evelynn: .9, galio: 1.05, 'kai-sa': 1.1, malzahar: 1.2, swain: .925, syndra: 1.25, alistar: 1.4, aurora: .95, graves: 1.2, jhin: 1.2, jinx: 1.03, kayle: 1.175, leona: 1.37, mel: .975, thresh: .95, vayne: 1.12, wukong: 1.2, xayah: 1.36, yasuo: .93, yone: .93, yorick: 1.08, zac: .95, akali: 1.05, aphelios: 1.2, 'dr-mundo': .95, janna: 1.31, 'miss-fortune': 1.2, nidalee: 1.35, rell: 1.045, taliyah: 1.3, 'twisted-fate': .95, vi: 1.07, vladimir: 1.15, zeri: 1.1, rakan: 1.28, sona: 1.3 };
+  const scaleOf = id => SCALE[id] || SCALE[Object.keys(SCALE).find(k => id.startsWith(k + '-'))] || 1;
   function source(u) {
     const [kind, id] = u.monster ? ['monsters', monsterKey(u.name)] : ['champions', u.champ];
     if (!id) return null;
-    if (TL.localModels.has(kind, id)) return { key: 'local:' + kind + '/' + id, load: async () => { const url = URL.createObjectURL(await TL.localModels.get(kind, id)); return { url, release: () => URL.revokeObjectURL(url) }; } };
+    if (TL.localModels.has(kind, id)) return { key: 'local:' + kind + '/' + id, scale: u.monster ? 1 : scaleOf(id), load: async () => { const url = URL.createObjectURL(await TL.localModels.get(kind, id)); return { url, release: () => URL.revokeObjectURL(url) }; } };
     const url = !u.monster && TL.models.champion(id);
-    return url ? { key: url, load: async () => ({ url }) } : null;
+    return url ? { key: url, scale: scaleOf(id), load: async () => ({ url }) } : null;
   }
   const enabled = () => TL.state.settings.battle3d !== false;
 
@@ -7952,7 +7945,9 @@ window.TL = window.TL || {};
   const portrait = () => { const w = root?.clientWidth || innerWidth, h = root?.clientHeight || innerHeight; return w < h * 1.02; };
   function fit() {
     if (!root?.isConnected) return; const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
-    const p = portrait(); root.style.setProperty('--z', p ? TL.clamp(w / 430, 0.8, 1.7) : TL.clamp(Math.min(w / 1560, h / 900), 0.42, 2));
+    const p = portrait(), g = p ? w / 1110 : Math.min(h / 1200, w / 1600), set = (k, v) => root.style.setProperty(k, v);
+    set('--g', g); set('--z', p ? TL.clamp(w / 430, 0.8, 1.7) : TL.clamp(g * 4 / 3, 0.42, 3)); set('--u', p ? w / 1170 * 1.25 : Math.min(h, w * 0.75) / 1080);
+    const dock = root.querySelector('.hud-dock'); if (p && dock) set('--dock', dock.offsetHeight + 'px');
     if (root.classList.contains('ig-port') !== p) { root.classList.toggle('ig-port', p); onFlip?.(); }
   }
   addEventListener('resize', fit);
@@ -7963,9 +7958,10 @@ window.TL = window.TL || {};
       ${TL.ui.unitBar({ star, maxHp: (ch.stats?.hp || 0) * (TL.battle.STAR_HP[star] || 1), mana: ch.ability?.manaCost ? (ch.ability.manaStart || 0) / ch.ability.manaCost : 0, items: u.items })}<span class="ig-name">${TL.esc(TL.data.name(ch))}</span>`;
   }
   const tip = u => { const ch = TL.data.champ(u.champ); return TL.esc(TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')); };
-  const attrs = (u, o) => u ? `data-uid="${u.id}" draggable="${!o.readOnly}" title="${tip(u)}"` : '';
+  const attrs = (u, o) => u ? `data-uid="${u.id}" data-sell="${TL.esc(TL.data.name(TL.data.champ(u.champ)))} ${TL.engine.sellValue(TL.data.champ(u.champ).cost, u.star || 1)}골드에 판매" draggable="${!o.readOnly}" title="${tip(u)}"` : '';
   function onDrag(e, node) { // the portrait follows the pointer; the 3D model itself cannot
     const img = node.querySelector('.ig-face img'); if (img) { const i = new Image(56, 56); i.src = img.src; if (i.complete) e.dataTransfer.setDragImage(i, 28, 28); }
+    const label = root?.querySelector('.hs-sell span'); if (label) label.textContent = node.dataset.sell || '여기에 놓아 판매';
     drag = node; root?.classList.add('is-drag');
   }
   addEventListener('dragend', () => { drag = null; root?.classList.remove('is-drag'); });
@@ -8030,21 +8026,16 @@ window.TL = window.TL || {};
   const ECHO = [['M106 146 L450 48 L545 158 L692 322 L650 650 L642 884 L383 1000 L112 884 Z', '#8dffd2'], ['M86 126 L454 30 L560 152 L700 330 L655 610 L383 1010 L112 860 Z', ''], ['M66 116 L456 12 L572 150 L704 326 L640 600 L120 700 Z', '#ff4fe6']];
   const poly = (n, r, turn = 0) => Array.from({ length: n }, (_, i) => { const a = (i / n + turn) * 2 * Math.PI - Math.PI / 2; return [(r * Math.cos(a)).toFixed(1), (r * Math.sin(a)).toFixed(1)]; });
   const facets = pts => pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; return `<path d="M0 0L${p}L${q}Z" fill="${i % 2 ? '#fff' : '#000'}" opacity="${[0.30, 0.10, 0.16, 0.22, 0.06, 0.2][i % 6]}"/>`; }).join('');
-  function gem(cost, L, R = 'ulR', G = 'ulG') { // same gem shapes as the shop card of that cost
-    if (cost === 1) return `<g class="ul-gem"><path d="M-46 -14L0 -34L46 -14L0 34Z" fill="url(#${R})" stroke="#10181d" stroke-width="5"/><path d="M-20 -7L0 -16L20 -7L0 14Z" fill="#26313a"/></g>`;
+  function gem(cost, L) { // same gem shapes as the shop card of that cost
+    if (cost === 1) return `<g class="ul-gem"><path d="M-46 -14L0 -34L46 -14L0 34Z" fill="url(#ulR)" stroke="#10181d" stroke-width="5"/><path d="M-20 -7L0 -16L20 -7L0 14Z" fill="#26313a"/></g>`;
     const shape = cost === 2 ? null : cost === 5 ? poly(10, 36).map((p, i) => i % 2 ? p.map(v => (v * 0.5).toFixed(1)) : p) : poly(cost === 3 ? 3 : cost === 4 ? 5 : 6, 32), mount = cost === 2 ? null : poly(cost === 3 ? 3 : cost === 4 ? 5 : 6, cost === 3 ? 62 : 48);
     const y = cost === 3 ? 8 : 0;
     const wing = L.wings ? 'M-40 -22L-108 -44L-150 -42L-128 -14L-92 -6L-84 12L-44 26Z' : 'M-38 -14L-104 -36L-126 -34L-92 -2L-40 14Z';
-    return `<g class="ul-gem"><path d="${wing}" fill="url(#${R})" stroke="#120f16" stroke-width="5"/><path d="${wing}" transform="scale(-1 1)" fill="url(#${R})" stroke="#120f16" stroke-width="5"/><g transform="translate(0 ${y})">
-      ${shape ? `<path d="M${mount.join('L')}Z" fill="url(#${R})" stroke="#120f16" stroke-width="6" stroke-linejoin="round"/><path d="M${shape.join('L')}Z" fill="url(#${G})" stroke="#120f16" stroke-width="5" stroke-linejoin="round"/>${facets(shape)}` : `<circle r="46" fill="url(#${R})" stroke="#120f16" stroke-width="6"/><circle r="29" fill="url(#${G})" stroke="#120f16" stroke-width="5"/><ellipse cx="-8" cy="-11" rx="11" ry="7" fill="#fff" opacity=".7"/>`}
+    return `<g class="ul-gem"><path d="${wing}" fill="url(#ulR)" stroke="#120f16" stroke-width="5"/><path d="${wing}" transform="scale(-1 1)" fill="url(#ulR)" stroke="#120f16" stroke-width="5"/><g transform="translate(0 ${y})">
+      ${shape ? `<path d="M${mount.join('L')}Z" fill="url(#ulR)" stroke="#120f16" stroke-width="6" stroke-linejoin="round"/><path d="M${shape.join('L')}Z" fill="url(#ulG)" stroke="#120f16" stroke-width="5" stroke-linejoin="round"/>${facets(shape)}` : `<circle r="46" fill="url(#ulR)" stroke="#120f16" stroke-width="6"/><circle r="29" fill="url(#ulG)" stroke="#120f16" stroke-width="5"/><ellipse cx="-8" cy="-11" rx="11" ry="7" fill="#fff" opacity=".7"/>`}
     </g></g>`;
   }
   const stops = c => c.map((x, i) => `<stop offset="${i / (c.length - 1)}" stop-color="${x}"/>`).join('');
-  const gemSVG = cost => { // small one for the top edge of a shop card
-    const L = LOOK[cost]; if (!L || cost === 1) return '';
-    const id = 'gm' + cost;
-    return `<svg class="cd-gem" viewBox="-152 -26 304 90" aria-hidden="true"><defs><linearGradient id="${id}R" x1="0" y1="0" x2="0" y2="1">${stops(L.rim)}</linearGradient><linearGradient id="${id}G" x1="0" y1="0" x2="1" y2="1">${stops(L.prism ? ['#ffd6f6', '#bff6ff', '#e6ffd9'] : L.gem)}</linearGradient></defs>${gem(cost, L, id + 'R', id + 'G')}</svg>`;
-  };
   const FOCUS = {}; // where the figure stands in the picture, if not at the usual two thirds
   function card(c) {
     const cost = LOOK[c.cost] ? c.cost : 1, L = LOOK[cost], el = document.createElement('div');
@@ -8081,7 +8072,7 @@ window.TL = window.TL || {};
     o.append(card(c)); document.body.appendChild(o);
     setTimeout(() => { o.classList.add('is-out'); setTimeout(() => { o.remove(); next(); }, 400); }, 2500);
   }
-  TL.unlockCard = { card, gemSVG, show(champOrId) { const c = TL.data.champ(typeof champOrId === 'string' ? champOrId : champOrId?.id); if (!c) return; queue.push(c); if (!showing) next(); } };
+  TL.unlockCard = { card, show(champOrId) { const c = TL.data.champ(typeof champOrId === 'string' ? champOrId : champOrId?.id); if (!c) return; queue.push(c); if (!showing) next(); } };
 })(window.TL);
 
 </script>

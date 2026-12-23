@@ -14,7 +14,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   const expire = () => p.evaluate(() => { const s = TL.state.sim; if (s.timer) s.timer.at = Date.now() - 1; });
   const st = () => p.evaluate(() => { const s = TL.state.sim; return { ph: s.phase, r: `${s.stage}-${s.round}`, augs: s.augments.length, timer: s.timer && s.timer.sec, txt: document.getElementById('rTimer')?.textContent }; });
   await p.evaluate(() => { document.querySelector('#sEncGo').click(); }); await p.waitForTimeout(400);
-  let s = await st(); ok(s.ph === 'planning' && s.timer === 30 && /ì´ˆ/.test(s.txt || ''), `planning timer 30 s shown (${s.r}, "${s.txt}")`);
+  let s = await st(); ok(s.ph === 'planning' && s.timer === 30 && /\d/.test(s.txt || ''), `planning timer 30 s shown (${s.r}, "${s.txt}")`);
   await expire(); await p.waitForTimeout(500); s = await st();
   ok(s.ph === 'combat', 'time up in planning â†’ combat starts');
   await expire(); await p.waitForTimeout(500); s = await st();
@@ -32,7 +32,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   ok(s.ph !== 'carousel', 'time up in carousel â†’ auto pick (' + s.r + ')');
   // shopping during combat (real game: shop / reroll / XP / bench usable, board locked, playback keeps running)
   const cb = await p.evaluate(() => { const A = TL.views.sim._api; TL.state.sim = null; A.newGame({ combatMode: 'battle', scenario: { stage: 3, round: 3, hp: 80, gold: 60, level: 6, xp: 0, streak: 0 }, encounter: 'random' }); const s = TL.state.sim; s.phase = 'planning'; TL.views.sim.render(); A.fight(); TL.views.sim.render();
-    const o = { ph: s.phase, dock: !!document.querySelector('.shop-dock #sRoll'), node: document.querySelector('.combat-panel') }; const g0 = s.gold; A.reroll(); o.rolled = s.gold === g0 - 2;
+    const o = { ph: s.phase, dock: !!document.querySelector('.hud-dock #sRoll'), node: document.querySelector('.combat-panel') }; const g0 = s.gold; A.reroll(); o.rolled = s.gold === g0 - 2;
     const slot = s.shop.findIndex(id => id && !String(id).startsWith('inst:') && TL.data.champ(id).cost <= s.gold); const b0 = s.bench.filter(Boolean).length; if (slot >= 0) A.buy(slot); o.bought = slot < 0 || s.bench.filter(Boolean).length >= b0;
     const bu = s.board[0]; const p0 = bu && bu.pos; if (bu) A.moveUnit(bu.id, { zone: 'bench', slot: s.bench.findIndex(x => !x) }); o.locked = !bu || (s.board.includes(bu) && bu.pos === p0);
     o.kept = document.querySelector('.combat-panel') === o.node; delete o.node; return o; });

@@ -40,7 +40,8 @@ function measure(meshes) {
   const floor = hover ? lo - h * 0.12 : lo;
   return { height: hi - floor, width: Math.max(w(0), w(2), 1e-3), floor, cx: at(0), cz: at(2) };
 }
-async function loadProto(url) {
+const starSize = u => [1, 1.2, 1.35, 1.45][(u.star || 1) - 1] || 1;
+async function loadProto(url, scale = 1) {
   const gltf = await new GLTFLoader().loadAsync(url);
   const root = gltf.scene, clips = pickClips(gltf.animations), meshes = [];
   root.traverse(o => {
@@ -51,15 +52,16 @@ async function loadProto(url) {
   if (clips.idle) { const m = new THREE.AnimationMixer(root); m.clipAction(clips.idle).play(); m.update(0); }
   root.updateMatrixWorld(true);
   const m = measure(meshes);
-  // Keep the exports' own size differences, but compressed: a 2 m champion is 1.05 hexes tall, as in the game, Teemo less, Baron over twice that.
-  const tall = THREE.MathUtils.clamp(1.05 * Math.sqrt(m.height / 2), 0.7, 2.25);
-  return { root, clips, ...m, fit: Math.min(tall / m.height, 1.35 * tall / m.width) };
+  // Height in hexes. scale: the champion's skinScale in League, which the exports leave out. Fitted to units measured in a Set 19
+  // screenshot (Gnar, Yone, Yorick at 1 and 2 stars), so tall and small champions keep the game's own differences.
+  const tall = THREE.MathUtils.clamp(0.47 * Math.pow(m.height * scale, 0.85), 0.45, 2.1);
+  return { root, clips, ...m, fit: Math.min(tall / m.height, 1.7 * tall / m.width) };
 }
-function getProto(key, load) {
+function getProto(key, load, scale) {
   let p = protos.get(key);
   if (p) protos.delete(key);
   else {
-    p = (async () => { const { url, release } = await load(); try { return await loadProto(url); } finally { release?.(); } })();
+    p = (async () => { const { url, release } = await load(); try { return await loadProto(url, scale); } finally { release?.(); } })();
     p.catch(() => protos.delete(key));
   }
   protos.set(key, p);
@@ -155,14 +157,14 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   const aim = new THREE.Vector3((cam.x - 2000) / unit, 0, (2000 - cam.z) / unit);
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
   const actors = new Map(); let wanted = new Map(), W = 0, H = 0, last = null, speed = 1, stopped = false, ended = false, lost = 0;
-  const disc = new THREE.CircleGeometry(0.34, 28).rotateX(-Math.PI / 2);
-  const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.34, depthWrite: false });
+  const disc = new THREE.CircleGeometry(0.24, 28).rotateX(-Math.PI / 2);
+  const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.24, depthWrite: false });
 
   const resize = () => {
     const w = field.clientWidth, h = field.clientHeight; if (!w || !h || (w === W && h === H)) return;
     W = w; H = h; gl.setSize(W, H, false);
   };
-  const place = a => { a.group.position.set(a.pos.x, 0, a.pos.y); a.body.scale.setScalar(a.fit * (1 + 0.1 * ((a.unit.star || 1) - 1))); };
+  const place = a => { a.group.position.set(a.pos.x, 0, a.pos.y); a.body.scale.setScalar(a.fit * starSize(a.unit)); };
   const apply = (positions, events, instant) => {
     const at = new Map(positions.map(p => [p[0], p]));
     for (const [id, a] of actors) {
@@ -210,9 +212,9 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   };
   active = stage; gl.clear(); gl.setAnimationLoop(tick);
   trimCache(new Set(units.map(u => u.key)));
-  const ready = (u, a) => onReady?.(u.id, a.tall * (1 + 0.1 * ((u.star || 1) - 1))); // height in hex widths
+  const ready = (u, a) => onReady?.(u.id, a.tall * starSize(u)); // height in hex widths
   async function add(u, still) {
-    let proto; try { proto = await getProto(u.key, u.load); } catch (e) { return; } // portrait stays
+    let proto; try { proto = await getProto(u.key, u.load, u.scale); } catch (e) { return; } // portrait stays
     if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
     const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still;
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }

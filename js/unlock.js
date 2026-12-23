@@ -14,21 +14,16 @@
   const ECHO = [['M106 146 L450 48 L545 158 L692 322 L650 650 L642 884 L383 1000 L112 884 Z', '#8dffd2'], ['M86 126 L454 30 L560 152 L700 330 L655 610 L383 1010 L112 860 Z', ''], ['M66 116 L456 12 L572 150 L704 326 L640 600 L120 700 Z', '#ff4fe6']];
   const poly = (n, r, turn = 0) => Array.from({ length: n }, (_, i) => { const a = (i / n + turn) * 2 * Math.PI - Math.PI / 2; return [(r * Math.cos(a)).toFixed(1), (r * Math.sin(a)).toFixed(1)]; });
   const facets = pts => pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; return `<path d="M0 0L${p}L${q}Z" fill="${i % 2 ? '#fff' : '#000'}" opacity="${[0.30, 0.10, 0.16, 0.22, 0.06, 0.2][i % 6]}"/>`; }).join('');
-  function gem(cost, L, R = 'ulR', G = 'ulG') { // same gem shapes as the shop card of that cost
-    if (cost === 1) return `<g class="ul-gem"><path d="M-46 -14L0 -34L46 -14L0 34Z" fill="url(#${R})" stroke="#10181d" stroke-width="5"/><path d="M-20 -7L0 -16L20 -7L0 14Z" fill="#26313a"/></g>`;
+  function gem(cost, L) { // same gem shapes as the shop card of that cost
+    if (cost === 1) return `<g class="ul-gem"><path d="M-46 -14L0 -34L46 -14L0 34Z" fill="url(#ulR)" stroke="#10181d" stroke-width="5"/><path d="M-20 -7L0 -16L20 -7L0 14Z" fill="#26313a"/></g>`;
     const shape = cost === 2 ? null : cost === 5 ? poly(10, 36).map((p, i) => i % 2 ? p.map(v => (v * 0.5).toFixed(1)) : p) : poly(cost === 3 ? 3 : cost === 4 ? 5 : 6, 32), mount = cost === 2 ? null : poly(cost === 3 ? 3 : cost === 4 ? 5 : 6, cost === 3 ? 62 : 48);
     const y = cost === 3 ? 8 : 0;
     const wing = L.wings ? 'M-40 -22L-108 -44L-150 -42L-128 -14L-92 -6L-84 12L-44 26Z' : 'M-38 -14L-104 -36L-126 -34L-92 -2L-40 14Z';
-    return `<g class="ul-gem"><path d="${wing}" fill="url(#${R})" stroke="#120f16" stroke-width="5"/><path d="${wing}" transform="scale(-1 1)" fill="url(#${R})" stroke="#120f16" stroke-width="5"/><g transform="translate(0 ${y})">
-      ${shape ? `<path d="M${mount.join('L')}Z" fill="url(#${R})" stroke="#120f16" stroke-width="6" stroke-linejoin="round"/><path d="M${shape.join('L')}Z" fill="url(#${G})" stroke="#120f16" stroke-width="5" stroke-linejoin="round"/>${facets(shape)}` : `<circle r="46" fill="url(#${R})" stroke="#120f16" stroke-width="6"/><circle r="29" fill="url(#${G})" stroke="#120f16" stroke-width="5"/><ellipse cx="-8" cy="-11" rx="11" ry="7" fill="#fff" opacity=".7"/>`}
+    return `<g class="ul-gem"><path d="${wing}" fill="url(#ulR)" stroke="#120f16" stroke-width="5"/><path d="${wing}" transform="scale(-1 1)" fill="url(#ulR)" stroke="#120f16" stroke-width="5"/><g transform="translate(0 ${y})">
+      ${shape ? `<path d="M${mount.join('L')}Z" fill="url(#ulR)" stroke="#120f16" stroke-width="6" stroke-linejoin="round"/><path d="M${shape.join('L')}Z" fill="url(#ulG)" stroke="#120f16" stroke-width="5" stroke-linejoin="round"/>${facets(shape)}` : `<circle r="46" fill="url(#ulR)" stroke="#120f16" stroke-width="6"/><circle r="29" fill="url(#ulG)" stroke="#120f16" stroke-width="5"/><ellipse cx="-8" cy="-11" rx="11" ry="7" fill="#fff" opacity=".7"/>`}
     </g></g>`;
   }
   const stops = c => c.map((x, i) => `<stop offset="${i / (c.length - 1)}" stop-color="${x}"/>`).join('');
-  const gemSVG = cost => { // small one for the top edge of a shop card
-    const L = LOOK[cost]; if (!L || cost === 1) return '';
-    const id = 'gm' + cost;
-    return `<svg class="cd-gem" viewBox="-152 -26 304 90" aria-hidden="true"><defs><linearGradient id="${id}R" x1="0" y1="0" x2="0" y2="1">${stops(L.rim)}</linearGradient><linearGradient id="${id}G" x1="0" y1="0" x2="1" y2="1">${stops(L.prism ? ['#ffd6f6', '#bff6ff', '#e6ffd9'] : L.gem)}</linearGradient></defs>${gem(cost, L, id + 'R', id + 'G')}</svg>`;
-  };
   const FOCUS = {}; // where the figure stands in the picture, if not at the usual two thirds
   function card(c) {
     const cost = LOOK[c.cost] ? c.cost : 1, L = LOOK[cost], el = document.createElement('div');
@@ -65,5 +60,5 @@
     o.append(card(c)); document.body.appendChild(o);
     setTimeout(() => { o.classList.add('is-out'); setTimeout(() => { o.remove(); next(); }, 400); }, 2500);
   }
-  TL.unlockCard = { card, gemSVG, show(champOrId) { const c = TL.data.champ(typeof champOrId === 'string' ? champOrId : champOrId?.id); if (!c) return; queue.push(c); if (!showing) next(); } };
+  TL.unlockCard = { card, show(champOrId) { const c = TL.data.champ(typeof champOrId === 'string' ? champOrId : champOrId?.id); if (!c) return; queue.push(c); if (!showing) next(); } };
 })(window.TL);
