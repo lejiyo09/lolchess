@@ -14,6 +14,7 @@
     const [kind, id] = u.monster ? ['monsters', monsterKey(u.name)] : ['champions', u.champ];
     if (!id) return null;
     if (TL.localModels.has(kind, id)) return { key: 'local:' + kind + '/' + id, scale: u.monster ? 1 : scaleOf(id), load: async () => { const url = URL.createObjectURL(await TL.localModels.get(kind, id)); return { url, release: () => URL.revokeObjectURL(url) }; } };
+    const cd = !u.monster && TL.cdragonModel(id); if (cd) return { key: 'cd:' + id, scale: cd.scale, load: async () => ({ url: cd }) };
     const url = !u.monster && TL.models.champion(id);
     return url ? { key: url, scale: scaleOf(id), load: async () => ({ url }) } : null;
   }

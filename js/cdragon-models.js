@@ -1,0 +1,37 @@
+/* TFT Lab — League skins used by Set 19 forms, read from CommunityDragon while playing (nothing is stored in this repository).
+   Which skin a form wears: LoL Wiki TFT:Sona "Cosmetic Form" and TFT:Indie. Textures per submesh: the skins' own bin files. Names are pinned to patch 16.24. */
+'use strict';
+(function (TL) {
+  const G = 'https://raw.communitydragon.org/16.24/game/', U = 'unknown/', SO = 'assets/characters/sona/skins/', SE = 'assets/characters/seraphine/skins/';
+  const hide = names => Object.fromEntries(names.split(' ').map(n => [n, null]));
+  const remix = (n, map, parts, hidden) => { // DJ Ultimate Remix: one mesh per song
+    const own = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`genre${n}_${k}`, f(v)]));
+    const tex = v => typeof v === 'string' ? U + v + '.png' : { ...v, map: U + v.map + '.png' };
+    return { base: G, skn: `${SO}skin77/genre${n}/sona_skin77_genre${n}.skn`, map: U + map + '.png', parts: { ...own(parts, tex), ...own(hide(hidden), () => null) }, scale: .95 };
+  };
+  const seraphine = (n, extra = {}) => {
+    const t = part => `${SE}skin0${n}/seraphine_skin0${n}_${part}_tx_cm.png`;
+    return { base: G, skn: `${SE}skin0${n}/seraphine_skin0${n}.skn`, map: t('body'), scale: 1.1,
+      parts: { stage_mat: t('ultspeaker'), microphone_mat: null, ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, t(v)])),
+        ...hide('ultspeaker mic plane bar guitar_mat speakers_mat phone_mat headphone_mat cat02 hanging_microphone_mat sound_panel_mat table_mat bed_mat flower_mat') } };
+  };
+  const pentakill = SO + 'skin26/sona_skin26_weapon_tx_cm.png';
+  const MODELS = {
+    sona: { base: G, skn: SO + 'skin06/sona_skin06.skn', map: SO + 'skin06/sona_skin06_tx_cm.png', parts: { holo: { map: SO + 'skin06/sona_skin06_glow_tx_cm.png', add: true }, hair: null }, scale: .95 },
+    'sona-true-damage': remix(1, '913af8690aca294e', { body: 'f49f19bcb205494d', glasses: 'f49f19bcb205494d', jacket: 'f49f19bcb205494d', sleeves: '317510430171ef06', spherescreen: 'cfc23d48755de4cc', weaponcolor: 'aa2e4c6159dd8002',
+      hair: { map: '7280f059d683bc91', opacity: .95 }, hair_vfx: { map: '7280f059d683bc91', add: true, opacity: .5 } },
+    'sphere_pet_plane mplane screen sphere_expression_dance_idle sphere_expression_plane_idle recall lower_rplane lower_lplane upper_lplane upper_rplane'),
+    'sona-k-da': remix(2, '84469ca074a05271', { body: '0c31054fb24bb3f6', hairmetal: '36c52684fcc6ad61', shaperscreen: 'd844351800a5ce9b', weaponlighting: { map: '5164fa041d0f5737', add: true }, weaponlighting1: { map: '5164fa041d0f5737', add: true },
+      hair: { map: 'dcd1757a52faa5fb', opacity: .95 }, hair1: { map: '51647d4e0a130356', opacity: .95 }, hair2: { map: '09e9f667e2be1e84', opacity: .95 } },
+    'sphere_pet_plane vfxplane1 vfxplane2 vfxplane2_1 vfxplane3 vfxplane4 vfxplane5 sphere_expression_plane_idle petball petball1'),
+    'sona-heartsteel': remix(3, 'c02a702292af0e42', { body: '9d0c1064a24bb1e9', glasses: 'f356111df33002c0', spherescreen: '7f32c6946538b362', lamp: 'aa2e4c6159dd8002',
+      hair: { map: 'dcc96eb5f1477a3f', opacity: .95 }, hair_vfx: { map: '84c10d5ba2e88a44', add: true, opacity: .35 }, hair_blue_vfx: { map: '1a42a7a380fb1fa5', add: true, opacity: .35 } },
+    'lplane mplane rplane sphere_pet_plane sphere_expression_idle sphere_expression_dance mexpression mplane_vfx laugh return sphereheadset_vfx_'),
+    'sona-pentakill': { base: G, skn: SO + 'skin26/sona_skin26.skn', map: SO + 'skin26/sona_skin26_tx_cm.png', parts: { weapon_base: pentakill, weapon_gold: pentakill, strings: pentakill, recalllegs: null }, back: true, scale: 1.3 },
+    // Made for TFT, no mesh published anywhere: the game's own full-body render stands in
+    'sona-ionic-spark': { picture: 'assets/splashes/sona-ionic-spark-figure.webp', height: 2.4, scale: 1 },
+    seraphine: seraphine(1, { hair: 'hair' }), 'seraphine-rising-star': seraphine(2), 'seraphine-superstar': seraphine(3),
+  };
+  MODELS['sona-k-da'].parts.sona_skin77_genre2_sphere_expression_plane_dance_mat = null;
+  TL.cdragonModel = id => MODELS[id] || null;
+})(window.TL);

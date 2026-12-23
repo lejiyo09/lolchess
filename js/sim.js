@@ -53,7 +53,8 @@
     const s = S();
     return { get: id => s.pool[id] || 0, tierTotal: cost => TL.sum(shopPool().filter(c => c.cost === cost).map(c => s.pool[c.id] || 0)) };
   }
-  function ownedCopies(cid) { return TL.sum(units().filter(u => u.champ === cid).map(u => E.copies(u.star))); }
+  const baseId = id => TL.data.baseId(id); // forms (Seraphine's stages, Sona's bands) are copies of the same champion
+  function ownedCopies(cid) { return TL.sum(units().filter(u => baseId(u.champ) === baseId(cid)).map(u => E.copies(u.star))); }
 
   /* ---------- new game ---------- */
   function newGame(opts = {}) {
@@ -119,7 +120,7 @@
   }
   const comps = () => TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id));
   function grantChamp(cid, star = 1, extra = {}) {
-    const s = S(); const free = benchFree(); const c = TL.data.champ(cid); if (!c) return null;
+    cid = baseId(cid); const s = S(); const free = benchFree(); const c = TL.data.champ(cid); if (!c) return null;
     if (free < 0) { log(`대기석이 가득 차서 ${TL.data.name(c)} 지급을 건너뜀`, 'sys'); return null; }
     const u = { id: TL.uid('u'), champ: cid, star, items: [], ...extra }; s.bench[free] = u; s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - E.copies(star)); return u;
   }
@@ -513,7 +514,7 @@
       return TL.toast('현재 세트 데이터에 없는 오래된 상점 카드라 제거했어.', 'err');
     }
     if (s.gold < c.cost) return TL.toast('골드 부족', 'err');
-    const oneStars = (boardLocked() ? s.bench.filter(Boolean) : units()).filter(u => u.champ === cid && u.star === 1).length;
+    const oneStars = (boardLocked() ? s.bench.filter(Boolean) : units()).filter(u => baseId(u.champ) === cid && u.star === 1).length;
     const free = benchFree();
     if (free < 0 && oneStars < 2) return TL.toast('대기석이 가득 찼어 (3장째로 합성되는 경우만 구매 가능).', 'err');
     s.gold -= c.cost; s.pool[cid] = Math.max(0, (s.pool[cid] || 0) - 1); s.shop[slot] = null; s.stats.buys++; s.boughtRound = rid();
@@ -535,14 +536,14 @@
     TL.save(); render();
   }
   function merge() {
-    const s = S(); let changed = true;
+    const s = S(); let changed = true; syncSeraphine();
     while (changed) {
       changed = false;
       for (const star of [1, 2]) {
-        const groups = {}; (boardLocked() ? s.bench.filter(Boolean) : units()).forEach(u => { if (u.star === star) (groups[u.champ] = groups[u.champ] || []).push(u); });
+        const groups = {}; (boardLocked() ? s.bench.filter(Boolean) : units()).forEach(u => { if (u.star === star) (groups[baseId(u.champ)] = groups[baseId(u.champ)] || []).push(u); });
         for (const [cid, arr] of Object.entries(groups)) {
           if (arr.length < 3) continue;
-          const three = arr.sort((a, b) => (s.board.includes(b) ? 1 : 0) - (s.board.includes(a) ? 1 : 0)).slice(0, 3);
+          const three = arr.sort((a, b) => ((s.board.includes(b) ? 2 : 0) + (b.champ !== cid ? 1 : 0)) - ((s.board.includes(a) ? 2 : 0) + (a.champ !== cid ? 1 : 0))).slice(0, 3);
           const host = three[0]; const items = three.flatMap(u => u.items || []);
           three.slice(1).forEach(u => { const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null; });
           host.star = star + 1; host.items = [];
@@ -558,9 +559,10 @@
     const u = findU(uid); if (!u) return; const c = TL.data.champ(u.champ);
     if (boardLocked() && s.board.includes(u)) return lockMsg();
     if (u.noScoutLocked) return TL.toast('NO SCOUT NO PIVOT: 플레이어 전투에 참가한 챔피언은 벤치로 이동하거나 판매할 수 없어.', 'err');
-    const v = E.sellValue(c.cost, u.star); s.gold += v; const pid = c.formOf ? ((TL.data.champs().find(x => !x.formOf && x.name === c.formOf) || c).id) : u.champ; s.pool[pid] = (s.pool[pid] || 0) + E.copies(u.star); s.stats.sells++; // forms (Seraphine, Sona bands) go back to the base champion's pool
+    const v = E.sellValue(c.cost, u.star); s.gold += v; const pid = baseId(u.champ); s.pool[pid] = (s.pool[pid] || 0) + E.copies(u.star); s.stats.sells++; // forms (Seraphine, Sona bands) go back to the base champion's pool
     (u.items || []).forEach(i => s.items.push(i)); if (u.contract) { s.cons.contract = (s.cons.contract || 0) + 1; log('음반 계약서 반환 (판매)', 'item'); }
     const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null;
+    if (s.bandPick === uid) s.bandPick = null;
     if (sel === uid) sel = null; log(`${TL.data.name(c)} ${u.star}★ 판매 +${v}G${u.items?.length ? ' (아이템 반환)' : ''}`, 'sell'); TL.save(); render();
   }
   function moveUnit(uid, target) {
@@ -570,7 +572,7 @@
       if (u.lockedUntil && !s.board.includes(u)) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) return TL.toast(`조우자 Star Attraction: ${u.lockedUntil}부터 배치할 수 있어.`, 'err'); }
       const occ = s.board.find(x => x.pos === target.pos);
       if (onBoard) { if (occ && occ !== u) occ.pos = u.pos; u.pos = target.pos; }
-      else { if (occ?.noScoutLocked) return TL.toast('NO SCOUT NO PIVOT: 전투 참가 챔피언은 다른 유닛과 교체해 벤치로 보낼 수 없어.', 'err'); const si = s.bench.indexOf(u); if (si < 0) return; const projected = usedTeamSlots(s.board) - (occ ? slotCost(occ) : 0) + slotCost(u); if (projected > maxTeamSlots()) return TL.toast(`배치 인원 초과 (사용 ${projected}/${maxTeamSlots()} 슬롯${u.champ === BARON ? ' · 내셔 남작은 2칸' : ''})`, 'err'); if (occ) { s.bench[si] = occ; s.board.splice(s.board.indexOf(occ), 1); delete occ.pos; } else s.bench[si] = null; u.pos = target.pos; s.board.push(u); }
+      else { if (occ?.noScoutLocked) return TL.toast('NO SCOUT NO PIVOT: 전투 참가 챔피언은 다른 유닛과 교체해 벤치로 보낼 수 없어.', 'err'); const si = s.bench.indexOf(u); if (si < 0) return; const projected = usedTeamSlots(s.board) - (occ ? slotCost(occ) : 0) + slotCost(u); if (projected > maxTeamSlots()) return TL.toast(`배치 인원 초과 (사용 ${projected}/${maxTeamSlots()} 슬롯${u.champ === BARON ? ' · 내셔 남작은 2칸' : ''})`, 'err'); if (occ) { s.bench[si] = occ; s.board.splice(s.board.indexOf(occ), 1); delete occ.pos; } else s.bench[si] = null; u.pos = target.pos; s.board.push(u); if (baseId(u.champ) === 'sona') s.bandPick = u.id; /* Producer: choose the band on every placement */ }
     } else if (target.zone === 'bench') {
       if (onBoard && u.noScoutLocked) return TL.toast('NO SCOUT NO PIVOT: 플레이어 전투에 참가한 챔피언은 벤치로 이동할 수 없어.', 'err');
       const occ = s.bench[target.slot];
@@ -1077,13 +1079,26 @@
     // All five Mystical Instrument rarities are free in the source game.
     s.shop[slot] = null; trk().instruments.push(k); log(`신비로운 악기 (${k}등급) 무료 획득 · 보유 ${trk().instruments.length}/5 (아군 주문력 +${3 * trk().instruments.length}% · 말자하 2배)`, 'buy'); TL.save(); render();
   }
-  /* Indie: 3-star → Rising Star (+ subscriber reward), 4 → Superstar */
-  function setSeraphine(id) { units().forEach(u => { if (/^seraphine/.test(u.champ)) u.champ = id; }); }
+  /* Indie: the first 3-star turns Seraphine into a Rising Star, the 4th into a Superstar. Rewards per stage: tftraits.com and tftflow.com, Set 19 tables */
+  const seraphineForm = n => n >= 4 ? 'seraphine-superstar' : n >= 1 ? 'seraphine-rising-star' : 'seraphine';
+  function syncSeraphine() { const id = seraphineForm(trk().threeStars); units().forEach(u => { if (baseId(u.champ) === 'seraphine') u.champ = id; }); } // copies bought later join in the same stage
   function onThreeStar(cid) {
     fireAug('threeStar', { champ: cid });
-    const T = trk(); if (!units().some(u => /^seraphine/.test(u.champ))) return; T.threeStars++;
-    if (T.threeStars === 1) { setSeraphine('seraphine-rising-star'); const g = grantItems([['completed', 1]], '인디 구독자 보상 (보상 내용 미공개 · 완성 아이템 모델)'); log(`인디: 세라핀이 떠오르는 별이 됨! ${g.join(', ')}`, 'star'); }
-    if (T.threeStars === 4) { setSeraphine('seraphine-superstar'); log('인디: 3성 4회 → 세라핀 슈퍼스타!', 'star'); }
+    const s = S(), T = trk(); if (!s.board.some(u => baseId(u.champ) === 'seraphine')) return; T.threeStars++;
+    if (T.threeStars !== 1 && T.threeStars !== 4) return;
+    syncSeraphine(); const got = [];
+    if (T.threeStars === 1) got.push(addCons('lesser', 1));
+    else { s.gold += 5; got.push('5G', '조합 아이템 모루'); s.choices = s.choices || []; s.choices.push({ title: '구독자 보상 · 조합 아이템 모루', options: TL.shuffle(comps().map(i => i.id)).slice(0, 4) }); }
+    const c = TL.data.champ(seraphineForm(T.threeStars)); TL.unlockCard.show(c, '변신!');
+    log(`인디: 3성 ${T.threeStars}회 → ${TL.data.name(c)}! 구독자 보상: ${got.join(', ')}`, 'star');
+  }
+  /* Producer: Sona's band decides her trait, portrait and model */
+  const BANDS = [['sona-heartsteel', 'Heartsteel'], ['sona-ionic-spark', 'Ionic Spark'], ['sona-k-da', 'K/DA'], ['sona-pentakill', 'Pentakill'], ['sona-true-damage', 'True Damage']];
+  function bandHTML() {
+    const s = S(), u = s.phase === 'planning' && s.bandPick && s.board.find(x => x.id === s.bandPick && baseId(x.champ) === 'sona'); if (!u) return '';
+    const now = Object.fromEntries(TRS(s.board.filter(x => x !== u)).map(t => [t.name, t.count]));
+    return pickOne(BANDS.map(([id, tr]) => { const n = (now[tr] || 0) + (TL.data.trait(tr)?.countMode === 'stars' ? u.star : 1), hit = (TL.data.trait(tr)?.tiers || []).some(t => t.min === n);
+      return { cls: `band ${u.champ === id ? 'on' : ''}`, attr: `data-band="${id}" aria-pressed="${u.champ === id}"`, art: `<img class="aug-art" src="${TL.img.traitByName(tr)}" alt="" draggable="false">`, name: TL.esc(TL.data.tn(tr)), text: `배치 시 ${n}${hit ? ' · 단계 달성' : ''}` }; }), { cls: 'five', id: 'sBandPick', hide: 'sBandLater' });
   }
   function grant8(list) { // 8-Bit prize table (LoL Wiki)
     const s = S(); const got = [];
@@ -1157,14 +1172,15 @@
     if (s.scrollOffer) out.push(`<div class="tiny">고풍 두루마리 선택: <button class="xs" data-scroll="scrollPrayer" title="매 라운드 추천 아이템 1개 장착">천상의 기도</button><button class="xs" data-scroll="scrollBeast" title="즉시 XP(체력의 20%) · 2연패 시 탈락 · 승리 시 XP 4(10레벨 200) · 999 XP로 11레벨">짐승 (위험)</button></div>`);
     if (T.beast) out.push(`<div class="tiny red-t">짐승의 두루마리: 플레이어 전투 연패 ${T.beast.lossRow}/2 · 11레벨 경로 ${s.level >= 10 ? `(XP ${s.xp}/999)` : ''}</div>`);
     if (T.tdOffer) out.push(`<div class="tiny">True Damage 블링 ${T.bling}: <button class="xs" id="sTdConv">보상으로 전환 (${Math.floor(T.bling / ((R.trueDamageConvert || {}).blingPerGold || 5))}G)</button><button class="xs" id="sTdKeep">Keep Rising</button> ${mdl(R.trueDamageConvert?.note)}</div>`);
-    const sona = s.board.find(u => u.champ === 'sona'); if (sona) out.push(`<div class="tiny">프로듀서: 소나가 참여할 밴드 선택 ${['heartsteel', 'ionic-spark', 'k-da', 'pentakill', 'true-damage'].map(b => `<button class="xs" data-band="sona-${b}">${TL.esc(TL.data.name(TL.data.champ('sona-' + b)).replace(/^.*\(|\)$/g, ''))}</button>`).join('')}</div>`);
     return out.length ? `<div class="divider"></div>${out.join('')}` : '';
   }
   function bind19() {
     const s = S(); const T = trk();
     TL.$$('[data-mix]').forEach(b => b.onclick = () => { const [k, d] = b.dataset.mix.split(':'); s.mix = s.mix || {}; s.mix[k] = Math.max(0, (s.mix[k] || 0) + +d); TL.save(); render(); });
     TL.$$('[data-scroll]').forEach(b => b.onclick = () => { s.scrollOffer = false; addCons(b.dataset.scroll, 1); log(`고풍: ${b.dataset.scroll === 'scrollBeast' ? '짐승의 두루마리' : '천상의 기도 두루마리'} 선택 → 고풍 챔피언에게 사용`, 'item'); TL.save(); render(); });
-    TL.$$('[data-band]').forEach(b => b.onclick = () => { const u = s.board.find(x => x.champ === 'sona'); if (!u) return; u.champ = b.dataset.band; log(`프로듀서: 소나 → ${TL.data.name(TL.data.champ(u.champ))}`, 'sys'); TL.save(); render(); });
+    TL.$$('[data-band]').forEach(b => b.onclick = () => { const u = s.board.find(x => x.id === s.bandPick); s.bandPick = null; if (u && s.phase === 'planning' && u.champ !== b.dataset.band) { u.champ = b.dataset.band; log(`프로듀서: 소나 → ${TL.data.name(TL.data.champ(u.champ))}`, 'sys'); } TL.save(); render(); });
+    const later = TL.$('#sBandLater'); if (later) later.onclick = () => { s.bandPick = null; TL.save(); render(); };
+    const again = TL.$('#sBand'); if (again) again.onclick = () => { s.bandPick = sel; TL.save(); render(); };
     const cv = TL.$('#sTdConv'); if (cv) cv.onclick = () => { const g = Math.floor(T.bling / ((M19().trueDamageConvert || {}).blingPerGold || 5)); s.gold += g; log(`True Damage: 블링 ${T.bling} → ${g}G 전환 (모델)`, 'gold'); T.bling = 0; T.tdOffer = false; TL.save(); render(); };
     const kp = TL.$('#sTdKeep'); if (kp) kp.onclick = () => { T.tdOffer = false; log('True Damage: Keep Rising', 'sys'); TL.save(); render(); };
   }
@@ -1398,7 +1414,7 @@
   }
   function botMerge(b) {
     let ch = true;
-    while (ch) { ch = false; for (const st of [1, 2]) { const g = {}; b.units.forEach(u => { if (u.star === st) (g[u.champ] = g[u.champ] || []).push(u); }); for (const arr of Object.values(g)) if (arr.length >= 3) { const [h, x, y] = arr; h.star = st + 1; h.items = [...h.items, ...x.items, ...y.items].slice(0, 3); b.units = b.units.filter(u => u !== x && u !== y); ch = true; } } }
+    while (ch) { ch = false; for (const st of [1, 2]) { const g = {}; b.units.forEach(u => { if (u.star === st) (g[u.champ] = g[u.champ] || []).push(u); }); for (const arr of Object.values(g)) if (arr.length >= 3) { const [h, x, y] = arr; h.star = st + 1; if (st === 2 && b.units.some(u => u.champ === 'seraphine')) b.threeStars = (b.threeStars || 0) + 1; h.items = [...h.items, ...x.items, ...y.items].slice(0, 3); b.units = b.units.filter(u => u !== x && u !== y); ch = true; } } }
   }
   function botSell(b, u) { const s = S(); const c = TL.data.champ(u.champ); b.gold += E.sellValue(c.cost, u.star); s.pool[u.champ] = (s.pool[u.champ] || 0) + E.copies(u.star); b.items.push(...(u.items || [])); u.items = []; b.units = b.units.filter(x => x !== u); }
   function botActiveTraits(board) {
@@ -1837,7 +1853,13 @@
     const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); const done = TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF);
     s.bots.forEach(b => { if (!b.alive || b.mirror) return; if (s.stage === 1) { b.items.push(botComp(b, comps)); b.gold += TL.rand(3); } else { const n = s.stage <= 4 ? 2 : 1; for (let k = 0; k < n; k++) b.items.push(botComp(b, comps)); if (s.stage >= 5) b.items.push(TL.pick(done).id); b.gold += TL.rand(s.stage * 2 + 1); } });
   }
-  function botBoard(b) { if (b.mirror) return (b.board || []).filter(x => x && TL.data.champ(x.champ)).map(x => ({ ...x, items: (x.items || []).slice() })); if (!Array.isArray(b.board) || b.board.some(x => !x || !TL.data.champ(x.champ)) || b.board.length < Math.min(b.level, new Set((b.units || []).map(u => u.champ)).size)) botBoardBuild(b); /* leveled after placing → fill the new slot */ return (b.board || []).filter(x => x && TL.data.champ(x.champ)).map(x => ({ ...x, items: (x.items || []).slice() })); }
+  // Bots keep base ids for shopping; the board they show and fight with has Seraphine's stage and the band that suits it best for Sona.
+  function botForms(b, board) {
+    if (!board.some(u => u.champ === 'sona' || u.champ === 'seraphine')) return board;
+    const have = Object.fromEntries(TRS(board).map(t => [t.name, t.count])), band = BANDS.slice().sort((x, y) => (have[y[1]] || 0) - (have[x[1]] || 0))[0][0];
+    return board.map(u => u.champ === 'sona' ? { ...u, champ: band } : u.champ === 'seraphine' ? { ...u, champ: seraphineForm(b.threeStars || 0) } : u);
+  }
+  function botBoard(b) { if (b.mirror) return (b.board || []).filter(x => x && TL.data.champ(x.champ)).map(x => ({ ...x, items: (x.items || []).slice() })); if (!Array.isArray(b.board) || b.board.some(x => !x || !TL.data.champ(x.champ)) || b.board.length < Math.min(b.level, new Set((b.units || []).map(u => u.champ)).size)) botBoardBuild(b); /* leveled after placing → fill the new slot */ return botForms(b, (b.board || []).filter(x => x && TL.data.champ(x.champ)).map(x => ({ ...x, items: (x.items || []).slice() }))); }
   function pvpAheadThisStage() {
     const s = S();
     for (let r = s.round; r <= E.roundsInStage(s.stage); r++) if (E.roundType(s.stage, r) === 'pvp') return true;
@@ -1878,7 +1900,7 @@
   }
   function autoFill() { // real TFT: at combat start, bench units fill empty board slots up to the level cap
     const s = S(); const used = new Set(s.board.map(u => u.pos)); const order = [3, 2, 4, 1, 5, 0, 6, 10, 9, 11, 8, 12, 7, 13, 24, 23, 25, 22, 26, 21, 27, 17, 16, 18, 15, 19, 14, 20];
-    for (let i = 0; i < s.bench.length && usedTeamSlots(s.board) < maxTeamSlots(); i++) { const u = s.bench[i]; if (!u) continue; if (u.lockedUntil) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) continue; } if (usedTeamSlots(s.board) + slotCost(u) > maxTeamSlots()) continue; const pos = order.find(p => !used.has(p)); if (pos == null) break; used.add(pos); s.bench[i] = null; u.pos = pos; s.board.push(u); log(`자동 배치: ${TL.data.name(TL.data.champ(u.champ))} (전투 시작 시 빈 자리 채움 · ${slotCost(u)} 슬롯)`, 'sys'); }
+    for (let i = 0; i < s.bench.length && usedTeamSlots(s.board) < maxTeamSlots(); i++) { const u = s.bench[i]; if (!u) continue; if (u.lockedUntil) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) continue; } if (usedTeamSlots(s.board) + slotCost(u) > maxTeamSlots()) continue; const pos = order.find(p => !used.has(p)); if (pos == null) break; used.add(pos); s.bench[i] = null; u.pos = pos; s.board.push(u); if (u.champ === 'sona') s.bandPick = u.id; log(`자동 배치: ${TL.data.name(TL.data.champ(u.champ))} (전투 시작 시 빈 자리 채움 · ${slotCost(u)} 슬롯)`, 'sys'); }
   }
   function startBattle() {
     const s = S(); const type = E.roundType(s.stage, s.round);
@@ -2315,9 +2337,22 @@
       a.rounds.includes(r)
     );
     s.augTier = t;
-    s.augOffer = TL.shuffle(pool).slice(0, 3).map(a => a.id);
+    s.augOffer = TL.shuffle(pool).slice(0, 3).map(a => a.id); s.augRr = [0, 0, 0]; s.augSeen = [...s.augOffer];
     if (s.augOffer.length !== 3) console.warn(`[TFT Lab] ${r} ${t}: expected 3 valid augments, found ${s.augOffer.length}`);
   }
+  // The client gives every card its own reroll button
+  const augRrLeft = i => { const s = S(); return Math.max(0, (s.augRerollsMax || 1) - ((s.augRr || [])[i] || 0)); };
+  function rerollAug(i) {
+    const s = S(), r = rid(); if (s.phase !== 'augment' || !s.augOffer[i] || !augRrLeft(i)) return;
+    const no = new Set([...s.augments.map(a => a.id), ...s.augOffer, ...(s.augSeen || [])]), tier = TL.data.aug(s.augOffer[i])?.tier;
+    const pool = TL.data.augs().filter(a => a.status !== 'disabled' && a.tier === tier && !no.has(a.id) && a.rounds?.includes(r)); if (!pool.length) return;
+    const id = TL.pick(pool).id; s.augRr = [0, 1, 2].map(k => ((s.augRr || [])[k] || 0) + (k === i ? 1 : 0));
+    s.augOffer = s.augOffer.map((x, k) => k === i ? id : x); s.augSeen = [...(s.augSeen || []), id];
+  }
+  // "Choose One": laid out from Set 19 footage (title, tall framed cards, a reroll under each card, show/hide button below)
+  const ICON_RE = '<svg viewBox="0 0 24 24"><path d="M18.5 8.5A7.5 7.5 0 1 0 19.5 13M19.5 4v5.5H14" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
+  const ICON_CARDS = '<svg viewBox="0 0 24 24"><path d="M4 7l8-3 3 12-8 3zM14 6l6 1-2 12-6-1" fill="currentColor"/></svg>';
+  const pickOne = (cards, o = {}) => `<div class="choose ${o.cls || ''}" ${o.id ? `id="${o.id}"` : ''}><h2>하나 선택</h2><div class="ch-row">${cards.map((c, i) => `<div class="ch-col"><button class="ch-card ${c.cls || ''}" ${c.attr}>${c.art}<b>${c.name}</b><span>${c.text}</span></button>${c.reroll == null ? '' : `<button class="ch-re" data-augre="${i}" ${c.reroll ? '' : 'disabled'} title="새로고침 ${c.reroll}회 남음" aria-label="이 카드 새로고침">${ICON_RE}</button>`}</div>`).join('')}</div><button class="ch-hide" id="${o.hide || 'sChooseHide'}" title="${o.hide ? '나중에 고르기' : '선택 창 숨기기 · 보기'}" aria-label="${o.hide ? '나중에 고르기' : '선택 창 숨기기 · 보기'}">${ICON_CARDS}</button></div>`;
   function pickAug(id, reason) {
     const s = S(); const a = TL.data.aug(id); if (!a) return;
     if (a.status === 'disabled' || a.tier !== s.augTier || !Array.isArray(a.rounds) || !a.rounds.includes(rid())) {
@@ -2368,7 +2403,7 @@
     <div class="ig ${simImm() ? 'ig-full' : ''} ${port ? 'ig-port' : ''} ph-${s.phase} ${scoutBot ? 'ig-scout' : ''} ${live ? 'ig-live' : ''}">
     <div class="ig-stage ig-home"></div>
     ${s.phase === 'combat' ? combatHTML() : ''}
-    <div class="gf-board ig-stage ${scoutBot ? 'is-scouting' : ''}"><div class="ig-golds"></div><div class="ig-count" hidden></div>${scoutBot ? '' : `<div class="ig-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" title="${TL.esc(TL.data.augLabel(a.name) + ' · ' + a.at + (a.reason ? ' — ' + a.reason : ''))}"></span>`).join('')}</div>`}<div id="sBoard"></div><div id="sBench"></div></div>
+    <div class="gf-board ig-stage ${scoutBot ? 'is-scouting' : ''}"><div class="ig-golds"></div><div class="ig-count" hidden></div>${scoutBot ? '' : `<div class="ig-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" title="${TL.esc(TL.data.augLabel(a.name) + ' · ' + a.at + (a.reason ? ' — ' + a.reason : ''))}">${TL.ui.aug(a.id)}</span>`).join('')}</div>`}<div id="sBoard"></div><div id="sBench"></div></div>
 
     <header class="hud-top"><div class="ht-l" title="${typeKo}"><i></i><b>${rid()}</b></div><div class="ht-m">${stageTrackHTML()}</div>
       <div class="ht-r">${timerOn() ? '<i></i><b id="rTimer"></b>' : `<small>${typeKo}</small>`}</div>${timerOn() ? '<div class="ht-bar"><i id="rBar"></i></div>' : ''}</header>
@@ -2393,7 +2428,7 @@
 
     ${scoutBot ? `<div class="scout-boardbar"><b>${TL.esc(scoutBot.name || '상대 플레이어')}</b><span>Lv${scoutBot.level || 1} · ${scoutBoard.length}명 배치</span><small>${scoutBoardRound === rid() ? '현재 라운드 배치' : '최근 배치 ' + TL.esc(scoutBoardRound)}</small><button class="igb" id="sScoutBack">내 전장</button></div>` : ''}
     <div class="ig-overlay tft-center">
-      ${overlay}${choiceHTML()}
+      ${overlay}${choiceHTML()}${bandHTML()}
       ${s.pendingCheckpoint ? `<div class="panel"><h3>판단 포인트 ${s.pendingCheckpoint.r}</h3>${TL.esc(s.pendingCheckpoint.q)}<textarea id="sCpNote" rows="2" style="margin-top:6px" placeholder="내 계획과 이유 (복기 화면에 기록돼)"></textarea><div class="row" style="margin-top:4px"><button class="xs" id="sCpSave">기록</button><button class="xs ghost" id="sCpSkip">건너뛰기</button></div></div>` : ''}
     </div>
     <div class="ig-sel" id="sSel"></div>
@@ -2624,7 +2659,7 @@
       <div class="shop carousel-shop">${s.carousel.map((o, i) => { const c = TL.data.champ(o.champ), it = TL.data.item(o.item); return o.takenBy ? `<div class="cd" style="opacity:.35;pointer-events:none" title="${TL.esc(o.takenBy)}가 먼저 가져감">${shopCard(c, { attr: '', extra: `<span class="sc-tag">${TL.esc(o.takenBy)} 선택</span>`, noCoin: true })}</div>` : shopCard(c, { attr: `data-car="${i}"`, extra: `<span class="sc-tag">${TL.ui.item(o.item)}${TL.esc(it ? TL.data.name(it) : '')}</span>`, noCoin: true }); }).join('')}</div><div class="tiny" style="margin-top:6px">실제 규칙: 체력 낮은 플레이어부터 2명씩 입장 → 나보다 먼저 들어간 플레이어가 가져간 칸은 비어 있어. 크기·챔피언/아이템 배열 확률 = Set 19 회전초밥 표(tftflow), "Normal" 배열의 코스트 구성은 미공개라 근사.</div></div>`;
     if (s.phase === 'augment') {
       if (!s.augOffer.length) return `<div class="panel"><h3>${rid()} 증강 선택</h3><div class="tiny" style="margin-bottom:6px">증강 등급 출현 확률은 공개되지 않아 직접 고르거나 무작위(동일 확률)로 뽑아. (training-model)</div><div class="row">${['Silver', 'Gold', 'Prismatic'].map(t => `<button class="sm" data-augt="${t}"><span class="tier-${t}">${TL.data.tierKo(t)}</span></button>`).join('')}<button class="sm" data-augt="">무작위</button></div></div>`;
-      return `<div class="panel"><h3>${rid()} 증강 선택 · <span class="tier-${s.augTier}">${TL.data.tierKo(s.augTier)}</span> <span class="row"><span class="tiny">등급 순서 ${(s.augPlan || []).map(t => t ? `<span class="tier-${t}">${TL.data.tierKo(t)}</span>` : '?').join('→')}</span><button class="xs" id="sAugRe" ${(s.augRerolls || 0) >= (s.augRerollsMax || 1) ? 'disabled' : ''}>선택지 새로고침 (${(s.augRerollsMax || 1) - (s.augRerolls || 0)}회 남음)</button></span></h3><div class="grid g3">${s.augOffer.map(id => { const a = TL.data.aug(id); return `<button class="aug ${a.tier}" data-aug="${id}"><span class="an">${TL.esc(TL.data.name(a))}</span><span class="tiny">${TL.esc(TL.data.desc(a))}</span><span class="chips">${a.categories.map(c => `<span class="chip">${({ econ: '경제', items: '아이템', trait: '특성', combat: '전투', units: '챔피언', hp: '체력' }[c] || c)}</span>`).join('')}${a.relatedTraits.map(t => `<span class="chip">${TL.esc(TL.data.tn(t))}</span>`).join('')}</span></button>`; }).join('')}</div><textarea id="sAugReason" rows="2" style="margin-top:8px" placeholder="선택 이유 (현재 체력/골드/보드/아이템 관점)"></textarea><div class="tiny">증강 연구실에서 같은 선택지를 상황별로 비교할 수 있어. 설명은 현재 데이터(${TL.esc(TL.data.patchLabel(TL.data.bundle().augments.meta.patch))}) 게임 내 한글 문구. 이 라운드에 등장 가능한 증강만 제시(데이터에 등장 라운드가 있을 때).</div></div>`;
+      return pickOne(s.augOffer.map((id, i) => { const a = TL.data.aug(id); return { cls: a.tier, attr: `data-aug="${id}"`, art: TL.ui.aug(id) || '<i class="aug-art"></i>', name: TL.esc(TL.data.name(a)), text: TL.esc(TL.data.desc(a)), reroll: augRrLeft(i) }; }));
     }
     return '';
   }
@@ -2677,8 +2712,8 @@
   function shopUpgradePreview(cid) {
     const s = S();
     const eligible = boardLocked() ? s.bench.filter(Boolean) : units();
-    let oneStars = eligible.filter(u => u.champ === cid && u.star === 1).length + 1;
-    let twoStars = eligible.filter(u => u.champ === cid && u.star === 2).length;
+    let oneStars = eligible.filter(u => baseId(u.champ) === cid && u.star === 1).length + 1;
+    let twoStars = eligible.filter(u => baseId(u.champ) === cid && u.star === 2).length;
     let preview = 0;
     while (oneStars >= 3) {
       oneStars -= 3;
@@ -2707,12 +2742,12 @@
       <div class="row" style="margin-top:4px"><label class="tiny">목표 ${next}장 · 예산</label><input type="number" id="sCalcG" value="${Math.max(0, s.gold)}" style="width:70px"/><button class="xs" id="sCalcRun">계산</button></div><div class="tiny" id="sCalcOut"></div>`;
   }
   function selHTML() {
-    const u = findU(sel); if (!u) return '';
+    const s = S(), u = findU(sel); if (!u) return '';
     const c = TL.data.champ(u.champ); const v = E.sellValue(c.cost, u.star);
     return `<div class="ig-card cost-${c.cost}"><div class="igc-head">${TL.ui.champ(c, 'igc-art')}<div><b>${TL.esc(TL.data.name(c))}</b><span class="igc-star">${'★'.repeat(u.star)}</span><small>${c.cost}코스트</small></div></div>
       <div class="igc-traits">${c.traits.map(t => `<span>${TL.ui.trait(t, 'none', 'xs')}${TL.esc(TL.data.tn(t))}</span>`).join('')}</div>
       <div class="igc-items">${[0, 1, 2].map(k => u.items?.[k] ? `<span title="${TL.esc(TL.data.itn(u.items[k]))}">${TL.ui.item(u.items[k])}</span>` : '<span></span>').join('')}</div>
-      <button class="igb danger" id="sSell" title="E">판매 ${TL.ui.coin(v)}</button></div>`;
+      ${baseId(u.champ) === 'sona' && s.phase === 'planning' && s.board.includes(u) ? `<button class="igb" id="sBand" style="margin-bottom:5px">${u.champ === 'sona' ? '밴드 고르기' : '밴드 바꾸기'}</button>` : ''}<button class="igb danger" id="sSell" title="E">판매 ${TL.ui.coin(v)}</button></div>`;
   }
   function bind(keptCombat) {
     const s = S();
@@ -2742,9 +2777,10 @@
     TL.$$('[data-car]').forEach(b => b.onclick = () => pickCarousel(+b.dataset.car));
     TL.$$('[data-buy]').forEach(b => b.onclick = () => buy(+b.dataset.buy));
     TL.$$('[data-augt]').forEach(b => b.onclick = () => { genAugOffer(b.dataset.augt || null); TL.save(); render(); });
-    q('#sAugRe', () => { s.augRerolls = (s.augRerolls || 0) + 1; genAugOffer(s.augTier); TL.save(); render(); });
+    TL.$$('[data-augre]').forEach(b => b.onclick = () => { rerollAug(+b.dataset.augre); TL.save(); render(); });
+    q('#sChooseHide', () => TL.$('.choose')?.classList.toggle('off'));
     q('#sEncGo', () => { s.history.push({ r: rid(), type: 'encounter' }); log('1-1 종료 → 1-2', 'sys'); nextRound(); });
-    TL.$$('[data-aug]').forEach(b => b.onclick = () => pickAug(b.dataset.aug, TL.$('#sAugReason')?.value || ''));
+    TL.$$('[data-aug]').forEach(b => b.onclick = () => pickAug(b.dataset.aug, ''));
     const shopPanel = TL.$('#sShopPanel'); if (shopPanel) { shopPanel.ondragover = e => { e.preventDefault(); shopPanel.classList.add('sellhint'); }; shopPanel.ondragleave = e => { if (!shopPanel.contains(e.relatedTarget)) shopPanel.classList.remove('sellhint'); }; shopPanel.ondrop = e => { shopPanel.classList.remove('sellhint'); let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } if (d.kind === 'unit') sell(d.uid); }; }
     const click = zone => (p, uid) => {
       if (selCons && uid) return useCons(selCons, uid);

@@ -46,7 +46,7 @@
     return '<button type="button" class="tc-entry" data-tc-kind="' + kind + '" data-tc-id="' + esc(x.id) + '">' +
       '<span class="' + thumbClass + '">' + (src ? '<img loading="lazy" src="' + esc(src) + '" alt="' + esc(nm) + '" draggable="false">' : '<span class="tc-noart">IMAGE<br>READY</span>') + '</span>' +
       '<span class="tc-entry-name">' + esc(nm) + '</span>' +
-      '<span class="tc-entry-meta">' + meta + (TL.localModels.has(kind, x.id) ? ' · 3D' : '') + '</span>' +
+      '<span class="tc-entry-meta">' + meta + (TL.localModels.has(kind, x.id) || (kind === 'champions' && TL.cdragonModel(x.id)) ? ' · 3D' : '') + '</span>' +
       '</button>';
   }
   function renderGrid() {
@@ -118,6 +118,7 @@
     const model = KHADA[kind]?.[x.id]; // 강도깨비 GLB에는 몸통 색(전용 셰이더)이 없어 임베드를 우선한다
     const glb = !model && TL.models[{ arenas: 'arena', tacticians: 'tactician', champions: 'champion' }[kind]](x.id);
     const local = !model && TL.localModels.has(kind, x.id);
+    const cd = !model && !local && !glb && kind === 'champions' && TL.cdragonModel(x.id);
     let facts = '';
     if (kind === 'arenas') {
       facts = '<div class="tc-fact"><span>Riot ID</span><b>' + esc(x.riotId) + '</b></div>' +
@@ -139,13 +140,13 @@
       '<div class="tc-detail-info"><div class="tc-detail-title">' + esc(name(x)) + '</div>' +
       (x.nameKo ? '<div class="tc-detail-en">' + esc(x.name) + '</div>' : '') +
       facts +
-      (local || glb || model ? '<button id="tcModelLoad" class="sm primary" type="button">3D 모델 보기</button> <span class="muted small">' + (local || glb ? '드래그로 회전 · 휠로 확대' : 'Khada 제공 · 인터넷 필요') + '</span>' : '') +
-      '</div>' + (local || glb || model ? '<div id="tcModel" class="tc-model" hidden></div>' : '') + '</div>';
+      (local || glb || cd || model ? '<button id="tcModelLoad" class="sm primary" type="button">3D 모델 보기</button> <span class="muted small">' + (local || glb || cd ? '드래그로 회전 · 휠로 확대' : 'Khada 제공 · 인터넷 필요') + '</span>' : '') +
+      '</div>' + (local || glb || cd || model ? '<div id="tcModel" class="tc-model" hidden></div>' : '') + '</div>';
     TL.modal('콘텐츠 상세', html);
     const load = TL.$('#tcModelLoad');
     if (load) load.onclick = () => {
       const box = TL.$('#tcModel');
-      if (local || glb) { box.hidden = false; load.disabled = true; (local ? showLocal(box, kind, x.id) : showGlb(box, glb)).catch(() => { box.innerHTML = '<div class="tc-empty">3D 모델을 불러오지 못했어.</div>'; load.disabled = false; }); return; }
+      if (local || glb || cd) { box.hidden = false; load.disabled = true; (local ? showLocal(box, kind, x.id) : showGlb(box, glb || cd)).catch(() => { box.innerHTML = '<div class="tc-empty">3D 모델을 불러오지 못했어.</div>'; load.disabled = false; }); return; }
       box.innerHTML = '<iframe src="' + esc(khadaUrl(model)) + '" title="' + esc(name(x)) + ' 3D 모델 (Khada)" allowfullscreen></iframe>';
       box.hidden = false; load.disabled = true;
     };

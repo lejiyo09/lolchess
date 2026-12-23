@@ -2,12 +2,12 @@
    npm i three@0.180.0 esbuild && npx esbuild tools/model-viewer/entry.js --bundle --minify --format=iife --outfile=js/vendor/model-viewer.min.js */
 import './battle-stage.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadModel } from './skn.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-// Mounts one GLB in `el`. Resolves to { animations, play(name), dispose() }.
+// Mounts one model (see loadModel) in `el`. Resolves to { animations, play(name), dispose() }.
 window.TFT_MODEL_VIEWER = async function mount(el, url) {
-  const gltf = await new GLTFLoader().loadAsync(url);
+  const gltf = await loadModel(url);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   el.appendChild(renderer.domElement);
@@ -39,6 +39,7 @@ window.TFT_MODEL_VIEWER = async function mount(el, url) {
     parts.push({ n: o.geometry.attributes.position.count, box: (o.isSkinnedMesh ? o.boundingBox : o.geometry.boundingBox).clone().applyMatrix4(o.matrixWorld) });
   });
   parts.sort((p, q) => q.n - p.n);
+  if (gltf.size) parts.push({ n: 1, box: new THREE.Box3(new THREE.Vector3(-gltf.size.width / 2, 0, -.1), new THREE.Vector3(gltf.size.width / 2, gltf.size.height, .1)) });
   const box = parts.length ? parts[0].box.clone() : new THREE.Box3(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
   const main = box.clone(), reach = main.getSize(new THREE.Vector3()).length() * 1.5;
   for (const p of parts) if (main.distanceToPoint(p.box.getCenter(new THREE.Vector3())) < reach) box.union(p.box);

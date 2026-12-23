@@ -1,0 +1,83 @@
+/* League .skn mesh (as CommunityDragon serves it) → a three.js group shaped like GLTFLoader's result.
+   CommunityDragon has no skeletons or clips, so the whole figure moves as one piece (CLIPS below). */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+async function bytes(url) { const r = await fetch(url); if (!r.ok) throw new Error('skn ' + r.status); return r.arrayBuffer(); }
+function parse(buf) {
+  const v = new DataView(buf); let o = 8; const u32 = () => { const n = v.getUint32(o, true); o += 4; return n; };
+  if (v.getUint32(0, true) !== 0x112233) throw new Error('skn magic');
+  const major = v.getUint16(4, true), parts = [];
+  for (let n = u32(); n > 0; n--) {
+    const raw = new Uint8Array(buf, o, 64), end = raw.indexOf(0); o += 64;
+    const name = new TextDecoder().decode(raw.subarray(0, end < 0 ? 64 : end));
+    const first = u32(); u32(); parts.push({ name, first, start: u32(), count: u32() });
+  }
+  const relative = major === 4 && (u32() & 2); // newer files count indices from the start of each part
+  const ni = u32(), nv = u32(); let stride = 52;
+  if (major === 4) { stride = u32(); o += 44; }
+  const index = new Uint16Array(buf.slice(o, o + ni * 2)); o += ni * 2;
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+  for (let i = 0; i < nv; i++, o += stride) {
+    const f = k => v.getFloat32(o + k, true);
+    pos.set([-f(0) / 100, f(4) / 100, f(8) / 100], i * 3); nor.set([-f(32), f(36), f(40)], i * 3); uv.set([f(44), f(48)], i * 2);
+  }
+  for (let i = 0; i < ni; i += 3) { const t = index[i + 1]; index[i + 1] = index[i + 2]; index[i + 2] = t; } // x is mirrored
+  return { parts, index, pos, nor, uv, relative };
+}
+
+// Moves of the 'Pose' node: [name, seconds, [[time 0..1, up, tilt forward, turn, lean sideways], …]]
+const CLIPS = [
+  ['Idle', 3.2, [[0, 0, 0, -.05, 0], [.5, .06, .02, .05, 0], [1, 0, 0, -.05, 0]]],
+  ['Run', .8, [[0, .04, .16, 0, -.03], [.5, .1, .2, 0, .03], [1, .04, .16, 0, -.03]]],
+  ['Attack', .6, [[0, 0, 0, 0, 0], [.25, .05, -.12, 0, 0], [.5, 0, .2, 0, 0], [1, 0, 0, 0, 0]]],
+  ['Spell', 1.2, [[0, 0, 0, 0, 0], [.2, -.03, .08, 0, 0], [.5, .35, -.12, 3.14, 0], [.8, .1, 0, 6.28, 0], [1, 0, 0, 6.28, 0]]],
+  ['Death', 1.3, [[0, 0, 0, 0, 0], [.3, .05, .1, 0, .05], [1, .1, -1.45, .2, .1]]],
+  ['Dance', 1.6, [[0, 0, 0, -.3, -.06], [.25, .12, 0, 0, 0], [.5, 0, 0, .3, .06], [.75, .12, 0, 0, 0], [1, 0, 0, -.3, -.06]]],
+];
+const clips = () => CLIPS.map(([name, sec, keys]) => new THREE.AnimationClip(name, sec, [
+  new THREE.VectorKeyframeTrack('Pose.position', keys.map(k => k[0] * sec), keys.flatMap(k => [0, k[1], 0]), THREE.InterpolateSmooth),
+  new THREE.QuaternionKeyframeTrack('Pose.quaternion', keys.map(k => k[0] * sec), keys.flatMap(k => new THREE.Quaternion().setFromEuler(new THREE.Euler(k[2], k[3], k[4], 'YXZ')).toArray())),
+]));
+const posed = inner => { const scene = new THREE.Group(), pose = new THREE.Group(); pose.name = 'Pose'; pose.add(inner); scene.add(pose); return { scene, animations: clips() }; };
+
+/* A standing picture that always faces the camera, for a figure nobody publishes a mesh of. desc: { picture: url, height } */
+async function loadPicture(desc) {
+  const map = await new THREE.TextureLoader().loadAsync(desc.picture); map.colorSpace = THREE.SRGBColorSpace;
+  const w = desc.height * map.image.width / map.image.height;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, alphaTest: .3 })); s.center.set(.5, 0); s.scale.set(w, desc.height, 1);
+  return { ...posed(s), size: { height: desc.height, width: w, floor: 0, cx: 0, cz: 0 } };
+}
+
+/* src: GLB url, or a description of a CommunityDragon mesh / picture (js/cdragon-models.js) */
+export const loadModel = src => typeof src === 'string' ? new GLTFLoader().loadAsync(src) : src.picture ? loadPicture(src) : loadSkn(src);
+
+/* desc: { base, skn, map: default texture, parts: { submesh: texture | { map, add, opacity } | null }, back }. Submesh names in lower case; null hides a part;
+   textures are relative to base; back: the mesh was modelled facing away. */
+async function loadSkn(desc) {
+  const { parts, index, pos, nor, uv, relative } = parse(await bytes(desc.base + desc.skn));
+  const loader = new THREE.TextureLoader(), cache = new Map();
+  const texture = file => {
+    if (!cache.has(file)) cache.set(file, loader.loadAsync(desc.base + file).then(t => {
+      t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    }));
+    return cache.get(file);
+  };
+  const scene = new THREE.Group();
+  await Promise.all(parts.map(async p => {
+    let m = desc.parts?.[p.name.toLowerCase()]; if (m === null) return;
+    if (m === undefined || typeof m === 'string') m = { map: m || desc.map };
+    // Every part owns its vertices, so bounds are per part like in a GLB.
+    const ids = new Map(), idx = new Uint16Array(p.count);
+    for (let i = 0; i < p.count; i++) { const k = index[p.start + i] + (relative ? p.first : 0); if (!ids.has(k)) ids.set(k, ids.size); idx[i] = ids.get(k); }
+    const g = new THREE.BufferGeometry(), pick = (src, n) => { const out = new Float32Array(ids.size * n); ids.forEach((to, from) => out.set(src.subarray(from * n, from * n + n), to * n)); return new THREE.BufferAttribute(out, n); };
+    g.setAttribute('position', pick(pos, 3)); g.setAttribute('normal', pick(nor, 3)); g.setAttribute('uv', pick(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const glow = !!(m.add || m.opacity);
+    const mat = new THREE.MeshBasicMaterial({ map: m.map ? await texture(m.map) : null, color: m.color ?? 0xffffff, side: THREE.DoubleSide,
+      transparent: glow, opacity: m.opacity || 1, depthWrite: !glow, blending: m.add ? THREE.AdditiveBlending : THREE.NormalBlending, alphaTest: glow ? 0 : 0.5 });
+    mat.name = p.name;
+    const mesh = new THREE.Mesh(g, mat); mesh.name = p.name; scene.add(mesh);
+  }));
+  if (desc.back) scene.rotation.y = Math.PI;
+  return posed(scene);
+}

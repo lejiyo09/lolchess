@@ -25,7 +25,7 @@
   }
   const stops = c => c.map((x, i) => `<stop offset="${i / (c.length - 1)}" stop-color="${x}"/>`).join('');
   const FOCUS = {}; // where the figure stands in the picture, if not at the usual two thirds
-  function card(c) {
+  function card(c, label) { // label: another headline than "unlocked", without the padlock
     const cost = LOOK[c.cost] ? c.cost : 1, L = LOOK[cost], el = document.createElement('div');
     el.className = 'tft-unlock-card' + (L.prism ? ' prism' : ''); el.dataset.cost = String(c.cost || 0); el.style.setProperty('--glow', L.glow);
     const rnd = (a, b) => (a + Math.random() * (b - a)).toFixed(0);
@@ -42,9 +42,9 @@
         ${L.prism ? '<rect class="ul-holo" x="100" y="60" width="570" height="940" fill="url(#ulH)"/>' : ''}<rect x="100" y="560" width="570" height="142" fill="url(#ulF)"/><rect x="100" y="700" width="570" height="300" fill="url(#ulD)"/><rect x="100" y="700" width="570" height="300" fill="url(#ulB)"/><rect x="100" y="800" width="570" height="200" fill="url(#ulP)" opacity="${cost > 3 ? 0.16 : 0.08}"/>
         <rect x="118" y="694" width="530" height="8" fill="url(#ulL)"/><path class="ul-sheen" d="M-160 0H40L-60 1072H-260Z" fill="url(#ulS)"/></g>
       <path d="${CARD}" fill="none" stroke="#0c0a18" stroke-width="20" stroke-linejoin="round" opacity=".55"/><path class="ul-line" d="${CARD}" fill="none" stroke="url(#ulL)" stroke-width="12" stroke-linejoin="round"/>
-      <g transform="translate(383 698)"><circle r="42" fill="${L.dark[1]}" stroke="url(#ulL)" stroke-width="7"/><path d="M-14 -2H14V9Q14 21 0 21Q-14 21 -14 9Z" fill="#f4f1ff"/><path class="ul-shackle" d="M8 -2V-12A9 9 0 0 1 26 -12V-6" fill="none" stroke="#f4f1ff" stroke-width="6" stroke-linecap="round"/><circle cy="8" r="4" fill="${L.dark[1]}"/></g>
+      ${label ? '' : `<g transform="translate(383 698)"><circle r="42" fill="${L.dark[1]}" stroke="url(#ulL)" stroke-width="7"/><path d="M-14 -2H14V9Q14 21 0 21Q-14 21 -14 9Z" fill="#f4f1ff"/><path class="ul-shackle" d="M8 -2V-12A9 9 0 0 1 26 -12V-6" fill="none" stroke="#f4f1ff" stroke-width="6" stroke-linecap="round"/><circle cy="8" r="4" fill="${L.dark[1]}"/></g>`}
       <g transform="translate(383 1000)">${gem(cost, L)}</g></svg>
-      <div class="tft-unlock-label">${TL.data.ko() ? '해금했습니다!' : 'Unlocked!'}</div><div class="tft-unlock-name${TL.data.name(c).length > 6 ? ' long' : ''}">${TL.esc(TL.data.name(c))}</div>
+      <div class="tft-unlock-label">${label || (TL.data.ko() ? '해금했습니다!' : 'Unlocked!')}</div><div class="tft-unlock-name${TL.data.name(c).length > 6 ? ' long' : ''}">${TL.esc(TL.data.name(c))}</div>
       ${Array.from({ length: L.sparks }, (_, i) => `<i class="ul-spark" style="left:${rnd(4, 96)}%;top:${rnd(45, 98)}%;--y:${rnd(-190, -50)}%;--s:${(0.5 + Math.random()).toFixed(2)};animation-delay:${rnd(150, 1500)}ms${L.prism ? ';color:' + ['#ff9cf0', '#8ff6ff', '#d4ffae', '#fff'][i % 4] : ''}"></i>`).join('')}`;
     const pic = el.querySelector('.ul-pic'), wide = TL.img.champSplash(c.id), square = TL.img.champ(c.id);
     const show = (src, next) => { if (!src) return next?.(); const im = new Image(); im.onerror = () => next?.(); im.onload = () => { // whole height of the picture, figure in the middle
@@ -55,10 +55,10 @@
   }
   const queue = []; let showing = false;
   function next() {
-    const c = queue.shift(); showing = !!c; if (!c) return;
+    const [c, label] = queue.shift() || []; showing = !!c; if (!c) return;
     const o = document.createElement('div'); o.className = 'tft-unlock-overlay'; o.setAttribute('role', 'status'); o.setAttribute('aria-live', 'polite');
-    o.append(card(c)); document.body.appendChild(o);
+    o.append(card(c, label)); document.body.appendChild(o);
     setTimeout(() => { o.classList.add('is-out'); setTimeout(() => { o.remove(); next(); }, 400); }, 2500);
   }
-  TL.unlockCard = { card, show(champOrId) { const c = TL.data.champ(typeof champOrId === 'string' ? champOrId : champOrId?.id); if (!c) return; queue.push(c); if (!showing) next(); } };
+  TL.unlockCard = { card, show(champOrId, label) { const c = TL.data.champ(typeof champOrId === 'string' ? champOrId : champOrId?.id); if (!c) return; queue.push([c, label]); if (!showing) next(); } };
 })(window.TL);
