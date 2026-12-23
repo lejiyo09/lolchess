@@ -11,8 +11,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     const M = JSON.parse(fs.readFileSync(path.join(root, 'assets/models/index.js'), 'utf8').match(/TFT_MODELS=(.*);/)[1]), all = Object.values(M).flatMap(g => Object.values(g || {})).filter(x => typeof x === 'string');
     ok(all.length > 100 && all.every(f => fs.readFileSync(path.join(root, f)).readUInt16BE(0) === 0x1f8b), 'every packed model is there');
     await open(); let loads = 0; p.on('load', () => loads++);
-const kept = () => p.evaluate(async () => (await (await caches.open('tft-models-' + TFT_MODELS.v)).keys()).length); let n = 0; for (let i = 0; i < 80 && (n = await kept()) < all.length; i++) await p.waitForTimeout(500);
-    ok(n === all.length, 'all models fetched ahead, nobody playing: ' + n);
+const kept = () => p.evaluate(async () => (await (await caches.open('tft-models-' + TFT_MODELS.v)).keys()).length); let n = 0; for (let i = 0; i < 80 && (n = await kept()) < all.length + 2; i++) await p.waitForTimeout(500);
+    ok(n === all.length + 2 /* the tactician's emotes */, 'all models fetched ahead, nobody playing: ' + n);
     await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }); await p.waitForTimeout(500); ok(loads === 0, 'the first visit does not reload by itself');
     asked.length = 0; await open(); await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
     await p.evaluate(() => { const s = TL.state.sim; Object.assign(s, { phase: 'planning', stage: 3, round: 2, choices: [] }); s.board = [{ id: 'a', champ: 'garen', star: 1, items: [], pos: 3 }]; s.shop = ['jax', 'lux', 'vayne', 'ahri', 'ekko']; TL.views.sim.render(); });

@@ -4,7 +4,7 @@
 .ig.ig-full{position:fixed;inset:0;height:auto;min-height:0;z-index:50}
 body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig button{font-family:inherit}
-.ig-vs,.ig-mp,.ig-overlay>*,.ig-sel,.ig-go,.ig-result,.ig .ar-bar{zoom:var(--z)}
+.ig-vs,.ig-mp,.ig-overlay>*,.ig-sel,.ig-go,.ig .ar-bar{zoom:var(--z)}
 
 /* ---- arena ---- */
 .ig-stage{position:absolute;left:50%;top:0;height:min(100cqh,75cqw);aspect-ratio:1920/1080;transform:translateX(-50%)}
@@ -60,9 +60,6 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig .combat-panel{display:contents}
 .ig .ar-bar{position:fixed;margin:0;right:14px;bottom:82px;gap:3px;z-index:4;padding:5px;background:#0b1518d9;border:1px solid var(--line);border-radius:4px}
 .ig .ar-time{min-width:36px;text-align:center}
-.ig-result{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:12;margin:0!important;padding:8px 30px!important;border:0!important;border-radius:0!important;background:linear-gradient(90deg,transparent,#08222bee 20% 80%,transparent)!important;color:#cde!important;font-size:12px;white-space:nowrap;text-align:center}
-.ig-result b{display:block;font-size:26px;letter-spacing:.12em;color:#8fe3f0}.ig-result.l{background:linear-gradient(90deg,transparent,#2c0d10ee 20% 80%,transparent)!important}.ig-result.l b{color:#ff8a7a}
-.ig-result[hidden]{display:none!important}
 .ig #sMeter[hidden]{display:none}
 
 /* ==== HUD: the client's own textures, loaded from CommunityDragon, at the client's own coordinates (tftunitshop, tftstage, tfttraittracker,
@@ -315,7 +312,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .fx-table{background:url(../assets/ui/fx-turntable.webp) center bottom/contain no-repeat;filter:drop-shadow(0 .3em .3em #0009)}
 .fx-num{container-type:inline-size;display:flex;justify-content:center;align-items:flex-start;white-space:nowrap}.fx-num b{font-size:24cqw;line-height:1;color:#fff;text-shadow:0 .08em .12em #000,0 0 .2em #000}
 .fx-lava{background:url(../assets/ui/fx-lava.webp) center/100% 100% no-repeat;transition:left .42s linear,top .42s linear,opacity .4s;animation:fxLava 2.4s ease-in-out infinite alternate}@keyframes fxLava{to{filter:brightness(1.45)}}
-.fx-pad .p0{fill:#2a1450b8}.fx-pad .ln{fill:none;stroke:#ecdcae;stroke-width:2.5;stroke-linejoin:round}.fx-pad .s0{fill:#f7a08f}.fx-pad .s1{fill:#ffe59a}.fx-pad .s2{fill:#fffbe0}.fx-pad :is(.s0,.s1,.s2){stroke:inherit;filter:drop-shadow(0 0 12px #ffd98acc)}
+.fx-pad .p0{fill:#3f2d70ee}.fx-pad .ln{fill:none;stroke:#efe2b8;stroke-width:2.2;stroke-linejoin:round}.fx-pad .s0{fill:#f7a0a8}.fx-pad .s1{fill:#ffeaa6}.fx-pad .s2{fill:#fffbe0}.fx-pad :is(.s0,.s1,.s2){stroke:inherit;filter:drop-shadow(0 0 12px #ffd98acc)}
 .fx-fan i{position:absolute;inset:0;background:center bottom/contain no-repeat;animation:fxFan .62s ease-in-out infinite alternate}.fx-fan.f1 i{background-image:url(../assets/ui/fx-fan1.webp)}.fx-fan.f2 i{background-image:url(../assets/ui/fx-fan2.webp)}@keyframes fxFan{from{transform:rotate(-7deg)}to{transform:translateY(-16%) rotate(8deg)}}
 .fx-disco{animation:fxIn .5s}.fx-disco polygon{stroke-width:9;stroke-linejoin:round;animation:fxTile 1.6s ease-in-out infinite alternate}.fx-disco .base{fill:#a7629ba6;stroke:#e9a6ff66;animation:none}
 .fx-disco .v{fill:#c486c03d;stroke:#c486c03d}.fx-disco .p{fill:#c05cf0;stroke:#d58bff}.fx-disco .o{fill:#ffa890;stroke:#ffd2b8}@keyframes fxTile{from{opacity:.15}to{opacity:.72}}@keyframes fxIn{from{opacity:0}}
@@ -561,3 +558,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .fx-reach polygon{fill:#35d6d018;stroke:#7df3ea;stroke-width:2.5;stroke-opacity:.5}.fx-reach .me{fill:#35d6d030;stroke-opacity:.85}
 .cc-eye{pointer-events:auto;cursor:pointer}.cc-eye:hover{filter:brightness(1.6)}.cc-u.gone{cursor:default}
 .ig-obj .ar-mon{pointer-events:none}.ig-obj.is3d .ar-mon{display:none}
+.ar-pad{position:absolute;inset:0;pointer-events:none}.ar-pad svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.has3d .ar-pad .fx-fan{display:none}
+.fx-ric{position:absolute;width:3.2%;height:.5%;border-radius:50%;rotate:var(--a);background:linear-gradient(90deg,#fff0,#ffd45a 55%,#fff);filter:drop-shadow(0 0 5px #ff9a2e)}
+.fx-rose{position:absolute;width:1.5%;aspect-ratio:1;border-radius:50% 50% 50% 0;background:radial-gradient(circle at 45% 40%,#ff9fb0 0 14%,#d6123a 30%,#7d0420 75%);filter:drop-shadow(0 0 6px #ff4a6a)}
+.ig.arriving .ig-count{opacity:0}.ig-count{transition:opacity .4s}

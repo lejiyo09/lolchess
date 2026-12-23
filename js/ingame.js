@@ -166,6 +166,7 @@
       const T = TL.tactician, me = TAC.me, G = cur?.view.arena.portal; if (!cur || !G) return; const field = cur.field, dark = document.createElement('i'); dark.className = 'tac-dark'; root.append(dark); setTimeout(() => dark.remove(), 700);
       me.to = null; me.fly = true; me.at = G.at.slice(); const el = () => root?.querySelector('[data-tac=me]'), hide = h => { const n = el(); if (n) n.style.visibility = h ? 'hidden' : ''; }; hide(true); cur.d3?.put('tac:me', { at: me.at, y: -9 });
       setTimeout(() => T.portal(fxLayer(), cur.view, G.at, 2650), 420);
+      root.classList.add('arriving'); setTimeout(() => root?.classList.remove('arriving'), 3200);
       setTimeout(() => { if (cur?.field.isConnected) cur.d3?.act('tac:me', T.who().land, { fit: 1.25 }); T.leap(G.at, G.land, { ms: 1050, high: 1.5 }, o => { me.at = o.at; me.angle = o.angle; const n = el(); hide(false); if (n && cur) { seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:me', { at: o.at, y: o.y, angle: o.angle }); } if (o.done) { me.fly = false; me.angle = 2.6; cur?.d3?.put('tac:me', { at: o.at, angle: me.angle }); touch(); if (me.to && !walking) walk(performance.now()); } }); }, 720);
     },
     /* The winner's boom. won: by the player; units: [[x, z]] that still stand; stage: damage of the stage; onHit(total) */
@@ -179,7 +180,7 @@
     /* One treasure over its stone cup per 10 gold (at most 5): the client's own model, drawn for each cup with the game camera.
        Corner of each picture on the 1920×1080 screen: mine from the bottom up, the opponent's from the top down. */
     canEmote: () => !!(cur && root?.isConnected || TL.concert.me),
-    emoteWheel() { const b = root.getBoundingClientRect(); TL.tactician.emotes(root, [TL.clamp(mouse[0] - b.left, 130, b.width - 130), TL.clamp(mouse[1] - b.top, 110, b.height - 110)], name => { if (TL.concert.me) TL.concert.act(name); else { TAC.me.to = null; cur?.d3?.act('tac:me', name); } }); },
+    emoteWheel() { const b = root.getBoundingClientRect(); TL.tactician.emotes(root, [TL.clamp(mouse[0] - b.left, 130, b.width - 130), TL.clamp(mouse[1] - b.top, 110, b.height - 110)], name => { if (TL.concert.me) TL.concert.act(name); else { TAC.me.to = null; TAC.me.angle = .35; cur?.d3?.put('tac:me', { at: TAC.me.at, angle: .35 }); cur?.d3?.act('tac:me', name); } }); },
     gold(view, mine, theirs) {
       const G = view.arena.gold;
       const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = G[away ? 'theirs' : 'mine'][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${G.w * 100 / c.w}%;height:${G.h * 100 / c.h}%;background-image:url(${G.sheet});background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');

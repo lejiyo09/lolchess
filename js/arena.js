@@ -96,7 +96,7 @@
   }
   const kept = {}; // finished backdrops: the page redraws the board often
   async function backdrop(skin, crop, cam, w) {
-    const h = Math.round(w * crop.h / crop.w), key = [skin, crop.w, cam.x, cam.z, w].join(), K = kept[key]; if (K && (K.full || Date.now() - K.at < 60000)) return K;
+    const h = Math.round(w * crop.h / crop.w), key = [skin, crop.w, cam.x, cam.z, w].join(), K = kept[key]; if (K && (K.full || Date.now() - K.at < 3000)) return K;
     const A = ARENAS[skin], [scene, floor, outer] = await Promise.all([image(A.scene || A.sceneCD).catch(() => image(A.sceneCD)), A.floor ? image(A.floor).catch(() => null) : null, A.outer ? image(A.outer).catch(() => null) : null]);
     const wide = widen(scene), k = wide.width / W, { x0, x1, z0, z1 } = A.ground, corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], to = corners.map(([x, z]) => { const p = project(cam, x, 0, z); return [p.x - crop.x, p.y - crop.y]; });
     const box = (W2, H2) => [[0, 0], [W2, 0], [W2, H2], [0, H2]], layers = [{ img: wide, w: wide.width, h: wide.height, to, from: corners.map(([x, z]) => { const p = project(A.render, x, 0, z); return [(p.x + P) * k, (p.y + SKY) * k]; }), cls: 'ar-scene' }];

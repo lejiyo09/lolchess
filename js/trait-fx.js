@@ -15,13 +15,13 @@
   const has = (u, trait) => !!TL.data.champ(u.champ)?.traits?.includes(trait);
 
   let run = 0, shown = null; // the counter keeps climbing while the screen redraws
-  // Cheering fans on their stage: the outline is a long octagon with a notch at both ends; more members, more fans
-  const FANS = [[-20, 215], [45, 165], [-75, 130], [70, 40], [-5, 60], [-90, 10], [30, -45], [-60, -80], [80, -110], [0, -150], [-85, -190], [50, -225]];
+  // Cheering fans on their stage: a long octagon with a notch at both ends and a big pastel star, on which they dance in a ring
+  const FANS = n => Array.from({ length: n }, (_, i) => { const a = i / (n - 1) * 6.2832 + 0.5; return i ? [118 * Math.sin(a), 150 * Math.cos(a)] : [6, 6]; }); // one in the middle, the others around it
   function pad(view, n) {
-    const [cx, cz] = view.arena.props.fans, on = a => a.map(([x, z]) => view.at(cx + x, 0, cz + z)), half = [[14, 300], [40, 288], [150, 225], [160, 90], [185, 60], [168, -170], [40, -292], [14, -304]];
-    const star = r => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2 + 0.25, q = i % 2 ? r * 0.47 : r; return [q * Math.sin(a), q * 1.25 * Math.cos(a)]; });
-    const fans = FANS.slice(0, n).sort((a, b) => b[1] - a[1]).map(([x, z], i) => stand(view, [cx + x, cz + z], 66, 66, `fx-fan f${i % 2 + 1}`, `<i style="animation-delay:${-i * 0.17}s"></i>`)).join('');
-    return svg(view, 'fx-pad', `<polygon class="p0" points="${pts(on([...half, ...half.map(([x, z]) => [-x, z]).reverse()]))}"/><polyline class="ln" points="${pts(on(half))}"/><polyline class="ln" points="${pts(on(half.map(([x, z]) => [-x, z])))}"/><polygon class="s0" points="${pts(on(star(122)))}"/><polygon class="s1" points="${pts(on(star(88)))}"/><polygon class="s2" points="${pts(on(star(44)))}"/>`) + fans;
+    const [cx, cz] = view.arena.props.fans, on = (a, dx = 0) => a.map(([x, z]) => view.at(cx + x + dx, 0, cz + z)), half = [[10, 300], [34, 284], [150, 225], [168, 60], [196, 24], [186, -24], [172, -170], [40, -292], [10, -304]], back = a => a.map(([x, z]) => [-x, z]);
+    const star = r => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2 + 0.42, q = i % 2 ? r * 0.5 : r; return [q * Math.sin(a), q * 1.12 * Math.cos(a)]; }), at = view.at(cx, 0, cz), r = 230 * at.scale;
+    const fans = FANS(n).sort((a, b) => b[1] - a[1]).map(([x, z], i) => stand(view, [cx + x, cz + z], 66, 66, `fx-fan f${i % 2 + 1}`, `<i style="animation-delay:${-i * 0.17}s"></i>`)).join('');
+    return svg(view, 'fx-pad', `<defs><radialGradient id="padGlow" gradientUnits="userSpaceOnUse" cx="${at.x.toFixed(1)}" cy="${at.y.toFixed(1)}" r="${r.toFixed(1)}"><stop offset="0" stop-color="#ffc7a8" stop-opacity=".95"/><stop offset=".5" stop-color="#b06ab0" stop-opacity=".4"/><stop offset="1" stop-color="#5a3f96" stop-opacity="0"/></radialGradient></defs><polygon class="p0" points="${pts(on([...half, ...back(half).reverse()]))}"/><polygon fill="url(#padGlow)" points="${pts(on([...half, ...back(half).reverse()]))}"/><polyline class="ln" points="${pts(on(half))}"/><polyline class="ln" points="${pts(on(back(half)))}"/><polygon class="s0" points="${pts(on(star(172), 9))}"/><polygon class="s1" points="${pts(on(star(160)))}"/><polygon class="s2" points="${pts(on(star(92)))}"/>`) + fans;
   }
   const lava = (view, at) => `<i class="fx-lava" style="${view.box(at, 300)}"></i>`;
 
@@ -46,13 +46,15 @@
   const marks = (view, m) => (m.inst || []).map(a => reach(view, a)).join('') + (m.spot || []).map(a => spotlight(view, a)).join('') + (m.bias || []).map(a => heart(view, a)).join('');
 
   TL.traitFx = {
+    /* Places of the fans, for their models */
+    fans: (view, n) => { const [cx, cz] = view.arena.props.fans; return FANS(n).map(([x, z]) => ({ at: [cx + x, cz + z] })); },
     /* Props of the player's active traits. o: { hype, next, bling } with null for "not active", ionic: number of fans; ground: [[x, z]] under Pentakill units */
     props(field, view, o, ground = []) {
       const { hype: DEVICE, table: TABLE } = view.arena.props;
       const l = layer(field, 'ar-props'), key = [o.hype != null, o.bling != null, o.ionic, view.near].join();
       if (l.dataset.key !== key) { l.dataset.key = key;
-        l.innerHTML = (o.ionic ? pad(view, o.ionic) : '')
-          + (o.bling != null ? stand(view, TABLE, 172, 172, 'fx-table') + stand(view, TABLE, 172, 104, 'fx-num', '<b data-bling></b>') : '')
+        layer(field, 'ar-pad', true).innerHTML = o.ionic ? pad(view, o.ionic) : ''; // below the models
+        l.innerHTML = (o.bling != null ? stand(view, TABLE, 172, 172, 'fx-table') + stand(view, TABLE, 172, 104, 'fx-num', '<b data-bling></b>') : '')
           + (o.hype != null ? stand(view, DEVICE, 185, 175, 'fx-device') + stand(view, DEVICE, 215, 232, 'fx-num', '<b data-hype></b>') : ''); }
       const set = (k, t) => { const n = l.querySelector(k); if (n) n.textContent = t; };
       set('[data-bling]', `${o.bling}${o.blingNext ? ' / ' + o.blingNext : ''}`); l.querySelector('.fx-table')?.classList.toggle('side-b', o.side === 'B'); if (!run) shown = o.hype; set('[data-hype]', `${shown ?? o.hype}${o.next ? ' / ' + o.next : ''}`);
@@ -107,9 +109,25 @@
         under.insertAdjacentHTML('beforeend', half(0, Math.PI, false)); over.insertAdjacentHTML('beforeend', half(Math.PI, Math.PI * 2, true));
         clearTimeout(floor.t); floor.t = setTimeout(() => field.querySelectorAll('.fx-band').forEach(x => x.remove()), 5200);
       }
+      const where = {}, spotOf = id => { const p = where[id]; if (!p) return null; const [x, z] = view.centre(p[0], p[1]); return view.at(x, 95, z); };
+      // A ricochet's streak or a rose, from one unit to another
+      function fly(from, to, cls, ms) {
+        const a = spotOf(from), b = spotOf(to); if (!a || !b || over.childElementCount > 60) return; const n = document.createElement('i'), k = 100 / view.crop.w, q = 100 / view.crop.h; n.className = cls; n.style.left = a.x * k + '%'; n.style.top = a.y * q + '%'; n.style.setProperty('--a', Math.atan2(b.y - a.y, b.x - a.x) + 'rad'); over.append(n);
+        const W = over.clientWidth, H = over.clientHeight, dx = (b.x - a.x) * k / 100 * W, dy = (b.y - a.y) * q / 100 * H, up = cls === 'fx-rose' ? -H * .09 : 0;
+        n.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(-50%,-50%) translate(${dx / 2}px,${dy / 2 + up}px)` }, { transform: `translate(-50%,-50%) translate(${dx}px,${dy}px)` }], { duration: ms }).onfinish = () => n.remove();
+      }
+      // Ten Ionic Spark: a wave of fans runs over the board
+      function rush(side) {
+        const W = over.clientWidth, H = over.clientHeight; for (let i = 0; i < 14; i++) { const x = 1150 + (i * 677) % 1700, a = view.at(x, 0, side === 'P' ? 1150 : 2850), b = view.at(x, 0, side === 'P' ? 2900 : 1100), n = document.createElement('div'), d = 92 * a.scale; n.className = `fx-fan fx-rush f${i % 2 + 1}`; n.innerHTML = '<i></i>'; n.style.cssText = `left:${pct(a.x - d / 2, view.crop.w)};top:${pct(a.y - d, view.crop.h)};width:${pct(d, view.crop.w)};height:${pct(d, view.crop.h)}`; over.append(n);
+          n.animate([{ transform: 'none', opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { transform: `translate(${(b.x - a.x) / view.crop.w * W}px,${(b.y - a.y) / view.crop.h * H}px) scale(${(b.scale / a.scale).toFixed(2)})`, opacity: 0 }], { duration: 1500 + i * 60, delay: (i % 5) * 90, fill: 'both' }).onfinish = () => n.remove(); }
+      }
       return {
-        on(e) { if (e[1] === 'disco') disco(); if (e[1] === 'omb') band(); },
+        on(e) {
+          if (e[1] === 'disco') disco(); if (e[1] === 'omb') band();
+          if (e[1] === 'ricochet') fly(e[2], e[3], 'fx-ric', 260); if (e[1] === 'rose') fly(e[2], e[3], 'fx-rose', 620); if (e[1] === 'fans') rush(e[2]);
+        },
         frame(f) {
+          f.u.forEach(([id, r, c]) => { where[id] = [r, c]; });
           f.u.forEach(([id, r, c, , , , al]) => { const n = units[id]; if (n) { n.style.cssText = view.box(view.centre(r, c), 300); n.style.opacity = al ? '' : 0; } });
           Object.entries(hearts).forEach(([id, h]) => { const x = f.u.find(y => y[0] === id), at = x && x[6] ? x[1] + ',' + x[2] : 'gone'; if (at === h.at) return; h.at = at; h.g.innerHTML = at === 'gone' ? '' : heart(view, view.centre(x[1], x[2])); });
           (f.b || []).forEach(([id, r, c]) => { let n = ball[id]; if (!n) { n = ball[id] = document.createElement('div'); n.className = 'fx-ball'; n.innerHTML = '<i></i><b></b>'; over.append(n); disco(); }

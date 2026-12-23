@@ -226,7 +226,7 @@
   function reroll() {
     const s = S(); if (!shopOK()) return;
     if (s.stage < 2 || (s.stage === 2 && s.round < 4)) trk().preRolls++; // Seraphine: rerolls before the Stage 2 carousel (2-4)
-    const cost = TL.data.rules().rerollCost ?? 2;
+    const cost = TL.data.rules().rerollCost ?? 2; if (s.freeRerolls > 0 || s.gold >= cost) s.rolledAt = rid();
     if (s.freeRerolls > 0) { s.freeRerolls--; s.stats.rolls++; s.locked = false; refreshShop(); ticketRerollBonus(s); log(`무료 새로고침 (남은 ${s.freeRerolls})`, 'roll'); TL.save(); render(); return; }
     if (s.gold < cost) return TL.toast(`골드 부족 (새로고침 ${cost}G)`, 'err');
     s.gold -= cost; s.stats.rollGold += cost; s.stats.rolls++; s.locked = false; refreshShop(); ticketRerollBonus(s); log(`새로고침 −${cost}G`, 'roll'); TL.save(); render();
@@ -559,7 +559,7 @@
           const three = arr.sort((a, b) => ((s.board.includes(b) && !b.over ? 2 : 0) + (b.champ !== cid ? 1 : 0)) - ((s.board.includes(a) && !a.over ? 2 : 0) + (a.champ !== cid ? 1 : 0))).slice(0, 3);
           const host = three[0]; const items = three.flatMap(u => u.items || []);
           three.slice(1).forEach(u => { const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null; });
-          host.star = star + 1; host.items = []; ['takedowns', 'permAp'].forEach(k => { const n = Math.max(...three.map(u => u[k] || 0)); if (n) host[k] = n; });
+          host.star = star + 1; host.items = []; ['takedowns', 'permAp', 'fame', 'fameGold'].forEach(k => { const n = Math.max(...three.map(u => u[k] || 0)); if (n) host[k] = n; });
           items.forEach(i => { const r = TL.itemsUI.equip(host, i, 3); if (r.ok) host.items = r.items; else s.items.push(i); });
           if (host.star === 3) onThreeStar(cid);
           log(`★ ${TL.data.name(TL.data.champ(cid))} ${host.star}성 완성!`, 'star'); changed = true;
@@ -669,11 +669,25 @@
   function battleTrack(res, side) { // pull the player's side counters out of a battle result
     if (!res || !res.stats) return null; const st = res.stats[side] || {}; const mine = res.units.filter(u => u.side === side && !u.monster && !u.clone);
     return { hyperCasts: st.hyperCasts || 0, hyperKills: st.hyperKills || 0, captSec: st.captSec || 0, cheers: st.cheers || 0, dmg: TL.sum(mine.map(u => u.dealt)), mgrGold: st.mgrGold || 0, beachCosts: st.beachCosts || [], captJoin: st.captJoin || [],
-      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, augGold: st.augGold || 0, physicalDamage: st.physicalDamage || 0, manaSpent: st.manaSpent || 0, swiftstrikerAttacks: st.swiftstrikerAttacks || 0, itsMeKills: mine.find(u => u.startPos === 27)?.itsMeKills || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken, startPos: u.startPos, ...(u.takedowns ? { td: u.takedowns } : {}), ...(u.permAp ? { ap: u.permAp } : {}) })) };
+      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, augGold: st.augGold || 0, physicalDamage: st.physicalDamage || 0, manaSpent: st.manaSpent || 0, swiftstrikerAttacks: st.swiftstrikerAttacks || 0, itsMeKills: mine.find(u => u.startPos === 27)?.itsMeKills || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken, startPos: u.startPos, ...(u.takedowns ? { td: u.takedowns } : {}), ...(u.champ === 'illaoi' ? { casts: u.casts || 0 } : {}), ...(u.permAp ? { ap: u.permAp } : {}) })) };
+  }
+  function freestyle(n) { // Akali (True Damage): B-Side "after every 4 takedowns, gain 1 Player Health"; the A-Side "prints gold", its amount is not published → the same rhythm (model)
+    const s = S(); if (!(n > 0)) return; if ((s.tdSide || 'A') === 'B') { s.hp = Math.min(100, s.hp + n); log(`프리스타일 B면: 아칼리 처치 관여 → 플레이어 체력 +${n}`, 'sys'); } else { s.gold += n; log(`프리스타일 A면: 아칼리 처치 관여 → +${n}G (양은 모델)`, 'gold'); }
+  }
+  function championLoot(units, playerCombat) { // gold and loot that an Ability text promises
+    const s = S();
+    units.filter(x => x.champ === 'illaoi' && x.casts).forEach(x => { const u = s.board.find(v => v.pos === x.startPos && v.champ === 'illaoi'); if (!u) return; // Fame: 3 a cast + 1 for every 10 gold (at most 7); from 175 on she is Platinum: 1 gold a cast
+      if ((u.fame || 0) >= 175) { s.gold += x.casts; u.fameGold = (u.fameGold || 0) + x.casts; return log(`일라오이 플래티넘: 스킬 ${x.casts}회 → +${x.casts}G`, 'gold'); }
+      if (!playerCombat) return; u.fame = Math.min(175, (u.fame || 0) + x.casts * (3 + Math.min(7, Math.floor(s.gold / 10)))); if (u.fame >= 175) log('일라오이가 플래티넘에 돌입했습니다! 내구력 15%, 스킬 사용 시 1골드', 'star'); });
+    if (fielding('twisted-fate') && s.rolledAt === rid()) { // a card for each champion in the shop; of a kind = same cost, and what the boxes hold: model
+      const n = {}; (s.shop || []).forEach(id => { const c = typeof id === 'string' && TL.data.champ(id); if (c) n[c.cost] = (n[c.cost] || 0) + 1; }); const best = Math.max(0, ...Object.values(n)); if (!best) return;
+      if (best < 3) { s.gold++; log('트위스티드 페이트: 카드 → +1G', 'gold'); }
+      else if (best === 3) { const id = drawChamp(s.level); if (id && grantChamp(id)) { log(`트위스티드 페이트: 같은 카드 3장 → ${TL.data.name(TL.data.champ(id))}`, 'item'); merge(); } }
+      else { const id = TL.pick(itemPool(best === 4 ? 'component' : 'completed')).id; s.items.push(id); log(`트위스티드 페이트: 같은 카드 ${best}장 → ${best === 4 ? '수수께끼 상자' : '로얄 수수께끼 상자'}: ${TL.data.itn(id)} (내용은 모델)`, 'item'); } }
   }
   function applyTrack(pb, win, playerCombat) {
     const s = S(); const T = trk(); const b = pb && pb.trk; if (!b) return;
-    (b.units || []).forEach(x => { const u = (x.td || x.ap) && s.board.find(v => v.pos === x.startPos && v.champ === x.champ); if (!u) return; if (x.td) u.takedowns = (u.takedowns || 0) + x.td; if (x.ap) u.permAp = (u.permAp || 0) + x.ap; }); // Viego's swords, Neeko's Ability Power
+    (b.units || []).forEach(x => { const u = (x.td || x.ap) && s.board.find(v => v.pos === x.startPos && v.champ === x.champ); if (!u) return; if (x.td) { const was = u.takedowns || 0; u.takedowns = was + x.td; if (u.champ === 'akali-true-damage') freestyle(Math.floor(u.takedowns / 4) - Math.floor(was / 4)); } if (x.ap) u.permAp = (u.permAp || 0) + x.ap; }); // Viego's swords, Neeko's Ability Power
     T.hyperCasts += b.hyperCasts; T.hyperKills += b.hyperKills; T.captSec += b.captSec; T.cheers += b.cheers;
     T.augPhysicalDamage = (Number(T.augPhysicalDamage) || 0) + (Number(b.physicalDamage) || 0);
     T.augManaSpent = (Number(T.augManaSpent) || 0) + (Number(b.manaSpent) || 0);
@@ -704,7 +718,7 @@
     if (Number.isFinite(b.itsMeKills)) T.itsMeKills = b.itsMeKills;
     b.captJoin.forEach(id => { const f = benchFree(); if (f >= 0 && TL.data.champ(id) && TL.data.champ(id).cost <= 5) { s.bench[f] = { id: TL.uid('u'), champ: id, star: 1, items: [] }; log(`클래식: 매혹된 ${TL.data.name(TL.data.champ(id))}이(가) 대기석에 합류 (15%)`, 'buy'); } });
     if (s.level >= 7 && s.gold >= 85) T.pyke = true;
-    set19AfterCombat(b, win, playerCombat);
+    set19AfterCombat(b, win, playerCombat); championLoot(b.units || [], playerCombat);
     const tl = TRS(s.board); const act = name => tl.find(x => x.name === name && x.active >= 0);
     if (playerCombat) { // Hyperpop: after player combat, Hype = star Hype + 1 per takedown, × trait multiplier (tier text)
       const hp = act('Hyperpop'); const H = TL.data.rules().hyperpop || {};
@@ -720,7 +734,7 @@
       if (td) { const side = s.tdSide || 'A'; const L = td.trait.sides || {}; const txt = (L[side] || [])[Math.min(td.active, (L[side] || []).length - 1)] || (td.trait.tiers[td.active].effect || '');
         let g = 0;
         if (side === 'A') { const m = txt.match(/(\d+) Bling on kill \+ (\d+) if you win/); if (m) g = b.tdKills * +m[1] + (win ? +m[2] : 0); T.bLoss = 0; }
-        else { const m = (L.B || [])[0]?.match(/gain (\d+) Bling \+ (\d+) per consecutive loss/); if (!win) { g = m ? +m[1] + +m[2] * T.bLoss : 0; T.bLoss++; } else { const lost = Math.floor(T.bling * 0.2); T.bling -= lost; T.bLoss = 0; if (lost) log(`True Damage B면: 승리 → 블링 −${lost}`, 'sys'); }
+        else { const m = (L.B || [])[0]?.match(/gain (\d+) Bling \+ (\d+) per consecutive loss/); if (!win) { g = m ? +m[1] + +m[2] * T.bLoss : 0; T.bLoss++; } else { const lost = Math.floor(T.bling * +((L.B || [])[0]?.match(/lose (\d+)% of your Bling/) || [0, 10])[1] / 100); T.bling -= lost; T.bLoss = 0; if (lost) log(`True Damage B면: 승리 → 블링 −${lost}`, 'sys'); }
           if (td.active >= 1) { s.hp = Math.min(100, s.hp + 2); addXp(2); log('True Damage B면: 플레이어 체력 +2 · XP +2', 'sys'); } }
         if (g) { T.bling += g; T.blingEarned += g; log(`True Damage ${side}면: 블링 +${g} (보유 ${T.bling} · 누적 ${T.blingEarned})`, 'sys'); } }
     }
@@ -1111,7 +1125,7 @@
     return (B || []).map(u => { const fx = {};
       if (u.contract) fx.contract = true; if (u.bias) fx.bias = true; if (u.gifts) fx.gifts = { ...u.gifts }; if (u.scroll) fx.scroll = u.scroll; if (u.noScoutStacks) fx.noScoutStacks = u.noScoutStacks;
       if (S().augFlags?.itsMeBaby && u.pos === 27) { fx.itsMeBaby = true; fx.itsMeKills = T.itsMeKills || 0; }
-      if (u === mundo && T.mundoHp) fx.permHp = T.mundoHp; if (u.takedowns) fx.viego = u.takedowns; if (u.permAp) fx.permAp = u.permAp;
+      if (u === mundo && T.mundoHp) fx.permHp = T.mundoHp; if (u.takedowns) fx.viego = u.takedowns; if (u.permAp) fx.permAp = u.permAp; if ((u.fame || 0) >= 175) fx.platinum = true;
       let items = (u.items || []).slice();
       if (u.scroll === 'prayer' && items.length < 4) {
         const recommended = recommendedItem(u.champ);
@@ -2051,7 +2065,6 @@
     if (pb.kind === 'pvp') Object.assign(pb, { mySurv: res.survivors.P, botStats: res.stats?.E || null, botUnits: res.units.filter(x => x.side === 'E' && x.champ === 'malzahar').map(x => ({ side: x.side, champ: x.champ, dealt: x.dealt })) });
     if (s.timer && s.timer.key === phaseDur()?.key) { const sec = phaseDur().sec; s.timer.at += (sec - s.timer.sec) * 1000; s.timer.sec = sec; }
     if (!livePlayer.swap(res)) { livePlayer.stop(); livePlayer = null; playFight(from); } // it brings units that were not there: build the stage again at this moment
-    const old = TL.$('#sBattleRes'); if (old) { const t = document.createElement('template'); t.innerHTML = combatHTML(); const now = t.content.querySelector('#sBattleRes'); now.hidden = old.hidden; old.replaceWith(now); }
     return true;
   }
   function playFight(from = 0) {
@@ -2677,12 +2690,8 @@
     m.classList.toggle('both', both); m.querySelectorAll('[data-dm]').forEach(x => x.onclick = () => { meterKind = +x.dataset.dm; paintMeter(); }); const w = m.querySelector('.dm-wide'); if (w) w.onclick = () => { meterBoth = !meterBoth; paintMeter(); };
   }
   function combatHTML() {
-    const s = S(); const pb = s.pendingBattle || {}; const win = pb.winner === 'P';
-    const res = pb.kind === 'pve' ? (win ? 'PvE 승리' : 'PvE 패배') : win ? '승리' : pb.winner === 'draw' ? '무승부 (양측 패배)' : '패배';
-    const dmg = win ? 0 : E.stageDamage(s.stage) + Math.max(1, pb.surv || 0);
     return `<div class="combat-panel" data-r="${rid()}">
       ${liveRes ? '<div id="sArena" class="ig-stage"></div>' : ''}
-      <div id="sBattleRes" class="ig-result battle-res ${win ? 'w' : 'l'}" hidden><b>${res}</b><span hidden>${pb.time}s · ${win ? `상대 생존 0 · 내 생존 ${pb.mySurv ?? ''}` : `상대 생존 ${pb.surv} → 피해 ${dmg} (스테이지 ${E.stageDamage(s.stage)} + 유닛 ${Math.max(1, pb.surv || 0)})`}</span></div>
       ${liveRes ? '<div class="ig-fight" id="sFightCard"><i></i><b>전투</b></div>' : ''}
       ${mpOn() || timerOn() ? '' : '<button class="ig-go" id="sBattleDone" title="Space · 재생 중에도 바로 적용 가능">다음 라운드</button>'}</div>`;
   }
@@ -3046,12 +3055,13 @@
     TL.ingame.orbs(viewBot ? [] : s.orbs || [], openOrb);
     if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, u => { const own = s.board.find(x => x.pos === u.startPos); if (!own) return; if (selItem != null) equipFromBench(selItem, own.id); }, (d, u) => { const own = d.kind === 'item' && d.from === 'sim' && s.board.find(x => x.pos === u.startPos); if (own) equipFromBench(+d.idx, own.id); });
     if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
+    { const io = !viewBot && !stage && TRS(s.board).find(x => x.name === 'Ionic Spark' && x.active >= 0), v = live && livePlayer ? livePlayer.view : view; if (io) TL.traitFx.fans(v, 5 + 2 * io.active).forEach((f, i) => units3d.push({ id: 'fan' + i, monster: true, name: '열혈 팬', star: 1, side: i % 2 ? 'P' : 'E', at: f.at, node: f.node })); }
     if (live) { if (!viewBot) livePlayer?.statics(units3d); } else if (!stage) homeStage.d3.statics(units3d);
     if (stage) showStage(TL.$('.ig-home')); else if (stagePhase()) TL.concert.hide(); else TL.concert.close();
     { // what the player's own traits put on the arena
       const mine = TRS(s.board), on = n => !viewBot && mine.some(x => x.name === n && x.active >= 0), T = trk(), levels = TL.data.rules().hyperpop?.levels || [];
       const field = live ? TL.$('#sArena .ar-field') : homeStage.field, v = live && livePlayer ? livePlayer.view : view, spot = u => v.centre(4 + Math.floor(u.pos / 7), u.pos % 7);
-      const o = { hype: on('Hyperpop') ? T.hype : null, next: levels.find(x => x > T.hype), bling: on('True Damage') ? T.bling : null, blingNext: (M19().trueDamageConvert || {}).levels?.find(x => x > T.bling), side: s.tdSide || 'A', ionic: on('Ionic Spark') ? 4 + 2 * mine.find(x => x.name === 'Ionic Spark').active + 2 : 0 };
+      const o = { hype: on('Hyperpop') ? T.hype : null, next: levels.find(x => x > T.hype), bling: on('True Damage') ? T.bling : null, blingNext: (M19().trueDamageConvert || {}).levels?.find(x => x > T.bling), side: s.tdSide || 'A', ionic: on('Ionic Spark') ? 3 + 2 * mine.find(x => x.name === 'Ionic Spark').active + 2 : 0 };
       if (!live && !viewBot) { const at = p => v.centre(4 + Math.floor(p / 7), p % 7); o.marks = { spot: on('Manager') ? [at(SPOT)] : [], bias: s.board.filter(u => u.bias).map(u => at(u.pos)), inst: (s.objs || []).filter(x => x.kind === 'inst').map(x => at(x.pos)) }; }
       if (field) TL.traitFx.props(field, v, o, live ? null : on('Pentakill') ? s.board.filter(u => TL.data.champ(u.champ)?.traits.includes('Pentakill')).map(spot) : []);
       if (hypeFx && !live) {
@@ -3134,6 +3144,6 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, targetUnlockTrackerHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, augBuffs, income };
+  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, targetUnlockTrackerHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
   TL.views.sim = V;
 })(window.TL);

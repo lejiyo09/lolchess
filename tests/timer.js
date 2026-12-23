@@ -13,8 +13,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   ok(await p.evaluate(() => TL.state.sim.timerOn && TL.state.settings.simTimer), 'single-player timer option on');
   const expire = () => p.evaluate(() => { const s = TL.state.sim; if (s.timer) s.timer.at = Date.now() - 1; });
   const st = () => p.evaluate(() => { const s = TL.state.sim; return { ph: s.phase, r: `${s.stage}-${s.round}`, augs: s.augments.length, timer: s.timer && s.timer.sec, txt: document.getElementById('rTimer')?.textContent }; });
-  await p.evaluate(() => { document.querySelector('#sEncGo').click(); }); await p.waitForTimeout(400);
-  let s = await st(); ok(s.ph === 'planning' && s.timer === 30 && /\d/.test(s.txt || ''), `planning timer 30 s shown (${s.r}, "${s.txt}")`);
+  let s = await st(); ok(s.ph === 'encounter' && s.timer === 14, 'the clock runs from the encounter scene: 14 s ' + JSON.stringify(s));
+  await p.evaluate(() => { const s = TL.state.sim; s.timer.at = Date.now() - 1; }); await p.waitForTimeout(700); s = await st(); ok(s.ph === 'planning' && s.timer === 30 && /\d/.test(s.txt || ''), `planning timer 30 s shown (${s.r}, "${s.txt}")`);
   await expire(); await p.waitForTimeout(500); s = await st();
   ok(s.ph === 'combat', 'time up in planning â†’ combat starts');
   await expire(); await p.waitForTimeout(500); s = await st();

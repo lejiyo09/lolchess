@@ -5,7 +5,7 @@
     '칼날부리': 'razorbeak', '큰 칼날부리': 'razorbeak-big', '협곡의 전령': 'riff-herald', '드래곤': 'dragon', '장로 드래곤': 'elder-dragon',
     '북': 'beach-drum', '마라카스': 'beach-maracas', '드럼': 'drum', '트럼펫': 'trumpet', '오르간': 'accordion', '첼로': 'cello', '열혈 팬': 'ionic-spark-fan' };
   // Heights in hexes, measured in a Set 19 game (PvE rounds of the video the owner supplied)
-  const TALL = { minion: .38, 'minion-b': .4, krug: .58, murkwolf: .44, razorbeak: .4, 'razorbeak-big': .65, 'riff-herald': .85, dragon: .78, 'elder-dragon': .95, 'beach-drum': .86, 'beach-maracas': 1.05, drum: .8, trumpet: .8, accordion: .95, cello: .8, 'ionic-spark-fan': .42 };
+  const TALL = { minion: .38, 'minion-b': .4, krug: .58, murkwolf: .44, razorbeak: .4, 'razorbeak-big': .65, 'riff-herald': .85, dragon: .78, 'elder-dragon': .95, 'beach-drum': .86, 'beach-maracas': 1.05, drum: .8, trumpet: .8, accordion: .95, cello: .8, 'ionic-spark-fan': .3 };
   function monsterKey(name) {
     return MONSTER[name] || null;
   }

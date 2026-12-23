@@ -34,7 +34,7 @@
     const M = window.TFT_MODELS || {}, champs = TL.data.champs().slice().sort((a, b) => a.cost - b.cost), packed = location.protocol !== 'file:', url = (kind, id) => packed ? TL.models.file(kind, id) : null;
     if (packed || TL.localModels.count) TL.loadModelViewer().catch(() => {});
     champs.forEach(c => picture(TL.img.champ(c.id), true)); (TL.data.items?.() || []).forEach(i => picture(TL.img.item(i.id), true));
-    model(url('tacticians', 1));
+    model(url('tacticians', 1)); { const t = url('tacticians', 1); if (t && !thrifty()) ['.more', '.dance'].forEach(x => model(t.replace(/\.glb(?=\?|$)/, x + '.glb'))); } // and their emotes
     if (!thrifty()) {
       champs.forEach(c => picture(TL.img.champIcon(c.id)));
       champs.forEach(c => { picture(TL.img.champSplash(c.id)); if (!TL.localModels.has('champions', c.id)) model(url('champions', c.id)); });
