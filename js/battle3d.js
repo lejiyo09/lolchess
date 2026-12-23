@@ -8,8 +8,9 @@
   function monsterKey(name) {
     return MONSTER[name] || null;
   }
-  // skinScale of the champions in League; the exported models come without it. Forms (sona-k-da …) use the plain champion's.
-  const SCALE = { elise: 1.25, gnar: .9, katarina: 1.25, kayn: 1.1, kobuko: .75, lillia: 1.2, neeko: 1.1, olaf: 1.2, sett: 1.25, taric: .95, varus: 1.55, yunara: 1.1, ashe: 1.1, camille: 1.3, ezreal: 1.1, gragas: 1.25, illaoi: 1.3, jax: .9, karthus: .95, lucian: 1.05, lulu: 1.1, lux: 1.5, nasus: 1.23, renekton: 1.61, seraphine: 1.1, tristana: .95, amumu: 1.8, bard: .9, braum: 1.15, briar: 1.15, draven: 1.1, ekko: 1.1, evelynn: .9, galio: 1.05, 'kai-sa': 1.1, malzahar: 1.2, swain: .925, syndra: 1.25, alistar: 1.4, aurora: .95, graves: 1.2, jhin: 1.2, jinx: 1.03, kayle: 1.175, leona: 1.37, mel: .975, thresh: .95, vayne: 1.12, wukong: 1.2, xayah: 1.36, yasuo: .93, yone: .93, yorick: 1.08, zac: .95, akali: 1.05, aphelios: 1.2, 'dr-mundo': .95, janna: 1.31, 'miss-fortune': 1.2, nidalee: 1.35, rell: 1.045, taliyah: 1.3, 'twisted-fate': .95, vi: 1.07, vladimir: 1.15, zeri: 1.1, rakan: 1.28, sona: 1.3 };
+  // Size of each champion on the board: metres of its model × this = 100 game units. From the scales of recent TFT sets (CommunityDragon) × 0.89, the
+  // factor that fits a Set 19 game video; alune, annie, bard, dr-mundo, ezreal, galio, garen, gragas, jax, lucian, mel, sett, viego, vladimir were measured there one by one. A champion's forms have their own entry.
+  const SCALE = { ahri: 0.803, 'akali-k-da': 0.784, 'akali-true-damage': 0.784, alistar: 1.008, alune: 0.649, amumu: 1.348, annie: 0.913, aphelios: 0.828, ashe: 0.866, aurora: 0.734, bard: 0.57, 'baron-nashor': 0.773, braum: 0.888, briar: 0.888, camille: 0.996, 'dr-mundo': 0.651, draven: 0.848, ekko: 0.866, elise: 0.966, evelynn: 0.695, ezreal: 0.874, galio: 0.722, garen: 0.952, gnar: 0.725, gragas: 0.817, graves: 0.927, gwen: 0.809, illaoi: 1.004, jax: 0.66, jhin: 0.917, jinx: 0.756, 'k-sante': 0.787, 'kai-sa': 0.825, karthus: 0.734, katarina: 0.966, kayle: 0.854, kayn: 0.825, kennen: 0.774, kobuko: 0.623, 'lee-sin': 0.773, leona: 1.085, lillia: 1.046, locke: 0.773, lucian: 0.825, lulu: 0.848, lux: 1.199, malzahar: 0.898, mel: 0.791, 'miss-fortune': 0.945, mordekaiser: 0.714, nasus: 0.95, neeko: 0.85, nidalee: 1.043, 'nunu-and-willump': 0.773, olaf: 0.931, pyke: 0.733, qiyana: 0.828, rakan: 0.989, rell: 0.804, 'renata-glasc': 0.773, renekton: 1.29, samira: 0.776, senna: 0.765, seraphine: 0.848, 'seraphine-rising-star': 0.848, 'seraphine-superstar': 0.848, sett: 0.85, shyvana: 0.88, smeech: 0.773, sona: 0.859, 'sona-heartsteel': 0.859, 'sona-ionic-spark': 0.859, 'sona-k-da': 0.859, 'sona-pentakill': 0.859, 'sona-true-damage': 0.859, swain: 0.733, syndra: 0.828, taliyah: 1.081, taric: 0.763, teemo: 0.803, thresh: 0.763, tibbers: 0.773, tristana: 0.748, 'twisted-fate': 0.734, varus: 1.182, vayne: 0.855, vi: 0.836, viego: 0.692, vladimir: 1.267, wukong: 0.927, xayah: 0.957, yasuo: 0.747, yone: 0.702, yorick: 0.831, yunara: 0.839, yuumi: 0.824, zac: 0.756, zeri: 0.85, ziggs: 0.801, zoe: 0.781 };
   const scaleOf = id => SCALE[id] || SCALE[Object.keys(SCALE).find(k => id.startsWith(k + '-'))] || 1;
   function source(u) {
     const [kind, id] = u.tactician ? ['tacticians', '1'] : u.monster ? ['monsters', monsterKey(u.name)] : ['champions', u.champ];
@@ -18,7 +19,7 @@
     const url = TL.models.file(kind, id); // packed model that comes with the app
     if (url) return { key: url, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? .62 : u.monster ? TALL[id] : 0, load: async () => ({ url }) };
     const cd = kind === 'champions' && TL.cdragonModel(id);
-    return cd ? { key: 'cd:' + id, scale: cd.scale, load: async () => ({ url: cd }) } : null;
+    return cd ? { key: 'cd:' + id, scale: scaleOf(id), load: async () => ({ url: cd }) } : null;
   }
   const enabled = () => TL.state.settings.battle3d !== false;
 
