@@ -88,7 +88,7 @@
   function renderLocalBar() {
     const el = TL.$('#tcLocal'); if (!el) return;
     const n = TL.localModels.count;
-    el.innerHTML = '<button id="tcGlbAdd" class="sm" type="button">내 GLB 불러오기</button><input id="tcGlbFile" type="file" accept=".glb,model/gltf-binary" multiple hidden>' +
+    el.innerHTML = '<button id="tcGlbAdd" class="sm" type="button">내 GLB 불러오기</button><input id="tcGlbFile" type="file" accept=".zip,.glb,model/gltf-binary" multiple hidden>' +
       (n ? '<button id="tcGlbClear" class="sm danger" type="button">모두 삭제</button>' : '') +
       '<span id="tcGlbState" class="muted small">' + (n ? '3D 모델 ' + n + '개 저장됨 · 이 브라우저에만 보관' : '여러 파일 선택 가능 · 이 브라우저에만 저장되고 업로드되지 않아') + '</span>';
     const input = TL.$('#tcGlbFile');

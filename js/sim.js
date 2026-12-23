@@ -968,7 +968,7 @@
       q('#sNew', () => TL.confirm('새 게임', '진행 중인 게임을 버리고 새로 시작할까?' + (mpOn() ? ' (멀티플레이 방에서도 나가)' : ''), () => { if (mpOn() && TL.mp) TL.mp.disconnect(true); TL.state.sim = null; TL.save(); render(); }, '새 게임', 'danger'));
       q('#sRestart', () => { if (mpOn()) return TL.toast('멀티플레이 중에는 되돌리기를 쓸 수 없어.'); if (!s.roundStart) return TL.toast('되돌릴 시작 상태가 없어.'); TL.confirm('라운드 시작으로 되돌리기', `${s.roundStart.stage}-${s.roundStart.round} 계획 단계 시작 상태로 되돌릴까? (같은 상황 반복 연습용 · 실제 게임엔 없는 기능)`, () => { const keepLog = s.log, keepHist = s.history; const rs = s.roundStart; TL.state.sim = TL.clone(rs); TL.state.sim.log = keepLog; TL.state.sim.history = keepHist; TL.state.sim.roundStart = TL.clone(rs); log('라운드 시작 상태로 되돌림(연습)', 'sys'); TL.save(); render(); }); });
       q('#sSetTools', () => { TL.closeModal(); toolsOpen = true; render(); }); q('#sSetReview', review); q('#sSetApp', () => { TL.closeModal(); TL.go('settings'); });
-      q('#sGlb', () => TL.localModels.openDownload());
+      q('#sGlb', () => TL.localModels.openAdd());
       q('#sSet3d', () => { TL.state.settings.battle3d = TL.state.settings.battle3d === false; TL.ingame.closeHome(true); redo(); });
       q('#sImm', () => { TL.state.settings.simImm = !simImm(); redo(); });
       q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; redo(); });
