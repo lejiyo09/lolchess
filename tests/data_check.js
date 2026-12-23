@@ -83,7 +83,7 @@ const { chromium } = require('playwright'); const path = require('path');
 
   await p.evaluate(() => TL.go('ranked')); await p.waitForTimeout(80);
   const ranked0 = await p.evaluate(() => ({ ready: !!TL.views.ranked, index: TL.state.ranked.rankIndex, played: TL.state.ranked.placementsPlayed, queue: !!document.querySelector('#rankQueue'), emblem: document.querySelector('.rank-hero-art img')?.getAttribute('src') || '' }));
-  ok('랭크 기본 화면과 TFT Regalia 문양', ranked0.ready && ranked0.index === 2 && ranked0.played === 0 && ranked0.queue && ranked0.emblem.includes('tft-regalia/TFT_Regalia_Iron.png'), JSON.stringify(ranked0));
+  ok('랭크 기본 화면과 TFT Regalia 문양', ranked0.ready && ranked0.index === 2 && ranked0.played === 0 && ranked0.queue && ranked0.emblem.includes('tft-regalia/Iron.png'), JSON.stringify(ranked0));
   const lpRules = await p.evaluate(() => { const A = TL.views.ranked._api; const p = { rankIndex: 2, lp: 90 }; A.applyLP(p, 25); return p.rankIndex === 3 && p.lp === 15; });
   ok('100 LP 자동 승급과 잔여 LP 이월', lpRules);
   const placementCheck = await p.evaluate(() => {
