@@ -256,7 +256,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     ready(u, a);
     if (u.tactician && proto.more) { const m = proto.more; proto.more = null; idle().then(m); }
-    if (!still && proto.dance) setTimeout(() => { if (!stopped) loadDance(proto).then(() => { if (a.dancing) a.loop(); }); }, 1500);
+    if (!still && proto.dance) setTimeout(() => { if (!stopped) Promise.resolve(loadDance(proto)).then(() => { if (a.dancing) a.loop(); }); }, 1500);
   }
   units.forEach(u => add(u, false));
   return stage;

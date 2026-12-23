@@ -41,7 +41,29 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  �
     return out;
   });
   ok(!fx.dead.length, 'every trait tier changes the fight ' + fx.dead.join(', ')); ok(fx.link === 1, '2 R&B: Mel and Rell are linked'); ok(fx.ric[0] > fx.ric[1] && fx.ric[1] > 0, '4 Trickshot bounces twice ' + fx.ric);
-  ok(fx.hp === 51 && fx.gold === 1, `Freestyle: B-Side Health, A-Side gold every 4 takedowns (${fx.hp}, ${fx.gold})`); ok(fx.fame === 20 && fx.plat === 2 && fx.fx, `Illaoi: Fame ${fx.fame}, Platinum gold ${fx.plat}`);
+  ok(fx.hp === 51 && fx.gold === 2, `Freestyle: B-Side Health, A-Side gold every 4 takedowns (${fx.hp}, ${fx.gold})`); ok(fx.fame === 20 && fx.plat === 2 && fx.fx, `Illaoi: Fame ${fx.fame}, Platinum gold ${fx.plat}`);
+
+  // Bard's Horn
+  await board([['bard', 24], ['nasus', 3], ['sett', 2]]);
+  const horn = await p.evaluate(() => {
+    const s = TL.state.sim, A = TL.views.sim._api, H = TL.HORN, o = { lies: s.items.filter(x => x === H).length }; o.other = TL.itemsUI.equip(s.board[1], H).ok;
+    const b = s.board[0]; b.items = TL.itemsUI.equip(b, H).items; TL.views.sim.render(); o.worn = b.items.includes(H) && !s.items.includes(H);
+    const run = (foe, items) => TL.battle.seeded(4, () => TL.battle.run([{ champ: 'bard', star: 3, items, pos: 24 }, { champ: 'nasus', star: 3, items: [], pos: 3 }], foe, {})).units.find(u => u.champ === 'bard'), foe = ['braum', 'sett', 'nasus'].map((c, i) => ({ champ: c, star: 2, items: [], pos: 2 + i }));
+    const on = run(foe, [H]), off = run(foe, []); o.meeps = on.meeps; o.none = off.meeps; o.pve = run([{ monster: { name: '돌거북', hp: 3000, ad: 30, as: .7, range: 1, armor: 20, mr: 20 }, pos: 3 }], [H]).meeps;
+    A.applyTrack({ trk: { units: [{ champ: 'bard', star: 2, kills: 0, dealt: 1, taken: 1, startPos: 24, meeps: 3 }], beachCosts: [], captJoin: [] } }, true, true); TL.views.sim.render(); o.shown = TL.$('.ig-meep b')?.textContent; s.level = 8; s.xp = 0; const x = s.xp, l = s.level; A.sell('meep'); o.xp = s.level > l ? 3 : s.xp - x; o.left = !TL.$('.ig-meep');
+    A.moveUnit(b.id, { zone: 'bench', slot: 0 }); o.off = !b.items.includes(H) && s.items.includes(H); A.sell(b.id); o.gone = !s.items.includes(H); return o;
+  });
+  ok(horn.lies === 1 && !horn.other && horn.worn, 'Horn: lies with the items, only Bard wears it'); ok(horn.meeps > 0 && !horn.none && !horn.pve, `Horn: casts send meeps, not against monsters (${horn.meeps})`);
+  ok(horn.shown === '3' && horn.xp === 3 && horn.left, 'three meeps on the bench sell for 3 XP ' + JSON.stringify(horn)); ok(horn.off && horn.gone, 'benched → the Horn comes off; Bard sold → gone');
+
+  // Twisted Fate's hands
+  const tf = await p.evaluate(() => { const A = TL.views.sim._api, out = {}, by = c => TL.data.champs().filter(x => x.cost === c && !x.unlock && !x.formOf).map(x => x.id), two = by(2);
+    const hands = { pair: [two[0], two[1], by(1)[0]], pairThree: [two[0], by(1)[0]], three: [two[0], two[1], two[2]], four: two.slice(0, 4), five: two.slice(0, 5), again: two.slice(0, 5), same: Array(5).fill(two[0]), jokers: Array(5).fill('twisted-fate'), graves: Array(4).fill('graves'), jhin: Array(4).fill('jhin'), lucky: ['smeech', 'rakan', 'smeech'], split: ['smeech', two[0], 'rakan', 'rakan', two[1]], royal: ['ashe', 'viego', 'qiyana', 'wukong', 'mel'], kda: ['evelynn', 'ahri', 'akali-k-da', 'kai-sa'], late: ['smeech', 'rakan', 'smeech'] };
+    for (const [k, shop] of Object.entries(hands)) { A.newGame({ combatMode: 'battle', scenario: { stage: 4, round: 2, hp: 62, gold: 53, level: 8, xp: 0, streak: 0 } }); const s = TL.state.sim; Object.assign(s, { choices: [], items: [], phase: 'combat', bench: Array(9).fill(null), board: [{ id: 't', champ: 'twisted-fate', star: k === 'pairThree' ? 3 : 1, items: [], pos: 3 }], shop: [...shop, null, null].slice(0, 5), rolledAt: k === 'late' ? null : `${s.stage}-${s.round}`, tfFive: k === 'again' });
+      A.applyTrack({ trk: { units: [], beachCosts: [], captJoin: [] } }, true, true); out[k] = { gold: s.gold - 53, items: s.items, ch: s.choices.length, units: s.bench.filter(Boolean).map(u => u.champ + u.star), rr: s.freeRerolls || 0, ref: s.cons.reforger || 0 }; } return out; });
+  const n0 = tf.late.rr, some = x => x.gold > 0 || x.items.length || x.ch || x.units.length;
+  ok(tf.pair.gold === 1 && tf.pairThree.gold === 100 && tf.late.gold === 0, 'cards: pair 1 gold, 3-star 100, nothing without a refresh ' + JSON.stringify([tf.pair.gold, tf.pairThree.gold, tf.late])); ok(tf.three.units.length === 1 && some(tf.four) && tf.five.gold >= 10 && some(tf.again), 'cards: 3, 4 and 5 of a kind pay out');
+  ok(tf.same.items.length === 1 && tf.same.units[0]?.endsWith('3') && tf.jokers.units[0] === 'twisted-fate4' && tf.graves.items.length === 2 && tf.graves.units[0] === 'graves2' && tf.jhin.items.length === 4 && tf.jhin.gold === 4 && tf.jhin.rr - n0 === 4 && tf.lucky.gold === 40 && tf.split.gold !== 40 && tf.royal.items[0] === 'tacticians-crown' && tf.kda.items[0] === 'hellfire-hatchet', 'cards: the seven special hands ' + JSON.stringify([tf.same, tf.jokers, tf.graves, tf.jhin, tf.lucky.gold, tf.split.gold, tf.royal.items, tf.kda.items]));
 
   await p.evaluate(() => { const s = TL.state.sim, C = TL.data.champs().filter(c => c.cost === 2 && !c.formOf).slice(0, 9), I = TL.data.items().filter(i => i.type === 'component'); Object.assign(s, { phase: 'carousel', stage: 2, round: 4, board: [], carouselOrder: [0, 1, 2, 3, 4, 5, 6, 'me'], car: { at: Date.now(), go: {} }, carousel: C.map((c, i) => ({ champ: c.id, item: I[i % I.length].id })) }); TL.views.sim.render(); });
   const eye = await p.evaluate(() => { const e = [...document.querySelectorAll('.cc-eye')], n = e[3]; n.dispatchEvent(new MouseEvent('click', { bubbles: true })); const x = TL.state.sim.carousel[3], q = TL.$('#sSel'); return { eyes: e.length, name: q.textContent.includes(TL.data.name(TL.data.champ(x.champ))), item: q.innerHTML.includes(TL.data.itn(x.item)) || q.innerHTML.includes(x.item), open: q.childElementCount > 0 }; });

@@ -94,6 +94,7 @@
     });
     if (gl.getError()) throw new Error('drawing'); const flat = document.createElement('canvas'); flat.width = w; flat.height = h; flat.getContext('2d').drawImage(c, 0, 0); gl.getExtension('WEBGL_lose_context')?.loseContext(); return flat;
   }
+  const art = () => Object.values(ARENAS).flatMap(a => [a.scene, a.sceneCD, a.floor, a.outer]).filter(u => /^https:/.test(u || ''));
   const kept = {}; // finished backdrops: the page redraws the board often
   async function backdrop(skin, crop, cam, w) {
     const h = Math.round(w * crop.h / crop.w), key = [skin, crop.w, cam.x, cam.z, w].join(), K = kept[key]; if (K && (K.full || Date.now() - K.at < 3000)) return K;
@@ -151,5 +152,5 @@
       },
     };
   }
-  TL.arena = { ARENAS, get worn() { return worn; }, wear(id) { if (ARENAS[id]) worn = id; }, /* takes effect when the field is built again */ wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE) };
+  TL.arena = { ARENAS, art, /* the textures the arenas load */ get worn() { return worn; }, wear(id) { if (ARENAS[id]) worn = id; }, /* takes effect when the field is built again */ wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE) };
 })(window.TL);

@@ -568,6 +568,7 @@
     }
   }
   function sell(uid) {
+    if (uid === 'meep') return sellMeeps();
     const s = S(); if (![...SHOP_PH, 'augment'].includes(s.phase)) return;
     const u = findU(uid); if (!u) return; const c = TL.data.champ(u.champ);
     if (boardLocked() && s.board.includes(u)) return lockMsg();
@@ -669,25 +670,54 @@
   function battleTrack(res, side) { // pull the player's side counters out of a battle result
     if (!res || !res.stats) return null; const st = res.stats[side] || {}; const mine = res.units.filter(u => u.side === side && !u.monster && !u.clone);
     return { hyperCasts: st.hyperCasts || 0, hyperKills: st.hyperKills || 0, captSec: st.captSec || 0, cheers: st.cheers || 0, dmg: TL.sum(mine.map(u => u.dealt)), mgrGold: st.mgrGold || 0, beachCosts: st.beachCosts || [], captJoin: st.captJoin || [],
-      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, augGold: st.augGold || 0, physicalDamage: st.physicalDamage || 0, manaSpent: st.manaSpent || 0, swiftstrikerAttacks: st.swiftstrikerAttacks || 0, itsMeKills: mine.find(u => u.startPos === 27)?.itsMeKills || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken, startPos: u.startPos, ...(u.takedowns ? { td: u.takedowns } : {}), ...(u.champ === 'illaoi' ? { casts: u.casts || 0 } : {}), ...(u.permAp ? { ap: u.permAp } : {}) })) };
+      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, augGold: st.augGold || 0, physicalDamage: st.physicalDamage || 0, manaSpent: st.manaSpent || 0, swiftstrikerAttacks: st.swiftstrikerAttacks || 0, itsMeKills: mine.find(u => u.startPos === 27)?.itsMeKills || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken, startPos: u.startPos, ...(u.takedowns ? { td: u.takedowns } : {}), ...(u.champ === 'illaoi' ? { casts: u.casts || 0 } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.permAp ? { ap: u.permAp } : {}) })) };
   }
-  function freestyle(n) { // Akali (True Damage): B-Side "after every 4 takedowns, gain 1 Player Health"; the A-Side "prints gold", its amount is not published → the same rhythm (model)
-    const s = S(); if (!(n > 0)) return; if ((s.tdSide || 'A') === 'B') { s.hp = Math.min(100, s.hp + n); log(`프리스타일 B면: 아칼리 처치 관여 → 플레이어 체력 +${n}`, 'sys'); } else { s.gold += n; log(`프리스타일 A면: 아칼리 처치 관여 → +${n}G (양은 모델)`, 'gold'); }
+  function freestyle(n, star) { // Akali (True Damage), after every 4 takedowns: A-Side 2/3/20 gold, B-Side 1/1/10 Player Health
+    const s = S(); if (!(n > 0)) return; const b = (s.tdSide || 'A') === 'B', v = n * ((b ? [1, 1, 10] : [2, 3, 20])[star - 1] || (b ? 10 : 20));
+    if (b) { s.hp = Math.min(100, s.hp + v); log(`프리스타일 B면: 아칼리 처치 관여 → 플레이어 체력 +${v}`, 'sys'); } else { s.gold += v; log(`프리스타일 A면: 아칼리 처치 관여 → +${v}G`, 'gold'); }
+  }
+  /* Bard's Horn of the Traveler: lies with the items while the player owns a Bard, comes off when he is benched. Meeps wait on the bench until they are sold, 1 XP each. */
+  function syncHorn() {
+    const s = S(), bards = units().filter(u => u.champ === 'bard'); let n = s.items.filter(i => i === TL.HORN).length;
+    s.bench.forEach(u => { if (u?.items?.includes(TL.HORN)) { u.items = u.items.filter(i => i !== TL.HORN); s.items.push(TL.HORN); n++; } });
+    const worn = s.board.some(u => u.items?.includes(TL.HORN)), want = bards.length && !worn ? 1 : 0; if (n === want) return;
+    s.items = s.items.filter(i => i !== TL.HORN); if (want) s.items.push(TL.HORN);
+  }
+  function sellMeeps() { const s = S(), n = s.meeps || 0; if (!n || ![...SHOP_PH, 'augment'].includes(s.phase)) return; s.meeps = 0; if (sel === 'meep') sel = null; addXp(n); log(`정령 ${n}마리 판매 → XP +${n}`, 'xp'); TL.save(); render(); }
+  /* Twisted Fate, Wildcard Cortado: a card for each champion in the shop at combat start, loot when the shop was refreshed this round. Hands, odds and boxes: LoL Wiki and TFTips (patch 19.2). */
+  const ROYALS = ['ashe', 'viego', 'qiyana', 'wukong', 'elise', 'baron-nashor', 'swain', 'mel'];
+  function cardLoot(star) {
+    const s = S(), ids = (s.shop || []).map(id => typeof id === 'string' && TL.data.champ(id) ? baseId(id) : null), hand = ids.filter(Boolean), count = l => l.reduce((o, x) => (o[x] = (o[x] || 0) + 1, o), {}), n = count(hand), cost = count(hand.map(id => TL.data.champ(id).cost)), best = Math.max(0, ...Object.values(cost));
+    if (!hand.length) return; const got = [], gold = v => { s.gold += v; got.push(`+${v}G`); }, item = id => { s.items.push(id); got.push(TL.data.itn(id)); }, champ = (id, st = 1) => { if (id && grantChamp(id, st)) got.push(TL.data.name(TL.data.champ(id)) + (st > 1 ? ` ${st}성` : '')); }, of = c => champ(randChamp(c)?.id);
+    const anvil = (kind, title) => got.push(queueChoice(kind, 4, title, '트위스티드 페이트')), third = l => l[TL.rand(l.length)](), all = l => l.every(id => n[id]);
+    const royal = ROYALS.filter(id => n[id]).length, lucky = ids.some((_, i) => [0, 1, 2].every(k => ids[i + k] && TL.data.champ(ids[i + k]).cost === 7));
+    let name;
+    if (n['twisted-fate'] === 5) { name = '조커 다섯 장'; champ('twisted-fate', 4); }
+    else if (Object.values(n).includes(5)) { name = '완벽한 파이브 카드'; champ(hand[0], 3); item(TL.pick(itemPool('completed')).id); }
+    else if (n.graves >= 4) { name = '공범'; champ('graves', 2); ['eternal-pact', 'beach-pop-emblem'].forEach(item); s.cons.reforger = (s.cons.reforger || 0) + 1; got.push('재조합기'); }
+    else if (n.jhin === 4) { name = '넷!'; for (let i = 0; i < 4; i++) item('b-f-sword'); s.freeRerolls = (s.freeRerolls || 0) + 4; got.push('무료 새로고침 4회'); gold(4); }
+    else if (lucky) { name = '행운의 7'; gold(40); }
+    else if (royal === 5) { name = '로열 플러시'; item('tacticians-crown'); }
+    else if (all(['evelynn', 'ahri', 'akali-k-da', 'kai-sa'])) { name = 'K/DA 완전체'; item('hellfire-hatchet'); s.cons.reforger = (s.cons.reforger || 0) + 1; got.push('재조합기'); }
+    else if (best === 5 && !s.tfFive) { name = '같은 비용 5장'; s.tfFive = true; const own = units().filter(u => u.champ === 'twisted-fate').reduce((a, u) => a + E.copies(u.star), 0);
+      third([() => { anvil('completed', '완성 아이템 모루'); gold(12); }, ...(own >= 3 && own <= 5 ? [] : [() => { anvil('component', '조합 아이템 모루'); champ('twisted-fate'); gold(12); }]), () => { item(TL.pick(itemPool('completed')).id); gold(10); }]); }
+    else if (best === 5) { name = '같은 비용 5장'; third([() => [4, 3, 2, 1].forEach(of), () => gold(12), () => { of(5); gold(6); }]); }
+    else if (best === 4) { name = '같은 비용 4장'; third([() => { of(4); of(3); }, () => gold(6), () => item(TL.pick(comps()).id)]); }
+    else if (best === 3) { name = '같은 비용 3장'; const r = Math.random(); of(r < .75 ? 3 : r < .95 ? 4 : 5); }
+    else { name = '카드'; gold(star >= 3 ? 100 : 1); }
+    log(`트위스티드 페이트 · ${name} → ${got.filter(Boolean).join(', ') || '받을 자리가 없음'}`, 'item'); merge();
   }
   function championLoot(units, playerCombat) { // gold and loot that an Ability text promises
     const s = S();
     units.filter(x => x.champ === 'illaoi' && x.casts).forEach(x => { const u = s.board.find(v => v.pos === x.startPos && v.champ === 'illaoi'); if (!u) return; // Fame: 3 a cast + 1 for every 10 gold (at most 7); from 175 on she is Platinum: 1 gold a cast
       if ((u.fame || 0) >= 175) { s.gold += x.casts; u.fameGold = (u.fameGold || 0) + x.casts; return log(`일라오이 플래티넘: 스킬 ${x.casts}회 → +${x.casts}G`, 'gold'); }
       if (!playerCombat) return; u.fame = Math.min(175, (u.fame || 0) + x.casts * (3 + Math.min(7, Math.floor(s.gold / 10)))); if (u.fame >= 175) log('일라오이가 플래티넘에 돌입했습니다! 내구력 15%, 스킬 사용 시 1골드', 'star'); });
-    if (fielding('twisted-fate') && s.rolledAt === rid()) { // a card for each champion in the shop; of a kind = same cost, and what the boxes hold: model
-      const n = {}; (s.shop || []).forEach(id => { const c = typeof id === 'string' && TL.data.champ(id); if (c) n[c.cost] = (n[c.cost] || 0) + 1; }); const best = Math.max(0, ...Object.values(n)); if (!best) return;
-      if (best < 3) { s.gold++; log('트위스티드 페이트: 카드 → +1G', 'gold'); }
-      else if (best === 3) { const id = drawChamp(s.level); if (id && grantChamp(id)) { log(`트위스티드 페이트: 같은 카드 3장 → ${TL.data.name(TL.data.champ(id))}`, 'item'); merge(); } }
-      else { const id = TL.pick(itemPool(best === 4 ? 'component' : 'completed')).id; s.items.push(id); log(`트위스티드 페이트: 같은 카드 ${best}장 → ${best === 4 ? '수수께끼 상자' : '로얄 수수께끼 상자'}: ${TL.data.itn(id)} (내용은 모델)`, 'item'); } }
+    units.forEach(x => { if (x.meeps) { s.meeps = (s.meeps || 0) + x.meeps; log(`여행자 나팔: 정령 ${x.meeps}마리가 대기석으로 (판매하면 1마리에 XP 1)`, 'xp'); } });
+    const tf = s.rolledAt === rid() && s.board.filter(u => u.champ === 'twisted-fate').sort((a, b) => b.star - a.star)[0]; if (tf) cardLoot(tf.star);
   }
   function applyTrack(pb, win, playerCombat) {
     const s = S(); const T = trk(); const b = pb && pb.trk; if (!b) return;
-    (b.units || []).forEach(x => { const u = (x.td || x.ap) && s.board.find(v => v.pos === x.startPos && v.champ === x.champ); if (!u) return; if (x.td) { const was = u.takedowns || 0; u.takedowns = was + x.td; if (u.champ === 'akali-true-damage') freestyle(Math.floor(u.takedowns / 4) - Math.floor(was / 4)); } if (x.ap) u.permAp = (u.permAp || 0) + x.ap; }); // Viego's swords, Neeko's Ability Power
+    (b.units || []).forEach(x => { const u = (x.td || x.ap) && s.board.find(v => v.pos === x.startPos && v.champ === x.champ); if (!u) return; if (x.td) { const was = u.takedowns || 0; u.takedowns = was + x.td; if (u.champ === 'akali-true-damage') freestyle(Math.floor(u.takedowns / 4) - Math.floor(was / 4), u.star); } if (x.ap) u.permAp = (u.permAp || 0) + x.ap; }); // Viego's swords, Neeko's Ability Power
     T.hyperCasts += b.hyperCasts; T.hyperKills += b.hyperKills; T.captSec += b.captSec; T.cheers += b.cheers;
     T.augPhysicalDamage = (Number(T.augPhysicalDamage) || 0) + (Number(b.physicalDamage) || 0);
     T.augManaSpent = (Number(T.augManaSpent) || 0) + (Number(b.manaSpent) || 0);
@@ -2602,7 +2632,7 @@
     }
     if (s.bots && s.bots.some(b => b.gold == null)) assignDecks();
     if (!s.cons) s.cons = consInit(); if (!s.choices) s.choices = [];
-    if (s.phase === 'planning') settleOverflow(); syncSeraphine(); checkUnlocks(); benchReturns(); syncPersistentAugments(); syncHeartsteelBias(); sanitizeInstrumentShop();
+    if (s.phase === 'planning') settleOverflow(); syncSeraphine(); syncHorn(); checkUnlocks(); benchReturns(); syncPersistentAugments(); syncHeartsteelBias(); sanitizeInstrumentShop();
     if (s.phase === 'combat' && !s.pendingBattle) s.phase = s.mp && !s.mp.ended && s.pendingBattle == null && E.roundType(s.stage, s.round) === 'pvp' ? 'mpwait' : 'planning';
     const need = xpNeed(s.level); const tr = TRS(s.board); const type = E.roundType(s.stage, s.round);
     if (scoutTarget != null && !s.bots?.[scoutTarget]) scoutTarget = null;
@@ -2913,7 +2943,7 @@
           if (!id) return '<div class="sc-empty"></div>';
           if (String(id).startsWith('inst:')) {
             const k = +id.split(':')[1];
-            return `<button class="hb sc sc-r${k} inst" data-buy="${i}" title="신비로운 악기 — 1~5등급 모두 무료. 등급별 1개만 보유 가능. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금."><span class="sc-art"><img class="fb" src="https://tftraits.com/assets/set19/traits/da_mysticinstrument19.png" alt="" draggable="false" onerror="this.remove()"></span><span class="sc-fr"></span><span class="sc-nm">신비로운 악기 ${k}등급</span><span class="sc-cost">${cost(0)}</span></button>`;
+            return `<button class="hb sc sc-r${k} inst" data-buy="${i}" title="신비로운 악기 — 1~5등급 모두 무료. 등급별 1개만 보유 가능. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금."><span class="sc-art"><img class="fb" src="${TL.img.INSTRUMENT}" alt="" draggable="false" onerror="this.remove()"></span><span class="sc-fr"></span><span class="sc-nm">신비로운 악기 ${k}등급</span><span class="sc-cost">${cost(0)}</span></button>`;
           }
           const own = ownedCopies(id), up = shopUpgradePreview(id), mine = targetParty().includes(id);
           return shopCard(TL.data.champ(id), {
@@ -3025,7 +3055,7 @@
       if (uid) { sel = sel === uid ? null : uid; return render(); }
       if (sel) return moveUnit(sel, zone === 'board' ? { zone, pos: p } : { zone, slot: p });
     };
-    const isObj = id => String(id || '').startsWith('obj:'), drop = (d, t) => { if (isObj(t.uid) && d.kind === 'item') return; if (isObj(d.uid)) return t.zone === 'board' ? moveObj(d.uid, t.pos) : undefined; if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return TL.toast('아이템은 유닛 위에 놓아 줘.'); return equipFromBench(+d.idx, t.uid); } };
+    const isObj = id => String(id || '').startsWith('obj:'), drop = (d, t) => { if (isObj(t.uid) && d.kind === 'item') return; if (d.uid === 'meep') return; if (isObj(d.uid)) return t.zone === 'board' ? moveObj(d.uid, t.pos) : undefined; if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return TL.toast('아이템은 유닛 위에 놓아 줘.'); return equipFromBench(+d.idx, t.uid); } };
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
     const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [];
     const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live || stage), view = homeStage.view;
@@ -3039,7 +3069,7 @@
     } else {
       const act = { selected: sel, onDrop: busy ? null : drop, onRemove: busy ? null : sell };
       if (!live) units3d.push(...TL.ingame.board(boardEl, s.board, view, { ...act, objects: s.phase === 'over' ? [] : syncObjs(), onRemove: busy ? null : id => { if (!isObj(id)) sell(id); }, onClick: busy ? null : click('board') }));
-      units3d.push(...TL.ingame.bench(benchEl, s.bench, view, { ...act, onClick: busy ? null : click('bench') }));
+      units3d.push(...TL.ingame.bench(benchEl, s.bench, view, { ...act, meeps: s.meeps || 0, onClick: busy ? null : click('bench') }));
     }
     TL.$('.ig-golds').innerHTML = TL.ingame.gold(view, s.gold, viewBot ? viewBot.gold || 0 : null);
     const count = TL.$('.ig-count'), used = usedTeamSlots(s.board), max = maxTeamSlots();

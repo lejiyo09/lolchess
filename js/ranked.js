@@ -76,7 +76,7 @@
     return r.ko + (r.division ? ' ' + r.division : '');
   };
   const tierIndex = key => TIERS.findIndex(t => t.key === key);
-  const iconUrl = key => DDragon + 'TFT_Regalia_' + (TIERS.find(t => t.key === key)?.img || 'Iron') + '.png';
+  const iconUrl = key => DDragon + (TIERS.find(t => t.key === key)?.img || 'Iron') + '.png';
   function iconHTML(key, size, alt) {
     const t = TIERS.find(x => x.key === key) || TIERS[0];
     const src = iconUrl(t.key);
@@ -322,5 +322,5 @@
     provisionalLPForPlace: place => LP_PROVISIONAL[clamp(Math.floor(Number(place) || 1), 1, 8) - 1],
     provisionalScoreForPlace: place => PLACEMENT_SCORE[clamp(Math.floor(Number(place) || 1), 1, 8) - 1]
   };
-  TL.views.ranked = V;
+  TL.views.ranked = V; TL.ranked = Object.assign(TL.ranked || {}, { ART: TIERS.map(t => DDragon + t.img + '.png') });
 })(window.TL);
