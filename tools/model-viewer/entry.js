@@ -2,12 +2,13 @@
    npm i three@0.180.0 esbuild && npx esbuild tools/model-viewer/entry.js --bundle --minify --format=iife --outfile=js/vendor/model-viewer.min.js */
 import './battle-stage.js';
 import * as THREE from 'three';
-import { loadModel } from './skn.js';
+import { loadModel, loadClips } from './skn.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // Mounts one model (see loadModel) in `el`. Resolves to { animations, play(name), dispose() }.
 window.TFT_MODEL_VIEWER = async function mount(el, url) {
   const gltf = await loadModel(url);
+  for (const more of await Promise.all((gltf.asset?.extras?.also || []).map(part => loadClips(url, part).catch(() => [])))) gltf.animations.push(...more);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   el.appendChild(renderer.domElement);

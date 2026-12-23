@@ -1,25 +1,14 @@
 /* 3D layer over the battle board, through the same camera as js/arena.js. World units are hex widths, origin at the board centre. */
 import * as THREE from 'three';
-import { loadModel } from './skn.js';
+import { loadModel, loadClips } from './skn.js';
+import { pickClips } from './clips.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const MOVE = 0.45; // same as the CSS transition of .ar-u, so health bars stay attached
-const CACHE_MAX = 24;
+const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept ready; about 6 MB each
 const protos = new Map(); // key → Promise<proto>, oldest first
-let renderer = null, active = null;
+let renderer = null, active = null, quality = 0;
 
-const choose = (clips, want, not) => clips.filter(c => want.test(c.name) && !(not && not.test(c.name)));
-function pickClips(clips) {
-  const TO = /to_?(idle|run)|into|recall/i;
-  const idle = choose(clips, /idle/i, /to_?idle|into|idle_?\d*_?in\d*$|spell|aggro/i)[0] || choose(clips, /idle/i)[0] || clips[0];
-  const run = choose(clips, /run|walk|gallop/i, /spell|to_?run|idle|windup|recall/i)[0];
-  let attack = choose(clips, /attack|auto/i, /to_?idle|into|end$|mid$|hit$|passive|tumble|ult|frenzy|spell|toidle/i);
-  if (!attack.length) attack = choose(clips, /attack|crit/i, TO);
-  const cast = choose(clips, /spell|cast/i, /idle|run|loop|recall|out$|winddown|back|end$|windup|dash/i)[0] || choose(clips, /spell|channel/i, TO)[0];
-  const death = choose(clips, /death/i)[0];
-  const dance = choose(clips, /dance_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
-  return { idle, run, attack: attack.slice(0, 2), cast, death, dance };
-}
 // Size, ground height and middle of a model in its idle pose, from sampled vertices of all body parts.
 // Percentiles keep raised weapons and stray parts from counting.
 function measure(meshes) {
@@ -56,7 +45,8 @@ async function loadProto(url, scale = 1, height = 0) {
   // A model is in metres of 100 game units and a hex is 212 wide, so champions need only the game's own scale. height (in hexes): monsters
   // and the like, whose models come in any size. The limits catch models in other units, and Baron.
   const tall = height || THREE.MathUtils.clamp(m.height * scale / 2.12, 0.3, 2.1);
-  return { root, clips, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
+  const dance = typeof url === 'string' && gltf.asset?.extras?.also?.includes('.dance') ? () => loadClips(url, '.dance').then(c => { clips.dance = pickClips(c).dance; }) : null; // a file of its own: only the end of a fight needs it
+  return { root, clips, dance, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
 }
 function getProto(key, load, scale, height) {
   let p = protos.get(key);
@@ -68,6 +58,8 @@ function getProto(key, load, scale, height) {
   protos.set(key, p);
   return p;
 }
+const danced = new Map(); // proto → Promise, so a dance is fetched once
+const loadDance = p => { if (p.dance && !danced.has(p)) danced.set(p, p.dance().catch(() => {}).finally(() => { p.dance = null; danced.delete(p); })); return danced.get(p); };
 function trimCache(used) {
   for (const [key, p] of [...protos]) {
     if (protos.size <= CACHE_MAX) return;
@@ -145,12 +137,26 @@ class Actor {
   dispose() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); }
 }
 
+const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30));
+let warming = 0;
+/* Opens models before they are needed, one at a time while the page has nothing else to do: [{ key, load, scale, height }], most urgent first. A new call replaces the list. */
+window.TFT_BATTLE_WARM = async function warm(list) {
+  const turn = ++warming;
+  for (const u of list.slice(0, CACHE_MAX - 14)) {
+    if (turn !== warming) return; if (protos.has(u.key)) continue;
+    await idle(); if (turn !== warming) return;
+    try { const p = await getProto(u.key, u.load, u.scale, u.height); if (renderer) { await idle(); p.root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map) renderer.initTexture(m.map); }); } } catch (e) { /* its portrait stays */ }
+  }
+  trimCache(new Set([...active?.keys() || [], ...list.map(u => u.key)]));
+};
+
 /* units: [{ id, side, star, key, load() → { url, release } }]; onReady(id, height) fires when a model replaces its portrait.
    frame(positions, events, speed): positions = [[id, x, z, alive]] in hex widths (the unit's feet). view: from TL.arena.view() */
 window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail } = {}) {
   active?.fail(); // whoever drew before shows its portraits again and reopens by itself
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.debug.checkShaderErrors = false; // asking makes the page wait for the graphics driver
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.domElement.className = 'ar-3d'; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.addEventListener('webglcontextlost', () => { const a = active; renderer = null; protos.clear(); a?.fail(); });
@@ -164,7 +170,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
   // Units throw a long shadow toward the lower right, as in the game
   const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 }));
-  sun.position.set(-4.4, 9, -5.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
+  sun.position.set(-4.4, 9, -5.6); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 2 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; scene.add(sun, ground);
   const actors = new Map(); let wanted = new Map(), W = 0, H = 0, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map();
   const disc = new THREE.CircleGeometry(0.24, 28).rotateX(-Math.PI / 2);
@@ -192,9 +198,14 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     }
   };
   const party = () => actors.forEach(a => { if (a.alive && !a.still && !a.dancing) { a.dancing = true; a.moving = 0; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
+  // On a slow graphics chip: first fewer pixels, then a smaller shadow map. Judged by the time between frames.
+  let slow = 0, seen = 0; const ease = dt => {
+    if (dt > 0.09 || ++seen < 60) return; slow = slow * 0.97 + (dt > 1 / 40 ? 0.03 : 0); if (slow < 0.6 || quality > 2) return;
+    slow = 0; seen = 0; quality++; if (quality === 3) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else { gl.setPixelRatio(Math.min(gl.getPixelRatio(), quality === 1 ? 1 : 0.8)); W = 0; }
+  };
   let then = performance.now();
   const tick = now => {
-    const dt = Math.min(0.1, Math.max(0, (now - then) / 1000)); then = now;
+    const dt = Math.min(0.1, Math.max(0, (now - then) / 1000)); then = now; ease(dt);
     // The combat panel is briefly detached when the simulator re-renders around it.
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (!field.clientWidth) return; // hidden
@@ -203,6 +214,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     gl.render(scene, camera);
   };
   const stage = {
+    keys: () => [...actors.values()].map(a => a.unit.key),
     frame(positions, events, sp) { const jump = last && ended; speed = Math.min(sp, 4); last = positions; apply(positions, events, jump); },
     end(positions) { ended = true; last = positions; apply(positions, [], true); party(); },
     // Units outside the fight: [{ id, side, star, key, load, x, z }]. Call again with the full list after every change.
@@ -224,7 +236,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     },
   };
   active = stage; gl.clear(); gl.setAnimationLoop(tick);
-  trimCache(new Set(units.map(u => u.key)));
+  if (protos.size > CACHE_MAX) trimCache(new Set(units.map(u => u.key)));
   const ready = (u, a) => onReady?.(u.id, a.tall * starSize(u)); // height in hex widths
   async function add(u, still) {
     let proto; try { proto = await getProto(u.key, u.load, u.scale, u.height); } catch (e) { return; } // portrait stays
@@ -234,6 +246,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     ready(u, a);
+    if (!still && proto.dance) setTimeout(() => { if (!stopped) loadDance(proto).then(() => { if (a.dancing) a.loop(); }); }, 1500);
   }
   units.forEach(u => add(u, false));
   return stage;

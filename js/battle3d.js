@@ -25,6 +25,11 @@
   let fresh = true; // switching the models off holds until the app is opened again
 
   TL.battle3d = {
+    // Opens the models of these units ahead of time ([{ champ } | { name, monster } | { tactician }], most urgent first)
+    async warm(units) {
+      const list = [...new Map(units.map(source).filter(s => s && s.key).map(s => [s.key, s])).values()]; if (!list.length || !enabled()) return;
+      try { await TL.loadModelViewer(); await window.TFT_BATTLE_WARM(list); } catch (e) { /* shown as portraits */ }
+    },
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
       let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];

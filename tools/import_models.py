@@ -4,7 +4,7 @@
   python3 tools/import_models.py champions <folder>
   python3 tools/import_models.py tacticians <folder>
 
-Also rewrites assets/models/index.js.
+Then pack them with tools/pack_models.mjs. Also rewrites assets/models/index.js; raise its v when a file that was there before changes.
 """
 import json, os, re, shutil, sys, unicodedata
 
@@ -46,10 +46,10 @@ def main():
         shutil.copyfile(path, os.path.join(out, rid + '.glb'))
         done[rid] = name
     root = os.path.join(ROOT, 'assets', 'models')
-    index = {g: {n[:-4]: 'assets/models/%s/%s' % (g, n) for n in sorted(os.listdir(os.path.join(root, g))) if n.endswith('.glb')}
-             for g in ('arenas', 'tacticians', 'champions')}
+    index = {g: {n[:-4]: 'assets/models/%s/%s' % (g, n) for n in sorted(os.listdir(os.path.join(root, g))) if re.fullmatch(r'[^.]+\.glb', n)}
+             for g in ('arenas', 'tacticians', 'champions', 'monsters')}
     with open(os.path.join(root, 'index.js'), 'w', encoding='utf8') as fh:
-        fh.write('/* AUTO-GENERATED — local 3D model index. */\nwindow.TFT_MODELS=' + json.dumps(index, separators=(',', ':')) + ';\n')
+        fh.write('/* AUTO-GENERATED — local 3D model index. */\nwindow.TFT_MODELS=' + json.dumps({'v': 2, **index}, separators=(',', ':')) + ';\n')
     print('%s: %d imported' % (group, len(done)))
     for m in missed:
         print('  not matched:', m)
