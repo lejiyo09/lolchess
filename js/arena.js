@@ -15,6 +15,8 @@
   const GAME = { pitch: 44.6, fov: 28.24, dist: 3840, x: 2057.6, z: 1666.5, w: 1920, h: 1080 };
   // Camera of the 512×512 render, and the ground area covered by the floor texture: solved by matching the two images.
   const RENDER = { pitch: 42.076, fov: 32.839, dist: 4285.6, x: 2012.8, z: 1420.2, w: 512, h: 512 };
+  // Camera over the concert stage of the opening encounter and the carousel: solved from the round disc in the footage (radius 656).
+  const STAGE = { ...GAME, pitch: 44.72, x: 1997.2, z: 1716.4 };
   const GROUND = { x0: 1044.6, x1: 2955.3, z0: 1088.8, z1: 2848.2 };
   // The whole 1920×1080 game view; phones get the part with the board and benches.
   const WIDE = { x: 0, y: 0, w: 1920, h: 1080 }, NEAR = { x: 325, y: 60, w: 1170, h: 800 };
@@ -63,12 +65,12 @@
     made.push(wide); return wide;
   }
 
-  function view(near) {
-    const crop = near ? NEAR : WIDE, at = (x, y, z) => { const p = project(GAME, x, y, z); return { x: p.x - crop.x, y: p.y - crop.y, scale: p.scale }; };
+  function view(near, cam = GAME) {
+    const crop = near ? NEAR : WIDE, at = (x, y, z) => { const p = project(cam, x, y, z); return { x: p.x - crop.x, y: p.y - crop.y, scale: p.scale }; };
     const pc = (v, of) => (v / of * 100).toFixed(3) + '%';
     return {
-      near, crop, camera: GAME, unit: HEX, at,
-      ground: (x, y) => unproject(GAME, x + crop.x, y + crop.y), // pixels of the cropped view → [x, z]
+      near, crop, camera: cam, unit: HEX, at,
+      ground: (x, y) => unproject(cam, x + crop.x, y + crop.y), // pixels of the cropped view → [x, z]
       // Box of one hex on screen; its centre is where a unit's feet are.
       style(r, c) { return this.box(centre(r, c)); },
       box([x, z], units = HEX) {
@@ -98,7 +100,7 @@
           const add = (img, w, h, from, cls) => { img.className = cls; img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.transform = matrix(from, onView); d.append(img); };
           // Elements keep the full pixel size and the matrix shrinks them: browsers draw a tilted element at its own size first.
           add(wide, W * k, (512 + SKY) * k, corners.map(([x, z]) => { const p = project(RENDER, x, 0, z); return [(p.x + P) * k, (p.y + SKY) * k]; }), 'ar-scene');
-          if (outer) { outer.className = 'ar-outer'; outer.style.cssText = `position:absolute;left:${-crop.x}px;top:${-crop.y}px;width:${GAME.w}px;height:${GAME.h}px;max-width:none`; }
+          if (outer) { outer.className = 'ar-outer'; outer.style.cssText = `position:absolute;left:${-crop.x}px;top:${-crop.y}px;width:${cam.w}px;height:${cam.h}px;max-width:none`; }
           if (floor) { const F = floor.naturalWidth; add(floor, F, F, [[0, 0], [F, 0], [F, F], [0, F]], 'ar-ground'); }
           if (outer) d.append(outer);
           FIRES.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); });
@@ -110,5 +112,5 @@
       },
     };
   }
-  TL.arena = { view };
+  TL.arena = { view, stage: () => view(false, STAGE) };
 })(window.TL);

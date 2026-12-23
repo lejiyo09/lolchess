@@ -28,6 +28,9 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   page = await ctx.newPage();
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
+  // Units on the carousel never stand still: take one as a click would, then wait for my tactician to reach it.
+  const takeCar = async () => { await page.evaluate(() => document.querySelector('.cc-u:not(:disabled)').click()); await page.waitForFunction(() => TL.state.sim.phase !== 'carousel'); };
+
   /* ---------- 0. legacy v0.1.0 migration ---------- */
   await page.goto(URL); await page.waitForTimeout(400);
   await S(() => { TL.saveNow = () => {}; localStorage.clear(); localStorage.setItem('tftLab19', JSON.stringify({ board: [{ id: 'u1', champId: 'c0', star: 2, items: ['Infinity Edge'], pos: 3 }], boardCap: 7, comps: [{ id: 1, name: '옛 조합', board: [{ id: 'u2', champId: 'c49', star: 1, items: [], pos: 24 }], cap: 8, created: '2026-11-16T00:00:00Z' }], scrims: [{ date: '2026-11-16', patch: '19.1', place: 3, score: 6, lobby: '연습', note: '테스트' }], augmentHistory: [{ name: 'Backup Bows', tier: 'Silver', stage: '2-1', date: 'x', reason: 'r' }], checklist: [true, false, false, false], eventDate: '2026-12-19', scoreMap: [8, 7, 6, 5, 4, 3, 2, 1] })); });
@@ -179,7 +182,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   let sm = await S(() => ({ ph: TL.state.sim.phase, r: TL.state.sim.stage + '-' + TL.state.sim.round, enc: TL.state.sim.enc?.id, plan: TL.state.sim.augPlan, bench: TL.state.sim.bench.filter(Boolean).map(u => TL.data.champ(u.champ).cost) }));
   ok('새 게임 1-1 조우자 (회전초밥 없음) + 시작 챔피언(1코스트)', sm.ph === 'encounter' && sm.r === '1-1' && sm.enc === 'golden-gala' && sm.bench.length === 1 && sm.bench[0] === 1, JSON.stringify(sm));
   ok('조우자 효과: Golden Gala → 증강 등급 순서 골드×3', JSON.stringify(sm.plan) === '["Gold","Gold","Gold"]', JSON.stringify(sm.plan));
-  ok('조우자 화면 표시 (진행자 초상화·설명)', (await page.innerText('#view-sim')).includes('Golden Gala') && (await page.$$('.enc-card img.cp')).length >= 1);
+  ok('조우자 화면 표시 (진행자 초상화·설명)', (await page.innerText('.cc-say')).length > 5 && (await page.getAttribute('.cc-say', 'title')) === await S(() => TL.data.name(TL.data.encounters().find(e => e.id === 'golden-gala'))) && (await page.$$('.cc-host img')).length === 1 && (await page.$$('.cc-p')).length === 8);
   await page.click('#sEncGo'); await page.waitForTimeout(100);
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, g: TL.state.sim.gold, bench: TL.state.sim.bench.filter(Boolean).length, board: TL.state.sim.board.length, items: TL.state.sim.items.length, lv: TL.state.sim.level }));
   ok('1-1 → 1-2, 기본 수입 2G (규칙) · 시작 유닛 자동 배치', sm.r === '1-2' && sm.g === 2 && sm.bench === 0 && sm.board === 1 && sm.items === 0 && sm.lv === 1, JSON.stringify(sm));
@@ -266,7 +269,8 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   // carousel at x-4
   sm = await S(() => ({ ph: TL.state.sim.phase, r: TL.state.sim.stage + '-' + TL.state.sim.round }));
   ok('4-4 회전초밥 라운드 진입', sm.ph === 'carousel' && sm.r === '4-4', JSON.stringify(sm));
-  await page.click('[data-car="0"]');
+  ok('공동 선택 무대: 기물이 원을 돌고 플레이어 8명이 둘러섬', (await page.$$('.cc-u')).length >= 8 && (await page.$$('.cc-p')).length >= 2);
+  await takeCar();
   // checkpoint note + manual combat mode
   await S(() => { TL.state.sim.combatMode = 'manual'; TL.views.sim.render(); });
   await page.click('#sFight'); await page.waitForTimeout(100);
@@ -282,7 +286,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await S(() => { TL.state.sim.combatMode = 'auto'; TL.state.sim.hp = 3; TL.views.sim.render(); });
   for (let i = 0; i < 40 && (await S(() => TL.state.sim.phase)) !== 'over'; i++) {
     const ph = await S(() => TL.state.sim.phase);
-    if (ph === 'carousel') await page.click('[data-car="0"]'); else if (ph === 'encounter') await page.click('#sEncGo'); else if (ph === 'augment') { if (!(await page.$('[data-aug]'))) await page.click('[data-augt=""]'); await page.click('[data-aug]'); } else await page.click('#sFight');
+    if (ph === 'carousel') await takeCar(); else if (ph === 'encounter') await page.click('#sEncGo'); else if (ph === 'augment') { if (!(await page.$('[data-aug]'))) await page.click('[data-augt=""]'); await page.click('[data-aug]'); } else await page.click('#sFight');
     await page.waitForTimeout(40);
   }
   sm = await S(() => ({ ph: TL.state.sim.phase, pl: TL.state.sim.placement, hist: TL.state.simHistory.length }));
@@ -291,6 +295,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   ok('복기 화면 (레벨 타이밍·PvP 기록)', rv.includes('레벨 타이밍') && rv.includes('PvP 결과'));
   await closeModal();
   // scenario start
+  if (await page.$('#sLeave')) await page.click('#sLeave');
   await page.click('#sNew2'); await page.click('[data-preset]'); await page.uncheck('#ngTimer'); await page.click('#scStart'); await page.waitForTimeout(100);
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, hp: TL.state.sim.hp, lv: TL.state.sim.level, board: TL.state.sim.board.length }));
   ok('상황 시나리오 시작 (3-2 표준)', sm.r === '3-2' && sm.hp === 70 && sm.lv === 5 && sm.board >= 3, JSON.stringify(sm));

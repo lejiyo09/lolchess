@@ -1109,5 +1109,5 @@
     return rows.map(r => { const u = U[r[0]], v = val(r), art = TL.img.champ(u.champ), part = kind ? `<i class="k${kind}" style="width:${v / mx * 100}%"></i>` : ['p', 'm', 't'].map((c, i) => `<i class="${c}" style="width:${r[i + 1] / mx * 100}%"></i>`).join('');
       return `<div class="dm-row" title="${TL.esc(u.name)}"><span class="dm-ic cost-${u.cost || 1}">${art ? `<img src="${art}" alt="">` : ''}<em class="s${u.star}">${'★'.repeat(u.star || 1)}</em></span><b>${v.toLocaleString()}</b><span class="dm-bar">${part}</span></div>`; }).join('');
   }
-  TL.battle = { STAR_HP, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
+  TL.battle = { STAR_HP, STAR_AD, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
 })(window.TL);

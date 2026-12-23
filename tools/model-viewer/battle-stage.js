@@ -147,7 +147,7 @@ class Actor {
 /* units: [{ id, side, star, key, load() → { url, release } }]; onReady(id, height) fires when a model replaces its portrait.
    frame(positions, events, speed): positions = [[id, x, z, alive]] in hex widths (the unit's feet). view: from TL.arena.view() */
 window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail } = {}) {
-  active?.stop();
+  active?.fail(); // whoever drew before shows its portraits again and reopens by itself
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));

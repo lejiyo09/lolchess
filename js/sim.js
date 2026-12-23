@@ -985,14 +985,20 @@
     plannerData().unlockableChampions.forEach(c => { if (s.unlocked[c.id]) return; const f = UNLOCK[c.id]; if (!f) return; let ok = false; try { ok = f(B); } catch (e) { ok = false; }
       if (ok) { s.unlocked[c.id] = true; s.guaranteed.push(c.id); log(`🔓 해금: ${TL.data.name(c)} — ${c.unlockCondition} (다음 상점 1장 보장)`, 'star'); showChampionUnlock(c); } });
   }
-  function traitProgHTML(tr) {
-    const s = S(); const T = trk(); const on = n => tr.some(x => x.name === n && x.active >= 0); const out = [];
-    if (on('Hyperpop') || T.hype) { const L = TL.data.rules().hyperpop?.levels || []; const nx = L.find(x => x > T.hype); out.push(`<div class="tiny">하이퍼팝 열광 <b class="gold-t">${T.hype}</b> · 레벨 ${T.hypeLv}${nx ? ` (다음 ${nx})` : ''} <span class="pill st st-training-model" title="${TL.esc(TL.data.rules().hyperpop?.levelRewardsNote || '')}">보상 모델</span></div>`); }
-    if (on('True Damage') || T.blingEarned) out.push(`<div class="tiny row" style="gap:6px">True Damage 블링 <b class="gold-t">${T.bling}</b> (누적 ${T.blingEarned}) <button class="xs" id="sTdSide" title="A면: 승리로 블링 · B면: 패배로 블링">${(s.tdSide || 'A')}면 ⇄</button><span class="dim">4라운드마다 전환/Keep Rising</span></div>`);
-    if (on('Classical') || T.captSec) out.push(`<div class="tiny">클래식 누적 매혹 ${T.captSec}초</div>`);
-    if (on('Ionic Spark') || T.cheers) out.push(`<div class="tiny">Ionic Spark 응원 ${T.cheers}회</div>`);
-    return out.length ? `<div class="divider"></div>${out.join('')}` : '';
+  // Running totals, shown in the trait panel (TL.traitTip)
+  function traitNote(name) {
+    const T = trk(), L = TL.data.rules().hyperpop?.levels || [], nx = L.find(x => x > T.hype);
+    return { Hyperpop: `열광 ${T.hype}${nx ? ' / ' + nx : ''} · 레벨 ${T.hypeLv}`, 'True Damage': `블링 ${T.bling}`, Classical: `누적 매혹 ${T.captSec}초`, 'Ionic Spark': `응원 ${T.cheers}회` }[name] || '';
   }
+  function unlockInfo(c) {
+    if (!c.unlock) return null; const p = targetUnlockProgress(c), n = (p.text || '').split(' · ').filter(x => !/레벨/.test(x)).join(' ').match(/[\d,.]+k?\/[\d,.]+k?/g);
+    return { done: !!S().unlocked[c.id], pct: p.pct, level: S().level, count: n ? n.join(' · ') : '' };
+  }
+  TL.traitTip.game = {
+    side: () => S() ? S().tdSide || 'A' : null, note: n => S() && scoutTarget == null ? traitNote(n) : '', unlock: c => S() && unlockInfo(c),
+    owns: id => S() && (S().items.includes(id) || units().some(u => (u.items || []).includes(id))),
+    flip() { const s = S(); if (scoutTarget != null) return; s.tdSide = (s.tdSide || 'A') === 'A' ? 'B' : 'A'; trk().bLoss = 0; log(`True Damage 레코드 ${s.tdSide}면으로 전환`, 'sys'); TL.save(); render(); },
+  };
   function unlockHTML() {
     const s = S(); const list = plannerData().unlockableChampions;
     return `<div class="unl-list">${list.map(c => { const done = s.unlocked[c.id]; const auto = !!UNLOCK[c.id]; const pr = !done && UNLOCK_PROG[c.id] ? UNLOCK_PROG[c.id]() : '';
@@ -2070,7 +2076,7 @@
     sel = null; selItem = null; TL.save(); render();
   }
   function gameOver() {
-    const s = S(); const alive = s.bots.filter(b => b.alive).length; s.placement = s.hp > 0 ? 1 : alive + 1; s.phase = 'over'; s.hp = Math.max(0, s.hp);
+    const s = S(); const alive = s.bots.filter(b => b.alive).length; s.placement = s.hp > 0 ? 1 : alive + 1; s.phase = 'over'; sel = null; s.hp = Math.max(0, s.hp);
     if (s.rankedSession && TL.views.ranked && TL.views.ranked.recordResult) TL.views.ranked.recordResult(s);
     log(`게임 종료 — ${s.placement}위`, 'sys');
     const tr = TRS(s.board).filter(t => t.active >= 0).slice(0, 4).map(t => `${t.ko} ${t.count}`);
@@ -2418,10 +2424,10 @@
     const live = s.phase === 'combat' && !!liveRes, port = TL.ingame.portrait(), auto = mpOn() || timerOn();
     const oppName = s.phase === 'combat' && s.pendingBattle?.oppName, overlay = s.phase === 'combat' ? '' : phaseHTML();
     el.innerHTML = `
-    <div class="ig ${simImm() ? 'ig-full' : ''} ${port ? 'ig-port' : ''} ph-${s.phase} ${scoutBot ? 'ig-scout' : ''} ${live ? 'ig-live' : ''}">
+    <div class="ig ${simImm() ? 'ig-full' : ''} ${port ? 'ig-port' : ''} ph-${s.phase} ${scoutBot ? 'ig-scout' : ''} ${live ? 'ig-live' : ''} ${onStage() ? 'ig-concert' : ''}">
     <div class="ig-stage ig-home"></div>
     ${s.phase === 'combat' ? combatHTML() : ''}
-    <div class="gf-board ig-stage ${scoutBot ? 'is-scouting' : ''}"><div class="ig-golds"></div><div class="ig-count" hidden></div>${scoutBot ? '' : `<div class="ig-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" title="${TL.esc(TL.data.augLabel(a.name) + ' · ' + a.at + (a.reason ? ' — ' + a.reason : ''))}">${TL.ui.aug(a.id)}</span>`).join('')}</div>`}<div id="sBoard"></div><div id="sBench"></div><div class="ig-tacs"></div></div>
+    <div class="gf-board ig-stage ${scoutBot ? 'is-scouting' : ''}"><div class="ig-golds"></div><div class="ig-count" hidden></div>${scoutBot ? '' : `<div class="ig-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" data-tip="aug:${a.id}">${TL.ui.aug(a.id)}</span>`).join('')}</div>`}<div id="sBoard"></div><div id="sBench"></div><div class="ig-tacs"></div></div>
 
     <header class="hud-top"><div class="ht-l" title="${typeKo}"><i></i><b>${rid()}</b></div><div class="ht-m">${stageTrackHTML()}</div>
       <div class="ht-r">${timerOn() ? '<i></i><b id="rTimer"></b>' : `<small>${typeKo}</small>`}</div>${timerOn() ? '<div class="ht-bar"><i id="rBar"></i></div>' : ''}</header>
@@ -2431,7 +2437,7 @@
     <div class="hud-inv" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}"><i></i><i></i><i></i><div class="hud-items">
         <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}">${TL.ui.item(i)}</span>`; }).join('')}</div>${consHTML()}
         ${'<span class="ig-slot"></span>'.repeat(Math.max(0, 10 - s.items.length - Object.keys(CONS_KO).filter(k => s.cons[k] > 0).length))}</div></div>
-    <div class="hud-traits">${hudTraitsHTML(viewedTraits, port)}<div class="ig-extra">${traitProgHTML(viewedTraits)}${set19HTML(viewedTraits)}</div></div>
+    <div class="hud-traits">${hudTraitsHTML(viewedTraits, port)}<div class="ig-extra">${set19HTML(viewedTraits)}</div></div>
     ${lobbyHTML()}
     <div class="hud-tools">
       <button class="ht-b" id="sTarget" title="팀 구성" aria-label="팀 구성"><i></i>${targetParty().length ? `<b>${targetParty().length}</b>` : ''}</button>
@@ -2446,10 +2452,12 @@
     </div>
     <div class="ig-sel" id="sSel"></div>
     ${auto ? '' : `<button class="ig-go" id="sFight" ${s.phase !== 'planning' ? 'hidden' : ''} title="Space">${type === 'pve' ? 'PvE 전투' : '전투 시작'}</button>`}
+    ${s.phase === 'encounter' && !mpOn() ? '<button class="ig-go" id="sEncGo">1-2로 진행</button>' : s.phase === 'over' && s.overView === 'watch' ? '<button class="ig-go" id="sLeave">나가기</button>' : ''}
+    ${onStage() ? '<div class="cc-shop" aria-hidden="true"></div>' : ''}
     ${shopOK() ? `<div class="hud-dock">${shopHTML()}</div>` : ''}${choiceHTML() || bandHTML()}
     <details class="tft-tools" id="sTools" ${toolsOpen ? 'open' : ''}><summary>도구 · 기록 · 규칙 <span class="tiny">롤다운 계산 · 해금 · 증강 수동 보정 · 로그 · 단축키</span><b>닫기</b></summary>
       ${toolsOpen ? `<div class="tools-grid">
-        <div class="panel"><h3>규칙 · 단축키</h3><div class="tiny">단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 전략가 이동 · 드래그로 배치 · 상점으로 드래그 = 판매</div>
+        <div class="panel"><h3>규칙 · 단축키</h3><div class="tiny">단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 전략가 이동 · 아이템 우클릭 = 조합표 · 드래그로 배치 · 상점으로 드래그 = 판매</div>
           <div class="notice purple tiny"><b>실제 규칙 적용 (${TL.esc(TL.data.patchLabel(TL.data.rules().meta?.patch || ''))})</b>: 1-1 조우자·증강 등급 순서·스테이지 피해·XP 표·상점 확률·풀 크기(7코 포함)·회전초밥 크기·조우자 효과표(골드 구독·비트 발사) — Set 19 표·Riot 19.1 노트 / 수입·이자·연속 보너스·판매가 — Set 18 값 유지. ${s.combatMode === 'battle' ? '<b>실전 전투</b>: 헥스 전투 엔진(실제 스탯·스킬 수치·아이템·특성 수치, 이동/마나 규칙은 모델) · 상대 7명 = 라이브 티어덱(Blitz) 레벨별 실제 배치 · 봇끼리도 전투. ' : ''}<b>훈련용 모델</b>: ${s.combatMode === 'battle' ? '' : '전투 결과 추정, '}봇의 성장(별·아이템 속도), PvE 전리품, 회전초밥 챔피언 구성, 시작 챔피언 선정(무작위 1코스트, 추론), 다른 플레이어의 풀 사용량.</div>
           <div class="tiny" style="margin-top:6px">이번 라운드 종료 예상 수입(지출 없음 가정): 기본 ${E.passiveIncome(s.stage, s.round + 1 > E.roundsInStage(s.stage) ? 1 : s.round + 1)} + 이자 ${nextInterest} + 연속 ${E.streakGold(s.streak + (s.streak >= 0 ? 1 : -1))}(결과에 따라)</div>
           <div class="tiny" style="margin-top:4px">훈련용 전투력: 내 보드 <b>${me.p.toFixed(1)}</b> · 이 라운드 표준 상대 <b>${typ.p.toFixed(1)}</b> (Lv${typ.units} 기준)</div></div>
@@ -2469,13 +2477,13 @@
             <div class="row"><input type="number" id="adjG" placeholder="골드 ±" style="width:80px"/><button class="xs" id="adjGB">골드</button><input type="number" id="adjX" placeholder="XP +" style="width:70px"/><button class="xs" id="adjXB">XP</button><input type="number" id="adjH" placeholder="체력 ±" style="width:80px"/><button class="xs" id="adjHB">체력</button></div>
             <div class="row" style="margin-top:4px"><select id="adjI" style="flex:1">${TL.data.items().filter(i => i.type !== 'emblem' || true).map(i => `<option value="${i.id}">${TL.esc(TL.data.name(i) + ' (' + ({ component: '재료', completed: '완성', emblem: '상징', special: '특수', artifact: '유물', radiant: '찬란한', support: '지원' }[i.type] || i.type) + ')')}</option>`).join('')}</select><button class="xs" id="adjIB">아이템 추가</button></div></details>
         </div>
-        ${s.phase !== 'encounter' && enc0 ? encounterHTML(false) : ''}
+        ${enc0 ? encounterHTML() : ''}
         <div class="panel"><h3>로그 <button class="xs" id="sReview">복기 보기</button></h3><div class="log" id="sLog">${s.log.slice(0, 120).map(l => `<div><b>${l.r}</b><span class="${l.type === 'loss' ? 'red-t' : l.type === 'win' ? 'green-t' : l.type === 'star' ? 'gold-t' : ''}">${TL.esc(l.t)}</span></div>`).join('')}</div></div>
       </div>` : '<div class="tools-deferred tiny">도구 패널을 열면 세부 도구와 기록을 불러와.</div>'}</details>
     </div>`;
     if (keepCombat) { const fresh = el.querySelector('.combat-panel'); if (fresh) fresh.replaceWith(keepCombat); }
     TL.ingame.attach(el.querySelector('.ig'), render);
-    bind(!!keepCombat); timerTick(true);
+    bind(!!keepCombat); timerTick(true); showTop4();
   }
   /* Damage panel on the right edge: my column, or both side by side; three tabs below */
   let meterOpen = false, meterBoth = false, meterKind = 0, meterNow = null;
@@ -2680,13 +2688,11 @@
   }
   function phaseHTML() {
     const s = S();
-    if (s.phase === 'over') return standingsHTML();
-    if (s.phase === 'encounter') return encounterHTML(true);
+    if (s.phase === 'over') return s.overView === 'watch' ? '' : s.placement > 1 && s.overView !== 'end' ? TL.hud.elimination(s.placement) : standingsHTML();
+    if (s.phase === 'encounter') return '';
     if (s.phase === 'mpwait') return mpWaitHTML();
     if (s.phase === 'mpnext') return `<div class="panel"><h3>${rid()} 라운드 종료 — 다음 단계 대기</h3><div class="small">다른 플레이어의 전투·선택이 끝나면 로비 전체가 함께 다음 라운드로 넘어가.</div></div>`;
-    if (s.phase === 'carousel') return `<div class="panel"><h3>${rid()} 회전초밥 <span class="tiny">${s.carouselLayout ? `${s.carouselLayout.size}명 · 챔피언 배열 ${TL.esc(s.carouselLayout.champLay)} · 아이템 배열 ${TL.esc(s.carouselLayout.itemLay)}` : ''}</span></h3>
-      ${s.carouselOrder ? `<div class="tiny" style="margin-bottom:6px">선택 순서(체력 낮은 순, 2명씩): ${s.carouselOrder.map((w, k) => `${k % 2 === 0 && k ? ' │ ' : k ? ', ' : ''}${w === 'me' ? '<b class="gold-t">나</b>' : TL.esc(s.bots[w].name) + ` (${s.bots[w].hp})`}`).join('')}</div>` : ''}
-      <div class="shop carousel-shop">${s.carousel.map((o, i) => { const c = TL.data.champ(o.champ), it = TL.data.item(o.item); return o.takenBy ? `<div class="cd" style="opacity:.35;pointer-events:none" title="${TL.esc(o.takenBy)}가 먼저 가져감">${shopCard(c, { attr: '', extra: `<span class="sc-tag">${TL.esc(o.takenBy)} 선택</span>`, noCoin: true })}</div>` : shopCard(c, { attr: `data-car="${i}"`, extra: `<span class="sc-tag">${TL.ui.item(o.item)}${TL.esc(it ? TL.data.name(it) : '')}</span>`, noCoin: true }); }).join('')}</div><div class="tiny" style="margin-top:6px">실제 규칙: 체력 낮은 플레이어부터 2명씩 입장 → 나보다 먼저 들어간 플레이어가 가져간 칸은 비어 있어. 크기·챔피언/아이템 배열 확률 = Set 19 회전초밥 표(tftflow), "Normal" 배열의 코스트 구성은 미공개라 근사.</div></div>`;
+    if (s.phase === 'carousel') return '';
     if (s.phase === 'augment') {
       if (!s.augOffer.length) return `<div class="panel"><h3>${rid()} 증강 선택</h3><div class="tiny" style="margin-bottom:6px">증강 등급 출현 확률은 공개되지 않아 직접 고르거나 무작위(동일 확률)로 뽑아. (training-model)</div><div class="row">${['Silver', 'Gold', 'Prismatic'].map(t => `<button class="sm" data-augt="${t}"><span class="tier-${t}">${TL.data.tierKo(t)}</span></button>`).join('')}<button class="sm" data-augt="">무작위</button></div></div>`;
       return pickOne(s.augOffer.map((id, i) => { const a = TL.data.aug(id); return { cls: a.tier, attr: `data-aug="${id}"`, art: TL.ui.aug(id) || '<i class="aug-art"></i>', name: TL.esc(TL.data.name(a)), text: TL.esc(TL.data.desc(a)), reroll: augRrLeft(i) }; }));
@@ -2727,17 +2733,27 @@
       <div class="hs-sell"><i></i><i></i><i></i><u></u><span>여기에 놓아 판매</span></div>
     </div>`;
   }
-  function encounterHTML(full) {
-    const s = S(); const e = encOf(); const meta = TL.data.encountersMeta();
-    if (!e) return full ? `<div class="panel"><h3>1-1 조우자</h3><div class="tiny">조우자 데이터가 없어.</div><button class="primary" id="sEncGo">1-2로 진행 ▶</button></div>` : '';
-    const host = e.hostChamp && TL.data.champ(e.hostChamp);
-    return `<div class="panel enc-card"><h3>${full ? '1-1 조우자 (Opening Encounter)' : '이번 판 조우자'} ${TL.statusPill(e.status || 'pbe')}</h3>
+  function encounterHTML() { // details of this game's encounter, in the tools panel
+    const s = S(), e = encOf(), host = e.hostChamp && TL.data.champ(e.hostChamp);
+    return `<div class="panel enc-card"><h3>이번 판 조우자 ${TL.statusPill(e.status || 'pbe')}</h3>
       <div class="row nw" style="gap:12px;align-items:flex-start">${host ? TL.ui.champ(host, 'enc-host') : `<span class="cp cpf enc-host">${TL.esc((e.hostKo || e.host || '?').slice(0, 2))}</span>`}
-        <div><div class="mc-name" title="${TL.esc(e.name)}">${TL.esc(TL.data.name(e))}</div><div class="tiny">${TL.esc(e.hostKo || e.host || '진행자 없음')} · 등장 확률 ${e.odds}%</div><div class="small" style="margin-top:4px">${TL.esc(TL.data.desc(e))}</div>${TL.data.ko() && e.descriptionKoSource && /기본 설명|추정/.test(e.descriptionKoSource + (e.nameKoSource || '')) ? `<div class="tiny dim" title="${TL.esc(e.descriptionKoSource)}">※ ${[/추정/.test(e.nameKoSource || '') ? '한글 이름은 공식 표기 미확인(추정)' : '', /기본 설명/.test(e.descriptionKoSource) ? '설명은 게임 내 공식 기본 문구(진행자 대사 제외)' : ''].filter(Boolean).join(' · ')}</div>` : ''}
-        ${e.effect?.note ? `<div class="tiny gold-t" style="margin-top:3px">※ ${TL.esc(e.effect.note)}</div>` : ''}
-        ${full && s.enc?.granted?.length ? `<div class="notice green tiny" style="margin-top:6px">받은 것: ${s.enc.granted.map(TL.esc).join(' · ')}</div>` : ''}
-        <div class="tiny" style="margin-top:4px">증강 등급 순서(2-1/3-2/4-2): ${(s.augPlan || []).map(t => t ? `<b class="tier-${t}">${TL.data.tierKo(t)}</b>` : '?').join(' → ')}</div></div></div>
-      ${full ? `<div class="tiny" style="margin-top:8px">${TL.esc(meta?.note || '')}</div>${mpOn() ? '<div class="tiny" style="margin-top:8px">타이머가 끝나면 1-2로 넘어가.</div>' : '<div class="row" style="margin-top:8px"><button class="primary" id="sEncGo">1-2로 진행 ▶</button></div>'}` : ''}</div>`;
+        <div><div class="mc-name" title="${TL.esc(e.name)}">${TL.esc(TL.data.name(e))}</div><div class="tiny">${TL.esc(e.hostKo || e.host || '진행자 없음')} · 등장 확률 ${e.odds}%</div><div class="small" style="margin-top:4px">${TL.esc(TL.data.desc(e))}</div>
+        ${e.effect?.note ? `<div class="tiny gold-t" style="margin-top:3px">※ ${TL.esc(e.effect.note)}</div>` : ''}${s.enc?.granted?.length ? `<div class="notice green tiny" style="margin-top:6px">받은 것: ${s.enc.granted.map(TL.esc).join(' · ')}</div>` : ''}
+        <div class="tiny" style="margin-top:4px">증강 등급 순서(2-1/3-2/4-2): ${(s.augPlan || []).map(t => t ? `<b class="tier-${t}">${TL.data.tierKo(t)}</b>` : '?').join(' → ')}</div></div></div></div>`;
+  }
+  /* The concert stage (js/concert.js): 1-1 and carousel rounds. Players sit clockwise from me. */
+  const onStage = () => ['encounter', 'carousel'].includes(S().phase) && scoutTarget == null;
+  const myName = () => (S().mp && S().mp.name) || TL.state.settings.playerName || '나';
+  function showStage(into) {
+    const s = S(), car = s.phase === 'carousel', e = !car && encOf(), order = s.carouselOrder || [], mine = Math.floor(order.indexOf('me') / 2);
+    const players = [{ me: true, name: myName(), level: s.level, hp: s.hp, color: 0 }, ...s.bots.map((b, i) => b.alive && { name: b.name, level: b.level || 1, hp: b.hp, color: i + 1, waiting: car && Math.floor(order.indexOf(i) / 2) > mine }).filter(Boolean)];
+    const host = e && { champ: e.hostChamp || (TL.data.champs().find(c => e.hostKo && TL.data.name(c).startsWith(e.hostKo)) || {}).id, title: TL.data.name(e), text: TL.data.desc(e) };
+    TL.concert.show(into, { key: [s.id, rid(), s.phase, car && s.carousel.map(o => o.champ + o.item + (o.takenBy || '')).join()].join('|'), players, units: car ? s.carousel.map(o => ({ champ: o.champ, item: o.item, by: o.takenBy })) : null, host }, i => S()?.phase === 'carousel' && pickCarousel(i));
+  }
+  function showTop4() { // once, when the lobby is down to four
+    const s = S(), alive = s.bots.filter(b => b.alive); if (s.top4 || s.hp <= 0 || alive.length > 3 || !alive.length || ['combat', 'over', 'mpwait', 'mpnext'].includes(s.phase)) return;
+    s.top4 = true; TL.save(); TL.ingame.closeHome(); TL.concert.close();
+    TL.hud.top4(TL.$('#view-sim .ig'), [{ name: myName() }, ...alive.map(b => ({ name: b.name }))], () => TL.current === 'sim' && S() && render());
   }
   function shopUpgradePreview(cid) {
     const s = S();
@@ -2773,11 +2789,7 @@
   }
   function selHTML() {
     const s = S(), u = findU(sel); if (!u) return '';
-    const c = TL.data.champ(u.champ); const v = E.sellValue(c.cost, u.star);
-    return `<div class="ig-card cost-${c.cost}"><div class="igc-head">${TL.ui.champ(c, 'igc-art')}<div><b>${TL.esc(TL.data.name(c))}</b><span class="igc-star">${'★'.repeat(u.star)}</span><small>${c.cost}코스트</small></div></div>
-      <div class="igc-traits">${c.traits.map(t => `<span>${TL.ui.trait(t, 'none', 'xs')}${TL.esc(TL.data.tn(t))}</span>`).join('')}</div>
-      <div class="igc-items">${[0, 1, 2].map(k => u.items?.[k] ? `<span title="${TL.esc(TL.data.itn(u.items[k]))}">${TL.ui.item(u.items[k])}</span>` : '<span></span>').join('')}</div>
-      ${baseId(u.champ) === 'sona' && s.phase === 'planning' && s.board.includes(u) ? `<button class="igb" id="sBand" style="margin-bottom:5px">${u.champ === 'sona' ? '밴드 고르기' : '밴드 바꾸기'}</button>` : ''}<button class="igb danger" id="sSell" title="E">판매 ${TL.ui.coin(v)}</button></div>`;
+    return TL.hud.unitCard(u, { sell: `판매 ${TL.ui.coin(E.sellValue(TL.data.champ(u.champ).cost, u.star))}`, button: baseId(u.champ) === 'sona' && s.phase === 'planning' && s.board.includes(u) ? (u.champ === 'sona' ? '밴드 고르기' : '밴드 바꾸기') : '' });
   }
   function bind(keptCombat) {
     const s = S();
@@ -2795,12 +2807,11 @@
     const arena = TL.$('#sArena');
     if (arena && liveRes && !keptCombat) { const sp = TL.state.settings.battleSpeed || TL.data.rules().timers?.combatSpeed || 4; /* 전투 재생 기본 4배속 (사용자 요청 · 실제 게임보다 빠름) */ livePlayer = TL.battle.play(arena, liveRes, { near: TL.ingame.isPortrait(), speed: sp, onMeter: n => { meterNow = n; paintMeter(); }, onEnd: () => { meterNow = null; paintMeter(); TL.$('#sFightCard')?.remove(); const r = TL.$('#sBattleRes'); if (r) r.hidden = false; } }); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
     q('#sTarget', openTargetPartyPlanner); q('#sGear', openSettings); q('#sUnlockTrack', openTargetUnlockTracker); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
-    q('#sTdSide', () => { s.tdSide = (s.tdSide || 'A') === 'A' ? 'B' : 'A'; trk().bLoss = 0; log(`True Damage 레코드 ${s.tdSide}면으로 전환`, 'sys'); TL.save(); render(); });
     q('#sLock', () => { s.locked = !s.locked; TL.save(); render(); });
     q('#sReview', review); q('#sReview2', review);
     q('#sCpSave', () => { s.decisions.push({ r: s.pendingCheckpoint.r, q: s.pendingCheckpoint.q, note: TL.$('#sCpNote').value, hp: s.hp, gold: s.gold, level: s.level, lowHp: s.pendingCheckpoint.lowHp }); s.pendingCheckpoint = null; TL.save(); render(); });
     q('#sCpSkip', () => { if (s.pendingCheckpoint.lowHp) s.decisions.push({ r: s.pendingCheckpoint.r, q: s.pendingCheckpoint.q, note: '(건너뜀)', lowHp: true }); s.pendingCheckpoint = null; TL.save(); render(); });
-    TL.$$('[data-car]').forEach(b => b.onclick = () => pickCarousel(+b.dataset.car));
+    q('#sLeave', () => { s.overView = 'end'; scoutTarget = null; render(); }); q('#sWatch', () => { s.overView = 'watch'; render(); });
     TL.$$('[data-buy]').forEach(b => b.onclick = () => buy(+b.dataset.buy));
     TL.$$('[data-augt]').forEach(b => b.onclick = () => { genAugOffer(b.dataset.augt || null); TL.save(); render(); });
     TL.$$('[data-augre]').forEach(b => b.onclick = () => { rerollAug(+b.dataset.augre); TL.save(); render(); });
@@ -2817,7 +2828,7 @@
     const drop = (d, t) => { if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return TL.toast('아이템은 유닛 위에 놓아 줘.'); return equipFromBench(+d.idx, t.uid); } };
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
     const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [];
-    const live = s.phase === 'combat' && !!liveRes, homeStage = TL.ingame.home(TL.$('.ig-home'), live), view = homeStage.view;
+    const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live || stage), view = homeStage.view;
     const viewBot = scoutTarget == null ? null : s.bots[scoutTarget];
     if (viewBot) {
       const enemyBoard = viewBot.alive ? botBoard(viewBot) : (viewBot.board || []).map(u => ({ ...u, items: (u.items || []).slice() }));
@@ -2840,11 +2851,12 @@
       const own = live && livePlayer && !viewBot;
       units3d.push(...TL.ingame.tacticians(own ? livePlayer : homeStage.d3, own ? livePlayer.view : view, own ? TL.$('#sArena .ar-field') : homeStage.field, viewBot ? null : card({ name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', level: s.level }, s.hp, 0), bot && card(bot, bot.hp, at + 1)));
     }
-    if (live) { if (!viewBot) livePlayer?.statics(units3d); } else homeStage.d3.statics(units3d);
+    if (live) { if (!viewBot) livePlayer?.statics(units3d); } else if (!stage) homeStage.d3.statics(units3d);
+    if (stage) showStage(TL.$('.ig-home')); else TL.concert.close();
     { // what the player's own traits put on the arena
       const mine = TRS(s.board), on = n => !viewBot && mine.some(x => x.name === n && x.active >= 0), T = trk(), levels = TL.data.rules().hyperpop?.levels || [];
       const field = live ? TL.$('#sArena .ar-field') : homeStage.field, v = live && livePlayer ? livePlayer.view : view, spot = u => v.centre(4 + Math.floor(u.pos / 7), u.pos % 7);
-      const o = { hype: on('Hyperpop') ? T.hype : null, next: levels.find(x => x > T.hype), bling: on('True Damage') ? T.bling : null, ionic: on('Ionic Spark') ? 4 + 2 * mine.find(x => x.name === 'Ionic Spark').active + 2 : 0 };
+      const o = { hype: on('Hyperpop') ? T.hype : null, next: levels.find(x => x > T.hype), bling: on('True Damage') ? T.bling : null, blingNext: (M19().trueDamageConvert || {}).levels?.find(x => x > T.bling), side: s.tdSide || 'A', ionic: on('Ionic Spark') ? 4 + 2 * mine.find(x => x.name === 'Ionic Spark').active + 2 : 0 };
       if (field) TL.traitFx.props(field, v, o, live ? null : on('Pentakill') ? s.board.filter(u => TL.data.champ(u.champ)?.traits.includes('Pentakill')).map(spot) : []);
       if (hypeFx && !live) {
         const h = hypeFx; hypeFx = null;

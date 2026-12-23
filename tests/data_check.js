@@ -222,7 +222,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await p.evaluate(() => TL.go('sim')); await p.uncheck('#ngTimer'); await p.click('#ngStart');
   for (let i = 0; i < 80; i++) {
     const ph = await p.evaluate(() => TL.state.sim.phase); if (ph === 'over') break;
-    if (ph === 'carousel') await p.click('[data-car="0"]');
+    if (ph === 'carousel') { await p.evaluate(() => document.querySelector('.cc-u:not(:disabled)').click()); await p.waitForFunction(() => TL.state.sim.phase !== 'carousel'); }
     else if (ph === 'encounter') await p.click('#sEncGo');
     else if (ph === 'augment') { if (!(await p.$('[data-aug]'))) await p.click('[data-augt=""]'); await p.click('[data-aug]'); }
     else { await p.evaluate(() => { const s = TL.state.sim; s.shop.forEach((c, k) => { if (c && s.gold >= 10) TL.views.sim._api.buy(k); }); }); await p.click('#sFight'); if (await p.$('#sBattleDone')) await p.click('#sBattleDone'); }
@@ -513,8 +513,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('상점 챔피언 카드: 공식 스플래시 + 256:152 비율', shopArt.frame && shopArt.splash && Math.abs(shopArt.ratio - 208 / 123) < 0.02, JSON.stringify(shopArt));
   await p.evaluate(() => { const s = TL.state.sim; const c = TL.data.champs().find(x => x.cost <= 5 && !x.formOf); s.phase = 'carousel'; s.carousel = [{ champ: c.id, item: TL.data.items()[0].id }, { champ: c.id, item: TL.data.items()[1].id }, { champ: c.id, item: TL.data.items()[2].id }]; s.carouselOrder = null; TL.views.sim.render(); });
   await p.waitForTimeout(100);
-  const carouselArt = await p.evaluate(() => { const frame = document.querySelector('.tft-center .carousel-shop .sc .sc-art'); const img = frame?.querySelector('img'); const r = frame?.getBoundingClientRect(); return { frame: !!frame, splash: img?.getAttribute('src')?.includes('/img/tft-champion/'), ratio: r && r.width / r.height }; });
-  ok('회전초밥 챔피언 카드: 상점과 동일한 스플래시 비율', carouselArt.frame && carouselArt.splash && Math.abs(carouselArt.ratio - 208 / 123) < 0.02, JSON.stringify(carouselArt));
+  ok('회전초밥: 무대 위에 기물 3개와 아이템, 고를 수 있음', await p.evaluate(() => document.querySelectorAll('.cc-u:not(:disabled) .cc-tag .ii').length === 3 && document.querySelectorAll('.cc-p').length >= 2 && !document.querySelector('.carousel-shop')));
   await p.evaluate(() => TL.go('augments')); await p.click('#aRoll'); ok('증강 선택지 생성', (await p.$$('[data-pickaug]')).length === 3);
   await p.evaluate(() => TL.go('drill')); await p.click('[data-mode="gen"]'); await p.waitForTimeout(300); ok('상황 생성기 동작', (await p.$$('[data-gans]')).length >= 3);
   // meta comps (optional data file)

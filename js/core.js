@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.49.1';
+  const APP_VERSION = '2.50.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -95,10 +95,13 @@ window.TL = window.TL || {};
   TL.models = {
     arena(id) { return (window.TFT_MODELS || {}).arenas?.[String(id)] || null; },
     tactician(id) { return (window.TFT_MODELS || {}).tacticians?.[String(id)] || null; },
+    file(kind, id) { return location.protocol === 'file:' ? null : (window.TFT_MODELS || {})[kind]?.[String(id)] || null; },
     champion(id) { return (window.TFT_MODELS || {}).champions?.[String(id)] || null; },
     expected(kind, id) { return `assets/models/${kind}/${id}.glb`; },
   };
   TL.ui = {
+    // The client's role icons; its files call a Marksman 'carry' and an Assassin 'reaper'
+    roleIcon(c) { const m = (c.role || '').match(/^(Attack|Magic|Hybrid) (\w+)$/); return m ? `<img class="role-ic" src="https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/tft/characterroles/tft_${m[1].toLowerCase()}_${({ Marksman: 'carry', Assassin: 'reaper' })[m[2]] || m[2].toLowerCase()}.png" alt="">` : ''; },
     // champion portrait: <img> with cost frame; falls back to initials when no art
     champ(c, cls = '') {
       if (!c) return `<span class="cp ${cls}">?</span>`;
@@ -1419,10 +1422,17 @@ window.TL = window.TL || {};
     }
 
     /* ----- hover tooltip ----- */
-    function tipHTML(id) {
+    // Stat icons of the client (texticons atlas, 24 px cells)
+    const STAT = { '공격력': '0 1', '모든 피해 흡혈': '1 1', '주문력': '4 1', '방어력': '0 2', '공격 속도': '1 2', '치명타 확률': '3 2', '체력': '4 2', '마나 재생': '1 0', '마법 저항력': '3 0', '피해 증폭': '1 8', '내구력': '2 8' };
+    const statLine = s => (s || '').split(/,\s*/).filter(Boolean).map(p => {
+      const m = p.match(/^(.*?)\s*([+-]?\d[\d.,]*%?)$/), k = m && STAT[m[1]]?.split(' ');
+      return k ? `<span title="${TL.esc(m[1])}"><i style="--x:${k[0]};--y:${k[1]}"></i>${TL.esc(m[2])}</span>` : `<span>${TL.esc(p)}</span>`;
+    }).join('');
+    function tipHTML(id, el) { // icon, name and stats · text · who wears it and the two components
       const it = TL.data.item(id); if (!it) return '';
-      const rc = it.recipe && it.recipe.length === 2 ? `<div class="it-rc">${ico(it.recipe[0])}<span>+</span>${ico(it.recipe[1])}<em>${TL.esc(it.recipe.map(TL.data.itn).join(' + '))}</em></div>` : '';
-      return `<div class="it-h">${ico(id, 'lg')}<div><div class="it-n t-${it.type}">${TL.esc(TL.data.name(it))}</div><div class="it-t">${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</div></div></div>${rc}${statRows(it.stats) ? `<div class="it-sts">${statRows(it.stats)}</div>` : ''}${descHTML(it)}<div class="it-hint">우클릭 · 조합표</div>`;
+      const w = el?.closest?.('[data-wear]'), c = w && TL.data.champ(w.dataset.wear), rc = it.recipe && it.recipe.length === 2;
+      return `<div class="it-h">${ico(id, 'lg')}<div><div class="it-n">${TL.esc(TL.data.name(it))}</div><div class="it-ic">${statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${descHTML(it)}`
+        + (c || rc ? `<div class="it-ft">${c ? `<span class="it-w">${TL.ui.champ(c)}<u>${'★'.repeat(+w.dataset.star || 1)}</u></span><b>${TL.esc(TL.data.name(c))}</b>` : ''}${rc ? `<span class="it-rc">${ico(it.recipe[0])}<span>+</span>${ico(it.recipe[1])}</span>` : ''}</div>` : it.type === 'component' ? '<div class="it-ft hint">오른쪽 클릭으로 조합표 확인</div>' : '');
     }
     function place(box, x, y, dx = 16, dy = 16) {
       const w = box.offsetWidth, h = box.offsetHeight, W = innerWidth, H = innerHeight;
@@ -1435,7 +1445,7 @@ window.TL = window.TL || {};
     }
     function hideTip() { cur = null; releaseTitles(); if (tip) tip.classList.add('hide'); }
     function showTip(el, e) {
-      const id = idOf(el); const html = tipHTML(id); if (!html) return;
+      const id = idOf(el); const html = tipHTML(id, el); if (!html) return;
       if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip hide'; document.body.appendChild(tip); }
       cur = el; holdTitles(el); tip.innerHTML = html; tip.classList.remove('hide'); place(tip, e.clientX, e.clientY);
     }
@@ -1498,46 +1508,56 @@ window.TL = window.TL || {};
     return { show: openCtx, close: closeCtx };
   })();
 
-  /* ---------------- trait (synergy) hover tooltip: description, breakpoints, member champions ---------------- */
+  /* ---------------- trait (synergy) panel, as in the client: a click on a trait pins it; pointing at a champion in it opens a second box
+     with role, traits and unlock condition. TL.traitTip.game (js/sim.js) adds what only the running game knows. ---------------- */
   TL.traitTip = (() => {
-    const SEL = '.trait[data-trait], .ht[data-trait]';
-    const CLS = { origin: '계열', class: '직업' };
-    let tip = null, cur = null;
+    const SEL = '.trait[data-trait], .ht[data-trait]', LOCK = 'https://raw.communitydragon.org/latest/game/assets/ux/tft/teamplanner/teameditor/unlockableindicator_locked.png';
+    let tip = null, sub = null, name = null;
+    const api = { game: null }, game = () => TL.current === 'sim' && api.game || {};
     function html(el) {
-      const name = el.dataset.trait, t = TL.data.trait(name); if (!t) return '';
-      const count = +el.dataset.tcount || 0, act = +el.dataset.tact, style = el.dataset.tstyle || 'none';
+      const t = TL.data.trait(name); if (!t) return '';
+      const act = +el.dataset.tact, style = el.dataset.tstyle || 'none', G = game(), side = t.sides && G.side?.(name);
       const mem = new Set((el.dataset.tmem || '').split(',').filter(Boolean));
       const byName = (a, b) => a.cost - b.cost || TL.data.name(a).localeCompare(TL.data.name(b), 'ko');
       const champs = TL.data.champs().filter(c => !c.formOf && (c.traits || []).includes(name)).sort(byName);
       mem.forEach(id => { const c = TL.data.champ(id); if (c && !champs.includes(c)) champs.push(c); });   // champions that only have it through an emblem
-      const tiers = t.tiers.map((r, i) => `<div class="tr-t ${i === act ? 'on' : i < act ? 'pass' : ''}"><b>${r.min}</b><span>${TL.esc(TL.data.eff(r))}</span></div>`).join('');
-      const desc = TL.data.desc(t);
-      const chs = champs.map(c => `<div class="tr-ch ${mem.has(c.id) ? 'on' : ''}">${TL.ui.champ(c)}<span>${TL.esc(TL.data.name(c))}</span></div>`).join('');
-      return `<div class="it-h">${TL.ui.trait(name, style, 'lg')}<div><div class="it-n">${TL.esc(TL.data.tn(name))}</div><div class="it-t">${[CLS[t.traitClass], t.type === 'unique' ? '고유' : '', t.countMode === 'stars' ? '총 별 레벨로 집계' : ''].filter(Boolean).join(' · ')}${count ? ` · 현재 ${count}` : ''}</div></div></div>`
-        + (desc ? `<div class="it-d">${TL.esc(desc)}</div>` : '') + `<div class="tr-ts">${tiers}</div>`
-        + (t.notes && t.notes.length ? t.notes.map(n => `<div class="it-note">※ ${TL.esc(n)}</div>`).join('') : '')
-        + (champs.length ? `<div class="tr-chs">${chs}</div>` : '');
+      let head = '';
+      const tiers = t.tiers.map((r, i) => {
+        let e = TL.data.eff(r); if (side) { e = e.split(' / ')[side === 'A' ? 0 : 1] || e; const h = e.match(/^([AB]면: (?:승리|패배)|[AB]-Side: (?:Win|Lose))\s+/); if (h) { head = h[1]; e = e.slice(h[0].length); } }
+        return `<div class="tr-t ${i === act ? 'on' : i < act ? 'pass' : ''}"><b>(${r.min})</b> ${TL.esc(e)}</div>`;
+      }).join('');
+      const desc = TL.data.desc(t), note = G.note?.(name), em = TL.data.items().find(i => i.type === 'emblem' && i.grantsTrait === name);
+      const chs = champs.map(c => { const u = G.unlock?.(c); return `<div class="tr-ch cost-${c.cost} ${mem.has(c.id) ? 'on' : ''}" data-cid="${c.id}">${TL.ui.champ(c)}${u && !u.done ? `<img class="tr-lock" src="${LOCK}" alt="">${u.pct ? `<i class="tr-pg"><i style="width:${u.pct}%"></i></i>` : ''}` : ''}</div>`; }).join('');
+      return `<div class="it-h">${TL.ui.trait(name, style, 'lg')}<div><div class="it-n">${TL.esc(TL.data.tn(name))}</div></div></div>`
+        + (desc ? `<div class="it-d">${TL.esc(desc)}</div>` : '') + `<div class="tr-ts">${head ? `<div class="tr-t pass">${TL.esc(head)}</div>` : ''}${tiers}</div>`
+        + (t.notes && t.notes.length ? t.notes.map(n => `<div class="it-note">${TL.esc(n)}</div>`).join('') : '') + (note ? `<div class="it-d">${note}</div>` : '')
+        + (side ? `<button type="button" class="tr-flip">${side === 'A' ? 'B' : 'A'}면으로 뒤집기</button>` : '')
+        + `<div class="tr-chs">${chs}${em ? `<div class="tr-ch em ${G.owns?.(em.id) ? 'on' : ''}">${TL.ui.item(em.id)}</div>` : ''}</div>`;
     }
-    function place(x, y) {
-      const w = tip.offsetWidth, h = tip.offsetHeight; let l = x + 18, t = y + 14;
-      if (l + w > innerWidth - 6) l = Math.max(6, x - w - 18); if (t + h > innerHeight - 6) t = Math.max(6, innerHeight - h - 6);
-      tip.style.left = l + 'px'; tip.style.top = t + 'px';
+    function champHTML(c) {
+      const u = game().unlock?.(c), full = TL.data.ko() ? c.unlockConditionKo || c.unlockCondition : c.unlockCondition, m = (full || '').match(/^(?:요구 레벨: |Req\. Lvl )(\d+) - (.*)$/);
+      return `<div class="cs-h"><b>${TL.esc(TL.data.name(c))}</b>${c.unlock ? `<img class="tr-lock" src="${LOCK}" alt="">` : ''}<span>${TL.ui.roleIcon(c)}${TL.esc(TL.data.ko() ? c.roleKo || c.role || '' : c.role || '')}</span></div><div class="cs-t">${(c.traits || []).map(t => `<div>${TL.esc(TL.data.tn(t))}</div>`).join('')}</div>`
+        + (c.unlock ? `<div class="cs-u"><p><span>${u?.done ? '해금됨' : ({ yasuo: '전투 중:', 'akali-k-da': '전투에 배치:' })[c.id] || '해금 조건:'}</span>${m ? `<em class="${u && u.level < +m[1] ? 'no' : ''}">요구 사항: ${m[1]}레벨</em>` : ''}</p>${TL.esc(m ? m[2] : full || '')}${u && !u.done && u.count ? `<b>${u.count}</b>` : ''}</div>` : '');
     }
-    const hide = () => { cur = null; if (tip) tip.classList.add('hide'); };
+    const make = cls => { const d = document.createElement('div'); d.className = 'it-tip ' + cls + ' hide'; document.body.appendChild(d); return d; };
+    const fit = (box, l, t) => { box.style.left = Math.max(6, Math.min(l, innerWidth - box.offsetWidth - 6)) + 'px'; box.style.top = Math.max(6, Math.min(t, innerHeight - box.offsetHeight - 6)) + 'px'; };
+    function open(el) {
+      name = el.dataset.trait; const h = html(el); if (!h) return hide();
+      tip ||= make('tr-tip'); tip.innerHTML = h; tip.classList.remove('hide');
+      const ig = el.closest('.ig'), u = ig && +getComputedStyle(ig).getPropertyValue('--u'), r = (ig || el).getBoundingClientRect(); // the client always opens it in the same place
+      tip.style.setProperty('--tu', u || 1); if (u) fit(tip, r.left + 248 * u, r.top + 228 * u); else fit(tip, r.right + 8, r.top);
+      const flip = tip.querySelector('.tr-flip'); if (flip) flip.onclick = () => { const n = name; game().flip?.(n); const again = [...document.querySelectorAll(SEL)].find(x => x.dataset.trait === n); if (again) open(again); };
+    }
+    const hide = () => { name = null; tip?.classList.add('hide'); sub?.classList.add('hide'); };
+    document.addEventListener('pointerdown', e => { if (name && !e.target.closest?.('.tr-tip')) { api.was = e.target.closest?.(SEL)?.dataset.trait === name; hide(); } else api.was = false; }, true);
+    document.addEventListener('click', e => { const el = e.target.closest?.(SEL); if (el && !api.was) open(el); });
     document.addEventListener('mouseover', e => {
-      const el = e.target.closest && e.target.closest(SEL);
-      if (!el) { if (cur) hide(); return; }
-      if (el === cur) return; const h = html(el); if (!h) return;
-      if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip tr-tip hide'; document.body.appendChild(tip); }
-      cur = el; tip.innerHTML = h; tip.classList.remove('hide'); place(e.clientX, e.clientY);
+      const ch = e.target.closest?.('.tr-tip [data-cid]'); if (!ch) return sub?.classList.add('hide');
+      sub ||= make('cs-tip'); sub.innerHTML = champHTML(TL.data.champ(ch.dataset.cid)); sub.style.setProperty('--tu', tip.style.getPropertyValue('--tu')); sub.classList.remove('hide');
+      const p = tip.getBoundingClientRect(), r = ch.getBoundingClientRect(); fit(sub, p.right + sub.offsetWidth + 14 > innerWidth ? p.left - sub.offsetWidth - 8 : p.right + 8, r.top);
     });
-    document.addEventListener('mousemove', e => { if (!cur) return; if (!cur.isConnected) return hide(); if (tip && !tip.classList.contains('hide')) place(e.clientX, e.clientY); });
-    document.addEventListener('mouseout', e => { if (!e.relatedTarget) hide(); });
-    document.addEventListener('pointerdown', hide, true);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
-    document.addEventListener('scroll', hide, true);
-    window.addEventListener('blur', hide);
-    window.addEventListener('resize', hide);
-    return { hide };
+    window.addEventListener('blur', hide); window.addEventListener('resize', hide); window.addEventListener('hashchange', hide);
+    return Object.assign(api, { hide });
   })();
 })(window.TL);

@@ -21,7 +21,7 @@
   }
   const hold = u => { if (u.node) u.node.unit3d = u; return u; };
   const tip = u => { const ch = TL.data.champ(u.champ); return TL.esc(TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')); };
-  const attrs = (u, o) => u ? `data-uid="${u.id}" data-sell="${TL.esc(TL.data.name(TL.data.champ(u.champ)))} ${TL.engine.sellValue(TL.data.champ(u.champ).cost, u.star || 1)}골드에 판매" draggable="${!o.readOnly}" title="${tip(u)}"` : '';
+  const attrs = (u, o) => u ? `data-uid="${u.id}" data-sell="${TL.esc(TL.data.name(TL.data.champ(u.champ)))} ${TL.engine.sellValue(TL.data.champ(u.champ).cost, u.star || 1)}골드에 판매" data-wear="${u.champ}" data-star="${u.star || 1}" draggable="${!o.readOnly}" aria-label="${tip(u)}"` : '';
   /* Screen point ↔ place on the arena */
   const px = () => { const b = cur.field.getBoundingClientRect(); return { b, k: b.width / cur.view.crop.w }; };
   const toGround = (x, y) => { const { b, k } = px(); return cur.view.ground((x - b.left) / k, (y - b.top) / k); };
@@ -69,13 +69,14 @@
     if (!end) walking = requestAnimationFrame(n => walk(n, now));
   }
   function onRightClick(e) {
-    const el = e.target.closest?.('.ig'); if (!el || el !== root || !cur?.field.isConnected || !root.querySelector('[data-tac=me]') || e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.hud-top,.ig-sel,.modal,.tft-tools,.ig-overlay>*,[class*=choice]')) return;
+    const el = e.target.closest?.('.ig'); if (!el || el !== root || !cur?.field.isConnected || !root.querySelector('[data-tac=me]') || root.querySelector('.cc') || e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.hud-top,.ig-sel,.modal,.tft-tools,.ig-overlay>*,[class*=choice]')) return;
     e.preventDefault(); e.stopPropagation(); const [x, z] = toGround(e.clientX, e.clientY); TAC.me.to = [TL.clamp(x, 1010, 2990), TL.clamp(z, 1000, 3000)];
     const m = document.createElement('i'); m.className = 'ig-go2'; m.innerHTML = '<b></b><b></b><b></b>'; seat(m, TAC.me.to); root.querySelector('.ig-tacs').append(m); setTimeout(() => m.remove(), 450);
     if (!walking) walk(performance.now());
   }
   document.addEventListener('contextmenu', onRightClick, true);
 
+  const POD = [[[367.5, 496.5], [385, 436], [401.5, 378.5], [417.5, 324], [432.5, 272]], [[1355.5, 209], [1366, 257], [1377, 308], [1389, 362], [1401.5, 419]]];
   TL.ingame = {
     portrait,
     /* Adopt the freshly rendered .ig element. flipped() runs when the window switches between landscape and portrait. */
@@ -119,9 +120,11 @@
       cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); el.innerHTML = list.map(plate).join('');
       return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); return { id: 'tac:' + k, tactician: true, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
     },
-    /* One lit cup per 10 gold, like the piles beside the real board */
+    plate,
+    /* One treasure over its stone cup per 10 gold (at most 5): the client's own model, drawn for each cup with the game camera.
+       Corner of each picture on the 1920×1080 screen: mine from the bottom up, the opponent's from the top down. */
     gold(view, mine, theirs) {
-      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => `<span class="ig-gold" style="${view.box(view.gold(i, away), 120)}"><i></i><i></i><i></i></span>`).join('');
+      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = POD[away ? 1 : 0][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${8100 / c.w}%;height:${5800 / c.h}%;background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');
       return row(mine, false) + (theirs == null ? '' : row(theirs, true));
     },
   };
