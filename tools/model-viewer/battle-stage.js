@@ -124,7 +124,7 @@ class Actor {
     const was = this.moving; this.moving = 0; this.walking = !!p.run; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
   /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
-  act(name, o = {}) { const c = this.named[name]; if (c) this.play('act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); }
+  act(name, o = {}) { const c = this.named[name]; if (o.stay) { this.alive = false; this.gone = -1e9; } if (c) this.play(o.stay ? 'death' : 'act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); }
   attack() {
     if (!this.alive || this.busy > 0 || !this.clips.attack.length) return;
     const clip = this.clips.attack[this.swing++ % this.clips.attack.length];

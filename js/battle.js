@@ -478,7 +478,8 @@
     const shieldOf = u => u.shields.reduce((a, s) => a + s.v, 0);
     let snaps = 0; const tally = () => all.filter(u => !u.monster).map(u => [u.id, ...(u.by || [0, 0, 0]).map(Math.round), Math.round(u.taken || 0), Math.round(u.recv || 0)]);
     const by = (u, type, v) => { (u.by = u.by || [0, 0, 0])[type === 'physical' ? 0 : type === 'magic' ? 1 : 2] += v; };
-    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally() }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0, ...(countsOf(u).length ? [countsOf(u)] : [])]), e: ev.splice(0), ...(all.some(u => u.ball && u.alive) ? { b: all.filter(u => u.ball && u.alive).map(u => [u.id, u.ball.r, u.ball.c]) } : {}) }); // b: disco balls
+    const now = u => [u.id, Math.round(u.maxHp), Math.round(u.ad), Math.round(u.adp || 0), Math.round(u.ap - 100), Math.round(armorOf(u)), Math.round(mrOf(u)), +u.as.toFixed(2), Math.round(u.crit), Math.round(u.vamp + (u.slayerVamp || 0) + (u.flags?.hoj ? (hpPct(u) < 0.5 ? 24 : 12) : 0)), Math.round(u.amp), Math.round(drOf(u)), +(u.manaRegen || 0).toFixed(1), u.range]; // STAT below
+    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally(), s: all.filter(u => u.alive).map(now) }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0, ...(countsOf(u).length ? [countsOf(u)] : [])]), e: ev.splice(0), ...(all.some(u => u.ball && u.alive) ? { b: all.filter(u => u.ball && u.alive).map(u => [u.id, u.ball.r, u.ball.c]) } : {}) }); // b: disco balls
     const setAd = u => { u.ad = u.baseAd * (1 + u.adp / 100); }, setAs = u => { if (u.champ === 'jhin') { const e = u.asB * 0.8 - (u.asConv || 0); u.asConv = (u.asConv || 0) + e; u.adp += e; setAd(u); u.as = u.baseAs; return; } u.as = u.baseAs * (1 + u.asB / 100); }; // Jhin: 1% bonus Attack Speed → 0.8% Attack Damage
     const hpPct = u => u.hp / u.maxHp;
     const armorOf = u => u.armor * (u.deb.sunder > t ? 0.7 : 1), mrOf = u => u.mr * (u.deb.shred > t ? 0.7 : 1);
@@ -540,6 +541,7 @@
       if (SIDE[src.side].paint && isPainted(dst)) raw *= 1.08; // Akali K/DA: painted enemies are 8% Vulnerable
       const res = (type === 'true' ? 0 : type === 'physical' ? armorOf(dst) : mrOf(dst)) * (1 - ((src.penNow || 0) + (isAbility && src.castPen ? src.castPen : 0)) / 100);
       let post = raw * 100 / (100 + Math.max(-50, res)) * (1 - drOf(dst) / 100);
+      if (dst.role === 'Assassin' && !dst.monster && dst.target && dst.target !== src) post *= 0.85;
       if (isAbility && dst.abilityDr) post *= 1 - dst.abilityDr / 100;
       if (!isAbility && hasIt(dst, 'bramble-vest')) post *= 0.95;
       if (dst.flatRedN != null) post = Math.max(0, post - NV(dst, dst.flatRedN));
@@ -1012,6 +1014,8 @@
       });
     }
     // combat start effects (item text, champion passives)
+    /* What a role gives by itself (the client's role texts): Caster 2 Mana Regen, Fighter 5 to 30% Attack Speed from stage 1 to 6, Assassin 15% less damage from everyone but its target */
+    const roleAs = TL.clamp(opts.stage || 4, 1, 6) * 5; all.forEach(u => { if (u.monster || u.clone || !u.champ) return; if (u.role === 'Caster') u.manaRegen += 2; if (u.role === 'Fighter') { u.asB += roleAs; setAs(u); } });
     all.forEach(u => {
       if (u.monster) return;
       if (hasIt(u, 'crownguard')) addShield(u, u.maxHp * 0.2, 8);
@@ -1179,5 +1183,6 @@
     return rows.map(r => { const u = U[r[0]], v = val(r), art = TL.img.champ(u.champ), part = kind ? `<i class="k${kind}" style="width:${v / mx * 100}%"></i>` : ['p', 'm', 't'].map((c, i) => `<i class="${c}" style="width:${r[i + 1] / mx * 100}%"></i>`).join('');
       return `<div class="dm-row" title="${TL.esc(u.name)}"><span class="dm-ic cost-${u.cost || 1}">${art ? `<img src="${art}" alt="">` : ''}<em class="s${u.star}">${'★'.repeat(u.star || 1)}</em></span><b>${v.toLocaleString()}</b><span class="dm-bar">${part}</span></div>`; }).join('');
   }
-  TL.battle = { counts: id => !!COUNT[id], STAR_HP, STAR_AD, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
+  const STAT = ['id', 'maxHp', 'ad', 'adp', 'ap', 'armor', 'mr', 'as', 'crit', 'vamp', 'amp', 'dr', 'regen', 'range'], stat = l => Object.fromEntries((l || []).map((v, i) => [STAT[i], v]).slice(1));
+  TL.battle = { stat, counts: id => !!COUNT[id], STAR_HP, STAR_AD, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
 })(window.TL);

@@ -107,5 +107,5 @@ async function loadSkn(desc) {
     const mesh = new THREE.Mesh(g, mat); mesh.name = p.name; scene.add(mesh);
   }));
   if (desc.back) scene.rotation.y = Math.PI;
-  return posed(scene);
+  return desc.still ? { scene, animations: [] } : posed(scene);
 }

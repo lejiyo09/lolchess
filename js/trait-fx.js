@@ -1,7 +1,7 @@
 /* TFT Lab — props and effects a trait adds to the arena, as seen in Set 19 footage (links: docs/CHANGES.md, 2.48.0).
    Hyperpop: the device by the right gold column with "now / next level", and the glowing orbs that fly into it after a player combat.
    True Damage: the record player by the left gold column with its bling. Ionic Spark: the star stage with cheering fans.
-   Pentakill: cracked lava under its units. Disco: the lit dance floor and Nunu's mirror ball. One Monster Band: the ring of notes.
+   Pentakill: cracked lava under its units. Nunu's mirror ball. One Monster Band: the ring of notes.
    Set 19's own models are not published, so the props are pictures; everything is placed with the arena camera. */
 'use strict';
 (function (TL) {
@@ -95,11 +95,6 @@
       const units = {}; ['P', 'E'].forEach(s => { const m = res.units.filter(u => u.side === s && !u.monster && has(u, 'Pentakill')); if (new Set(m.map(u => u.champ)).size >= need) m.forEach(u => { const i = document.createElement('i'); i.className = 'fx-lava'; under.append(i); units[u.id] = i; }); });
       under.insertAdjacentHTML('afterbegin', marks(view, { inst: (res.insts || []).map(h => view.centre(h.r, h.c)), spot: (res.spots || []).map(h => view.centre(h.r, h.c)) }));
       const hearts = {}; (res.biases || []).forEach(id => { const g = document.createElement('div'); g.className = 'fx-hearts'; under.append(g); hearts[id] = { g, at: '' }; });
-      function disco() {
-        if (under.querySelector('.fx-disco')) return; const COLS = 11, ROWS = 9, X0 = 1175, X1 = 2825, Z0 = 1235, Z1 = 2765, sx = (X1 - X0) / COLS, sz = (Z1 - Z0) / ROWS, at = (x, z) => view.at(x, 0, z), m = 16; let h = `<polygon class="base" points="${pts([at(X0, Z1), at(X1, Z1), at(X1, Z0), at(X0, Z0)])}"/>`;
-        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const x = X0 + c * sx, z = Z0 + r * sz, v = (c * 37 + r * 61 + c * r * 13) % 10; h += `<polygon class="${v < 2 ? 'o' : v < 5 ? 'p' : 'v'}" style="animation-delay:${-(v * 0.37 + r * 0.11).toFixed(2)}s" points="${pts([at(x + m, z + sz - m), at(x + sx - m, z + sz - m), at(x + sx - m, z + m), at(x + m, z + m)])}"/>`; }
-        under.insertAdjacentHTML('afterbegin', svg(view, 'fx-disco', h));
-      }
       function band() {
         over.querySelector('.fx-band')?.remove(); under.querySelector('.fx-band')?.remove();
         const R = 1130, arc = (y, a0, a1, r = R) => Array.from({ length: 41 }, (_, i) => { const a = a0 + (a1 - a0) * i / 40; return view.at(2000 + r * Math.cos(a), y, 2000 + r * 0.9 * Math.sin(a)); });
@@ -123,14 +118,14 @@
       }
       return {
         on(e) {
-          if (e[1] === 'disco') disco(); if (e[1] === 'omb') band();
+          if (e[1] === 'omb') band();
           if (e[1] === 'ricochet') fly(e[2], e[3], 'fx-ric', 260); if (e[1] === 'rose') fly(e[2], e[3], 'fx-rose', 620); if (e[1] === 'fans') rush(e[2]);
         },
         frame(f) {
           f.u.forEach(([id, r, c]) => { where[id] = [r, c]; });
           f.u.forEach(([id, r, c, , , , al]) => { const n = units[id]; if (n) { n.style.cssText = view.box(view.centre(r, c), 300); n.style.opacity = al ? '' : 0; } });
           Object.entries(hearts).forEach(([id, h]) => { const x = f.u.find(y => y[0] === id), at = x && x[6] ? x[1] + ',' + x[2] : 'gone'; if (at === h.at) return; h.at = at; h.g.innerHTML = at === 'gone' ? '' : heart(view, view.centre(x[1], x[2])); });
-          (f.b || []).forEach(([id, r, c]) => { let n = ball[id]; if (!n) { n = ball[id] = document.createElement('div'); n.className = 'fx-ball'; n.innerHTML = '<i></i><b></b>'; over.append(n); disco(); }
+          (f.b || []).forEach(([id, r, c]) => { let n = ball[id]; if (!n) { n = ball[id] = document.createElement('div'); n.className = 'fx-ball'; n.innerHTML = '<i></i><b></b>'; over.append(n); }
             const [x, z] = view.centre(r, c), p = view.at(x, 0, z), d = 330 * p.scale; n.style.cssText = `left:${pct(p.x - d / 2, view.crop.w)};top:${pct(p.y - d * 0.86, view.crop.h)};width:${pct(d, view.crop.w)};height:${pct(d, view.crop.h)};z-index:${2 + r}`; });
           Object.keys(ball).forEach(id => { ball[id].hidden = !(f.b || []).some(x => String(x[0]) === id); });
         },
