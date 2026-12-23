@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.55.0';
+  const APP_VERSION = '2.56.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -301,6 +301,9 @@ window.TL = window.TL || {};
   const OPTIONAL_FILES = ['arenas', 'tacticians'];
   TL.DATA_FILES = FILES;
   TL.OPTIONAL_DATA_FILES = OPTIONAL_FILES;
+  // [[English, Korean], …] → a function that swaps whole names in a text, the longest first
+  const swapper = pairs => { const to = new Map(); pairs.forEach(([en, ko]) => { if (!to.has(en)) to.set(en, ko); }); const list = [...to.keys()].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (!list.length) return s => s; const re = new RegExp('(^|[^A-Za-z])(' + list.join('|') + ')(?![A-Za-z])', 'g'); return s => s.replace(re, (m0, p, en) => p + to.get(en)); };
   const D = { bundle: null, base: null, idx: null, overridden: false };
   TL.data = {
     FILES,
@@ -380,16 +383,15 @@ window.TL = window.TL || {};
       if (!D._txt) { const m = []; const add = (en, ko) => en && ko && en !== ko && m.push([en, ko]);
         TL.data.traits().forEach(t => add(t.name, t.nameKo)); TL.data.champs().forEach(c => { add(c.name, c.nameKo); add(c.role, c.roleKo); });
         TL.data.augs().forEach(a => add(a.name, a.nameKo)); TL.data.items().forEach(i => add(i.name, i.nameKo)); TL.data.encounters().forEach(e => add(e.name, e.nameKo));
-        m.sort((a, b) => b[0].length - a[0].length); D._txt = m.map(([en, ko]) => [new RegExp('(^|[^A-Za-z])' + en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z])', 'g'), ko]); }
-      let out = s; D._txt.forEach(([re, ko]) => { out = out.replace(re, (m0, p) => p + ko); });
+        D._txt = swapper(m); }
+      const out = D._txt(s);
       return out.replace(/: Gold → Silver/g, ': 골드 → 실버').replace(/: Prismatic → Gold/g, ': 프리즘 → 골드').replace(/: Gold → Prismatic/g, ': 골드 → 프리즘').replace(/: Silver → Gold/g, ': 실버 → 골드').replace(/: Prismatic → Silver/g, ': 프리즘 → 실버').replace(/: Silver → Prismatic/g, ': 실버 → 프리즘');
     },
     effKo: e => ({ Burn: '화상', CC: '군중 제어', Healing: '회복', Shred: '마법 저항력 감소', Slow: '둔화', Sunder: '방어력 감소' }[e] || e),
     koLabel(s) {
       if (!s || !TL.data.ko()) return s || '';
-      if (!D._lbl) { const m = []; TL.data.traits().forEach(t => t.nameKo && m.push([t.name, t.nameKo])); TL.data.champs().forEach(c => c.nameKo && !c.formOf && m.push([c.name, c.nameKo])); m.sort((a, b) => b[0].length - a[0].length); D._lbl = m; }
-      let out = s; const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      D._lbl.forEach(([en, ko]) => { out = out.replace(new RegExp('(^|[^A-Za-z])' + esc(en) + '(?![A-Za-z])', 'g'), (m0, p) => p + ko); });
+      if (!D._lbl) { const m = []; TL.data.traits().forEach(t => t.nameKo && m.push([t.name, t.nameKo])); TL.data.champs().forEach(c => c.nameKo && !c.formOf && m.push([c.name, c.nameKo])); D._lbl = swapper(m); }
+      const out = D._lbl(s);
       return out.replace(/^Most played$/, '최다 사용').replace(/^Best average$/, '최고 평균').replace(/\bVertical\b/g, '수직').replace(/\bReroll\b/g, '리롤').replace(/\bFlex\b/g, '유연').replace(/\bEmblem\b/g, '상징');
     },
     costs() { return [...new Set(this.champs().map(c => c.cost))].sort((a, b) => a - b); },

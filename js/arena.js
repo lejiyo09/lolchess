@@ -105,12 +105,12 @@
           if (outer) d.append(outer);
           FIRES.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); });
           d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d);
-          const fit = () => { d.style.transform = `scale(${field.clientWidth / crop.w})`; }; fit();
+          const fit = () => { const w = field.clientWidth; if (w) TL.arena.wide[innerWidth + 'x' + innerHeight + crop.w] = w; d.style.transform = `scale(${w / crop.w})`; }; fit();
           if (window.ResizeObserver) new ResizeObserver(fit).observe(field);
           field.classList.add('hasfloor');
         }).catch(() => {});
       },
     };
   }
-  TL.arena = { view, stage: () => view(false, STAGE) };
+  TL.arena = { wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE) };
 })(window.TL);

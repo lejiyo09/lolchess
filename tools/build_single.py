@@ -8,6 +8,8 @@ otherwise the app shows its text fallbacks.
 
 Run `python3 tools/build_bundle.py` first if data/*.json changed.
 """
+import hashlib
+import json
 import os
 import re
 
@@ -20,7 +22,23 @@ def read(p):
         return f.read()
 
 
+def art_list():
+    """assets/files.json: the pictures sw.js keeps for offline use, with a hash so that an update fetches only what changed."""
+    out = {}
+    for folder in ('champions', 'items', 'traits', 'arenas', 'tacticians', 'ui', 'splashes', 'consumables'):
+        top = os.path.join(ROOT, 'assets', folder)
+        for base, _, names in os.walk(top):
+            for n in sorted(names):
+                if n.rsplit('.', 1)[-1] in ('webp', 'png', 'svg', 'jpg') and (folder != 'splashes' or 'figure' in n):
+                    p = os.path.join(base, n)
+                    out[os.path.relpath(p, ROOT).replace(os.sep, '/')] = hashlib.md5(open(p, 'rb').read()).hexdigest()[:8]
+    with open(os.path.join(ROOT, 'assets', 'files.json'), 'w') as f:
+        json.dump(out, f, separators=(',', ':'), sort_keys=True)
+    return len(out)
+
+
 def main():
+    print(art_list(), 'pictures in assets/files.json')
     html = read('index.html')
     # head: single-file wording, drop links that need separate files
     html = html.replace('<title>TFT Lab · Set 19.2</title>', '<title>TFT Lab · Set 19.2 (single-file)</title>')
@@ -37,6 +55,7 @@ def main():
         code = read(src).replace('</script', '<\\/script')
         return '<!-- === %s === -->\n<script>\n%s\n</script>' % (src, code)
 
+    html = html.replace('<script src="js/mp.js', '<script src="js/vendor/peerjs.min.js"></script>\n<script src="js/mp.js')  # the site fetches it on demand
     html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
     os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
     out = os.path.join(ROOT, 'dist', 'TFT-Lab-Set19.html')
