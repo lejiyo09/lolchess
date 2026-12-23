@@ -1291,6 +1291,8 @@
       "status": "training-model",
       "source": "게임 텍스트: 4라운드마다 블링을 보상으로 전환하거나 Keep Rising",
       "blingPerGold": 5,
+      "levels": [30, 60, 100, 150, 225, 300],
+      "levelsSource": "Set 19 게임 영상의 턴테이블 숫자판 (300 다음 값은 영상에 없음)",
       "note": "전환 보상표 미공개 → 블링 5당 1골드(모델). Keep Rising은 블링 유지."
     }
   }

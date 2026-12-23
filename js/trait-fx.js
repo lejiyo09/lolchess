@@ -34,7 +34,7 @@
           + (o.bling != null ? stand(view, TABLE, 172, 172, 'fx-table') + stand(view, TABLE, 172, 104, 'fx-num', '<b data-bling></b>') : '')
           + (o.hype != null ? stand(view, DEVICE, 185, 175, 'fx-device') + stand(view, DEVICE, 215, 232, 'fx-num', '<b data-hype></b>') : ''); }
       const set = (k, t) => { const n = l.querySelector(k); if (n) n.textContent = t; };
-      set('[data-bling]', o.bling); if (!run) shown = o.hype; set('[data-hype]', `${shown ?? o.hype}${o.next ? ' / ' + o.next : ''}`);
+      set('[data-bling]', `${o.bling}${o.blingNext ? ' / ' + o.blingNext : ''}`); l.querySelector('.fx-table')?.classList.toggle('side-b', o.side === 'B'); if (!run) shown = o.hype; set('[data-hype]', `${shown ?? o.hype}${o.next ? ' / ' + o.next : ''}`);
       if (ground) layer(field, 'ar-under', true).innerHTML = ground.map(at => lava(view, at)).join('');
     },
 
