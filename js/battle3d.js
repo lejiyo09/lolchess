@@ -66,10 +66,11 @@
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
-          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, side: u.side, star: u.star, x, z, at: u.at, node: u.node }; }).filter(Boolean);
+          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, x, z, at: u.at, node: u.node }; }).filter(Boolean);
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
+        act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name
         stop: close,
       };
     },

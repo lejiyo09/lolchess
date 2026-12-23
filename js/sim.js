@@ -2036,7 +2036,14 @@
   }
   function playFight(from = 0) {
     livePlayer = TL.battle.play(TL.$('#sArena'), liveRes, { from, near: TL.ingame.isPortrait(), speed: TL.data.rules().timers?.combatSpeed || 1, onFrame: dropOrbs, onMeter: n => { meterNow = n; paintMeter(); },
-      onEnd: () => { meterNow = null; paintMeter(); TL.$('#sFightCard')?.remove(); const r = TL.$('#sBattleRes'); if (r) r.hidden = false; } });
+      onEnd: skip => { meterNow = null; paintMeter(); TL.$('#sFightCard')?.remove(); if (!skip) damage(); } });
+  }
+  /* The fight is over: the winner's tactician and whoever still stands strike the loser's tactician; the Health on screen falls with every hit */
+  function damage() {
+    const s = S(), pb = s.pendingBattle; if (!pb || !liveRes || pb.boomed || pb.winner === 'P' && pb.kind === 'pve' || !['P', 'E'].includes(pb.winner)) return; pb.boomed = true;
+    const won = pb.winner === 'P', last = liveRes.frames[liveRes.frames.length - 1], U = Object.fromEntries(liveRes.units.map(u => [u.id, u])), at = last.u.filter(u => u[6] && U[u[0]]?.side === pb.winner).map(u => homeView().centre(u[1], u[2]));
+    const all = won ? E.stageDamage(s.stage) + Math.max(1, pb.mySurv || 1) : pb.kind === 'pve' ? E.stageDamage(s.stage) + pb.surv : pvpLossDamage(Math.max(1, pb.surv)), n = Math.min(at.length, Math.max(0, all - 1)), opp = pb.oppIndex ?? pb.opp, hp = won ? s.bots[opp]?.hp : s.hp;
+    TL.ingame.boom(won, at.slice(0, n), all - n, got => { const v = Math.max(0, hp - got), row = TL.$(won ? `[data-scout="${opp}"]` : '[data-scout-self]'); if (row && Number.isFinite(v)) { row.style.setProperty('--hp', TL.clamp(v / 100, 0, 1)); row.querySelector('.hp-hp').textContent = v; } const bar = TL.$(`[data-tac=${won ? 'op' : 'me'}] .ig-plate u`); if (bar && Number.isFinite(v)) bar.style.width = TL.clamp(v, 0, 100) + '%'; });
   }
   /* ---------- loot orbs (tables and pictures: js/orbs.js) ---------- */
   function planDrops(res) { // which monster holds which orb; what a lost round left behind comes along (LoL Wiki)
@@ -2369,7 +2376,7 @@
   let hostSched = null, mpAdvancing = false;
   function phaseSec(st, rd) {
     const R = TL.data.rules(); const T = R.timers || {}; const r = `${st}-${rd}`; const type = E.roundType(st, rd);
-    if (type === 'encounter') return T.encounter || 20;
+    if (type === 'encounter') return T.encounter || 14;
     if (type === 'carousel') { const n = 1 + S().bots.filter(b => b.alive).length, g = T.carouselGroup || 1; return (T.carouselLead ?? 6) + (Math.ceil(n / g) - 1) * (T.carouselPick || 6) / 2 * g + (T.carouselPick || 6) + (T.carouselFinalBonus || 3); }
     const i = (R.augmentRounds || []).indexOf(r); return i >= 0 ? ((T.augmentRounds || [])[i] || 58) : (T.planning || 30);
   }
@@ -2453,9 +2460,9 @@
     if (ph === 'planning' || ph === 'augment') { const i = (R.augmentRounds || []).indexOf(rid()); return { key: rid() + '|plan', sec: i >= 0 ? ((T.augmentRounds || [])[i] || 58) : (T.planning || 30) }; }
     if (ph === 'carousel') { // counts down to the next release, as in the game; the last count ends the round
       const t = carClock(), C = carouselTimes(), next = [...new Set((s.carouselOrder || []).map(C.at))].sort((x, y) => x - y).find(x => x > t), to = next ?? C.end;
-      return { key: rid() + '|car|' + to, sec: next == null ? C.end - C.last : C.step, at: s.car.at + to * 1000, last: next == null };
+      return { key: rid() + '|car|' + to, sec: next == null ? C.end - C.last : C.step, at: s.car.at + to * 1000, last: next == null, leave: next == null };
     }
-    if (ph === 'encounter' && mpOn()) return { key: rid() + '|plan', sec: (T.encounter || 20) };
+    if (ph === 'encounter') return { key: rid() + '|plan', sec: T.encounter || 14, leave: true };
     // combat plays at the speed of the game: fight length + return-to-board transition (model)
     if (ph === 'combat') { const pb = s.pendingBattle || {}; return { key: rid() + '|cmb|' + (pb.kind || ''), sec: Math.max(1, Math.ceil(((pb.time || 10) / (T.combatSpeed ?? 1) + (T.combatTransition ?? 4)) * (T.combatScale ?? 1))) }; }
     return null;
@@ -2490,7 +2497,7 @@
     if (!s.timer || s.timer.key !== d.key) s.timer = { key: d.key, at: d.at || Date.now() + d.sec * 1000, sec: d.sec };
     if (mpOn() && s.mp.clock && s.mp.clock.key === d.key && s.timer.at !== s.mp.clock.at && !s.timer.fired) { s.timer.at = s.mp.clock.at; s.timer.sec = Math.round((s.mp.clock.at - Date.now()) / 1000); }
     const left = Math.max(0, (s.timer.at - Date.now()) / 1000);
-    paintTimer(left); if (drawing) return;
+    paintTimer(left); if (d.leave && left <= 1.5) TL.concert.leave(); if (drawing) return;
     if (left > 0 || s.timer.fired || d.last === false) return;
     s.timer.fired = true; try { timeUp(); } catch (e) { console.error(e); }
   }
@@ -2605,7 +2612,7 @@
     </div>
     <div class="ig-sel" id="sSel"></div>
     ${auto ? '' : `<button class="ig-go" id="sFight" ${s.phase !== 'planning' ? 'hidden' : ''} title="Space">${type === 'pve' ? 'PvE 전투' : '전투 시작'}</button>`}
-    ${s.phase === 'encounter' && !mpOn() ? '<button class="ig-go" id="sEncGo">1-2로 진행</button>' : s.phase === 'over' && s.overView === 'watch' ? '<button class="ig-go" id="sLeave">나가기</button>' : ''}
+    ${s.phase === 'encounter' && !mpOn() && !timerOn() ? '<button class="ig-go" id="sEncGo">1-2로 진행</button>' : s.phase === 'over' && s.overView === 'watch' ? '<button class="ig-go" id="sLeave">나가기</button>' : ''}
     ${scoutBot || stagePhase() ? `<button type="button" class="hb cc-shop ${!scoutBot && !onStage() ? 'to-stage' : ''}" id="sGoField" aria-label="${!scoutBot && !onStage() ? '무대로 돌아가기' : '내 전장으로 이동'}"></button>` : ''}
     ${shopOK() && !scoutBot ? `<div class="hud-dock">${shopHTML()}</div>` : ''}${choiceHTML() || bandHTML()}
     <details class="tft-tools" id="sTools" ${toolsOpen ? 'open' : ''}><summary>도구 · 기록 · 규칙 <span class="tiny">롤다운 계산 · 해금 · 증강 수동 보정 · 로그 · 단축키</span><b>닫기</b></summary>
@@ -2646,7 +2653,7 @@
     const m = TL.$('#sMeter'); if (!m) return; const on = meterOpen && !!liveRes && S().phase === 'combat'; m.hidden = !on; m.parentElement.classList.toggle('metering', on); TL.$('#sRecap')?.classList.toggle('on', on); if (!on) return;
     const s = S(), pb = s.pendingBattle || {}, b = s.bots && s.bots[pb.opp], pve = pb.kind === 'pve', both = meterBoth && !pve;
     const col = (side, name, hp, lv, pic) => `<div class="dm-col"><header><span class="dm-pic" style="background-image:url(${pic})"></span><b>${hp}</b><em>${lv}</em><p>${TL.esc(name)}<small>${TL.battle.METER[meterKind]}</small></p></header><div class="dm-list">${TL.battle.meterHTML(liveRes, meterNow, side, meterKind)}</div></div>`;
-    m.innerHTML = `${pve ? '' : `<button type="button" class="hb dm-wide" aria-label="상대 피해량 ${both ? '닫기' : '보기'}">${both ? '›' : '‹'}</button>`}${both ? col('E', b?.name || '', b?.hp ?? 0, b?.level || '', avatar(AVATARS[pb.opp % AVATARS.length])) : ''}${col('P', (s.mp && s.mp.name) || TL.state.settings.playerName || '나', Math.max(0, s.hp), s.level, avatar('chibiyasuo'))}<nav>${TL.battle.METER.map((t, i) => `<button type="button" class="hb k${i} ${i === meterKind ? 'on' : ''}" data-dm="${i}" title="${t}" aria-label="${t}"><i></i></button>`).join('')}</nav>`;
+    m.innerHTML = `${pve ? '' : `<button type="button" class="hb dm-wide" aria-label="상대 피해량 ${both ? '닫기' : '보기'}">${both ? '›' : '‹'}</button>`}${both ? col('E', b?.name || '', b?.hp ?? 0, b?.level || '', avatar()) : ''}${col('P', (s.mp && s.mp.name) || TL.state.settings.playerName || '나', Math.max(0, s.hp), s.level, avatar())}<nav>${TL.battle.METER.map((t, i) => `<button type="button" class="hb k${i} ${i === meterKind ? 'on' : ''}" data-dm="${i}" title="${t}" aria-label="${t}"><i></i></button>`).join('')}</nav>`;
     m.classList.toggle('both', both); m.querySelectorAll('[data-dm]').forEach(x => x.onclick = () => { meterKind = +x.dataset.dm; paintMeter(); }); const w = m.querySelector('.dm-wide'); if (w) w.onclick = () => { meterBoth = !meterBoth; paintMeter(); };
   }
   function combatHTML() {
@@ -2655,13 +2662,12 @@
     const dmg = win ? 0 : E.stageDamage(s.stage) + Math.max(1, pb.surv || 0);
     return `<div class="combat-panel" data-r="${rid()}">
       ${liveRes ? '<div id="sArena" class="ig-stage"></div>' : ''}
-      <div id="sBattleRes" class="ig-result battle-res ${win ? 'w' : 'l'}" ${liveRes ? 'hidden' : ''}><b>${res}</b><span hidden>${pb.time}s · ${win ? `상대 생존 0 · 내 생존 ${pb.mySurv ?? ''}` : `상대 생존 ${pb.surv} → 피해 ${dmg} (스테이지 ${E.stageDamage(s.stage)} + 유닛 ${Math.max(1, pb.surv || 0)})`}</span></div>
+      <div id="sBattleRes" class="ig-result battle-res ${win ? 'w' : 'l'}" hidden><b>${res}</b><span hidden>${pb.time}s · ${win ? `상대 생존 0 · 내 생존 ${pb.mySurv ?? ''}` : `상대 생존 ${pb.surv} → 피해 ${dmg} (스테이지 ${E.stageDamage(s.stage)} + 유닛 ${Math.max(1, pb.surv || 0)})`}</span></div>
       ${liveRes ? '<div class="ig-fight" id="sFightCard"><i></i><b>전투</b></div>' : ''}
       ${mpOn() || timerOn() ? '' : '<button class="ig-go" id="sBattleDone" title="Space · 재생 중에도 바로 적용 가능">다음 라운드</button>'}</div>`;
   }
-  // stand-in avatars for the seven rivals: little legends of the client
-  const AVATARS = ['balldragon', 'bigknifedog', 'bunny', 'chibiahri', 'chibiekko', 'chibiakali', 'chibiteemo'];
-  const avatar = k => `https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/loadouts/companions/tooltip_${k}_base_classic_tier1.png`;
+  // everyone's picture is the tactician they play: the River Sprite for now
+  const avatar = () => TL.img.tactician('1') || '';
   function lobbyHTML() {
     const s = S(); if (!s.bots) return '';
     const candidates = new Set(possibleOpponents());
@@ -2673,7 +2679,7 @@
       const possible = !r.me && r.alive && candidates.has(r.i), hp = r.alive ? r.hp : 0;
       const selected = r.me ? scoutTarget == null : scoutTarget === r.i;
       const label = r.me ? '내 전장으로 돌아가기' : (r.name + ' 정찰');
-      return `<button type="button" class="hb hp ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${possible ? 'possible' : ''} ${selected ? 'scouted' : ''}" style="--hp:${TL.clamp(hp / 100, 0, 1)}" ${r.me ? 'data-scout-self' : 'data-scout="' + r.i + '"'} title="${TL.esc(label + (possible ? ' · 다음 전투 후보' : ''))}" aria-label="${TL.esc(label + ' · 체력 ' + hp)}"><span class="hp-fr"></span><span class="hp-ic" style="background-image:url(${r.me ? avatar('chibiyasuo') : avatar(AVATARS[r.i % AVATARS.length])})"></span><span class="hp-ring"></span><span class="hp-nm">${TL.esc(r.name)}</span><b class="hp-hp">${hp}</b><span class="hp-lv">${r.level || ''}</span>${possible ? `<img class="hp-vs" src="${RICON}swordscurrent.png" alt="다음 상대 후보" draggable="false">` : ''}</button>`;
+      return `<button type="button" class="hb hp ${r.me ? 'me' : ''} ${r.alive ? '' : 'out'} ${possible ? 'possible' : ''} ${selected ? 'scouted' : ''}" style="--hp:${TL.clamp(hp / 100, 0, 1)}" ${r.me ? 'data-scout-self' : 'data-scout="' + r.i + '"'} title="${TL.esc(label + (possible ? ' · 다음 전투 후보' : ''))}" aria-label="${TL.esc(label + ' · 체력 ' + hp)}"><span class="hp-fr"></span><span class="hp-ic" style="background-image:url(${avatar()})"></span><span class="hp-ring"></span><span class="hp-nm">${TL.esc(r.name)}</span><b class="hp-hp">${hp}</b><span class="hp-lv">${r.level || ''}</span>${possible ? `<img class="hp-vs" src="${RICON}swordscurrent.png" alt="다음 상대 후보" draggable="false">` : ''}</button>`;
     }).join('')}</div></div>`;
   }
   let traitPage = 0;
@@ -2838,8 +2844,8 @@
   /* Final standings, as after a game in the client: place, player, the board they ended on */
   function standingsHTML() {
     const s = S(), when = o => o ? +o.split('-')[0] * 10 + +o.split('-')[1] : 0;
-    const all = s.bots.map((b, i) => ({ name: b.name, pic: avatar(AVATARS[i % AVATARS.length]), level: b.level, board: b.alive ? b.board : b.last, alive: b.alive, hp: b.hp, out: when(b.out) })).sort((a, b) => b.alive - a.alive || (a.alive ? b.hp - a.hp : b.out - a.out));
-    all.splice(TL.clamp((s.placement || 8) - 1, 0, 7), 0, { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', pic: avatar('chibiyasuo'), level: s.level, board: s.board });
+    const all = s.bots.map((b, i) => ({ name: b.name, pic: avatar(), level: b.level, board: b.alive ? b.board : b.last, alive: b.alive, hp: b.hp, out: when(b.out) })).sort((a, b) => b.alive - a.alive || (a.alive ? b.hp - a.hp : b.out - a.out));
+    all.splice(TL.clamp((s.placement || 8) - 1, 0, 7), 0, { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', pic: avatar(), level: s.level, board: s.board });
     return `<div class="ig-end"><ol>${all.map((r, i) => `<li class="p${i + 1} ${r.me ? 'me' : ''}"><b>${i + 1}</b><span class="en-pic" style="background-image:url(${r.pic})"></span><span class="en-nm">${TL.esc(r.name)}</span><span class="en-lv">${r.level || ''}</span><span class="en-b">${(r.board || []).slice().sort((a, b) => (TL.data.champ(b.champ)?.cost || 0) - (TL.data.champ(a.champ)?.cost || 0)).slice(0, 11).map(u => { const c = TL.data.champ(u.champ); return `<span class="cost-${c?.cost || 1}" title="${TL.esc(TL.data.name(c))}"><em>${'★'.repeat(u.star || 1)}</em><img src="${TL.img.champ(u.champ) || ''}" alt=""><u>${(u.items || []).slice(0, 3).map(x => `<img src="${TL.img.item(x) || ''}" alt="">`).join('')}</u></span>`; }).join('')}</span></li>`).join('')}</ol>
       <aside><b>${s.placement}위</b><button type="button" class="hb en-go" id="sNew2">다시 플레이하기</button><button type="button" class="st-btn" id="sReview2">복기 보기</button></aside></div>`;
   }
@@ -2899,6 +2905,7 @@
         <div class="tiny" style="margin-top:4px">증강 등급 순서(2-1/3-2/4-2): ${(s.augPlan || []).map(t => t ? `<b class="tier-${t}">${TL.data.tierKo(t)}</b>` : '?').join(' → ')}</div></div></div></div>`;
   }
   /* The concert stage (js/concert.js): 1-1 and carousel rounds. Players sit clockwise from me. */
+  let wasStage = false; // the player has just been there: they come back through a portal
   const stagePhase = () => ['encounter', 'carousel'].includes(S().phase);
   const onStage = () => stagePhase() && scoutTarget == null && away !== rid();
   const myName = () => (S().mp && S().mp.name) || TL.state.settings.playerName || '나';
@@ -3010,6 +3017,7 @@
       const own = live && livePlayer && !viewBot;
       units3d.push(...TL.ingame.tacticians(own ? livePlayer : homeStage.d3, own ? livePlayer.view : view, own ? TL.$('#sArena .ar-field') : homeStage.field, card({ name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', level: s.level }, s.hp, 0), bot && card(bot, bot.hp, at + 1)));
     }
+    if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
     TL.ingame.orbs(viewBot ? [] : s.orbs || [], openOrb);
     if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, u => { const own = s.board.find(x => x.pos === u.startPos); if (!own) return; if (selItem != null) equipFromBench(selItem, own.id); }, (d, u) => { const own = d.kind === 'item' && d.from === 'sim' && s.board.find(x => x.pos === u.startPos); if (own) equipFromBench(+d.idx, own.id); });
     if (live) { if (!viewBot) livePlayer?.statics(units3d); } else if (!stage) homeStage.d3.statics(units3d);
@@ -3091,7 +3099,8 @@
       if (e.key === '1' || e.key === '3') { e.preventDefault(); return scout(scoutNeighbor(scoutTarget, e.key === '1' ? -1 : 1)); }
     }
     const k = e.key.toLowerCase();
-    if (k === 'd') { e.preventDefault(); reroll(); }
+    if (k === 't' && TL.ingame.canEmote()) { e.preventDefault(); TL.ingame.emoteWheel(); }
+    else if (k === 'd') { e.preventDefault(); reroll(); }
     else if (k === 'f') { e.preventDefault(); buyXp(); }
     else if (k === 'e' && sel) { e.preventDefault(); sell(sel); }
     else if (k === ' ' && s.phase === 'planning' && !mpOn() && !timerOn()) { e.preventDefault(); fight(); }

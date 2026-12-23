@@ -16,8 +16,9 @@
    From LoL Wiki (TFT:Mana, TFT:Champion, TFT:Critical strike):
    • mana per attack by role: Assassin / Marksman / Fighter 10, Caster 7, Tank 5; only Tanks gain mana from damage
      taken (1 % pre + 3 % post mitigation, max 42.5); 1 s mana lock after a cast; overflow mana carries over
-   • Tanks are the priority target of every unit that has them in range; a target that leaves range is chased 1 hex,
-     then the closest enemy is targeted
+   • target: the enemy reached with the fewest steps around the units in the way; at equal distance Tanks come first and Assassins last. It is looked up
+     again after every hex walked until the first one is in range, then kept: crowd control does not change it (patch 18.1). When it leaves range, another
+     enemy in range is taken, else it is followed for 1 hex (patch 17.1)
    • 25 % base crit, +40 % bonus crit damage; crit chance above 100 % turns into crit damage
    Model (not data): 1 hex per 0.5 s, 0.5 s cast time, star scaling HP ×1.8 / AD ×1.5, Specialist mana per attack 10,
    "briefly" untargetable = 1 s, 30 s combat + 15 s overtime (damage +25 %/s stacking), then draw.
@@ -26,7 +27,7 @@
    Player pos p (row r = p/7, col c) → (4 + r, c). Enemy pos → (3 - r, 6 - c) (the opponent's board is rotated). */
 'use strict';
 (function (TL) {
-  const DT = 0.1, MOVE_T = 0.5, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1;
+  const DT = 0.1, MOVE_T = 212 / 550 /* a hex at 550 units a second (LoL Wiki) */, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1;
   const STAR_HP = [1, 1, 1.8, 3.24, 5.83], STAR_AD = [1, 1, 1.5, 2.25, 3.375];
   const MANA_ATK = { Assassin: 10, Marksman: 10, Fighter: 10, Caster: 7, Tank: 5, Specialist: 10 };
   const cube = (r, c) => { const x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; };
@@ -913,9 +914,23 @@
     }
     function pickTarget(u) {
       const F0 = foes(u).filter(v => !(v.untarg > t)); const F = F0.filter(v => !(v.mist > t)).length ? F0.filter(v => !(v.mist > t)) : F0; if (!F.length) return null;
-      const near = L => L.reduce((b, v) => (!b || dist(u, v) < dist(u, b) ? v : b), null);
-      const inR = F.filter(v => dist(u, v) <= u.range); const tanks = inR.filter(v => v.role === 'Tank');
-      return near(tanks.length ? tanks : inR.length ? inR : F);
+      const rank = v => v.role === 'Tank' ? 0 : v.role === 'Assassin' ? 2 : 1, me = flat(u);
+      const first = (L, d) => L.map(v => [d(v), rank(v), Math.hypot(flat(v)[0] - me[0], flat(v)[1] - me[1]), v]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])[0]?.[3];
+      const inR = F.filter(v => dist(u, v) <= u.range); if (inR.length) return first(inR, v => dist(u, v));
+      const S = steps(u), far = v => S.reduce((m, d, i) => d >= 0 && d < m && dist({ r: i / 7 | 0, c: i % 7 }, v) <= u.range ? d : m, 99); // 99: walled in by others for now
+      return first(F, far);
+    }
+    const flat = v => [v.c + (v.r % 2 ? 0.5 : 0), v.r * 0.866];
+    function steps(from, seeds) { // hexes to walk to every free hex from a unit (or from the seeds), around the occupied ones; -1: cannot be reached
+      const D = Array(56).fill(-1), o = occ(), q = seeds || [from.r * 7 + from.c]; q.forEach(i => { D[i] = 0; });
+      for (let k = 0; k < q.length; k++) for (const [y, x] of nbrs(q[k] / 7 | 0, q[k] % 7)) { const i = y * 7 + x; if (D[i] < 0 && !o.has(i)) { D[i] = D[q[k]] + 1; q.push(i); } }
+      return D;
+    }
+    function nextHex(u) { // the first hex of the shortest way to a place the target can be hit from; of equal ways the straightest
+      const T = u.target, o = occ(), [x1, y1] = flat(T), goals = []; for (let i = 0; i < 56; i++) if (!o.has(i) && dist({ r: i / 7 | 0, c: i % 7 }, T) <= u.range) goals.push(i);
+      const D = steps(u, goals), way = nbrs(u.r, u.c).filter(([r, c]) => !o.has(r * 7 + c)).map(([r, c]) => { const [x, y] = flat({ r, c }); return [D[r * 7 + c], Math.hypot(x - x1, y - y1), r, c]; });
+      const open = way.filter(w => w[0] >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]; if (open) return open.slice(2);
+      const [x, y] = flat(u), d = Math.hypot(x - x1, y - y1), near = way.filter(w => w[1] < d - 0.3).sort((a, b) => a[1] - b[1])[0]; return near ? near.slice(2) : null; // no way through yet: close up, then wait
     }
     function second(sec) { // effects that tick every second
       all.forEach(u => {
@@ -1042,8 +1057,13 @@
         if (!foes(u).length) break;
         if (!u.target || !u.target.alive || u.target.untarg > t) { const prev = u.target; u.target = pickTarget(u); u.chase = 0; if (u.hookshot && prev && !prev.alive && u.target) { const from = xy(u); moveTo(u, u.target); fx('dash', u, { p: from, q: xy(u) }); exec(u, u.hookshot, u.target); } else if (u.dashNew && prev && u.target && dist(u, u.target) > u.range) { const from = xy(u); moveTo(u, u.target); fx('dash', u, { p: from, q: xy(u) }); } } // Camille: "When the target dies, hookshot to the next one"
         if (!u.target) continue;
-        if (dist(u, u.target) > u.range && u.st.atk > 0 && (u.chase || 0) >= 1) { u.target = pickTarget(u); u.chase = 0; if (!u.target) continue; } // chase 1 hex, then switch to the closest enemy
+        if (dist(u, u.target) > u.range) {
+          if (u.met !== u.target || u.chase >= 1) { if (u.moveCd <= DT) { u.target = pickTarget(u); u.chase = 0; if (u.met !== u.target) u.met = null; } } // on the way: whoever is closest now
+          else { const near = pickTarget(u); if (near && dist(u, near) <= u.range) { u.target = near; u.chase = 0; } }
+          if (!u.target) continue;
+        }
         if (dist(u, u.target) <= u.range) {
+          u.met = u.target; u.chase = 0; if (u.moveCd > 0) { u.moveCd -= DT; if (u.walked) continue; } u.walked = false; // it arrives before it strikes
           if (u.maxMana && u.mana >= u.maxMana) { cast(u); continue; }
           if (u.noAttack) continue;
           u.atkCd -= DT;
@@ -1051,10 +1071,8 @@
         } else {
           u.moveCd -= DT;
           if (u.moveCd <= 0) {
-            const o = occ(); const d0 = dist(u, u.target); let best = null, bd = d0;
-            nbrs(u.r, u.c).forEach(([y, x]) => { if (o.has(y * 7 + x)) return; const d = dist({ r: y, c: x }, u.target); if (d < bd) { bd = d; best = [y, x]; } });
-            if (!best) { const side = nbrs(u.r, u.c).filter(([y, x]) => !o.has(y * 7 + x) && dist({ r: y, c: x }, u.target) === d0); if (side.length) best = TL.pick(side); } // blocked: path around
-            if (best) { u.r = best[0]; u.c = best[1]; u.moveCd = MOVE_T; if (u.st.atk > 0) u.chase = (u.chase || 0) + 1; }
+            const best = nextHex(u);
+            if (best) { u.r = best[0]; u.c = best[1]; u.moveCd = Math.max(u.moveCd, -DT) + MOVE_T; u.walked = true; if (u.met === u.target) u.chase = (u.chase || 0) + 1; } else u.moveCd = 0;
           }
         }
       }
@@ -1135,7 +1153,7 @@
       });
       res = next; return true;
     }
-    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p) };
+    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];

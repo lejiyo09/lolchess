@@ -57,16 +57,17 @@
     if (!drag) return; const d = drag; drag = null; root?.classList.remove('is-drag'); setTimeout(() => root?.querySelectorAll('.drop').forEach(n => n.classList.remove('drop'))); d.ghost?.remove(); d.node.classList.remove('held');
     if (d.u) { d.node.style.removeProperty('--dx'); d.node.style.removeProperty('--dy'); cur?.d3?.put(d.u.id, { at: root?.querySelector(`[data-uid="${d.u.id}"]`)?.unit3d?.at || d.u.at }); cur?.d3?.put(d.u.id, null); }
   }
+  const mouse = [innerWidth / 2, innerHeight / 2]; addEventListener('pointermove', e => { mouse[0] = e.clientX; mouse[1] = e.clientY; }, { passive: true });
   document.addEventListener('dragover', follow); addEventListener('dragend', release); addEventListener('drop', release, true); // before the drop redraws the board
 
   /* Tacticians: the River Sprite for everyone. Right-click sends the player's own one walking, as in the game. */
   const TAC = { me: { at: [1195, 1890], to: null }, op: { at: [2810, 2130] } }, SPEED = 720; // game units per second
   const COLORS = ['#e07a2e', '#8f8cff', '#36c5d8', '#e6c93a', '#e45fae', '#49c26b', '#b06be8', '#dd4d43'];
   const plate = t => `<div class="ig-tac ${t.me ? 'me' : 'op'}" data-tac="${t.me ? 'me' : 'op'}"><span class="ig-tacpic"><img src="${TL.img.tactician('1') || ''}" alt="" draggable="false"></span><span class="ig-plate"><small>${TL.esc(t.name)}</small><b>${t.level}</b><i><u style="width:${TL.clamp(t.hp, 0, 100)}%;background:${COLORS[(t.color || 0) % 8]}"></u></i></span></div>`;
-  function seat(el, at) { const p = cur.view.at(at[0], 0, at[1]), c = cur.view.crop; el.style.left = p.x / c.w * 100 + '%'; el.style.top = p.y / c.h * 100 + '%'; }
+  function seat(el, at) { /* on the field */ const p = cur.view.at(at[0], 0, at[1]), c = cur.view.crop; el.style.left = p.x / c.w * 100 + '%'; el.style.top = p.y / c.h * 100 + '%'; }
   let walking = 0;
   function walk(now, last = now) {
-    const t = TAC.me, el = root?.querySelector('[data-tac=me]'); walking = 0; if (!t.to) return;
+    const t = TAC.me, el = root?.querySelector('[data-tac=me]'); walking = 0; if (!t.to || t.fly) return;
     const dx = t.to[0] - t.at[0], dz = t.to[1] - t.at[1], left = Math.hypot(dx, dz), step = Math.min(left, (now - last) / 1000 * SPEED), end = left <= step + 1;
     if (left) t.at = end ? t.to : [t.at[0] + dx / left * step, t.at[1] + dz / left * step];
     if (left > 1) t.angle = Math.atan2(dx, -dz); if (end) t.to = null;
@@ -77,6 +78,7 @@
   let orbs = [], openOrb = null;
   const orbNode = id => root?.querySelector(`[data-orb="${id}"]`);
   function touch() { orbs.slice().forEach(o => { if (o.air > performance.now() || Math.hypot(o.at[0] - TAC.me.at[0], o.at[1] - TAC.me.at[1]) > 115 || o.stuck) return; const n = orbNode(o.id), got = openOrb?.(o.id); if (!got) { o.stuck = true; setTimeout(() => { o.stuck = false; }, 2500); return; } orbs = orbs.filter(x => x !== o); if (n) burst(n, o.at, got); }); }
+  function shove(t, k, to) { const from = t.at.slice(); TL.tactician.leap(from, [TL.clamp(to[0], 1130, 2870), TL.clamp(to[1], 1000, 3000)], { ms: 320, high: .18 }, o => { t.at = o.at; const n = root?.querySelector(`[data-tac=${k}]`); if (n && cur) { seat(n, o.at); cur.d3?.put('tac:' + k, { at: o.at, y: o.y, angle: t.angle }); } }); }
   function burst(n, at, got) { // it pops into light; items float up, gold jumps out as coins
     n.remove(); const b = document.createElement('div'); b.className = 'orb-pop'; b.innerHTML = '<i></i>' + '<s></s>'.repeat(7) + got.map(([k, v], i) => k === 'gold' ? Array.from({ length: Math.min(12, v + 2) }, (_, j) => `<u style="--a:${(j * 137 % 360)}deg;--d:${(j % 4) * 40}ms"></u>`).join('') : k === 'item' ? `<b style="--i:${i}">${TL.ui.item(v)}</b>` : `<b style="--i:${i}"><img src="${(window.TFT_CONSUMABLE_ASSETS || {})[v] || ''}" alt=""></b>`).join('');
     const l = fxLayer(); if (!l) return; l.append(b); seat(b, at); setTimeout(() => b.remove(), 1300);
@@ -156,11 +158,27 @@
       cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); el.innerHTML = list.map(plate).join('');
       return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); return { id: 'tac:' + k, tactician: true, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
     },
-    plate, mark,
+    plate, mark, TAC,
+    act(who, name, o) { const t = TAC[who]; if (t?.fly || t?.to && !o?.force) { if (!o?.force) return; } cur?.d3?.act('tac:' + who, name, o); },
+    /* Back from the stage: out of black, a portal opens on the far side, the player's tactician flies out of it and lands on the stone by the bench */
+    arrive() {
+      const T = TL.tactician, me = TAC.me, G = cur?.view.arena.portal; if (!cur || !G) return; const field = cur.field, dark = document.createElement('i'); dark.className = 'tac-dark'; root.append(dark); setTimeout(() => dark.remove(), 700);
+      me.to = null; me.fly = true; me.at = G.at.slice(); const el = () => root?.querySelector('[data-tac=me]'), hide = h => { const n = el(); if (n) n.style.visibility = h ? 'hidden' : ''; }; hide(true); cur.d3?.put('tac:me', { at: me.at, y: -9 });
+      setTimeout(() => T.portal(fxLayer(), cur.view, G.at, 2650), 420);
+      setTimeout(() => { if (cur?.field.isConnected) cur.d3?.act('tac:me', T.who().land, { fit: 1.25 }); T.leap(G.at, G.land, { ms: 1050, high: 1.5 }, o => { me.at = o.at; me.angle = o.angle; const n = el(); hide(false); if (n && cur) { seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:me', { at: o.at, y: o.y, angle: o.angle }); } if (o.done) { me.fly = false; me.angle = 2.6; cur?.d3?.put('tac:me', { at: o.at, angle: me.angle }); touch(); if (me.to && !walking) walk(performance.now()); } }); }, 720);
+    },
+    /* The winner's boom. won: by the player; units: [[x, z]] that still stand; stage: damage of the stage; onHit(total) */
+    boom(won, units, stage, onHit) {
+      if (!cur) return; const T = TL.tactician, w = T.who(), [a, b] = won ? [TAC.me, TAC.op] : [TAC.op, TAC.me], A = won ? 'me' : 'op', Z = won ? 'op' : 'me', d3 = cur.d3; if (!won) { TAC.me.to = null; TAC.me.fly = true; setTimeout(() => { TAC.me.fly = false; if (TAC.me.to && !walking) walk(performance.now()); }, 2300); } // hit: it cannot walk for a moment
+      const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a);
+      T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { d3?.act('tac:' + Z, w.hurt); if (last) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], l = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / l * 80, b.at[1] + dz / l * 80]); } onHit?.(n, last); } });
+    },
     /* The fight begins: whatever unit is still in the player's hand goes back to where it stood */
     letGo() { if (drag?.u) { release(); } },
     /* One treasure over its stone cup per 10 gold (at most 5): the client's own model, drawn for each cup with the game camera.
        Corner of each picture on the 1920×1080 screen: mine from the bottom up, the opponent's from the top down. */
+    canEmote: () => !!(cur && root?.isConnected || TL.concert.me),
+    emoteWheel() { const b = root.getBoundingClientRect(); TL.tactician.emotes(root, [TL.clamp(mouse[0] - b.left, 130, b.width - 130), TL.clamp(mouse[1] - b.top, 110, b.height - 110)], name => { if (TL.concert.me) TL.concert.act(name); else { TAC.me.to = null; cur?.d3?.act('tac:me', name); } }); },
     gold(view, mine, theirs) {
       const G = view.arena.gold;
       const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = G[away ? 'theirs' : 'mine'][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${G.w * 100 / c.w}%;height:${G.h * 100 / c.h}%;background-image:url(${G.sheet});background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');

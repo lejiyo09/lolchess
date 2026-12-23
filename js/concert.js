@@ -22,7 +22,7 @@
   function frame(t) {
     const s = now; if (!s) return; s.raf = requestAnimationFrame(frame); const dt = Math.min(.1, (t - s.last) / 1000); s.last = t;
     if (!s.el.isConnected || document.hidden) return;
-    const L = s.o.live?.();
+    if (s.gone) return; const L = s.o.live?.();
     for (const u of s.units) {
       const by = L ? L.by[u.i] : null;
       if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, angle: o.angle }); continue; }
@@ -43,6 +43,17 @@
       if (to) { if (step(p, to, speed * dt) && !p.chase) p.to = null; seat(s, p.node, p.at); s.d3.put(p.uid, { at: p.at, run, angle: p.angle }); }
       if (p.me && L && out && !p.carry && !s.asked) { const u = s.units.filter(x => L.by[x.i] == null && far(x.at, p.at) < TOUCH).sort((a, b) => far(a.at, p.at) - far(b.at, p.at))[0]; if (u) { s.asked = true; p.chase = null; s.onPick?.(u.i); s.asked = false; } }
     }
+  }
+  /* The end of the round: a portal opens under everyone, they leap across the stage into the one opposite and take what they carry with them */
+  function leave() {
+    const s = now, T = TL.tactician; if (!s || s.gone || !s.el.isConnected) return; s.gone = true; s.el.querySelector('.cc-arrow')?.remove(); s.players.forEach(p => { if (p.gate) p.gate.hidden = true; });
+    PETALS.forEach(at => { T.portal(s.layer, s.view, at).style.zIndex = 1; });
+    s.players.forEach((p, i) => {
+      const k = PETALS.indexOf(PETALS.find(x => x[0] === p.home[0] && x[1] === p.home[1])), to = PETALS[(k + 4) % 8], start = p.at.slice(); s.d3.act(p.uid, T.who().leap, { fit: .95 });
+      setTimeout(() => T.leap(start, to, { ms: 780 + (i * 37 % 5) * 25, high: 3.1 }, o => { if (now !== s) return;
+        for (const [n, id, dx] of [[p.node, p.uid, 0], p.carry && [p.carry.node, p.carry.id, 90]].filter(Boolean)) { const at = [o.at[0] + dx, o.at[1]]; seat(s, n, at); n.style.setProperty('--fly', (o.y * 212 * s.view.at(...[at[0], 0, at[1]]).scale / s.view.crop.h * s.field.clientHeight).toFixed(1) + 'px'); s.d3.put(id, { at, y: o.done ? -9 : o.y, angle: o.angle }); n.hidden = o.done; }
+      }), 60);
+    });
   }
   function close() { if (!now) return; cancelAnimationFrame(now.raf); now.d3.stop(); now.el.remove(); now = null; }
 
@@ -75,7 +86,7 @@
   }
 
   TL.concert = {
-    close,
+    close, leave, act(name) { const s = now; if (s?.me && !s.gone) { s.me.to = null; s.d3.act('me', name); } },
     /* Off the screen for a moment (the player looks at a field), everything stays where it is */
     hide() { if (now) { now.d3.stop(); now.el.remove(); } },
     /* host element · { key, players: [{ id, me, name, level, hp, color, release }], units: [{ champ, item }], host: { champ, title, text },

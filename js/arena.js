@@ -29,6 +29,7 @@
       outer: 'assets/arenas/default-outer.webp',
       fires: [[1036, 175, 999], [2892, 175, 995], [2971, 172, 3057], [1120, 170, 3055]],
       gold: { sheet: 'assets/ui/gold-pods.webp', w: 81, h: 58, mine: [[367.5, 496.5], [385, 436], [401.5, 378.5], [417.5, 324], [432.5, 272]], theirs: [[1355.5, 209], [1366, 257], [1377, 308], [1389, 362], [1401.5, 419]] },
+      portal: { at: [2000, 2390], land: [1165, 1350] }, // where a tactician comes out and lands
       props: { hype: [2905, 1600], table: [1150, 1380], fans: [800, 1930] },
     },
   };
