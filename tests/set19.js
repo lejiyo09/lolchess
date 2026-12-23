@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const path = require('path');
     s.board = [{ id: 'm', champ: 'dr-mundo', star: 2, items: [], pos: 3 }, { id: 'g', champ: 'garen', star: 2, items: [], pos: 4 }];
     TL.views.sim._api.startPlanning(); o.contract = s.cons.contract === 1;
     s.board.push({ id: 'z', champ: 'malzahar', star: 2, items: [], pos: 5 }); s.trk.instruments = [1, 2, 3, 4, 5]; s.trk.malzDmg = 60000; TL.views.sim.render(); o.baron = !!s.unlocked['baron-nashor'];
-    s.board.push({ id: 'b', champ: 'baron-nashor', star: 1, items: [], pos: 10 }); TL.views.sim.render(); o.baronSlots = document.querySelector('.hud') && /\/7/.test(document.querySelector('.hud').textContent);
+    s.board.push({ id: 'b', champ: 'baron-nashor', star: 1, items: [], pos: 10 }); TL.views.sim.render(); o.baronSlots = TL.views.sim._api.usedTeamSlots(s.board) - s.board.length === 1;
     s.board = [{ id: 'mf', champ: 'miss-fortune', star: 2, items: [], pos: 3 }]; s.trk.score8 = 49990; const g0 = s.gold;
     s.phase = 'planning'; s.stage = 4; s.round = 2; TL.views.sim._api.fight(); TL.views.sim._api.finishBattle(); o.prize8 = s.trk.prizes8 >= 1;
     s.board = [{ id: 's', champ: 'seraphine', star: 2, items: [], pos: 3 }, { id: 'a', champ: 'garen', star: 2, items: [], pos: 4 }]; s.bench = Array(9).fill(null);

@@ -13,9 +13,9 @@
     const i = new Image(); if (!urgent) i.fetchPriority = 'low'; i.decoding = 'async'; i.onload = () => { if (hold) { keep.push(i); i.decode?.().catch(() => {}); } ok(); }; i.onerror = () => { seen.delete(src); ok(); }; i.src = src; });
     urgent ? pictures.jobs.unshift(job) : pictures.jobs.push(job); };
   const model = url => { if (url && !seen.has(url)) { seen.add(url); models.jobs.push(async () => { if (!await TL.models.kept(url)) await TL.models.bytes(url, true); }); } };
-  // Every picture the game's own style sheet names (HUD, frames, buttons)
-  const styled = () => { const out = new Set(); for (const sheet of document.styleSheets) { if (!/ingame\.css/.test(sheet.href || '')) continue; let rules = []; try { rules = sheet.cssRules; } catch (e) { continue; }
-    for (const r of rules) for (const m of r.cssText.matchAll(/url\("((?:https:|\.\.\/|assets\/)[^"]+)"\)/g)) out.add(new URL(m[1], sheet.href).href); } return out; };
+  // Every picture the game's own style sheet names (HUD, frames, buttons), read from the file's text: the browser's list of rules is slow to write out
+  const styled = async () => { const link = document.querySelector('link[href*="ingame.css"]'); if (!link || location.protocol === 'file:') return [];
+    try { return [...new Set([...(await (await fetch(link.href)).text()).matchAll(/url\(["']?((?:https:|\.\.\/)[^"')]+)["']?\)/g)].map(m => new URL(m[1], link.href).href))]; } catch (e) { return []; } };
   const thrifty = () => navigator.connection?.saveData;
 
   /* What the next minute can bring: opened models for these units, and the shop's pictures. Called after the simulator draws. */
@@ -30,7 +30,7 @@
   }
   function start() { // once: soon after the app opens, or with the simulator
     if (started) return; started = true;
-    styled().forEach(u => picture(u, true));
+    styled().then(l => { l.forEach(u => picture(u, true, true)); pump(); });
     const M = window.TFT_MODELS || {}, champs = TL.data.champs().slice().sort((a, b) => a.cost - b.cost), packed = location.protocol !== 'file:', url = (kind, id) => packed ? TL.models.file(kind, id) : null;
     if (packed || TL.localModels.count) TL.loadModelViewer().catch(() => {});
     champs.forEach(c => picture(TL.img.champ(c.id), true)); (TL.data.items?.() || []).forEach(i => picture(TL.img.item(i.id), true));

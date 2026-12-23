@@ -25,7 +25,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('게임 시작 자석 제거기 5개', st === 5, String(st));
   ok('소모품 버튼 표시', await p.$('[data-cons="remover"]') !== null);
   // pick Speedy Double Kill through the real augment flow
-  const aug = await p.evaluate(() => { const s = TL.state.sim; s.phase = 'augment'; s.augOffer = ['speedy-double-kill', 'recombobulator', 'gain-21-gold']; TL.save(); TL.go('dashboard'); TL.go('sim'); return true; });
+  const aug = await p.evaluate(() => { const s = TL.state.sim; const a = TL.data.aug('speedy-double-kill'); s.phase = 'augment'; [s.stage, s.round] = a.rounds[0].split('-').map(Number); s.augTier = a.tier; s.augOffer = [a, ...TL.data.augs().filter(x => x !== a && x.tier === a.tier && x.status !== 'disabled' && x.rounds.includes(a.rounds[0])).slice(0, 2)].map(x => x.id); TL.save(); TL.go('dashboard'); TL.go('sim'); return true; });
   await p.waitForTimeout(150); await p.click('[data-aug="speedy-double-kill"]'); await p.waitForTimeout(150);
   const after = await p.evaluate(() => ({ items: TL.state.sim.items.slice(), aug: TL.state.sim.augments.map(a => a.id) }));
   ok('증강 선택 → 구인수의 격노검 실제 지급', after.items.includes('guinsoos-rageblade') && after.aug.includes('speedy-double-kill'), after.items.join(','));
@@ -45,13 +45,13 @@ const { chromium } = require('playwright'); const path = require('path');
   const pv3 = await p.evaluate(() => TL.state.sim.cons.remover);
   ok('PvE(크립) 라운드 → 자석 제거기 +1', pv2 !== 'pve' || pv3 === pv + 1, `${pv2} ${pv}→${pv3}`);
   // choice (artifact anvil) flow
-  await p.evaluate(() => { const s = TL.state.sim; s.phase = 'augment'; s.augOffer = ['portable-forge', 'gain-21-gold', 'recombobulator']; TL.save(); TL.go('dashboard'); TL.go('sim'); });
+  await p.evaluate(() => { const s = TL.state.sim; const a = TL.data.aug('portable-forge'); s.phase = 'augment'; [s.stage, s.round] = a.rounds[0].split('-').map(Number); s.augTier = a.tier; s.augOffer = [a, ...TL.data.augs().filter(x => x !== a && x.tier === a.tier && x.status !== 'disabled' && x.rounds.includes(a.rounds[0])).slice(0, 2)].map(x => x.id); TL.save(); TL.go('dashboard'); TL.go('sim'); });
   await p.waitForTimeout(150); await p.click('[data-aug="portable-forge"]'); await p.waitForTimeout(150);
   const nOpt = (await p.$$('[data-pickc]')).length; await p.click('[data-pickc]'); await p.waitForTimeout(120);
   const art = await p.evaluate(() => TL.state.sim.items.filter(i => TL.data.item(i)?.type === 'artifact').length);
   ok('휴대용 대장간 → 유물 4개 중 선택 → 지급', nOpt === 4 && art === 1, `${nOpt}개 제시, 유물 ${art}`);
   // conditional / ongoing augment effects (triggers) and combat buffs
-  await p.evaluate(() => { const s = TL.state.sim; s.phase = 'augment'; s.augOffer = ['caster-apprentice', 'kingslayer', 'gain-21-gold']; TL.save(); TL.go('dashboard'); TL.go('sim'); });
+  await p.evaluate(() => { const s = TL.state.sim; const a = TL.data.aug('caster-apprentice'); s.phase = 'augment'; [s.stage, s.round] = a.rounds[0].split('-').map(Number); s.augTier = a.tier; s.augOffer = [a, ...TL.data.augs().filter(x => x !== a && x.tier === a.tier && x.status !== 'disabled' && x.rounds.includes(a.rounds[0])).slice(0, 2)].map(x => x.id); TL.save(); TL.go('dashboard'); TL.go('sim'); });
   await p.waitForTimeout(120); await p.click('[data-aug="caster-apprentice"]'); await p.waitForTimeout(120);
   const ca = await p.evaluate(() => (TL.state.sim.augTrig || []).filter(t => t.aid === 'caster-apprentice').map(t => [t.on, t.n, t.grants[0].id]));
   ok('견습 마법사: 플레이어 전투 3회 후 쓸데없이 큰 지팡이 트리거 등록', JSON.stringify(ca) === JSON.stringify([['pcombat', 3, 'needlessly-large-rod']]), JSON.stringify(ca));

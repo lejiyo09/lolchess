@@ -45,8 +45,11 @@
   function startHb(fn) { P.hbFn = fn; if (!hbOn) { hbOn = true; bgEvery(hbTick, HB); } }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; const now = Date.now(); P.seen = Math.max(P.seen, now - HB); P.members.forEach(m => { if (!m.self && m.conn) m.seen = Math.max(m.seen || 0, now - HB); }); }); // back from a hidden tab: judge from now on
   const peerOpts = () => Object.assign({ debug: 0 }, set().mpPeer || {});
+  let asked = 0; // the library is fetched when a room is made or joined for the first time
+  const needPeer = next => { const turn = ++asked, done = ok => { if (turn !== asked) return; if (ok && window.Peer) return next(); M.err = 'P2P 라이브러리를 불러오지 못했어.'; emit('status'); };
+    const el = document.createElement('script'); el.src = 'js/vendor/peerjs.min.js?v=' + TL.APP_VERSION; el.onload = () => done(true); el.onerror = () => { el.remove(); done(false); }; document.head.append(el); };
   function p2pHost(room, name) {
-    if (!window.Peer) { M.err = 'P2P 라이브러리를 불러오지 못했어.'; return emit('status'); }
+    if (!window.Peer) return needPeer(() => p2pHost(room, name));
     const peer = new window.Peer(PREFIX + room, peerOpts()); P.peer = peer;
     peer.on('open', id => { if (P.members.has(id)) return; /* broker re-open after reconnect */ const me = { id, name, send: handle, self: true }; P.members = new Map([[id, me]]); M.started = false; handle({ t: 'welcome', id, host: id, room }); hostRoster();
       startHb(() => { const now = Date.now(); P.members.forEach(m => { if (m.self) return;
@@ -96,7 +99,7 @@
     if (m.away) return; m.away = Date.now(); m.conn = null; m.outq = []; m.send = x => { if (x && x.t === 'ping') return; m.outq.push(x); if (m.outq.length > QMAX) m.outq.shift(); };
   }
   function p2pJoin(room, name) {
-    if (!window.Peer) { M.err = 'P2P 라이브러리를 불러오지 못했어.'; return emit('status'); }
+    if (!window.Peer) return needPeer(() => p2pJoin(room, name));
     const peer = new window.Peer(peerOpts()); P.peer = peer; let opened = false; P.outq = [];
     const fail = setTimeout(() => { if (!opened) { M.err = `방 ${room}에 연결하지 못했어. 코드를 확인하거나, 호스트가 방을 열어 두었는지 확인해.`; disconnect(true); emit('status'); } }, 15000);
     const dial = () => { // one data channel to the host (first join or a rejoin with the same peer id → same seat)
@@ -150,6 +153,7 @@
   function hostBye() { if (!P.peer || !M.id || M.id !== M.host) return; P.members.forEach(m => { if (!m.self && m.conn) try { m.conn.send({ t: 'bye' }); } catch {} }); }
   window.addEventListener('pagehide', hostBye);
   function disconnect(silent) {
+    asked++;
     hostBye();
     const ws = M.ws; M.ws = null; if (ws) try { ws.close(); } catch {}
     clearInterval(P.hb); P.hb = null; P.hbFn = null; if (P.rc) { clearInterval(P.rc.timer); P.rc = null; } P.outq = []; const pc = P.conn; P.conn = null; if (pc) try { pc.close(); } catch {}

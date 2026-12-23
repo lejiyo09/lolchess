@@ -48,7 +48,7 @@
       const seen = {}; champions.forEach(c => { if (seen[c.id]) c.id += '-' + (++seen[c.id]); else seen[c.id] = 1; });
       traits.forEach(t => { t.champions = champions.filter(c => c.traits.includes(t.name)).map(c => c.name); });
       const augments = (sd.augments || []).map(a => items[a]).filter(Boolean).map(a => ({ id: slug(a.name || a.apiName), name: a.name, tier: /_III|Prismatic|T3/i.test(a.apiName + (a.icon || '')) ? 'Prismatic' : /_II|Gold|T2/i.test(a.apiName + (a.icon || '')) ? 'Gold' : 'Silver', description: clean(a.desc, a.effects), kind: (a.associatedTraits || []).length ? 'trait' : 'general', categories: [], relatedTraits: (a.associatedTraits || []).map(x => traits.find(t => t.apiName === x)?.name).filter(Boolean), numbers: a.effects || null, status: 'unverified', apiName: a.apiName }));
-      const auSeen = {}; augments.forEach(a => { if (auSeen[a.id]) a.id += '-' + (++auSeen[a.id]); else auSeen[a.id] = 1; });
+      const auSeen = {}; augments.forEach(a => { a.rounds = TL.data.augRounds(a.id); if (auSeen[a.id]) a.id += '-' + (++auSeen[a.id]); else auSeen[a.id] = 1; });
       const b = TL.clone(TL.data.bundle());
       const meta = (n) => ({ set: sd.number, patch: patchLabel, source: ['CommunityDragon ' + mutator], updated: TL.today(), status, count: n });
       b.champions = { meta: meta(champions.length), champions }; b.traits = { meta: meta(traits.length), traits };
