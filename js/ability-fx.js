@@ -1,7 +1,9 @@
 /* TFT Lab — draws the abilities of a running battle on the arena: projectiles, lines, cones, blasts, zones, shields, dashes.
    The engine (js/battle.js) reports what happened as ['v', kind, caster, data] with points on the board plane (1 = one hex), so what
    is drawn is exactly the area that was hit. Colours are taken from the textures of each champion's Set 19 model; the glass-like shields, glowing ground discs and
-   blue / orange damage numbers follow footage of a Set 19 game. Set 19's own particle files are not published. */
+   blue / orange damage numbers follow footage of a Set 19 game. Projectiles, hits, ground rings and the small pieces that fly off are the
+   champions' own pictures from the Set 19 game client (ART below), fetched when a battle needs them; how they move is drawn here,
+   because the client's particle definitions are not published. A champion without such a picture keeps the drawn shape. */
 'use strict';
 (function (TL) {
   // champion: [main colour, second colour, projectile]
@@ -20,6 +22,108 @@
     'miss-fortune': ['#ff4ad8', '#ff9a4a', 'ball'], mordekaiser: ['#ff7a22', '#ffc64a', 'orb'], nidalee: ['#ff9a3a', '#ff4a9a', 'spear'], 'nunu-and-willump': ['#ff5ad0', '#4ae8ff', 'orb'], pyke: ['#c05aff', '#4affe8', 'blade'], rell: ['#ffc84a', '#9a8aff', 'orb'], taliyah: ['#4ac8ff', '#ffe04a', 'rock'], teemo: ['#b0ff3a', '#ff4ab0', 'mushroom'],
     'twisted-fate': ['#ff4a3a', '#ffd86a', 'card'], vi: ['#ffc04a', '#5ad8ff', 'orb'], vladimir: ['#5a7aff', '#ff4a5a', 'blood'], zeri: ['#a08aff', '#ffcf5a', 'bolt'], 'baron-nashor': ['#ffa83a', '#c05aff', 'note'], rakan: ['#ff6a9a', '#ffd0a0', 'feather'], smeech: ['#ffc03a', '#ff6a6a', 'orb'], sona: ['#4affe8', '#ff4ac0', 'note'], 'sona-k-da': ['#ff4ae8', '#ffb0f0', 'note'], 'sona-heartsteel': ['#5ab8ff', '#ff5ab0', 'note'], 'sona-pentakill': ['#ff7a2e', '#ffd35a', 'note'], 'sona-ionic-spark': ['#4affe8', '#ffd35a', 'note'], 'sona-true-damage': ['#ff8a3a', '#4affc8', 'note'],
   };
+  // champion: p projectile [picture, way it points: r l u d q(up left) s(spins) 0(upright)], a the same for basic attacks, h hit, r ring on the ground, m pieces [picture, columns, rows]; a final 1 = white picture that takes the champion's colour
+  const SRC = 'https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/set_19/content/champions/';
+  const ART = {
+    'ahri': {'p':['ahri/vfx/textures/t_ahri_skin97_e_heart_icon001','0'],'r':['ahri/vfx/textures/t_ahri_skin88_r_ring_01',1],'m':['ahri/vfx/textures/t_musicnotes',2,2,1],'h':['ahri/vfx/textures/t_ahri_skin97_vfx_orb_12_skins_ahri_skin97',1]},
+    'akali-k-da': {'p':['akali_kda/vfx/textures/p_hit_01_skins_akali_skin102','u'],'h':['akali_kda/vfx/textures/t_drmundo_skin21_streetdemonexploration_dripwipe_v03',1],'m':['akali_kda/vfx/textures/akali_decals02',2,2]},
+    'alune': {'p':['alune/vfx/textures/t_alune_skin41_ba_mis5','r'],'h':['alune/vfx/textures/t_alune_heartsteel_hit',1],'r':['alune/vfx/textures/t_alune_base_glow3',1],'m':['alune/vfx/textures/t_alune_base_start_002',2,2]},
+    'amumu': {'m':['amumu/vfx/textures/t_icon_sad',2,1]},
+    'annie': {'p':['annie/vfx/textures/t_s19_annie_lv000_other_com_a_042','d'],'m':['annie/vfx/textures/t_s19_annie_lv000_other_com_a_065',4,2]},
+    'aphelios': {'p':['aphelios/vfx/textures/t_aphelios_skin41_ass_cd_1','s'],'a':['aphelios/vfx/textures/t_aphelios_skin41_ba_mis5','r'],'h':['aphelios/vfx/textures/t_ksante_skin18_hs_impactshape_3_skins_ksante_skin18'],'r':['aphelios/vfx/textures/t_aphelios_skin41_r_explosion_4_skins_aphelios_skin41']},
+    'ashe': {'p':['ashe/vfx/textures/ashe_skin43_assets_1_465','u',1]},
+    'aurora': {'p':['aurora/vfx/textures/t_s19_aurora_lv000_other_com_002','r'],'r':['aurora/vfx/textures/t_s19_aurora_lv000_other_ord_011'],'m':['aurora/vfx/textures/t_s19_aurora_lv000_other_com_045',3,3]},
+    'baron-nashor': {'h':['baronnashor/vfx/textures/t_sett_base_crater_mesh_glow'],'r':['baronnashor/vfx/textures/t_3026_glow02_128']},
+    'briar': {'p':['briar/vfx/textures/t_trail_seq_019','r'],'h':['briar/vfx/textures/t_s19_briar_lv000_other_seq_041'],'r':['briar/vfx/textures/t_briar_lv000_ring_seq_003'],'m':['briar/vfx/textures/t_s19_briar_lv000_other_seq_045',2,2]},
+    'draven': {'p':['draven/vfx/textures/t_draven19_spell_tar_spinning01','s'],'h':['draven/vfx/textures/t_draven19_spell_tar_impact01'],'r':['draven/vfx/textures/t_draven19_spell_mis_spinning']},
+    'dr-mundo': {'r':['drmundo/vfx/textures/t_drmundo_ray4',1],'m':['drmundo/vfx/textures/t_drmundo_music1',2,2,1],'h':['drmundo/vfx/textures/t_drmundo_skin03_w_hit_flare',1]},
+    'ekko': {'h':['ekko/vfx/textures/t_ekko_skin59_glow0112_ue',1],'r':['ekko/vfx/textures/t_ekko_skin56_q_ringpop',1],'m':['ekko/vfx/textures/t_ekko_base',2,2,1]},
+    'elise': {'p':['elise/vfx/textures/t_s19_elise_lv000_other_com_066','r'],'h':['elise/vfx/textures/t_s19_elise_lv000_flare_ord_022',1],'r':['elise/vfx/textures/t_s19_elise_lv000_other_com_057']},
+    'evelynn': {'h':['evelynn/vfx/textures/t_tft19_evelynn_slash',1]},
+    'ezreal': {'p':['ezreal/vfx/textures/t_ezreal_skin78_q_mis_head_inner_05','r'],'h':['ezreal/vfx/textures/t_ezreal_skin78_q_tar_hit_02'],'r':['ezreal/vfx/textures/t_ezreal_skin78_w_head_02'],'m':['ezreal/vfx/textures/t_ezreal_skin78_stars_element_01',2,2]},
+    'gnar': {'m':['gnar/vfx/textures/t_gnar_pebbles_2x2',2,2,1]},
+    'gragas': {'h':['gragas/vfx/textures/t_gragas_tft_tar_flash1',1],'r':['gragas/vfx/textures/t_gragas_flame_ring1',1]},
+    'graves': {'p':['graves/vfx/textures/t_graves_smearwater1','d'],'h':['graves/vfx/textures/t_graves_tar_flash1',1],'m':['graves/vfx/textures/t_graves_coral',2,2]},
+    'gwen': {'h':['gwen/vfx/textures/t_s19_gwen_lv001_other_com_006'],'r':['gwen/vfx/textures/t_s19_gwen_lv001_other_com_016']},
+    'janna': {'p':['janna/vfx/textures/t_janna19_aoe_dragon','r'],'a':['janna/vfx/textures/t_janna_skin56_q_groundindicator','u'],'h':['janna/vfx/textures/t_janna_skin56_ba_flare_fire',1]},
+    'jax': {'p':['jax/vfx/textures/t_jax_attacklead','u',1],'h':['jax/vfx/textures/t_jax_skin33_11'],'m':['jax/vfx/textures/t_jax_star',2,2,1]},
+    'jhin': {'p':['jhin/vfx/textures/t_set19_jhin_base_r_bullet','u'],'a':['jhin/vfx/textures/t_set19_jhin_base_r_mis_add','u'],'r':['jhin/vfx/textures/t_set19_jhin_base_dust',1],'m':['jhin/vfx/textures/t_set19_jhin_notes_yordle',4,2,1]},
+    'jinx': {'p':['jinx/vfx/textures/t_s19_jinx_lv000_trail_seq_020','r'],'h':['jinx/vfx/textures/t_s19_jinx_lv000_flare_ord_006'],'m':['jinx/vfx/textures/t_s19_jinx_lv000_other_seq_004',2,1]},
+    'kai-sa': {'p':['kaisa/vfx/textures/t_tft19_kaisa_spark_05','u',1],'h':['kaisa/vfx/textures/t_tft19_kaisa_spark_09',1],'r':['kaisa/vfx/textures/t_tft19_kaisa_spark_015']},
+    'katarina': {'p':['katarina/vfx/textures/t_katarina_base_e_blurryblades_v5','s'],'h':['katarina/vfx/textures/t_galio_base_w_decal_blend',1]},
+    'kayle': {'p':['kayle/vfx/textures/t_kayle_skin33_ba_glow_tip','u'],'h':['kayle/vfx/textures/t_kayle_base_flame_ring'],'r':['kayle/vfx/textures/t_kayle_skin33_r_decal_explosion',1]},
+    'kayn': {'h':['kayn/vfx/textures/t_s19_kayn_tar'],'r':['kayn/vfx/textures/t_s19_kayn_kayn_tar1'],'m':['kayn/vfx/textures/t_s19_kayn_skin32_shape_1',4,2]},
+    'kennen': {'h':['kennen/vfx/textures/t_caitlyn_skin22_star01',1],'m':['kennen/vfx/textures/t_jayce_skin05_w_lightning02',3,3,1]},
+    'kobuko': {'h':['kobuko/vfx/textures/t_vayne_skin55_glow3'],'r':['kobuko/vfx/textures/t_watercircle3'],'m':['kobuko/vfx/textures/t_poppy_base_star',2,2,1]},
+    'k-sante': {'p':['ksante/vfx/textures/t_ksante_skin08_q_trail07_01','r'],'h':['ksante/vfx/textures/t_ksante_skin18_impacte_2'],'m':['ksante/vfx/textures/t_ksante_skin08_z_star02',2,2]},
+    'lee-sin': {'p':['leesin/vfx/textures/t_set19_leesin_decal_01','r'],'h':['leesin/vfx/textures/t_set19_leesin_spark_04'],'r':['leesin/vfx/textures/t_set19_leesin_decal_07'],'m':['leesin/vfx/textures/t_set19_leesin_flipbook_08',2,2,1]},
+    'leona': {'h':['leona/vfx/textures/t_leona_spark1',1],'r':['leona/vfx/textures/t_leona_weapon2',1]},
+    'lillia': {'h':['lillia/vfx/textures/t_lillia_skin102_p_sparkle_cas_skins_akali_skin103'],'r':['lillia/vfx/textures/t_lillia_weapon3']},
+    'locke': {'p':['locke/vfx/textures/t_locke_w_blades_tar_01','d',1],'h':['locke/vfx/textures/t_locke_base_r_aoe_tar_mid',1],'m':['locke/vfx/textures/t_locke_base_4x4fire',2,2,1]},
+    'lucian': {'p':['lucian/vfx/textures/t_tft19_lucian_spark_05','u'],'h':['lucian/vfx/textures/t_tft19_lucian_spark_09'],'m':['lucian/vfx/textures/t_tft19_lucian_spark_01',4,2,1]},
+    'lulu': {'h':['lulu/vfx/textures/t_set19_lulu_spark_03'],'r':['lulu/vfx/textures/t_set19_lulu_circle_01'],'m':['lulu/vfx/textures/t_set19_lulu_flipbook_07',2,2,1]},
+    'lux': {'p':['lux/vfx/textures/t_s19_lux_lv000_trail_com_001','r',1],'h':['lux/vfx/textures/t_s19_lux_lv000_object_com_045']},
+    'malzahar': {'p':['malzahar/vfx/textures/t_malzahar_kin28_ba_bolt','u',1],'h':['malzahar/vfx/textures/t_malzahar_skin28_r_symbol_01',1],'r':['malzahar/vfx/textures/t_malzahar_skin28_w_glow',1]},
+    'mel': {'h':['mel/vfx/textures/t_mel_weapon']},
+    'miss-fortune': {'p':['missfortune/vfx/textures/t_missfortune_arrow2','u'],'h':['missfortune/vfx/textures/t_missfortune_skin07_glow'],'r':['missfortune/vfx/textures/t_missfortune_poppy_base_circle',1],'m':['missfortune/vfx/textures/t_missfortune_poppy_ba_tar_hit_3',2,2]},
+    'mordekaiser': {'h':['mordekaiser/vfx/textures/t_spark_star_2',1],'r':['mordekaiser/vfx/textures/t_galio_base_p_dust_01',1],'m':['mordekaiser/vfx/textures/t_poolpart_ritobeach_base_fireshapes_00',2,2]},
+    'nasus': {'h':['nasus/vfx/textures/t_rainbowflash']},
+    'neeko': {'p':['neeko/vfx/textures/t_neeko_missile_stylized_shape01','r',1],'h':['neeko/vfx/textures/t_neeko_skin1_emote_pointstaradd_chibi_zoe_base1',1],'r':['neeko/vfx/textures/t_neeko_center_burst_ring_01',1],'m':['neeko/vfx/textures/t_neeko_skin84',3,3]},
+    'nidalee': {'h':['nidalee/vfx/textures/t_nidalee_set19_tar_08'],'r':['nidalee/vfx/textures/t_nidalee_set19_spin09'],'m':['nidalee/vfx/textures/t_nidalee_set19_petals',2,2]},
+    'nunu-and-willump': {'m':['nunu/vfx/textures/t_nunu_skin16_particles_1_1005_ue',2,2,1]},
+    'olaf': {'h':['olaf/vfx/textures/t_itemzhonya_spark']},
+    'pyke': {'h':['pyke/vfx/textures/t_pyke_set19_decal_spell'],'m':['pyke/vfx/textures/t_pyke_set19_decal_spell_eyes',2,2]},
+    'qiyana': {'p':['qiyana/vfx/textures/t_qiyana_skin51_r_decal_07','d'],'r':['qiyana/vfx/textures/t_qiyana_skin51_w_mis_earth_19']},
+    'rakan': {'h':['rakan/vfx/textures/t_rakan_flash',1],'r':['rakan/vfx/textures/t_rakan_skin38_w_indicator_ring1_linework2'],'m':['rakan/vfx/textures/t_rakan_skin38_crystal_01',2,2,1]},
+    'renekton': {'m':['renekton/vfx/textures/t_boom_merdragon_linearsplashes_03',2,2]},
+    'senna': {'p':['senna/vfx/textures/t_senna_skin81_w_head_mis_3','u'],'h':['senna/vfx/textures/t_sennap_stack_2'],'r':['senna/vfx/textures/t_senna_ringpop',1]},
+    'seraphine': {'h':['seraphine/vfx/textures/t_seraphine_star2',1],'m':['seraphine/vfx/textures/t_seraphine_music',2,2,1]},
+    'sett': {'h':['sett/vfx/textures/t_sett_skin41_batar'],'m':['sett/vfx/textures/t_sett_base_w_metalshards_02',2,2]},
+    'shyvana': {'p':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_025','l'],'h':['shyvana/vfx/textures/t_s19_shyvana_lv000_flare_seq_012'],'r':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_032',1],'m':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_seq_031',2,2]},
+    'swain': {'r':['swain/vfx/textures/t_tft19_swain_floor_outline_skinny',1]},
+    'taric': {'r':['taric/vfx/textures/t_taric_thumbsdown_radial_01',1]},
+    'teemo': {'h':['teemo/vfx/textures/t_ezreal_skin21_e_star_1_256',1],'m':['teemo/vfx/textures/t_jagged_bits3',2,2,1]},
+    'tibbers': {'p':['tibbers/vfx/textures/t_base_slash','u',1]},
+    'tristana': {'h':['tristana/vfx/textures/t_petchibitristana_skin3_emote_lux_magma_flash'],'m':['tristana/vfx/textures/t_base_ground_splashes',2,2,1]},
+    'twisted-fate': {'p':['twisted_fate/vfx/textures/t_twistedfate_base_z_cardbacktxt','s'],'h':['twisted_fate/vfx/textures/t_twistedfate_motes'],'r':['twisted_fate/vfx/textures/t_twistedfate_border_light',1]},
+    'varus': {'r':['varus/vfx/textures/t_3161_base_deflectionripples_big',1],'h':['varus/vfx/textures/t_base_stardust']},
+    'vayne': {'p':['vayne/vfx/textures/t_vayne_skin67_ba_mis_bullet','u']},
+    'vi': {'h':['vi/vfx/textures/t_diana_skin27_spark'],'r':['vi/vfx/textures/t_vi_skin11_z_ring_01'],'m':['vi/vfx/textures/t_vi_skin11_z_tri_bits',2,2]},
+    'viego': {'h':['viego/vfx/textures/t_malphite_skin16_flash_01',1],'m':['viego/vfx/textures/t_poolpart_ritobeach_base_fireshapes_00',2,2]},
+    'vladimir': {'h':['vladimir/vfx/textures/t_boom_ionicspark_maid_tx_13'],'r':['vladimir/vfx/textures/t_vlad_counter_5gem'],'m':['vladimir/vfx/textures/t_blitzcrank_base_blobbies03',2,2,1]},
+    'wukong': {'h':['wukong/vfx/texture/t_wukong_sparkle'],'r':['wukong/vfx/texture/t_wukong_flares_03',1]},
+    'xayah': {'p':['xayah/vfx/textures/t_xayah_skin26_ba_feather_01','u'],'h':['xayah/vfx/textures/t_xayah_skin26_ba_tarhitflash']},
+    'yasuo': {'p':['yasuo/vfx/textures/t_yasuo_skin97_r_head02','r'],'h':['yasuo/vfx/textures/t_yasuo_skin97_r_tar'],'r':['yasuo/vfx/textures/t_yasuo_skin97_e_decal02'],'m':['yasuo/vfx/textures/t_yasuo_skin97_spikes_01',2,2]},
+    'yone': {'h':['yone/vfx/textures/t_yone19_tar_flare_red']},
+    'yunara': {'p':['yunara/vfx/textures/t_s19_yunara_lv000_trail_com_a_005','r'],'m':['yunara/vfx/textures/t_s19_yunara_lv000_other_ord_002',2,2]},
+    'yuumi': {'r':['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8',1],'m':['yuumi/vfx/textures/yuumi_skin49_cyber_fish',2,1,1]},
+    'zac': {'p':['zac/vfx/textures/t_zac_bubble_alpha','0'],'h':['zac/vfx/textures/t_zac_cream_plane'],'m':['zac/vfx/textures/t_zac_splash_2x2',2,2]},
+    'zeri': {'p':['zeri/vfx/textures/t_lightning_03','r'],'h':['zeri/vfx/textures/textures_/t_leona_skin53_nova_ground07']},
+    'zoe': {'p':['zoe/vfx/textures/t_zoe_lightwrite02','r'],'h':['zoe/vfx/textures/t_zoe_glow_004'],'r':['zoe/vfx/textures/t_zoe_flare2']},
+    'sona': {'h':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_tar',1],'r':['sona/champion/vfx/heartsteel_textures/t_tft19_djsona_shield_ring_base',1],'m':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_motes',2,2,1]},
+    'sona-heartsteel': {'p':['sona/champion/vfx/heartsteel_textures/t_tft19_sona_heartsteel_wave_front','q'],'a':['sona/champion/vfx/heartsteel_textures/t_tft19_djsona_heartsteel_ba_head','u',1],'r':['sona/champion/vfx/heartsteel_textures/t_tft19_djsona_shield_ring_base',1],'h':['sona/champion/vfx/kda_textures/t_tft19_djsona_kda_tar_burst',1]},
+    'sona-ionic-spark': {'p':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_missile_head','0'],'a':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_missile_head_small','s'],'h':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_tar',1],'m':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_motes',2,2,1]},
+    'sona-k-da': {'p':['sona/champion/vfx/kda_textures/t_tft19_sona_kda_mis_front','q'],'a':['sona/champion/vfx/kda_textures/t_tft19_djsona_kda_ba_head','u',1],'h':['sona/champion/vfx/kda_textures/t_tft19_djsona_kda_tar_burst',1],'m':['sona/champion/vfx/kda_textures/t_tft19_djsona_kda_motes',2,2,1]},
+    'sona-pentakill': {'p':['sona/champion/vfx/pentakill_textures/t_tft19_djsona_pentakill_missile_front','q'],'h':['sona/champion/vfx/pentakill_textures/t_tft19_djsona_pentakill_tar_poof',1]},
+    'sona-true-damage': {'p':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_missile_front','q'],'a':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_mis_head','u',1],'h':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_tar_logo',1],'m':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_motes',2,2,1]},
+  };
+  const art = id => ART[id] || ART[Object.keys(ART).find(k => String(id).startsWith(k + '-'))];
+  const pics = {}, HEAD = { r: 0, u: Math.PI / 2, d: -Math.PI / 2, l: Math.PI, q: Math.PI * 0.75 };
+  // One picture in one colour, at most 192 px: drawn many times in a frame
+  function pic(src, c) {
+    const key = src + (c || ''); if (key in pics) return pics[key]; pics[key] = null;
+    if (typeof Image === 'undefined') return null;
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      const s = Math.min(1, 192 / Math.max(im.width, im.height)), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.max(1, im.width * s); k.height = Math.max(1, im.height * s);
+      g.drawImage(im, 0, 0, k.width, k.height);
+      if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0, k.width, k.height); }
+      pics[key] = k;
+    };
+    im.onerror = () => { setTimeout(() => delete pics[key], 30000); };
+    im.src = SRC + src + '.png'; return null;
+  }
+  const painted = (champ, part) => { const a = art(champ)?.[part]; if (!a) return null; const c = a[a.length - 1] === 1 && (part !== 'm' || a.length === 4) ? look(champ)[part === 'h' ? 1 : 0] : null; return pic(a[0], c); };
   const look = id => LOOK[id] || LOOK[Object.keys(LOOK).find(k => String(id).startsWith(k + '-'))] || ['#cfe0ff', '#ffffff', 'orb'];
   const TAU = Math.PI * 2, sprites = {};
   const rgba = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
@@ -33,6 +137,7 @@
     const W = view.crop.w, H = view.crop.h, k = Math.min(1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, devicePixelRatio || 1)));
     // Two layers: light on the ground lies under the units, everything in the air over them
     const layers = ['ar-vlow', 'ar-vtop'].map(cls => { const c = document.createElement('canvas'); c.className = cls; c.width = Math.round(W * k); c.height = Math.round(H * k); const at = cls === 'ar-vlow' && field.querySelector(':scope > .ar-grid'); at ? at.after(c) : field.append(c); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); return g; });
+    res.units.forEach(u => 'pahrm'.split('').forEach(k => painted(u.champ, k)));
     const [low, top] = layers, U = Object.fromEntries(res.units.map(u => [u.id, u])), at = {}, list = [];
     const o0 = view.centre(0, 0), dx = view.centre(0, 1)[0] - o0[0], dz = view.centre(1, 0)[1] - o0[1];
     const G = (x, y, h = 0) => view.at(o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz); // board plane + height in hexes → screen
@@ -48,6 +153,14 @@
     const band = (p, q, w, a = 0, b = 1) => { const vx = q[0] - p[0], vy = q[1] - p[1], L = Math.hypot(vx, vy) || 1, nx = -vy / L * w, ny = vx / L * w, m = s => [p[0] + vx * s, p[1] + vy * s]; const A = m(a), B = m(b); return [G(A[0] + nx, A[1] + ny), G(B[0] + nx, B[1] + ny), G(B[0] - nx, B[1] - ny), G(A[0] - nx, A[1] - ny)]; };
     const fill = (g, pts, c, a) => { path(g, pts); g.closePath(); g.fillStyle = c; g.globalAlpha = a; g.fill(); g.globalAlpha = 1; };
     const sparks = (g, x, y, c, n, q, spread, up, seed) => { for (let i = 0; i < n; i++) { const a = (i * 2.399 + seed) % TAU, s = spread * (0.4 + ((i * 37 + seed * 11) % 10) / 16) * ease(q), p = G(x + Math.cos(a) * s, y + Math.sin(a) * s, 0.35 + up * q * (0.5 + (i % 5) / 6) - 0.7 * q * q); spot(g, p, c, p.scale * dx * 0.07 * (1 - q * 0.6), 1 - q); } };
+
+    // the champion's own picture on the arena: standing in the air, or lying on the ground
+    const put = (g, im, p, w, a, rot = 0) => { const s = w / Math.max(im.width, im.height); g.save(); g.globalAlpha = clamp(a); g.translate(p.x, p.y); if (rot) g.rotate(rot); g.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); g.restore(); };
+    const lay = (im, x, y, r, a, rot = 0) => { const o = G(x, y), u = G(x + 1, y), v = G(x, y + 1); low.save(); low.globalAlpha = clamp(a); low.transform(u.x - o.x, u.y - o.y, v.x - o.x, v.y - o.y, o.x, o.y); low.rotate(rot); low.drawImage(im, -r, -r, r * 2, r * 2); low.restore(); };
+    const pieces = (champ, x, y, n, q, spread, up, seed) => { const im = painted(champ, 'm'); if (!im) return false; const [, cs, rs] = art(champ).m, w = im.width / cs, h = im.height / rs;
+      for (let i = 0; i < n; i++) { const a = (i * 2.399 + seed) % TAU, s = spread * (0.45 + ((i * 37 + seed * 11) % 10) / 16) * ease(q), p = G(x + Math.cos(a) * s, y + Math.sin(a) * s, 0.35 + up * q * (0.5 + (i % 5) / 6) - 0.5 * q * q), S = p.scale * dx * 0.24 * (1 - q * 0.4), k = i % (cs * rs); top.save(); top.globalAlpha = clamp((1 - q) * 1.6); top.translate(p.x, p.y); top.rotate((i % 3 - 1) * q * 1.6); top.drawImage(im, k % cs * w, Math.floor(k / cs) * h, w, h, -S / 2, -S * h / w / 2, S, S * h / w); top.restore(); }
+      return true; };
+    const burst = (champ, id, q, size, seed) => { const im = painted(champ, 'h'); if (!im) return false; const p = G(...xyOf(id), 0.55); top.globalCompositeOperation = 'lighter'; put(top, im, p, p.scale * dx * size * (0.55 + 0.6 * ease(q)), (1 - q) * 1.5, (seed % 1 - 0.5) * 0.6); top.globalCompositeOperation = 'source-over'; return true; };
 
     // ---- projectiles ----
     const SHAPE = {
@@ -79,27 +192,29 @@
       const pts = []; for (let i = 0; i <= n; i++) { const s = q - tail * 0.5 * i / n; if (s < 0) break; pts.push(at(s)); }
       if (pts.length > 1) { if (e.shape === 'chain' || e.shape === 'bandage' || e.shape === 'web') neon(top, [at(0), p], e.c, r * 0.35, 0.8); else for (let i = pts.length - 1; i > 0; i--) { top.globalAlpha = (1 - i / n) * 0.75; top.strokeStyle = i % 2 ? e.c : e.c2; top.lineCap = 'round'; top.lineWidth = r * 1.5 * (1 - i / n); path(top, [pts[i], pts[i - 1]]); top.stroke(); } }
       spot(top, p, e.c, r * 3.4, 0.9); top.globalCompositeOperation = 'source-over';
+      const own = (e.ba && painted(U[e.u]?.champ, 'a')) || painted(U[e.u]?.champ, 'p');
+      if (own) { const A = art(U[e.u].champ), way = (e.ba && A.a || A.p)[1]; top.globalCompositeOperation = 'lighter'; put(top, own, p, S * 0.62 * Math.max(0.75, e.big || 1), 1, way === 's' ? t * 14 : way === '0' ? 0 : Math.atan2(p.y - z.y, p.x - z.x) + HEAD[way]); top.globalCompositeOperation = 'source-over'; return; }
       const d = SHAPE[e.shape]; if (d) { top.save(); top.translate(p.x, p.y); if (!/note|heart|star|ball|bomb|rock|disc|mushroom|confetti|card/.test(e.shape)) top.rotate(Math.atan2(p.y - z.y, p.x - z.x)); d(top, r, e.c, t); top.restore(); }
     }
     const slash = (g, id, c, q, n, big, seed) => { const [x, y] = xyOf(id), p = G(x, y, 0.55), S = p.scale * dx * (big ? 1.25 : 0.72); g.globalCompositeOperation = 'lighter';
       for (let i = 0; i < n; i++) { const s = clamp(q * 1.6 - i * 0.18); if (s <= 0 || s >= 1) continue; g.save(); g.translate(p.x, p.y); g.rotate(seed + i * 1.9); g.scale(1, 0.42); const a0 = -1.3 + 2.4 * ease(s); g.lineCap = 'round'; [[0.2, c, 0.5], [0.07, '#ffffff', 0.95]].forEach(([w, col, al]) => { g.globalAlpha = al * (1 - s); g.strokeStyle = col; g.lineWidth = S * w; g.beginPath(); g.arc(0, 0, S * 0.72, a0 - 1.1, a0 + 0.35); g.stroke(); }); g.restore(); }
       spot(g, p, c, S * 0.75 * (1 - q), 0.8 * (1 - q)); g.globalCompositeOperation = 'source-over'; };
-    const blast = (x, y, r, c, c2, q, seed) => { const s = ease(clamp(q * 1.5)), a = 1 - q, C = circle(x, y, r * s); low.globalCompositeOperation = 'lighter'; const p = G(x, y), R = r * p.scale * dx; low.save(); path(low, C); low.closePath(); low.clip(); spot(low, p, c, R * 1.25, 0.75 * a); low.restore();
-      neon(low, C, c, R * 0.055 + 2, a, true); neon(low, circle(x, y, r * s * 0.62), c2, R * 0.025 + 1, a * 0.7, true); low.globalCompositeOperation = 'source-over'; top.globalCompositeOperation = 'lighter'; sparks(top, x, y, c, 12, q, r * 0.9, 0.9, seed); top.globalCompositeOperation = 'source-over'; };
+    const blast = (x, y, r, c, c2, q, seed, champ) => { const s = ease(clamp(q * 1.5)), a = 1 - q, C = circle(x, y, r * s); low.globalCompositeOperation = 'lighter'; const p = G(x, y), R = r * p.scale * dx; low.save(); path(low, C); low.closePath(); low.clip(); spot(low, p, c, R * 1.25, 0.75 * a); low.restore();
+      neon(low, C, c, R * 0.055 + 2, a, true); neon(low, circle(x, y, r * s * 0.62), c2, R * 0.025 + 1, a * 0.7, true); low.globalCompositeOperation = 'source-over'; top.globalCompositeOperation = 'lighter'; const own = champ && painted(champ, 'r'); if (own && s > 0.02) { low.globalCompositeOperation = 'lighter'; lay(own, x, y, r * s, a * 1.4, seed + q * 0.5); low.globalCompositeOperation = 'source-over'; } if (!(champ && pieces(champ, x, y, 9, q, r * 0.9, 1.1, seed))) sparks(top, x, y, c, 12, q, r * 0.9, 0.9, seed); top.globalCompositeOperation = 'source-over'; };
 
     const DRAW = {
       shot: { d: e => e.d, f: projectile },
-      hit: { d: () => 0.4, f: (e, q) => { const ids = e.ids || [e.to]; ids.forEach((id, i) => /sword|blade|spear|staff|nail/.test(e.shape) || U[e.u]?.role === 'Fighter' ? slash(top, id, e.c, q, 2, false, e.s + i) : (top.globalCompositeOperation = 'lighter', spot(top, G(...xyOf(id), 0.5), e.c, G(...xyOf(id)).scale * dx * (0.3 + 0.5 * q), 0.95 * (1 - q)), sparks(top, ...xyOf(id), e.c2, 8, q, 0.6, 0.7, e.s + i), top.globalCompositeOperation = 'source-over')); } },
+      hit: { d: () => 0.4, f: (e, q) => { const ids = e.ids || [e.to], ch = U[e.u]?.champ; if (painted(ch, 'h')) { ids.forEach((id, i) => { burst(ch, id, q, e.ba ? 0.75 : 1.15, e.s + i); if (!e.ba && !pieces(ch, ...xyOf(id), 5, q, 0.6, 0.8, e.s + i)) { top.globalCompositeOperation = 'lighter'; sparks(top, ...xyOf(id), e.c2, 6, q, 0.6, 0.7, e.s + i); top.globalCompositeOperation = 'source-over'; } }); if (U[e.u]?.role !== 'Fighter') return; } ids.forEach((id, i) => /sword|blade|spear|staff|nail/.test(e.shape) || U[e.u]?.role === 'Fighter' ? slash(top, id, e.c, q, 2, false, e.s + i) : (top.globalCompositeOperation = 'lighter', spot(top, G(...xyOf(id), 0.5), e.c, G(...xyOf(id)).scale * dx * (0.3 + 0.5 * q), 0.95 * (1 - q)), sparks(top, ...xyOf(id), e.c2, 8, q, 0.6, 0.7, e.s + i), top.globalCompositeOperation = 'source-over')); } },
       bigslash: { d: () => 0.6, f: (e, q) => slash(top, e.to, e.c, q, 3, true, e.s) },
       mace: { d: () => 0.45, f: (e, q) => { slash(top, e.to, e.c, q, 1, true, 0.6); } },
-      ring: { d: () => 0.6, f: (e, q) => blast(...e.p, e.r, e.c, e.c2, q, e.s) },
-      boom: { d: () => 0.6, f: (e, q) => { const p = e.r ? e.p : xyOf(e.to); blast(...p, e.r || 0.9, e.c, e.c2, q, e.s); } },
-      slam: { d: () => 0.6, f: (e, q) => { const p = xyOf(e.to2 || e.to), r = e.u && U[e.u]?.champ === 'mordekaiser' ? 2.4 : 1.4; blast(...p, r, e.c, e.c2, q, e.s); low.globalAlpha = 1 - q; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + e.s, m = r * 0.85 * ease(clamp(q * 3)); path(low, [G(...p), G(p[0] + Math.cos(a + 0.12) * m * 0.55, p[1] + Math.sin(a + 0.12) * m * 0.55), G(p[0] + Math.cos(a) * m, p[1] + Math.sin(a) * m)]); low.strokeStyle = '#0a0d0c'; low.lineWidth = 7; low.stroke(); low.strokeStyle = e.c; low.lineWidth = 2.5; low.stroke(); } low.globalAlpha = 1; } },
+      ring: { d: () => 0.6, f: (e, q) => blast(...e.p, e.r, e.c, e.c2, q, e.s, U[e.u]?.champ) },
+      boom: { d: () => 0.6, f: (e, q) => { const p = e.r ? e.p : xyOf(e.to); blast(...p, e.r || 0.9, e.c, e.c2, q, e.s, U[e.u]?.champ); } },
+      slam: { d: () => 0.6, f: (e, q) => { const p = xyOf(e.to2 || e.to), r = e.u && U[e.u]?.champ === 'mordekaiser' ? 2.4 : 1.4; blast(...p, r, e.c, e.c2, q, e.s, U[e.u]?.champ); low.globalAlpha = 1 - q; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + e.s, m = r * 0.85 * ease(clamp(q * 3)); path(low, [G(...p), G(p[0] + Math.cos(a + 0.12) * m * 0.55, p[1] + Math.sin(a + 0.12) * m * 0.55), G(p[0] + Math.cos(a) * m, p[1] + Math.sin(a) * m)]); low.strokeStyle = '#0a0d0c'; low.lineWidth = 7; low.stroke(); low.strokeStyle = e.c; low.lineWidth = 2.5; low.stroke(); } low.globalAlpha = 1; } },
       line: { d: () => 0.65, f: (e, q) => { const s = ease(clamp(q * 2)), a = clamp(2.2 - q * 2.2), w = e.w; low.globalCompositeOperation = 'lighter'; fill(low, band(e.p, e.q, w, 0, s), e.c, 0.28 * a); fill(low, band(e.p, e.q, w * 0.4, 0, s), e.c2, 0.4 * a); const B = band(e.p, e.q, w, 0, s); neon(low, [B[0], B[1]], e.c, 4, a); neon(low, [B[3], B[2]], e.c, 4, a); low.globalCompositeOperation = 'source-over';
         if (q < 0.55) { const F = band(e.p, e.q, w, Math.max(0, s - 0.16), s), h = [e.p[0] + (e.q[0] - e.p[0]) * s, e.p[1] + (e.q[1] - e.p[1]) * s], p = G(...h, 0.3); top.globalCompositeOperation = 'lighter'; fill(top, F, e.c, 0.5); spot(top, p, e.c, p.scale * dx * w * 1.5, 0.9); top.globalCompositeOperation = 'source-over'; } } },
       cone: { d: () => 0.55, f: (e, q) => { const s = ease(clamp(q * 2)), a = clamp(2 - q * 2), F = fan(e.p, e.q, e.r * s, e.deg); low.globalCompositeOperation = 'lighter'; low.save(); path(low, F); low.closePath(); low.clip(); const p = G(...e.p), R = p.scale * dx * e.r; spot(low, p, e.c, R * 1.4, a); spot(low, p, e.c2, R * s, a * 0.6); low.restore(); neon(low, F.slice(1), e.c, 6, a); low.globalCompositeOperation = 'source-over'; } },
       cross: { d: () => 0.7, f: (e, q) => { [[0.5, 0.866], [0.5, -0.866]].forEach(([x, y]) => DRAW.line.f({ ...e, p: [e.p[0] - x * e.r, e.p[1] - y * e.r], q: [e.p[0] + x * e.r, e.p[1] + y * e.r], w: 0.34 }, q)); } },
-      zone: { d: e => e.d, f: (e, q, t) => { const p = e.on ? xyOf(e.on) : e.p, a = Math.min(1, t * 4) * Math.min(1, (e.d - t) * 3); if (e.on && at[e.on] && at[e.on].dead) return true; const S = G(...p).scale * dx; low.globalCompositeOperation = 'lighter'; low.save(); const C = circle(...p, e.r); path(low, C); low.closePath(); low.clip(); spot(low, G(...p), e.c, S * e.r * 1.35, 0.42 * a); low.restore(); neon(low, C, e.c, 5, a * 0.9, true);
+      zone: { d: e => e.d, f: (e, q, t) => { const p = e.on ? xyOf(e.on) : e.p, a = Math.min(1, t * 4) * Math.min(1, (e.d - t) * 3); if (e.on && at[e.on] && at[e.on].dead) return true; const S = G(...p).scale * dx; low.globalCompositeOperation = 'lighter'; low.save(); const C = circle(...p, e.r); path(low, C); low.closePath(); low.clip(); spot(low, G(...p), e.c, S * e.r * 1.35, 0.42 * a); low.restore(); const own = painted(U[e.u]?.champ, 'r'); if (own) lay(own, ...p, e.r, 0.8 * a, t * 0.5); neon(low, C, e.c, 5, a * 0.9, true);
         const w = (t * 1.0) % 1; neon(low, circle(...p, e.r * w), e.c2, 2.5, a * (1 - w) * 0.9, true); for (let i = 0; i < 6; i++) { const g = i / 6 * TAU + t * 0.9; spot(low, G(p[0] + Math.cos(g) * e.r, p[1] + Math.sin(g) * e.r, 0.05), e.c2, S * 0.13, a); } low.globalCompositeOperation = 'source-over'; } },
       shield: { d: e => Math.min(e.d, 5), f: (e, q, t) => { const id = e.on || e.u, h = at[id]; if (!h || h.dead) return true; const p = G(...h, 0.52), R = p.scale * dx * 0.62 * (0.85 + 0.15 * ease(clamp(t * 5))), a = Math.min(1, (e.d - t) * 3), g = top.createRadialGradient(p.x, p.y, R * 0.5, p.x, p.y, R); g.addColorStop(0, rgba(e.c, 0)); g.addColorStop(0.78, rgba(e.c, 0.14)); g.addColorStop(0.95, rgba(e.c, 0.6)); g.addColorStop(1, 'rgba(255,255,255,.75)'); top.globalAlpha = a; top.fillStyle = g; top.beginPath(); top.arc(p.x, p.y, R, 0, TAU); top.fill(); top.strokeStyle = 'rgba(255,255,255,.7)'; top.lineWidth = R * 0.05; top.lineCap = 'round'; top.beginPath(); top.arc(p.x, p.y, R * 0.84, 3.7, 4.5); top.stroke(); top.globalAlpha = 1; } },
       heal: { d: e => Math.min(e.d || 0.9, 8), f: (e, q, t) => { const id = e.on || e.u, h = at[id]; if (!h || h.dead) return true; top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const w = (t * 0.9 + i / 6) % 1, a = i * 2.4; const p = G(h[0] + Math.cos(a) * 0.36, h[1] + Math.sin(a) * 0.3, w * 1.1), s = p.scale * dx * 0.05; top.globalAlpha = (1 - w) * 0.95 * Math.min(1, ((e.d || 0.9) - t) * 3); top.fillStyle = '#7dffa0'; top.fillRect(p.x - s, p.y - s * 0.3, s * 2, s * 0.6); top.fillRect(p.x - s * 0.3, p.y - s, s * 0.6, s * 2); } top.globalAlpha = 1; top.globalCompositeOperation = 'source-over'; } },
@@ -148,7 +263,7 @@
     };
     let burned = -1;
     function add(kind, u, o) {
-      const D = DRAW[kind]; if (!D) return; const L = look(U[u]?.champ), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.w && kind === 'shot' ? o.w : 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
+      const D = DRAW[kind]; if (!D) return; const L = look(U[u]?.champ), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
       if (kind === 'zone' && (o.d >= 30 || o.on)) list.filter(x => x.kind === 'zone' && x.u === u && x.on && o.on).forEach(x => list.splice(list.indexOf(x), 1)); // renewed, not stacked
       if (kind === 'shield' || kind === 'haste' || kind === 'heal') { const id = o.on || u, i = list.findIndex(x => x.kind === kind && (x.on || x.u) === id); if (i >= 0) list.splice(i, 1); }
       e.life = D.d(e); D.start && D.start(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
@@ -166,7 +281,7 @@
         f.e.forEach(e => {
           if (e[0] === 'v') add(e[1], e[2], e[3]);
           else if (e[0] === 's' && e[2]) add('stun', e[1], { d: e[2] });
-          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); else add('swing', e[1], { to: e[2] }); }
+          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); else add('swing', e[1], { to: e[2] }); if (painted(U[e[1]].champ, 'h')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); }
         });
       },
       clear() { stop = true; cancelAnimationFrame(raf); layers.forEach(g => g.canvas.remove()); },
