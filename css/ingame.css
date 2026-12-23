@@ -521,3 +521,5 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .mt-list{top:191px}.mt-row{height:156px;margin-bottom:21px}.modal .mt-row .pl-tog{left:1148px}.modal .mt-dots{left:1311px}.mt-dots i{height:44px;background-size:9px 15px}.mt-ask h4{display:block;text-align:center}.mt-tools{right:29px;gap:24px}.modal .mt-tools .pl-btn{width:236px}
 .modal .pl .pl-btn{border:3px solid;border-image:linear-gradient(#cbb07a,#8d6a2f) 1;background:linear-gradient(#0d1319,#141b22);color:#e4dac0}.modal .pl .pl-btn:disabled{opacity:.4}
 .modal .pl .pl-tog:not(.on){border-color:#a8863f;background:#05090d}.modal .pl .pl-tog:not(.on) i{background:var(--t-plan) -363px -569px no-repeat,#14181d}
+/* Until the shop's large picture is there, the small one shows through, out of focus */
+.sc-soon{position:absolute;inset:-12px;background:70% 30%/70% auto;filter:blur(9px)}.sc-art img{position:relative}.sc-art img.fb{background:#0b1215}

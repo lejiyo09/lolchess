@@ -4,14 +4,19 @@
   const home = { near: null, field: null, view: null, d3: null }; // survives re-renders, so the arena and its models do not reload
   let root = null, onFlip = null, drag = null, cur = null; // cur: { d3, view, field } the units outside the fight stand on
 
-  const portrait = () => { const w = root?.clientWidth || innerWidth, h = root?.clientHeight || innerHeight; return w < h * 1.02; };
+  /* The page is redrawn often and asking a fresh element for its size makes the browser lay everything out on the spot, so the size of the last one is
+     used as long as the window is the same; the observer below puts it right should it differ. */
+  let known = null; const frame = () => innerWidth + 'x' + innerHeight + document.body.classList.contains('sim-imm');
+  const size = () => { const f = frame(); if (known?.f !== f) { if (!root?.isConnected || !root.clientWidth) return { w: innerWidth, h: innerHeight }; known = { f, w: root.clientWidth, h: root.clientHeight }; } return known; };
+  const portrait = () => { const { w, h } = size(); return w < h * 1.02; };
   function fit() {
-    if (!root?.isConnected) return; const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
+    if (!root?.isConnected) return; const { w, h } = size(); if (!known || !w || !h) return;
     const p = portrait(), g = p ? w / 1110 : Math.min(h / 1200, w / 1600), set = (k, v) => root.style.setProperty(k, v);
     set('--g', g); set('--z', p ? TL.clamp(w / 430, 0.8, 1.7) : TL.clamp(g * 4 / 3, 0.42, 3)); set('--u', p ? w / 1170 * 1.25 : Math.min(h, w * 0.75) / 1080);
-    const dock = root.querySelector('.hud-dock'); if (p && dock) set('--dock', dock.offsetHeight + 'px');
+    const dock = p && root.querySelector('.hud-dock'); if (dock) set('--dock', dock.offsetHeight + 'px');
     if (root.classList.contains('ig-port') !== p) { root.classList.toggle('ig-port', p); onFlip?.(); }
   }
+  const watch = new ResizeObserver(([e]) => { if (e.target !== root || !root.clientWidth) return; const w = root.clientWidth, h = root.clientHeight; if (known && known.w === w && known.h === h) return; known = { f: frame(), w, h }; fit(); });
   addEventListener('resize', fit);
 
   function body(u) {
@@ -85,7 +90,7 @@
   TL.ingame = {
     portrait,
     /* Adopt the freshly rendered .ig element. flipped() runs when the window switches between landscape and portrait. */
-    attach(el, flipped) { root = el; onFlip = flipped; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(el); },
+    attach(el, flipped) { root = el; onFlip = flipped; fit(); watch.disconnect(); watch.observe(el); },
     isPortrait: () => !!root?.classList.contains('ig-port'),
     /* Arena without a fight. live: a battle is on screen, so its own stage draws the 3D units. */
     home(el, live) {

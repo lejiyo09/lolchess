@@ -64,7 +64,7 @@ export const loadClips = async (url, part) => (await parseGlb(await glbBytes(url
 
 // A see-through part whose texture and colour are missing from the file would show as a white sheet (Lulu's "Hair"): dropped
 async function loadGlb(url) {
-  const gltf = await parseGlb(await glbBytes(url)), all = [];
+  const gltf = await parseGlb(await glbBytes(url)), all = []; gltf.size = gltf.asset?.extras?.size;
   gltf.scene.traverse(o => { if (o.isMesh) all.push(o); });
   const blank = o => { const m = o.material; return m.transparent && !m.map && !m.vertexColors && m.opacity === 1 && m.color?.getHex() === 0xffffff; };
   // The River Sprite's body is a drop of water drawn by a shader of the game, which the export leaves out: clear in the middle, a bright rim

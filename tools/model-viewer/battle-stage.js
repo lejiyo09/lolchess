@@ -8,6 +8,8 @@ const MOVE = 0.45; // same as the CSS transition of .ar-u, so health bars stay a
 const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept ready; about 6 MB each
 const protos = new Map(); // key → Promise<proto>, oldest first
 let renderer = null, active = null, quality = 0;
+try { const [q, at] = (localStorage.getItem('tftLab19.3dq') || '0:0').split(':'); if (Date.now() - at < 864e5) quality = Math.min(3, +q || 0); } catch (e) { /* storage blocked */ }
+const ratio = () => Math.min(window.devicePixelRatio || 1, [1.5, 1, 0.8, 0.65][quality]);
 
 // Size, ground height and middle of a model in its idle pose, from sampled vertices of all body parts.
 // Percentiles keep raised weapons and stray parts from counting.
@@ -155,9 +157,9 @@ window.TFT_BATTLE_WARM = async function warm(list) {
 window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail } = {}) {
   active?.fail(); // whoever drew before shows its portraits again and reopens by itself
   if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer = new THREE.WebGLRenderer({ antialias: quality < 3, alpha: true, powerPreference: 'high-performance' });
     renderer.debug.checkShaderErrors = false; // asking makes the page wait for the graphics driver
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(ratio()); renderer.shadowMap.autoUpdate = false;
     renderer.domElement.className = 'ar-3d'; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.addEventListener('webglcontextlost', () => { const a = active; renderer = null; protos.clear(); a?.fail(); });
   }
@@ -170,14 +172,14 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
   // Units throw a long shadow toward the lower right, as in the game
   const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 }));
-  sun.position.set(-4.4, 9, -5.6); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 2 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
+  sun.position.set(-4.4, 9, -5.6); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 1 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; scene.add(sun, ground);
-  const actors = new Map(); let wanted = new Map(), W = 0, H = 0, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map();
+  const actors = new Map(); let wanted = new Map(), W = 0, H = 0, hidden = false, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map();
   const disc = new THREE.CircleGeometry(0.24, 28).rotateX(-Math.PI / 2);
   const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.24, depthWrite: false });
 
   const resize = () => {
-    const w = field.clientWidth, h = field.clientHeight; if (!w || !h || (w === W && h === H)) return;
+    const w = field.clientWidth, h = field.clientHeight; hidden = !w; if (!w || !h || (w === W && h === H)) return;
     W = w; H = h; gl.setSize(W, H, false);
   };
   const place = a => { a.group.position.set(a.pos.x, (a.lift || 0) + (a.air > 0 ? Math.sin(Math.PI * a.air / a.airTime) * 0.7 : 0), a.pos.y); a.body.scale.setScalar(a.fit * starSize(a.unit)); };
@@ -198,18 +200,20 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     }
   };
   const party = () => actors.forEach(a => { if (a.alive && !a.still && !a.dancing) { a.dancing = true; a.moving = 0; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
-  // On a slow graphics chip: first fewer pixels, then a smaller shadow map. Judged by the time between frames.
-  let slow = 0, seen = 0; const ease = dt => {
-    if (dt > 0.09 || ++seen < 60) return; slow = slow * 0.97 + (dt > 1 / 40 ? 0.03 : 0); if (slow < 0.6 || quality > 2) return;
-    slow = 0; seen = 0; quality++; if (quality === 3) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else { gl.setPixelRatio(Math.min(gl.getPixelRatio(), quality === 1 ? 1 : 0.8)); W = 0; }
+  // On a slow device: fewer pixels, then a smaller shadow map. Judged by the average time between frames; remembered for a day.
+  let spent = 0, seen = 0; const ease = dt => {
+    if (dt > 0.4) return; spent += dt; if (++seen < 40 && spent < 2) return; const mean = spent / seen; spent = seen = 0; if (settle > 0) { settle--; return; }
+    if (mean < 1 / 40 || quality > 2) return; quality++; settle = 1; try { localStorage.setItem('tftLab19.3dq', quality + ':' + Date.now()); } catch (e) { /* storage blocked */ }
+    if (quality === 2) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } gl.setPixelRatio(ratio()); W = 0;
   };
+  let settle = 1, turn = 0; const sizer = new ResizeObserver(() => { fit = true; }); let fit = true; sizer.observe(field);
   let then = performance.now();
   const tick = now => {
     const dt = Math.min(0.1, Math.max(0, (now - then) / 1000)); then = now; ease(dt);
     // The combat panel is briefly detached when the simulator re-renders around it.
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
-    lost = 0; if (!field.clientWidth) return; // hidden
-    resize(); if (!W) return;
+    lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
+    gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
     actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); place(a); });
     gl.render(scene, camera);
   };
@@ -231,7 +235,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
-      gl.setAnimationLoop(null); actors.forEach(a => a.dispose()); actors.clear();
+      gl.setAnimationLoop(null); sizer.disconnect(); actors.forEach(a => a.dispose()); actors.clear();
       ground.geometry.dispose(); ground.material.dispose(); sun.dispose(); disc.dispose(); Object.values(discMat).forEach(m => m.dispose()); canvas.remove();
     },
   };

@@ -49,7 +49,7 @@ def main():
     index = {g: {n[:-4]: 'assets/models/%s/%s' % (g, n) for n in sorted(os.listdir(os.path.join(root, g))) if re.fullmatch(r'[^.]+\.glb', n)}
              for g in ('arenas', 'tacticians', 'champions', 'monsters')}
     with open(os.path.join(root, 'index.js'), 'w', encoding='utf8') as fh:
-        fh.write('/* AUTO-GENERATED — local 3D model index. */\nwindow.TFT_MODELS=' + json.dumps({'v': 2, **index}, separators=(',', ':')) + ';\n')
+        fh.write('/* AUTO-GENERATED — local 3D model index. */\nwindow.TFT_MODELS=' + json.dumps({'v': 3, **index}, separators=(',', ':')) + ';\n')
     print('%s: %d imported' % (group, len(done)))
     for m in missed:
         print('  not matched:', m)
