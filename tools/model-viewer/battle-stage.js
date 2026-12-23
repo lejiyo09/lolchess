@@ -40,7 +40,8 @@ function measure(meshes) {
   const floor = hover ? lo - h * 0.12 : lo;
   return { height: hi - floor, width: Math.max(w(0), w(2), 1e-3), floor, cx: at(0), cz: at(2) };
 }
-const starSize = u => [1, 1.2, 1.35, 1.45][(u.star || 1) - 1] || 1;
+// 2 stars: measured in the same video; 3 and 4 stars carry the step on
+const starSize = u => [1, 1.1, 1.2, 1.3][(u.star || 1) - 1] || 1;
 async function loadProto(url, scale = 1, height = 0) {
   const gltf = await loadModel(url);
   const root = gltf.scene, clips = pickClips(gltf.animations), meshes = [];
@@ -52,10 +53,10 @@ async function loadProto(url, scale = 1, height = 0) {
   if (clips.idle) { const m = new THREE.AnimationMixer(root); m.clipAction(clips.idle).play(); m.update(0); }
   root.updateMatrixWorld(true);
   const m = gltf.size || measure(meshes);
-  // Height in hexes. scale: the champion's skinScale in League, which the exports leave out. Fitted to units measured in a Set 19
-  // screenshot (Gnar, Yone, Yorick at 1 and 2 stars), so tall and small champions keep the game's own differences.
-  const tall = height || THREE.MathUtils.clamp(0.47 * Math.pow(m.height * scale, 0.85), 0.45, 2.1);
-  return { root, clips, ...m, fit: Math.min(tall / m.height, (height ? 9 : 1.7) * tall / m.width) };
+  // A model is in metres of 100 game units and a hex is 212 wide, so champions need only the game's own scale. height (in hexes): monsters
+  // and the like, whose models come in any size. The limits catch models in other units, and Baron.
+  const tall = height || THREE.MathUtils.clamp(m.height * scale / 2.12, 0.3, 2.1);
+  return { root, clips, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
 }
 function getProto(key, load, scale, height) {
   let p = protos.get(key);
