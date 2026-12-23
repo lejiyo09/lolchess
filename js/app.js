@@ -38,11 +38,8 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
       if (TL.current === 'sim' && TL.views.sim.hotkey) TL.views.sim.hotkey(e);
     });
     TL.refreshHeader();
-    const linked = TL.localModels.takeLink();
     const start = (location.hash || '').slice(1);
-    TL.go(TL.views[start] ? start : linked ? 'sim' : 'dashboard');
-    if (linked) TL.localModels.ready.then(() => TL.localModels.openDownload());
-    addEventListener('hashchange', () => { if (TL.localModels.takeLink()) TL.localModels.openDownload(); });
+    TL.go(TL.views[start] ? start : 'dashboard');
     if (TL._migrated) TL.toast('v0.1.0 저장 데이터를 v2 형식으로 옮겼어 (조합·매치·증강 기록 유지).', 'ok');
     if (TL._stateCorrupt) TL.modal('저장 데이터 손상', '<p>브라우저에 저장된 기록을 읽지 못해 기본값으로 시작했어. 손상된 원본은 아래 버튼으로 내려받을 수 있어.</p>', { buttons: [{ label: '원본 내려받기', onClick: () => TL.download('tft-lab-corrupt-state.txt', TL._stateCorrupt, 'text/plain') }, { label: '닫기' }] });
     if (TL._overrideInvalid) TL.toast('저장된 사용자 데이터셋이 유효하지 않아 내장 데이터를 사용 중이야. Data & Settings 확인.', 'err');

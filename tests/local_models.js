@@ -39,13 +39,13 @@ function glb() {
     await p.evaluate(() => TL.closeModal()); await p.click('#tcGlbClear'); await p.click('#modalFoot .danger');
     await p.waitForFunction(() => TL.localModels.count === 0); await p.reload(); await go();
     ok(await p.evaluate(() => TL.localModels.count) === 0, 'delete removes everything');
-    // one-click download from a private link
-    const id = n => (n + 'x'.repeat(33)).slice(0, 33);
-    await p.context().route('https://drive.usercontent.google.com/**', r => { const q = new URL(r.request().url()).searchParams.get('id'); return q.startsWith('jinx') ? r.fulfill({ status: 404 }) : r.fulfill({ body: glb(), headers: { 'access-control-allow-origin': '*' } }); });
-    await p.evaluate(l => { location.hash = '#glb=' + l; }, `3;ahri~${id('ahri')};river-sprite~${id('sprite')};jinx~${id('jinx')}`);
-    await p.waitForFunction(() => document.querySelector('#modalTitle').textContent === '3D 모델 받기'); ok(!(await p.evaluate(() => location.hash)), 'the link leaves the address bar');
-    await p.click('#modalFoot .primary'); await p.waitForFunction(() => document.querySelector('#modalTitle').textContent === '일부를 받지 못했어');
-    ok(await p.evaluate(() => TL.localModels.has('champions', 'ahri') && TL.localModels.has('tacticians', '1') && TL.localModels.drive.missing.length === 1), 'models of the link are stored, a failed one can be fetched again');
+    // a folder downloaded from Drive: one ZIP with packed and plain entries, sub-folders, Korean names and other files
+    const zlib = require('zlib'), zip = files => { const L = [], C = []; let at = 0; files.forEach(([n, data, pack]) => { const nm = Buffer.from(n), body = pack ? zlib.deflateRawSync(data) : data, h = Buffer.alloc(30), c = Buffer.alloc(46);
+      h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(8, 6); h.writeUInt16LE(pack ? 8 : 0, 8); h.writeUInt16LE(nm.length, 26); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(pack ? 8 : 0, 10); c.writeUInt32LE(body.length, 20); c.writeUInt32LE(data.length, 24); c.writeUInt16LE(nm.length, 28); c.writeUInt32LE(at, 42);
+      L.push(h, nm, body); C.push(c, nm); at += 30 + nm.length + body.length; }); const cd = Buffer.concat(C), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(files.length, 8); e.writeUInt16LE(files.length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(at, 16); return Buffer.concat([...L, cd, e]); };
+    await p.evaluate(() => TL.localModels.openAdd()); await p.setInputFiles('#glbPick', [{ name: 'glb-1.zip', mimeType: 'application/zip', buffer: zip([['glb/ahri_(tft_set_19).glb', glb(), true], ['glb/강도깨비.glb', glb(), false], ['glb/video.mp4', Buffer.from('x'), false]]) }, { name: 'bad.zip', mimeType: 'application/zip', buffer: Buffer.from('nope') }]);
+    await p.waitForFunction(() => /저장했어/.test(document.querySelector('#modalBody').textContent));
+    ok(await p.evaluate(() => TL.localModels.count === 2 && TL.localModels.has('champions', 'ahri') && TL.localModels.has('tacticians', '1') && /bad\.zip/.test(document.querySelector('#modalBody').textContent) && !/mp4/.test(document.querySelector('#modalBody').textContent)), 'a Drive ZIP goes in without unpacking');
     ok(await p.evaluate(() => { TL.closeModal(); document.querySelector('[data-tc-tab=tacticians]').click(); return document.querySelectorAll('[data-tc-id]').length; }) === 1, 'the River Sprite is the only tactician');
     ok(!errs.length, 'no JS errors ' + errs.join(' | '));
   } catch (e) { ok(false, e.message); }

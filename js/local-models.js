@@ -41,15 +41,26 @@
     const nm = slug(name.replace(/\.glb$/i, '').replace(/ \(\d+\)$/, '')); let key = index().get(nm);
     // "(tft_set_19)" exports are set units; some monsters share a name with a tactician.
     if (key && unit && !key.startsWith('champions/')) key = null;
-    return key || (MONSTERS.has(nm) ? 'monsters/' + nm : null);
+    // two looks of one monster carry the same name: only Drive's copy number tells them apart
+    const twin = { 'minion (1)': 'minion-b', 'razorbeak (2)': 'razorbeak-big' }[nm + (/ (\(\d+\))\.glb$/i.exec(name)?.[0].replace(/\.glb$/i, '') || '')];
+    return key || (MONSTERS.has(nm) ? 'monsters/' + (twin || nm) : null);
   }
   const save = async (key, blob) => { await run('readwrite', s => s.put(blob, key)); keys.add(key); };
-  /* Models in the user's own Google Drive. The list ("name~file id" pairs) comes in the address after "#glb=", which browsers never send
-     to a server, and stays in this browser. The files go from Drive straight into its storage. */
-  const LIST = 'tft-lab-glb-list', DRIVE = id => 'https://drive.usercontent.google.com/download?id=' + encodeURIComponent(id) + '&export=download&confirm=t';
-  const parseList = t => { const [mb, ...rows] = String(t || '').split(';'); return { mb: +mb || 0, rows: rows.map(r => r.split('~')).filter(r => /^[\w-]+$/.test(r[0]) && /^[\w-]{20,}$/.test(r[1] || '')) }; };
-  const readList = () => { try { return parseList(localStorage.getItem(LIST)); } catch (e) { return parseList(''); } };
-  const kindOf = n => MONSTERS.has(n) ? 'monsters/' + n : n === 'river-sprite' ? 'tacticians/1' : 'champions/' + n;
+  /* A ZIP as Google Drive makes when a folder is downloaded: only its .glb entries, each one unpacked when its turn comes. */
+  async function entries(file) {
+    const at = async (o, n) => new DataView(await file.slice(o, o + n).arrayBuffer()), tail = Math.min(file.size, 65557), v = await at(file.size - tail, tail);
+    let e = tail - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('not a ZIP');
+    let n = v.getUint16(e + 10, true), size = v.getUint32(e + 12, true), pos = v.getUint32(e + 16, true); const big = (d, o) => Number(d.getBigUint64(o, true));
+    if (e >= 20 && v.getUint32(e - 20, true) === 0x07064b50) { const z = await at(big(v, e - 12), 56); n = big(z, 32); size = big(z, 40); pos = big(z, 48); } // ZIP64
+    const d = await at(pos, size), out = [];
+    for (let o = 0; n-- > 0 && d.getUint32(o, true) === 0x02014b50;) {
+      const method = d.getUint16(o + 10, true), nl = d.getUint16(o + 28, true), xl = d.getUint16(o + 30, true), cl = d.getUint16(o + 32, true); let packed = d.getUint32(o + 20, true), full = d.getUint32(o + 24, true), start = d.getUint32(o + 42, true);
+      for (let x = o + 46 + nl; x < o + 46 + nl + xl; x += 4 + d.getUint16(x + 2, true)) if (d.getUint16(x, true) === 1) { let q = x + 4; if (full === 0xffffffff) { full = big(d, q); q += 8; } if (packed === 0xffffffff) { packed = big(d, q); q += 8; } if (start === 0xffffffff) start = big(d, q); }
+      const name = new TextDecoder().decode(new Uint8Array(d.buffer, o + 46, nl)).split('/').pop(); o += 46 + nl + xl + cl;
+      if (/\.glb$/i.test(name)) out.push({ name, blob: async () => { const h = await at(start, 30), from = start + 30 + h.getUint16(26, true) + h.getUint16(28, true), raw = file.slice(from, from + packed); if (!method) return raw; if (method !== 8) throw new Error('packing ' + method); return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob(); } });
+    }
+    return out;
+  }
   let viewer = null; // three.js는 3D를 처음 쓸 때만 불러온다
   TL.loadModelViewer = () => viewer ||= new Promise((ok, no) => {
     const s = document.createElement('script');
@@ -66,14 +77,14 @@
     async add(files, onProgress) {
       const res = { saved: 0, unmatched: [], broken: [], full: false };
       try { await navigator.storage?.persist?.(); } catch (e) { /* best effort */ }
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i]; onProgress?.(i + 1, files.length);
+      const list = []; for (const f of files) { if (!/\.zip$/i.test(f.name)) list.push({ name: f.name, blob: async () => f }); else try { list.push(...await entries(f)); } catch (e) { res.broken.push(f.name); } }
+      for (let i = 0; i < list.length; i++) {
+        const f = list[i]; onProgress?.(i + 1, list.length);
         const key = keyOf(f.name, /tft[ _]set[ _]\d/i.test(f.name));
         if (!key) { res.unmatched.push(f.name); continue; }
         try {
-          if (!await valid(f)) { res.broken.push(f.name); continue; }
-          const blob = new Blob([await f.arrayBuffer()], { type: 'model/gltf-binary' });
-          await save(key, blob); res.saved++;
+          const b = await f.blob(); if (!await valid(b)) { res.broken.push(f.name); continue; }
+          await save(key, new Blob([await b.arrayBuffer()], { type: 'model/gltf-binary' })); res.saved++;
         } catch (e) {
           if (e?.name === 'QuotaExceededError') { res.full = true; break; }
           res.broken.push(f.name);
@@ -81,52 +92,17 @@
       }
       return res;
     },
-    /* Address "#glb=…" → keeps the list, returns true */
-    takeLink() {
-      const m = /^#glb=(.+)$/.exec(location.hash); if (!m) return false;
-      history.replaceState(null, '', location.pathname + location.search); if (!parseList(decodeURIComponent(m[1])).rows.length) return false;
-      try { localStorage.setItem(LIST, decodeURIComponent(m[1])); return true; } catch (e) { return false; }
-    },
-    get drive() { const l = readList(); return { total: l.rows.length, mb: l.mb, missing: l.rows.filter(r => !keys.has(kindOf(r[0]))) }; },
-    busy: false,
-    // Three at a time; what is already here is skipped, so an interrupted download goes on where it stopped.
-    async download(onProgress, stopped = () => false) {
-      const todo = this.drive.missing.slice(), all = todo.length, res = { saved: 0, failed: [], full: false }; let done = 0; this.busy = true;
-      try { await navigator.storage?.persist?.(); } catch (e) { /* best effort */ }
-      const one = async () => {
-        while (todo.length && !res.full && !stopped()) {
-          const [name, id] = todo.shift();
-          try {
-            const r = await fetch(DRIVE(id)); if (!r.ok) throw new Error('drive ' + r.status);
-            const blob = new Blob([await r.arrayBuffer()], { type: 'model/gltf-binary' }); if (!await valid(blob)) throw new Error('not a GLB');
-            await save(kindOf(name), blob); res.saved++;
-          } catch (e) { if (e?.name === 'QuotaExceededError') res.full = true; else res.failed.push(name); }
-          onProgress?.(++done, all);
-        }
+    settingsHTML() { return `<div class="st-glb"><b>3D 모델</b><span>${this.count ? this.count + '개 저장됨' : '이 기기에 없음'}</span><button type="button" class="st-btn" id="sGlb">파일 넣기</button></div>`; },
+    openAdd() {
+      const row = '<input id="glbPick" type="file" accept=".zip,.glb" multiple hidden>';
+      TL.modal('3D 모델 넣기', `<ol style="margin:0;padding-left:1.4em;line-height:1.9"><li>구글 드라이브에서 GLB 폴더를 내려받아(ZIP으로 저장돼).</li><li>아래 단추로 그 ZIP을 골라. 압축은 풀지 않아도 되고 여러 개를 한꺼번에 골라도 돼.</li></ol><p class="small">이 기기에만 저장되고 한 번만 하면 돼.</p>${row}<progress id="glbBar" value="0" max="1" style="width:100%" hidden></progress><p class="small" id="glbTxt"></p>`, { buttons: [{ label: '닫기' }, { label: '파일 고르기', cls: 'primary', onClick: () => { TL.$('#glbPick').click(); return false; } }] });
+      TL.$('#glbPick').onchange = async e => {
+        const files = [...e.target.files]; if (!files.length) return; const bar = TL.$('#glbBar'), txt = TL.$('#glbTxt'); TL.$('#modalFoot').innerHTML = ''; bar.hidden = false; txt.textContent = '파일을 여는 중';
+        const r = await this.add(files, (i, all) => { bar.value = i / all; txt.textContent = `${i} / ${all}`; });
+        TL.ingame?.closeHome?.(true); if (TL.current === 'sim') TL.views.sim.render();
+        const list = (t, a) => a.length ? `<p><b>${t} ${a.length}개</b><br><span class="muted small">${a.map(TL.esc).join('<br>')}</span></p>` : '';
+        TL.modal('3D 모델 넣기', `<p>${r.saved}개를 저장했어. 이제 이 기기에 ${this.count}개가 있어.</p>${r.full ? '<p>저장 공간이 부족해서 중간에 멈췄어.</p>' : ''}${list('이름이 맞는 항목이 없음', r.unmatched)}${list('열지 못한 파일', r.broken)}`, { buttons: [{ label: '닫기', cls: 'primary' }] });
       };
-      await Promise.all([one(), one(), one()]); this.busy = false; return res;
-    },
-    settingsHTML() {
-      const d = this.drive, have = this.count;
-      return `<div class="st-glb"><b>3D 모델</b><span>${d.total ? `${d.total - d.missing.length} / ${d.total}개` : have ? have + '개' : '이 기기에 없음'}</span>${d.missing.length ? `<button type="button" class="st-btn" id="sGlb">${this.busy ? '받는 중…' : '받기'}</button>` : ''}${!d.total && !have ? '<small>받기 링크로 한 번 열면 여기서 바로 받을 수 있어.</small>' : ''}</div>`;
-    },
-    openDownload() {
-      const d = this.drive, n = d.missing.length, mb = Math.round(d.mb * n / (d.total || 1));
-      if (this.busy) return TL.toast('3D 모델을 받는 중이야.');
-      if (!n) return TL.toast(`3D 모델 ${d.total}개가 모두 이 기기에 있어.`, 'ok');
-      let halt = false;
-      const start = () => {
-        TL.$('#modalFoot').innerHTML = ''; const bar = TL.$('#glbBar'), txt = TL.$('#glbTxt');
-        this.download((i, all) => { if (bar) bar.value = i / all; if (txt) txt.textContent = `${i} / ${all}`; }, () => halt).then(r => {
-          const shown = TL.$('#glbTxt'); TL.toast(`3D 모델 ${r.saved}개를 저장했어.`, 'ok');
-          TL.ingame?.closeHome?.(true); if (TL.current === 'sim') TL.views.sim.render();
-          if (r.full) TL.modal('저장 공간 부족', '<p>기기 저장 공간이 부족해서 중간에 멈췄어. 공간을 비운 뒤 다시 받으면 이어서 받아.</p>', { buttons: [{ label: '닫기' }] });
-          else if (r.failed.length) TL.modal('일부를 받지 못했어', `<p>${r.failed.length}개를 받지 못했어: ${TL.esc(r.failed.slice(0, 12).join(', '))}</p>`, { buttons: [{ label: '닫기' }, { label: '다시 받기', cls: 'primary', onClick: () => { setTimeout(() => this.openDownload(), 0); } }] });
-          else if (shown) TL.closeModal();
-        });
-        return false;
-      };
-      TL.modal('3D 모델 받기', `<p>모델 ${n}개(약 ${mb}MB)를 드라이브에서 받아 이 기기에 저장해. 한 번만 받으면 돼.</p><progress id="glbBar" value="0" max="1" style="width:100%"></progress><p class="small" id="glbTxt">0 / ${n}</p>`, { buttons: [{ label: '나중에' }, { label: '받기', cls: 'primary', onClick: start }] });
     },
     async clear() { await run('readwrite', s => s.clear()); keys.clear(); },
   };
