@@ -57,6 +57,14 @@ async function loadGlb(url) {
   const gltf = await new GLTFLoader().loadAsync(url), all = [];
   gltf.scene.traverse(o => { if (o.isMesh) all.push(o); });
   const blank = o => { const m = o.material; return m.transparent && !m.map && !m.vertexColors && m.opacity === 1 && m.color?.getHex() === 0xffffff; };
+  // The River Sprite's body is a drop of water drawn by a shader of the game, which the export leaves out: clear in the middle, a bright rim
+  all.filter(o => o.material.name === 'Body' && !o.material.map && all.some(e => e.material.name === 'Eyes')).forEach(o => {
+    const m = new THREE.MeshLambertMaterial({ color: 0x000000, transparent: true }); m.name = 'Body'; m.alphaTest = 0.01;
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      vec3 vn = normalize(normal); float rim = pow(1. - abs(dot(vn, normalize(vViewPosition))), 1.5), top = vn.y * .5 + .5;
+      gl_FragColor = vec4(mix(mix(vec3(.10, .40, .45), vec3(.24, .66, .68), top), vec3(.36, .97, .95), smoothstep(.25, .75, rim)), mix(.8, 1., rim));`); };
+    if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = m;
+  });
   if (all.some(o => o.material.map)) all.filter(blank).forEach(o => { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); });
   return gltf;
 }

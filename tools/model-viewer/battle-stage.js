@@ -41,12 +41,12 @@ function measure(meshes) {
   return { height: hi - floor, width: Math.max(w(0), w(2), 1e-3), floor, cx: at(0), cz: at(2) };
 }
 const starSize = u => [1, 1.2, 1.35, 1.45][(u.star || 1) - 1] || 1;
-async function loadProto(url, scale = 1) {
+async function loadProto(url, scale = 1, height = 0) {
   const gltf = await loadModel(url);
   const root = gltf.scene, clips = pickClips(gltf.animations), meshes = [];
   root.traverse(o => {
     if (!o.isMesh) return;
-    o.frustumCulled = false; meshes.push(o);
+    o.frustumCulled = false; meshes.push(o); o.castShadow = ![].concat(o.material).some(m => m.transparent && !m.alphaTest);
     for (const n of Object.keys(o.geometry.attributes)) if (/^(tangent|uv[1-9]|texcoord_|joints_|weights_)/i.test(n)) o.geometry.deleteAttribute(n);
   });
   if (clips.idle) { const m = new THREE.AnimationMixer(root); m.clipAction(clips.idle).play(); m.update(0); }
@@ -54,14 +54,14 @@ async function loadProto(url, scale = 1) {
   const m = gltf.size || measure(meshes);
   // Height in hexes. scale: the champion's skinScale in League, which the exports leave out. Fitted to units measured in a Set 19
   // screenshot (Gnar, Yone, Yorick at 1 and 2 stars), so tall and small champions keep the game's own differences.
-  const tall = THREE.MathUtils.clamp(0.47 * Math.pow(m.height * scale, 0.85), 0.45, 2.1);
-  return { root, clips, ...m, fit: Math.min(tall / m.height, 1.7 * tall / m.width) };
+  const tall = height || THREE.MathUtils.clamp(0.47 * Math.pow(m.height * scale, 0.85), 0.45, 2.1);
+  return { root, clips, ...m, fit: Math.min(tall / m.height, (height ? 9 : 1.7) * tall / m.width) };
 }
-function getProto(key, load, scale) {
+function getProto(key, load, scale, height) {
   let p = protos.get(key);
   if (p) protos.delete(key);
   else {
-    p = (async () => { const { url, release } = await load(); try { return await loadProto(url, scale); } finally { release?.(); } })();
+    p = (async () => { const { url, release } = await load(); try { return await loadProto(url, scale, height); } finally { release?.(); } })();
     p.catch(() => protos.delete(key));
   }
   protos.set(key, p);
@@ -102,8 +102,13 @@ class Actor {
   }
   loop() {
     if (!this.alive) return;
-    const state = this.dancing && this.clips.dance ? 'dance' : this.moving > 0 && this.clips.run ? 'run' : 'idle';
+    const state = this.dancing && this.clips.dance ? 'dance' : (this.moving > 0 || this.walking) && this.clips.run ? 'run' : 'idle';
     if (this.state !== state) this.play(state, this.clips[state], true);
+  }
+  // Held by the pointer or walking on its own: { x, z, y: height, run, angle }
+  put(p) {
+    this.pos = { x: p.x, y: p.z }; this.to = { ...this.pos }; this.from = { ...this.pos }; this.lift = p.y || 0; if (p.angle != null) this.want = p.angle;
+    const was = this.moving; this.moving = 0; this.walking = !!p.run; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
   attack() {
     if (!this.alive || this.busy > 0 || !this.clips.attack.length) return;
@@ -125,7 +130,7 @@ class Actor {
   }
   face(x, y, from = this.to) { const dx = x - from.x, dz = y - from.y; if (dx || dz) this.want = Math.atan2(dx, dz); }
   update(dt, speed) {
-    this.busy -= dt * speed;
+    this.busy -= dt * speed; if (this.air > 0) this.air -= dt * speed;
     if (this.moving > 0) {
       this.moving = Math.max(0, this.moving - dt); const k = 1 - this.moving / MOVE;
       this.pos.x = this.from.x + (this.to.x - this.from.x) * k; this.pos.y = this.from.y + (this.to.y - this.from.y) * k;
@@ -146,7 +151,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.domElement.className = 'ar-3d';
+    renderer.domElement.className = 'ar-3d'; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.addEventListener('webglcontextlost', () => { const a = active; renderer = null; protos.clear(); a?.fail(); });
   }
   const gl = renderer, canvas = gl.domElement; field.appendChild(canvas);
@@ -156,7 +161,11 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   camera.setViewOffset(cam.w, cam.h, crop.x, crop.y, crop.w, crop.h);
   const aim = new THREE.Vector3((cam.x - 2000) / unit, 0, (2000 - cam.z) / unit);
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
-  const actors = new Map(); let wanted = new Map(), W = 0, H = 0, last = null, speed = 1, stopped = false, ended = false, lost = 0;
+  // Units throw a long shadow toward the lower right, as in the game
+  const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 }));
+  sun.position.set(-4.4, 9, -5.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; scene.add(sun, ground);
+  const actors = new Map(); let wanted = new Map(), W = 0, H = 0, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map();
   const disc = new THREE.CircleGeometry(0.24, 28).rotateX(-Math.PI / 2);
   const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.24, depthWrite: false });
 
@@ -164,7 +173,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     const w = field.clientWidth, h = field.clientHeight; if (!w || !h || (w === W && h === H)) return;
     W = w; H = h; gl.setSize(W, H, false);
   };
-  const place = a => { a.group.position.set(a.pos.x, 0, a.pos.y); a.body.scale.setScalar(a.fit * starSize(a.unit)); };
+  const place = a => { a.group.position.set(a.pos.x, (a.lift || 0) + (a.air > 0 ? Math.sin(Math.PI * a.air / a.airTime) * 0.7 : 0), a.pos.y); a.body.scale.setScalar(a.fit * starSize(a.unit)); };
   const apply = (positions, events, instant) => {
     const at = new Map(positions.map(p => [p[0], p]));
     for (const [id, a] of actors) {
@@ -174,8 +183,9 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
       if (instant && !p[3]) { a.alive = false; a.gone = 9; a.group.visible = false; a.moveTo(p[1], p[2], true); continue; }
       a.setAlive(!!p[3]); a.moveTo(p[1], p[2], instant);
     }
-    for (const [type, id, target] of events) {
-      const a = actors.get(id); if (!a || (type !== 'a' && type !== 'c')) continue;
+    for (const [type, id, target, up] of events) {
+      const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
+      if (!a || (type !== 'a' && type !== 'c')) continue;
       const t = target && at.get(target); if (t) a.face(t[1], t[2]);
       if (type === 'a') a.attack(); else a.cast();
     }
@@ -201,25 +211,27 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
         const u = a.still && wanted.get(id); if (!a.still || (u && u.key === a.unit.key && u.side === a.unit.side)) continue;
         a.dispose(); scene.remove(a.group); actors.delete(id);
       }
-      list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; a.moveTo(u.x, u.z, true); ready(u, a); });
+      list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; a.lift = 0; a.walking = false; a.moveTo(u.x, u.z, true); a.want = a.home; a.loop(); ready(u, a); });
+      held.forEach((p, id) => actors.get(id)?.put(p));
     },
+    put(id, p) { if (p) held.set(id, p); else held.delete(id); const a = actors.get(id); if (a && p) a.put(p); },
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
       gl.setAnimationLoop(null); actors.forEach(a => a.dispose()); actors.clear();
-      disc.dispose(); Object.values(discMat).forEach(m => m.dispose()); canvas.remove();
+      ground.geometry.dispose(); ground.material.dispose(); sun.dispose(); disc.dispose(); Object.values(discMat).forEach(m => m.dispose()); canvas.remove();
     },
   };
   active = stage; gl.clear(); gl.setAnimationLoop(tick);
   trimCache(new Set(units.map(u => u.key)));
   const ready = (u, a) => onReady?.(u.id, a.tall * starSize(u)); // height in hex widths
   async function add(u, still) {
-    let proto; try { proto = await getProto(u.key, u.load, u.scale); } catch (e) { return; } // portrait stays
+    let proto; try { proto = await getProto(u.key, u.load, u.scale, u.height); } catch (e) { return; } // portrait stays
     if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
     const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still;
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
-    if (still) a.moveTo(u.x, u.z, true); else { if (last) apply(last, [], true); if (ended) party(); }
+    if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     ready(u, a);
   }
   units.forEach(u => add(u, false));

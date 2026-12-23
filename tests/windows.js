@@ -32,10 +32,17 @@ const { chromium } = require('playwright'), path = require('path');
   await p.click(`[data-tp-pick="${pick}"]`); ok(await count('.pl-card:not(.none)') === 1 && await count('.pl-u.on') === 1 && await count('.pl-syn button') > 0, 'a champion joins the team with its traits');
   const all = await count('.pl-u'); await p.locator('.pl-syn button').first().click(); ok(await count('.pl-u') < all, 'a trait hex filters the list'); await p.locator('.pl-syn button').first().click(); ok(await count('.pl-u') === all, 'and again shows all');
   await p.click('[data-tp-snapshot]'); ok(await count('.pl-card:not(.none)') >= 4, 'current board'); await p.click('[data-tp-show]'); ok(await S(() => TL.state.sim.targetOff), 'marks in the shop can be turned off');
-  await p.click('[data-tp-clear]'); ok(await count('.pl-card.none') === 10, 'clear'); await p.click('.pl .win-x'); ok(!await p.locator('.pl').isVisible(), 'close');
+  await p.click('[data-tp-undo]'); ok(await count('.pl-card:not(.none)') === 1, 'undo');
+  ok(/팀 구성/.test(await p.textContent('.pl h3')) && (await p.textContent('.pl-foot')).replace(/\s/g, '') === '지우기스냅샷되돌리기', 'names as in the game');
+  await p.click('[data-tp-clear]'); ok(await count('.pl-card.none') === 10, 'clear');  await p.click('.pl .win-x'); ok(!await p.locator('.pl').isVisible(), 'close');
 
   await p.click('#sGear'); ok(await count('.st nav button') === 3 && await count('.modal.settings-modal') === 1, 'settings'); await p.click('[data-st-tab=play]');
   await p.locator('.st-radio label', { hasText: '2×' }).click(); ok(await S(() => TL.state.settings.battleSpeed) === 2, 'combat speed'); await p.locator('.st-radio label', { hasText: '자동 추정' }).click(); ok(await S(() => TL.state.sim.combatMode) === 'auto', 'combat mode');
   await p.click('#sTimer'); ok(await S(() => TL.state.sim.timerOn) === true && await count('#rBar') === 1, 'timer switch'); await p.click('[data-st-tab=general]'); await p.click('#sNew'); ok(!await count('.modal.settings-modal') && await p.locator('#modalFoot button.danger').isVisible(), 'other windows keep their own look');
+  await S(() => { TL.closeModal(); const s = TL.state.sim, bd = c => c.map((x, i) => ({ id: 'q' + i, champ: x, star: 2, items: [], pos: 24 + i })); s.phase = 'planning'; s.combatMode = 'battle'; s.stage = 4; s.round = 2; s.level = 8; s.board = bd(['mordekaiser', 'ahri']); s.bench = Array(9).fill(null); s.bots.forEach(b => { b.board = bd(['jinx', 'leona']); }); TL.state.settings.battleSpeed = 1; TL.views.sim.render(); TL.views.sim._api.fight(); });
+  ok(await count('#sFightCard') === 1 && await count('.ar-vtop') === 1, 'combat banner and ability layer'); await S(() => document.querySelector('#sRecap').click()); await p.waitForTimeout(1500);
+  ok(await count('#sMeter .dm-row') === 2, 'damage panel during combat'); await S(() => document.querySelector('.dm-wide').click()); ok(await count('#sMeter .dm-col') === 2, 'opponent next to it');
+  await S(() => { const s = TL.state.sim; s.phase = 'over'; s.placement = 3; s.hp = 0; s.pendingBattle = null; s.bots.slice(2).forEach((b, i) => { b.alive = false; b.last = b.board; b.out = '4-' + (i + 1); }); TL.views.sim.render(); });
+  ok(await count('.ig-end li') === 8 && await count('.ig-end li.p3.me') === 1 && await p.locator('.en-go').isVisible(), 'final standings');
   ok(!errs.length, 'no page errors ' + errs.join()); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('✗', e.message); process.exit(1); });

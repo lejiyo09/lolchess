@@ -2,12 +2,13 @@
    Coordinates are the game's own (CommunityDragon: map22/base.materials.bin): the board is centred on 2000,2000
    and +z points at the enemy side. Hexes are 212 apart: they fill the floor between the gold columns and the benches, which also
    fits where units stand in game screenshots. The arena geometry (.mapgeo) is not published, so the scenery is
-   Riot's render of the Default Arena re-projected to that camera, with the full-size floor texture on top. Both images load from
-   CommunityDragon; nothing is stored here. Without them the board stays plain, in the same perspective. */
+   Riot's render of the Default Arena re-projected to that camera, with the full-size floor texture on top. Those load from
+   CommunityDragon; the surroundings are from game footage (assets/arenas). Without them the board stays plain, in the same perspective. */
 'use strict';
 (function (TL) {
   const CD = 'https://raw.communitydragon.org/latest/game/assets/';
   const SHARP = 'assets/arenas/default-arena.webp'; // the same render enlarged four times (Real-ESRGAN); only 512×512 is published
+  const OUTER = 'assets/arenas/default-outer.webp'; // what lies around the board: sky, waterfalls, forest, from game footage; already in the player's view
   const SCENE = CD + 'loadouts/tftmapskins/square_battlefield_lg_base.png', FLOOR = CD + 'maps/kitpieces/tft/textures/base/battlefield_a.png';
   const HEX = 212, ROW = HEX * Math.sqrt(3) / 2, MID = 2000;
   // Player camera: solved by matching the floor texture with a Set 19 game screenshot; units there stand in the centre of these hexes.
@@ -23,6 +24,12 @@
     const a = cam.pitch * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), k = cam.h / 2 / Math.tan(cam.fov * Math.PI / 360);
     const dy = y - cam.dist * s, dz = z - cam.z + cam.dist * c, depth = dz * c - dy * s;
     return { x: cam.w / 2 + k * (x - cam.x) / depth, y: cam.h / 2 - k * (dy * c + dz * s) / depth, scale: k / depth }; // scale: px per game unit
+  }
+  // Ground point under a screen point of the game view
+  function unproject(cam, X, Y) {
+    const a = cam.pitch * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), k = cam.h / 2 / Math.tan(cam.fov * Math.PI / 360), v = (cam.h / 2 - Y) / k;
+    const dz = cam.dist * s * (c + v * s) / Math.max(0.05, s - v * c), depth = dz * c + cam.dist * s * s;
+    return [cam.x + (X - cam.w / 2) / k * depth, cam.z + dz - cam.dist * c];
   }
   const centre = (r, c) => [MID + (c + (r & 1 ? 0.5 : 0) - 3.25) * HEX, MID + (3.5 - r) * ROW]; // row 0 is the enemy's back row
   // Homography through four point pairs, as a CSS matrix3d (transform-origin 0 0)
@@ -61,6 +68,7 @@
     const pc = (v, of) => (v / of * 100).toFixed(3) + '%';
     return {
       near, crop, camera: GAME, unit: HEX, at,
+      ground: (x, y) => unproject(GAME, x + crop.x, y + crop.y), // pixels of the cropped view → [x, z]
       // Box of one hex on screen; its centre is where a unit's feet are.
       style(r, c) { return this.box(centre(r, c)); },
       box([x, z], units = HEX) {
@@ -83,14 +91,16 @@
       },
       // Puts the arena under the hexes once its images are here.
       paint(field) {
-        Promise.all([scenery(), image(FLOOR).catch(() => null)]).then(([wide, floor]) => {
+        Promise.all([scenery(), image(FLOOR).catch(() => null), image(OUTER).catch(() => null)]).then(([wide, floor, outer]) => {
           if (wide.isConnected) return this.paint(field); const k = wide.width / W;
           const d = document.createElement('div'); d.className = 'ar-floor'; const { x0, x1, z0, z1 } = GROUND;
           const corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], xy = p => [p.x, p.y], onView = corners.map(([x, z]) => xy(at(x, 0, z)));
           const add = (img, w, h, from, cls) => { img.className = cls; img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.transform = matrix(from, onView); d.append(img); };
           // Elements keep the full pixel size and the matrix shrinks them: browsers draw a tilted element at its own size first.
           add(wide, W * k, (512 + SKY) * k, corners.map(([x, z]) => { const p = project(RENDER, x, 0, z); return [(p.x + P) * k, (p.y + SKY) * k]; }), 'ar-scene');
+          if (outer) { outer.className = 'ar-outer'; outer.style.cssText = `position:absolute;left:${-crop.x}px;top:${-crop.y}px;width:${GAME.w}px;height:${GAME.h}px;max-width:none`; }
           if (floor) { const F = floor.naturalWidth; add(floor, F, F, [[0, 0], [F, 0], [F, F], [0, F]], 'ar-ground'); }
+          if (outer) d.append(outer);
           FIRES.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); });
           d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d);
           const fit = () => { d.style.transform = `scale(${field.clientWidth / crop.w})`; }; fit();
