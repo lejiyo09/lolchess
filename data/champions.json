@@ -859,7 +859,7 @@
         "manaStart": 30,
         "manaCost": 80,
         "nameKo": "팬클럽 활동",
-        "descKo": "Become boisterous for 5 seconds, restoring 체력 주문력 74/79/84 Health per second and dealing 체력 주문력 117/137/157 bonus magic damage on attack. For every 3-star K/DA ally, increase both effects by 12%. (Total Increase: ?)",
+        "descKo": "5초 동안 흥이 올라 초당 체력을 주문력 74/79/84 회복하고, 기본 공격 시 주문력 117/137/157의 추가 마법 피해를 입힙니다. 3성 K/DA 아군 하나당 두 효과가 12% 증가합니다. (총 증가량: ?)",
         "terms": {
           "0": [
             ["HP", 2, 2, 2],
@@ -947,7 +947,7 @@
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "즉시 분쇄",
-        "descKo": "Bash the current target, dealing 주문력 190/285/450 magic damage and healing for 20% of damage dealt. Gain 15% Attack Speed for the rest of combat. EDM Upgrade: Fire beams at the 2 nearest enemies that deal 주문력 42/63/100 magic damage, reduced by ? for each enemy they pass through."
+        "descKo": "현재 대상을 강타해 주문력 190/285/450의 마법 피해를 입히고 입힌 피해의 20%만큼 체력을 회복합니다. 남은 전투 동안 공격 속도가 15% 증가합니다. EDM 강화: 가장 가까운 적 2명에게 광선을 발사해 주문력 42/63/100의 마법 피해를 입힙니다. 피해량은 관통하는 적 하나당 ?만큼 감소합니다."
       },
       "roleKo": "주문력 전사",
       "plannerCode": 1031
@@ -2409,7 +2409,7 @@
         "manaStart": 30,
         "manaCost": 90,
         "nameKo": "펑펑 빵야빵야",
-        "descKo": "Rapidly fire 공격 속도 ? missiles at nearby enemies, each dealing 공격력 주문력 51/77/380 physical damage.",
+        "descKo": "근처 적들에게 미사일 공격 속도 ?발을 빠르게 발사해 각각 공격력 주문력 51/77/380의 물리 피해를 입힙니다.",
         "terms": {
           "0": [
             ["AD", 45, 68, 350],

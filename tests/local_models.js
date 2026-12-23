@@ -46,7 +46,7 @@ function glb() {
     await p.evaluate(() => TL.localModels.openAdd()); await p.setInputFiles('#glbPick', [{ name: 'glb-1.zip', mimeType: 'application/zip', buffer: zip([['glb/ahri_(tft_set_19).glb', glb(), true], ['glb/강도깨비.glb', glb(), false], ['glb/video.mp4', Buffer.from('x'), false]]) }, { name: 'bad.zip', mimeType: 'application/zip', buffer: Buffer.from('nope') }]);
     await p.waitForFunction(() => /저장했어/.test(document.querySelector('#modalBody').textContent));
     ok(await p.evaluate(() => TL.localModels.count === 2 && TL.localModels.has('champions', 'ahri') && TL.localModels.has('tacticians', '1') && /bad\.zip/.test(document.querySelector('#modalBody').textContent) && !/mp4/.test(document.querySelector('#modalBody').textContent)), 'a Drive ZIP goes in without unpacking');
-    ok(await p.evaluate(() => { TL.closeModal(); document.querySelector('[data-tc-tab=tacticians]').click(); return document.querySelectorAll('[data-tc-id]').length; }) === 1, 'the River Sprite is the only tactician');
+    ok(await p.evaluate(() => { TL.closeModal(); document.querySelector('[data-tc-tab=tacticians]').click(); return document.querySelectorAll('[data-tc-id]').length === Math.min(60, TL.tactician.list().length); }), 'every tactician with a model can be chosen');
     ok(!errs.length, 'no JS errors ' + errs.join(' | '));
   } catch (e) { ok(false, e.message); }
   await b.close(); srv.close(); console.log('local_models: ' + (fail ? fail + ' failed' : 'all passed')); process.exit(fail ? 1 : 0);

@@ -1,13 +1,13 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
    Strategy: precache everything on install; code and data are cache-first (their address carries the version), pages network-first
    so updates arrive when online, cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.58.3';
+const VERSION = '2.59.0';
 const CACHE = 'tft-lab-' + VERSION;
 const ART = 'tft-art-1'; // the game's pictures from Riot and CommunityDragon: kept for all later versions
 const ASSETS = [
-  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.58.3', './css/ingame.css?v=2.58.3', './data/bundle.js?v=2.58.3', './data/cosmetics.js?v=2.58.3',
-  './assets/index.js?v=2.58.3', './assets/models/index.js?v=2.58.3', './assets/consumables.js?v=2.58.3', './js/core.js?v=2.58.3', './js/dashboard.js?v=2.58.3', './js/meta.js?v=2.58.3', './js/builder.js?v=2.58.3', './js/abilities.js?v=2.58.3', './js/battle.js?v=2.58.3', './js/vendor/peerjs.min.js?v=2.58.3', './js/mp.js?v=2.58.3', './js/tactician.js?v=2.58.3', './js/orbs.js?v=2.58.3', './js/sim.js?v=2.58.3', './js/ranked.js?v=2.58.3', './js/augments.js?v=2.58.3', './js/scout.js?v=2.58.3',
-  './js/drill.js?v=2.58.3', './js/records.js?v=2.58.3', './js/settings.js?v=2.58.3', './js/local-models.js?v=2.58.3', './js/arena.js?v=2.58.3', './js/cdragon-models.js?v=2.58.3', './js/battle3d.js?v=2.58.3', './js/preload.js?v=2.58.3', './js/trait-fx.js?v=2.58.3', './js/ability-fx.js?v=2.58.3', './js/mixer.js?v=2.58.3', './js/ingame.js?v=2.58.3', './js/concert.js?v=2.58.3', './js/hud.js?v=2.58.3', './js/unlock.js?v=2.58.3', './js/collection.js?v=2.58.3', './js/vendor/model-viewer.min.js?v=2.58.3', './js/app.js?v=2.58.3',
+  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.59.0', './css/ingame.css?v=2.59.0', './data/bundle.js?v=2.59.0', './data/cosmetics.js?v=2.59.0',
+  './assets/index.js?v=2.59.0', './assets/models/index.js?v=2.59.0', './assets/consumables.js?v=2.59.0', './js/core.js?v=2.59.0', './js/dashboard.js?v=2.59.0', './js/meta.js?v=2.59.0', './js/builder.js?v=2.59.0', './js/abilities.js?v=2.59.0', './js/battle.js?v=2.59.0', './js/vendor/peerjs.min.js?v=2.59.0', './js/mp.js?v=2.59.0', './js/trait-on.js?v=2.59.0', './js/tactician-data.js?v=2.59.0', './js/tactician.js?v=2.59.0', './js/orbs.js?v=2.59.0', './js/sim.js?v=2.59.0', './js/ranked.js?v=2.59.0', './js/augments.js?v=2.59.0', './js/scout.js?v=2.59.0',
+  './js/drill.js?v=2.59.0', './js/records.js?v=2.59.0', './js/settings.js?v=2.59.0', './js/local-models.js?v=2.59.0', './js/arena.js?v=2.59.0', './js/cdragon-models.js?v=2.59.0', './js/battle3d.js?v=2.59.0', './js/preload.js?v=2.59.0', './js/trait-fx.js?v=2.59.0', './js/vfx.js?v=2.59.0', './js/arena-cast.js?v=2.59.0', './js/ability-fx.js?v=2.59.0', './js/mixer.js?v=2.59.0', './js/ingame.js?v=2.59.0', './js/concert.js?v=2.59.0', './js/hud.js?v=2.59.0', './js/unlock.js?v=2.59.0', './js/collection.js?v=2.59.0', './js/vendor/model-viewer.min.js?v=2.59.0', './js/app.js?v=2.59.0',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
@@ -37,7 +37,7 @@ self.addEventListener('fetch', e => {
   const path = url.pathname.toLowerCase();
   const isTftImage = ((url.origin === 'https://ddragon.leagueoflegends.com' && path.startsWith('/cdn/16.24.1/img/tft-')) ||
     url.origin === 'https://raw.communitydragon.org' || url.origin === 'https://explore.communitydragon.org') &&
-    ['.png', '.webp', '.jpg', '.jpeg', '.skn'].some(ext => path.endsWith(ext));
+    ['.png', '.webp', '.jpg', '.jpeg', '.skn', '.bin.json'].some(ext => path.endsWith(ext));
   if (isTftImage) {
     e.respondWith((async () => {
       const cache = await caches.open(ART);

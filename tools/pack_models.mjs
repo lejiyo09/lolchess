@@ -11,7 +11,7 @@
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { createRequire } from 'module'; import { pathToFileURL } from 'url';
 const need = createRequire(path.join(process.cwd(), 'x.js')), use = n => import(pathToFileURL(need.resolve(n)).href);
 const { NodeIO, PropertyType } = await use('@gltf-transform/core'), { ALL_EXTENSIONS, EXTMeshoptCompression } = await use('@gltf-transform/extensions'), { prune, dedup } = await use('@gltf-transform/functions'), { MeshoptDecoder, MeshoptEncoder } = await use('meshoptimizer');
-const { pickClips } = await import('./model-viewer/clips.js');
+const { pickClips, clipsOf } = await import('./model-viewer/clips.js');
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const [src, out, ...only] = process.argv.slice(2);
@@ -76,7 +76,9 @@ function join(doc) {
 }
 const SIZES = JSON.parse(fs.readFileSync(new URL('./model-sizes.json', import.meta.url))); // height, width, ground, middle of each figure in its idle pose, measured by battle-stage.js on the unpacked file
 async function pack(file) {
-  const doc = await io.read(path.join(src, file)), root = doc.getRoot(), anims = root.listAnimations(), buffer = root.listBuffers()[0], length = new Map(anims.map(a => [a, Math.max(...a.listSamplers().map(s => s.getInput().getMax([])[0]))])); join(doc);
+  const doc = await io.read(path.join(src, file)), root = doc.getRoot();
+  if (file.startsWith('tacticians/')) root.listAnimations().filter(a => /recall|finisher|classroom|homeguard/i.test(a.getName())).forEach(a => { a.listChannels().forEach(c => c.dispose()); a.listSamplers().forEach(s => s.dispose()); a.dispose(); }); // never played here
+  const anims = root.listAnimations(), buffer = root.listBuffers()[0], length = new Map(anims.map(a => [a, Math.max(...a.listSamplers().map(s => s.getInput().getMax([])[0]))])); join(doc);
   const tracks = [];
   anims.forEach(a => a.listChannels().forEach(c => { const s = c.getSampler(), path = c.getTargetPath(), quat = path === 'rotation'; if (!c.getTargetNode() || s.getInterpolation() !== 'LINEAR') return;
     const t = [...s.getInput().getArray()], v = rows(s.getOutput()); if (v.length !== t.length) throw new Error('keys'); tracks.push({ a, c, s, path, node: c.getTargetNode(), quat, t, v, still: v.every(x => near(x, v[0], TOL[path] / 3)) }); }));
@@ -103,7 +105,7 @@ async function pack(file) {
     a.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(n).setTargetPath('translation').setSampler(s));
   }
   root.listMeshes().forEach(m => m.listPrimitives().forEach(p => p.listSemantics().filter(s => /^(JOINTS|WEIGHTS|TEXCOORD)_[1-9]|^TANGENT/.test(s)).forEach(s => p.setAttribute(s, null))));
-  const used = pickClips(anims.map(a => ({ name: a.getName(), a }))), names = l => new Set(l.filter(Boolean).map(c => c.a.getName())), main = names([used.idle, used.run, ...used.attack, used.cast, used.death]);
+  const used = pickClips(anims.map(a => ({ name: a.getName(), a })), path.basename(file, '.glb')), names = l => new Set(l.filter(Boolean).map(c => c.a.getName())), main = names(clipsOf(used));
   const dance = names([used.dance]), group = n => main.has(n) ? '' : dance.has(n) ? '.dance' : '.more', also = [...new Set(anims.map(a => group(a.getName())))].filter(Boolean);
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
   const whole = await io.writeBinary(doc), sizes = [], stem = file.replace(/\.glb$/, ''); // the files are cut from one, so they agree in every value

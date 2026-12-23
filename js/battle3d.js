@@ -13,12 +13,13 @@
   // factor that fits a Set 19 game video; alune, annie, bard, dr-mundo, ezreal, galio, garen, gragas, jax, lucian, mel, sett, viego, vladimir were measured there one by one. A champion's forms have their own entry.
   const SCALE = { ahri: 0.803, 'akali-k-da': 0.784, 'akali-true-damage': 0.784, alistar: 1.008, alune: 0.649, amumu: 1.348, annie: 0.913, aphelios: 0.828, ashe: 0.866, aurora: 0.734, bard: 0.57, 'baron-nashor': 0.773, braum: 0.888, briar: 0.888, camille: 0.996, 'dr-mundo': 0.651, draven: 0.848, ekko: 0.866, elise: 0.966, evelynn: 0.695, ezreal: 0.874, galio: 0.722, garen: 0.952, gnar: 0.725, gragas: 0.817, graves: 0.927, gwen: 0.809, illaoi: 1.004, jax: 0.66, jhin: 0.917, jinx: 0.756, 'k-sante': 0.787, 'kai-sa': 0.825, karthus: 0.734, katarina: 0.966, kayle: 0.854, kayn: 0.825, kennen: 0.774, kobuko: 0.623, 'lee-sin': 0.773, leona: 1.085, lillia: 1.046, locke: 0.773, lucian: 0.825, lulu: 0.848, lux: 1.199, malzahar: 0.898, mel: 0.791, 'miss-fortune': 0.945, mordekaiser: 0.714, nasus: 0.95, neeko: 0.85, nidalee: 1.043, 'nunu-and-willump': 0.773, olaf: 0.931, pyke: 0.733, qiyana: 0.828, rakan: 0.989, rell: 0.804, 'renata-glasc': 0.773, renekton: 1.29, samira: 0.776, senna: 0.765, seraphine: 0.848, 'seraphine-rising-star': 0.848, 'seraphine-superstar': 0.848, sett: 0.85, shyvana: 0.88, smeech: 0.773, sona: 0.859, 'sona-heartsteel': 0.859, 'sona-ionic-spark': 0.859, 'sona-k-da': 0.859, 'sona-pentakill': 0.859, 'sona-true-damage': 0.859, swain: 0.733, syndra: 0.828, taliyah: 1.081, taric: 0.763, teemo: 0.803, thresh: 0.763, tibbers: 0.773, tristana: 0.748, 'twisted-fate': 0.734, varus: 1.182, vayne: 0.855, vi: 0.836, viego: 0.692, vladimir: 1.267, wukong: 0.927, xayah: 0.957, yasuo: 0.747, yone: 0.702, yorick: 0.831, yunara: 0.839, yuumi: 0.824, zac: 0.756, zeri: 0.85, ziggs: 0.801, zoe: 0.781 };
   const scaleOf = id => SCALE[id] || SCALE[Object.keys(SCALE).find(k => id.startsWith(k + '-'))] || 1;
+  const tall = id => id === '1' ? .62 : .72; // of a tactician, in hexes: the River Sprite and a Little Legend's or chibi champion's, from the video
   function source(u) {
-    const [kind, id] = u.tactician ? ['tacticians', '1'] : u.monster ? ['monsters', monsterKey(u.name)] : ['champions', u.champ];
+    const [kind, id] = u.tactician ? ['tacticians', TL.tactician.use(u.tac)] : u.monster ? ['monsters', monsterKey(u.name)] : ['champions', u.champ];
     if (!id) return null;
-    if (TL.localModels.has(kind, id)) return { key: 'local:' + kind + '/' + id, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? .62 : u.monster ? TALL[id] : 0, load: async () => { const url = URL.createObjectURL(await TL.localModels.get(kind, id)); return { url, release: () => URL.revokeObjectURL(url) }; } };
+    if (TL.localModels.has(kind, id)) return { key: 'local:' + kind + '/' + id, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? tall(id) : u.monster ? TALL[id] : 0, load: async () => { const url = URL.createObjectURL(await TL.localModels.get(kind, id)); return { url, release: () => URL.revokeObjectURL(url) }; } };
     const url = id.startsWith('beach-') ? 'builtin:' + id.slice(6) : TL.models.file(kind, id); // packed model that comes with the app
-    if (url) return { key: url, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? .62 : u.monster ? TALL[id] : 0, load: async () => ({ url }) };
+    if (url) return { key: url, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? tall(id) : u.monster ? TALL[id] : 0, load: async () => ({ url }) };
     const cd = (kind === 'champions' || id === 'meep' || id.startsWith('anvil-')) && TL.cdragonModel(id);
     return cd ? { key: 'cd:' + id, scale: u.monster ? 1 : scaleOf(id), height: u.monster ? TALL[id] : 0, load: async () => ({ url: cd }) } : null;
   }
@@ -44,7 +45,7 @@
       const off = n => n && n.classList.remove('is3d');
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
       const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...view.spot(r, c), al]);
-      const lit = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
+      const lit = new Map(), stars = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
         const left = (lit.get(id) || 0) - performance.now(); if (left > 0) stage?.glow(id, left); else lit.delete(id);
         const s = still.find(u => u.id === id);
@@ -59,7 +60,7 @@
           await TL.loadModelViewer(); if (t !== token) return;
           field.classList.add('has3d');
           stage = window.TFT_BATTLE_STAGE(field, view, units, { onReady, onFail: () => { stage = null; clear(); } });
-          stage.statics(still);
+          stage.statics(still); stars.forEach((end, id) => stage.star(id, end - performance.now())); stars.clear();
           if (last) over ? stage.end(conv(last)) : stage.frame(conv(last), [], speed);
         } catch (e) { stage = null; clear(); } // no WebGL or no viewer script → portraits
         finally { if (t === token) opening = false; }
@@ -79,6 +80,8 @@
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
+        star(id, ms) { stage ? stage.star('s:' + id, ms) : stars.set('s:' + id, performance.now() + ms); }, // reached three stars
+        tint(id, ms, colour) { stage?.tint('s:' + id, ms, colour); }, // a trait has just turned on
         glow(id, fighter) { const k = fighter ? id : 's:' + id; lit.set(k, performance.now() + GLOW); stage?.glow(k, GLOW); },
         act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name
         stop: close,

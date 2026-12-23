@@ -388,8 +388,8 @@
       const st = stats[u.side]; st.casts++;
       if (u.isT && trOf(u.side, 'hyperpop') && u.isT(trOf(u.side, 'hyperpop').name)) st.hyperCasts++;
       if (u.frontInc && u.st.casts === 1) { const g = u.maxHp * u.frontInc / (100 + (u.frontBase || 0)); u.maxHp += g; u.hp += g; }
-      if (u.omb && u.st.casts === 1) { const pct = [0, 0.05, 0.05, 0.30][Math.min(3, Math.max(1, u.star || 1))] || 0.05; foes(u).forEach(v => { const a = v.ad * pct, ap = v.ap * pct, as = v.as * pct, cr = v.crit * pct; v.baseAd *= 1 - pct; setAd(v); v.ap *= 1 - pct; v.baseAs *= 1 - pct; setAs(v); v.crit *= 1 - pct; u.baseAd += a / (1 + u.adp / 100); u.ap += ap; u.baseAs += as / (1 + u.asB / 100); u.crit = Math.min(100, u.crit + cr); }); setAd(u); setAs(u); if (rec) ev.push(['c', u.id, null], ['x', 'omb']); } // One Monster Band: steals 5% / 5% / 30% AD, AP, AS, and crit based on Baron star level.
-      const dsc = trOf(u.side, 'disco'); if (dsc && u.isT && u.isT(dsc.name) && u.st.casts === 5) { const m = dsc.eff.match(/(\d+)% Attack Speed/); allies(u).forEach(a => temp(a, 'asB', m ? +m[1] : 125, 99)); if (rec) ev.push(['c', u.id, null], ['x', 'disco']); } // Disco Fever
+      if (u.omb && u.st.casts === 1) { const pct = [0, 0.05, 0.05, 0.30][Math.min(3, Math.max(1, u.star || 1))] || 0.05; foes(u).forEach(v => { const a = v.ad * pct, ap = v.ap * pct, as = v.as * pct, cr = v.crit * pct; v.baseAd *= 1 - pct; setAd(v); v.ap *= 1 - pct; v.baseAs *= 1 - pct; setAs(v); v.crit *= 1 - pct; u.baseAd += a / (1 + u.adp / 100); u.ap += ap; u.baseAs += as / (1 + u.asB / 100); u.crit = Math.min(100, u.crit + cr); }); setAd(u); setAs(u); if (rec) ev.push(['x', 'omb']); } // One Monster Band: steals 5% / 5% / 30% AD, AP, AS, and crit based on Baron star level.
+      const dsc = trOf(u.side, 'disco'); if (dsc && u.isT && u.isT(dsc.name) && u.st.casts === 5) { const m = dsc.eff.match(/(\d+)% Attack Speed/); allies(u).forEach(a => temp(a, 'asB', m ? +m[1] : 125, 99)); if (rec) ev.push(['x', 'disco']); } // Disco Fever
     }
     function traitStart(S) {
       const X = SIDE[S], U = X.units.filter(u => !u.monster), mem = n => U.filter(u => u.isT(n)), best = n => mem(n).sort((a, b) => b.star - a.star || b.items.length - a.items.length)[0];
@@ -552,7 +552,7 @@
       { const p = SIDE[src.side].prodigyHeal; if (p && isAbility && src.isT && src.isT(p.name)) { const lo = allies(src).sort((a, b) => hpPct(a) - hpPct(b))[0]; if (lo) heal(lo, pre * p.pct); } } // 5 Prodigy
       dst.hp -= post; src.dealt += raw; by(src, type, raw); dst.taken += raw; if (src.champ === 'viego' || src.champ === 'akali-true-damage') (dst.hurtBy = dst.hurtBy || new Set()).add(src);
       if (type === 'physical' && src.champ && !src.clone) stats[src.side].physicalDamage += Math.max(0, pre);
-      if (!sub) [src, dst].forEach(c => { if (c.collabN == null || c.inspired) return; if (++c.collabN >= 8) { c.inspired = true; const p = SIDE[c.side].collab.pct; c.adp += p; c.ap += p; setAd(c); stats[c.side].inspire++; if (rec) ev.push(['c', c.id, null]); } }); // Collab inspiration
+      if (!sub) [src, dst].forEach(c => { if (c.collabN == null || c.inspired) return; if (++c.collabN >= 8) { c.inspired = true; const p = SIDE[c.side].collab.pct; c.adp += p; c.ap += p; setAd(c); stats[c.side].inspire++; } }); // Collab inspiration
       { const R = SIDE[src.side].rock; if (R && src.isT && src.isT(R.name)) { R.dmg += post; if (R.tier >= 1 && R.idol && R.idol.alive) heal(R.idol, post * 0.1); } } // Rock: the Idol heals for 10% of damage dealt by Rock champions
       if (dst.rewindPct && post > 0) (dst.rw = dst.rw || []).push({ v: post * dst.rewindPct / 400, k: 4 });
       const vamp = src.vamp + (src.flags.hoj ? (hpPct(src) < 0.5 ? 24 : 12) : 0) + (src.slayerVamp || 0);
@@ -718,7 +718,8 @@
     function exec(u, ops, tgt, ctx) { // ctx: a planned hit, which stays on the enemy it was meant for
       for (const o of ops || []) {
         if (!u.alive && !(ctx && ctx.free)) return;
-        const T = ctx && tgt && tgt.alive ? tgt : (u.target && u.target.alive) && !(ctx && ctx.free) ? u.target : tgt;
+        let T = ctx && tgt && tgt.alive ? tgt : (u.target && u.target.alive) && !(ctx && ctx.free) ? u.target : tgt;
+        if (T && !T.alive && !(ctx && ctx.free)) T = next(u) || T; // the enemy it was meant for has died: the rest of the ability goes to another at once
         switch (o.op) {
           case 'call': if (o.f === 'spendBeats') { u.beats = 0; break; } o.f(); break;
           case 'flow': exec(u, 6 + 2 * (u.st.casts - 1) > 14 ? o.b : o.a, T, ctx); break; // Ahri: once all 14 fox-fires have been gathered
@@ -737,10 +738,12 @@
           case 'shot': { // projectiles: each flies to its enemy and only then takes effect
             const n = o.hitsFn ? hitsOf(u, o) : o.k || 1; let L = pick(u, T, o.sel || 'tgt'); if (!L.length) break; const list = o.spread ? Array.from({ length: n }, (_, i) => L[i % L.length]) : L.flatMap(v => Array(n).fill(v)).sort(() => 0);
             const per = o.spread || L.length === 1 ? 1 : L.length;
-            list.forEach((v, i) => { const wait = (o.wait || 0) + (o.gap || 0) * Math.floor(i / per), fly = Math.max(0.1, dist(u, v) / (o.spd || 8)), from = o.sky ? null : xy(u);
-              const ops = i ? o.ops.map(q => ({ ...q, noEnc: true })) : o.ops;
-              fx('shot', u, { ...(from ? { p: from } : { sky: 1 }), to: v.id, d: +fly.toFixed(2), w: +wait.toFixed(2) });
-              later.push({ at: t + wait + fly, u, ops, tgt: v, aim: aimAt(u, v), free: true }); });
+            list.forEach((v0, i) => { const due = t + (o.wait || 0) + (o.gap || 0) * Math.floor(i / per), ops = i ? o.ops.map(q => ({ ...q, noEnc: true })) : o.ops;
+              const go = () => { // it takes aim as it leaves: whoever has died by then is passed over for the nearest enemy left
+                const v = v0.alive ? v0 : foes(u).sort((a, b) => dist(u, a) - dist(u, b))[0]; if (!v) return; const w = Math.max(0, due - t), fly = Math.max(0.1, dist(u, v) / (o.spd || 8));
+                fx('shot', u, { ...(o.sky ? { sky: 1 } : { p: xy(u) }), to: v.id, d: +fly.toFixed(2), w: +w.toFixed(2) });
+                later.push({ at: t + w + fly, u, ops, tgt: v, aim: aimAt(u, v), free: true }); };
+              if (due - t < DT) go(); else later.push({ at: due - DT, u, ops: [{ op: 'call', f: go }], tgt: null, aim: u.aim }); });
             break; }
           case 'rays': { const a = T ? aimAt(u, T) : u.aim; if (!a) break; const base = Math.atan2(a.t.y - a.o.y, a.t.x - a.o.x); // bullets of a shotgun blast: each stops at the first enemy in its way
             fx('cone', u, { p: xy(a.o), q: xy(a.t), r: o.len + 0.3, deg: o.deg });
@@ -851,12 +854,11 @@
       fx('orchestra', u, { p: xy(u), d: 2.4 });
       // Eight orchestra members attack four times each; attacks are distributed across living targets.
       for (let attack = 0; attack < 4; attack++) later.push({ at: t + 0.6 + attack * 0.5, u, free: true, ops: [{ op: 'call', f: () => { const L = foes(u); for (let member = 0; member < 8; member++) { const v = L[(member * 4 + attack) % Math.max(1, L.length)]; if (v && v.alive) { fx('shot', u, { p: xy({ x: u.c + (member % 4) * 0.9 - 1.3, y: u.r * 0.866 + (member < 4 ? -0.6 : 0.6) }), to: v.id, d: 0.2 }); hit(u, v, minionAttack, 'physical', false, true); } } } }] });
-      if (rec) ev.push(['c', u.id, null]);
     }
 
     function cast(u) {
       const a = u.ab; const s = u.star - 1; const tgt = u.target && u.target.alive ? u.target : null; const spent = u.maxMana;
-      if (rec) ev.push(['c', u.id, tgt ? tgt.id : null]);
+      const said = ['c', u.id, tgt ? tgt.id : null, CAST_T, u.st.casts + 1]; if (rec) ev.push(said); // … how long the cast takes, which one it is
       u.st.casts++; onCast(u); u.aim = tgt ? aimAt(u, tgt) : null; u.castExtra = 0;
       if (u.champ && !u.clone) stats[u.side].manaSpent += spent;
       const d0 = u.dealt; const ezB = u.bias && u.champ === 'ezreal'; if (ezB) u.amp += 25;
@@ -880,7 +882,7 @@
       if (ezB) u.amp -= 25;
       postCast(u, tgt, d0);
       if (spent) foes(u).filter(v => hasIt(v, 'ionic-spark') && dist(v, u) <= 2).slice(0, 1).forEach(v => hit(v, u, spent * 1.5, 'magic', true, true));
-      u.mana = Math.max(0, u.mana - u.maxMana); u.castLock = Math.max(CAST_T, u.castExtra, (u.script && u.script.lock) || 0); u.manaLock = u.castLock + MANA_LOCK;
+      u.mana = Math.max(0, u.mana - u.maxMana); u.castLock = Math.max(CAST_T, u.castExtra, (u.script && u.script.lock) || 0); said[3] = +u.castLock.toFixed(2); u.manaLock = u.castLock + MANA_LOCK;
     }
     function postCast(u, tgt, d0) { // EDM / Heartsteel Bias upgrades and summons' abilities (numbers = the "Upgrade" line of the ability text)
       const T = tgt && tgt.alive ? tgt : u.target && u.target.alive ? u.target : null;
@@ -897,15 +899,15 @@
       }
     }
     function attack(u) {
-      const tg = u.target; u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
+      const tg = u.target; let more = 0; /* an attack changed by an ability or a passive */ u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
       if (u.beats != null) u.beats += 1 + Math.floor(Math.random() * 4);
       if (u.champ && !u.clone && u.isT && u.isT('Swiftstriker')) stats[u.side].swiftstrikerAttacks++;
       if (u.chakram && u.st.atk % u.chakram.every === 0 && u.chakram.have < u.chakram.max) { u.chakram.have++; if (u.chakram.have === u.chakram.max) { u.adp += 30; setAd(u); u.range = 8; } }
-      if (u.next && u.next.k > 0) { exec(u, u.next.ops, tg); if (--u.next.k <= 0) { if (u.next.as) temp(u, 'asB', -u.next.as, 99); u.next = null; } if (rec) ev.push(['c', u.id, tg.id]); }
+      if (u.next && u.next.k > 0) { exec(u, u.next.ops, tg); if (--u.next.k <= 0) { if (u.next.as) temp(u, 'asB', -u.next.as, 99); u.next = null; } more = 1; }
       else if (u.replaceAtk) exec(u, u.replaceAtk, tg);
       else if (u.violin) violins(u, tg);
-      else if (u.everyN && u.st.atk % u.everyN.k === 0 && !u.everyN.keep) { exec(u, u.everyN.ops, tg); if (rec) ev.push(['c', u.id, tg.id]); }
-      else if (u.ab.everyN && u.st.atk % u.ab.everyN === 0 && u.ab.parts.length) { const p = u.ab.parts[0]; hit(u, tg, partVal(u, p), p.type, true); if (rec) ev.push(['c', u.id, tg.id]); }
+      else if (u.everyN && u.st.atk % u.everyN.k === 0 && !u.everyN.keep) { exec(u, u.everyN.ops, tg); more = 1; }
+      else if (u.ab.everyN && u.st.atk % u.ab.everyN === 0 && u.ab.parts.length) { const p = u.ab.parts[0]; hit(u, tg, partVal(u, p), p.type, true); more = 1; }
       else { u.lastCrit = false; hit(u, tg, u.ad, 'physical', false); if (u.lastCrit && hasIt(u, 'nashors-tooth')) gainMana(u, 2); } // Nashor: 2 → 4 Mana on crit
       if (u.everyN && u.everyN.keep && u.st.atk % u.everyN.k === 0) exec(u, u.everyN.ops, tg);
       if (tg.alive) (u.onhits || []).forEach(o => { if (o.until > t) hit(u, tg, NV(o.by || u, o.n) * (o.kda3 ? 1 + o.kda3 / 100 * kda3(u) : 1), o.t === 'p' ? 'physical' : 'magic', false, true); });
@@ -921,7 +923,7 @@
       gainMana(u, u.manaAtk + u.manaOnAtk + (u.horn ? ([2, 7, 20][u.star - 1] || 20) * u.ap / 100 : 0));
       if (hasIt(u, 'krakens-fury') && u.st.kraken < 15) { u.st.kraken++; u.adp += 3.5; setAd(u); if (u.st.kraken === 15) { u.asB += 15; setAs(u); } }
       titanStack(u);
-      if (rec) ev.push(['a', u.id, tg.id]);
+      if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? 1 : 0]);
     }
     function violins(u, tg) { // Jhin: one more violin plays with every attack, the 4th attack is empowered and sends them away; from the 4th sequence on all of them stay
       const V = u.violin, all4 = V.seq >= 3; V.k++; const last = V.k % 4 === 0, n = all4 ? 3 : last ? 3 : V.k % 4, L = all4 ? inLine(u, tg, 14, LINE_W, aimAt(u, tg)) : [tg]; if (!L.includes(tg)) L.unshift(tg);
@@ -929,6 +931,7 @@
       fx('violins', u, { to: tg.id, n });
       L.forEach((v, i) => { const k = Math.pow(0.4, i); if (i && v.alive) hit(u, v, (last ? NV(u, 1) : u.ad) * k, 'physical', false, true); for (let j = 0; j < n; j++) if (v.alive) hit(u, v, NV(u, 0) * k, 'physical', false, true); });
     }
+    function next(u) { const v = pickTarget(u); if (v && v !== u.target) { u.target = v; if (rec) ev.push(['f', u.id, v.id]); } return v; }
     function pickTarget(u) {
       const F0 = foes(u).filter(v => !(v.untarg > t)); const F = F0.filter(v => !(v.mist > t)).length ? F0.filter(v => !(v.mist > t)) : F0; if (!F.length) return null;
       const rank = v => v.role === 'Tank' ? 0 : v.role === 'Assassin' ? 2 : 1, me = flat(u);
@@ -1188,7 +1191,7 @@
       });
       res = next; if (wait) on = null; return true;
     }
-    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearTimeout(wait); clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
+    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearTimeout(wait); clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), star: (id, ms) => view3d?.star(id, ms), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];

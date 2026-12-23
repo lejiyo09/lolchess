@@ -5,17 +5,17 @@
   const S = { tab: 'arenas', query: '', filter: 'all', page: 0 };
   const tabs = {
     arenas: { label: '아레나', desc: '전장 외형', get: () => TL.data.arenas().filter(x => !x.hidden) },
-    tacticians: { label: '전략가', desc: '강도깨비', get: collectionTacticians },
+    tacticians: { label: '전략가', desc: '게임에서 쓸 전략가 고르기', get: collectionTacticians },
     champions: { label: '챔피언', desc: '초상화 · 스킬 · 기본 능력치', get: () => TL.data.champs() },
   };
   const esc = x => TL.esc(x == null ? '' : x);
   function collectionTacticians() {
-    return TL.data.tacticians().filter(x => String(x.id) === '1'); // the River Sprite is the only playable tactician
+    return TL.data.tacticians().filter(x => TL.tactician.has(x.id)); // those with a model
   }
   const name = x => TL.data.name(x);
   const image = (kind, x) => {
     if (kind === 'arenas') return TL.img.arena(x.id);
-    if (kind === 'tacticians') return TL.img.tactician(x.id);
+    if (kind === 'tacticians') return TL.img.tactician(x.id) || TL.tactician.face(String(x.id));
     return TL.img.champSplash(x.id) || TL.img.champ(x.id);
   };
   function getAll() {
@@ -41,7 +41,7 @@
     return '<button type="button" class="tc-entry" data-tc-kind="' + kind + '" data-tc-id="' + esc(x.id) + '">' +
       '<span class="' + thumbClass + '">' + (src ? '<img loading="lazy" src="' + esc(src) + '" alt="' + esc(nm) + '" draggable="false">' : '<span class="tc-noart">IMAGE<br>READY</span>') + '</span>' +
       '<span class="tc-entry-name">' + esc(nm) + '</span>' +
-      '<span class="tc-entry-meta">' + meta + (TL.localModels.has(kind, x.id) || (kind === 'champions' && TL.cdragonModel(x.id)) ? ' · 3D' : '') + '</span>' +
+      '<span class="tc-entry-meta">' + meta + (TL.localModels.has(kind, x.id) || (kind === 'champions' && TL.cdragonModel(x.id)) ? ' · 3D' : '') + '</span>' + (kind === 'tacticians' && String(x.id) === TL.tactician.mine() ? '<span class="tc-worn">장착 중</span>' : '') +
       '</button>';
   }
   function renderGrid() {
@@ -135,9 +135,11 @@
       '<div class="tc-detail-info"><div class="tc-detail-title">' + esc(name(x)) + '</div>' +
       (x.nameKo ? '<div class="tc-detail-en">' + esc(x.name) + '</div>' : '') +
       facts +
+      (kind === 'tacticians' ? '<button id="tcWear" class="sm primary" type="button"' + (String(x.id) === TL.tactician.mine() ? ' disabled>장착 중' : '>장착') + '</button> ' : '') +
       (local || glb || cd || model ? '<button id="tcModelLoad" class="sm primary" type="button">3D 모델 보기</button> <span class="muted small">' + (local || glb || cd ? '드래그로 회전 · 휠로 확대' : 'Khada 제공 · 인터넷 필요') + '</span>' : '') +
       '</div>' + (local || glb || cd || model ? '<div id="tcModel" class="tc-model" hidden></div>' : '') + '</div>';
     TL.modal('콘텐츠 상세', html);
+    const wear = TL.$('#tcWear'); if (wear) wear.onclick = () => { TL.state.settings.tactician = String(x.id); TL.save(); wear.disabled = true; wear.textContent = '장착 중'; if (TL.$('#tcGrid')) renderGrid(); TL.preload?.tactician?.(); };
     const load = TL.$('#tcModelLoad');
     if (load) load.onclick = () => {
       const box = TL.$('#tcModel');

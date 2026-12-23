@@ -4,9 +4,9 @@
 'use strict';
 (function (TL) {
   const WHO = {
-    1: { emotes: [['Joke', '농담'], ['Taunt', '도발'], ['Dance', '춤'], ['Celebrate', '환호']], leap: 'Dive_In', land: 'Dive_Out', shoot: 'Cast_Damage', hurt: 'Damage_Hurt', boom: 'default' }, // River Sprite
+    1: { emotes: [['Joke', '농담'], ['Taunt', '도발'], ['Dance', '춤'], ['Celebrate', '환호']], leap: 'Dive_In', land: 'Dive_Out', shoot: 'Cast_Damage', hurt: 'Damage_Hurt', death: 'Death', boom: 'default' }, // River Sprite
   };
-  const PIC = 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/tft_playerdamagemis_';
+  const PIC = 'https://raw.communitydragon.org/16.24/game/assets/maps/particles/tft/tft_playerdamagemis_';
   const BOOM = {
     // a flying shot: how long, how thick (game units), how many seconds it takes; hit: size of the flash
     default: {
@@ -14,7 +14,14 @@
       main: { long: 330, wide: 44, fly: 1.35, hit: 105, tail: ['#fff1d6', '#ff7a1c', '#ff2a0800'] }, wait: .68, /* seconds from the first shot of a unit to the tactician's own */
     },
   };
-  const who = (id = '1') => WHO[id] || WHO[1], R = 268; // a portal is about two and a half hexes across
+  const USUAL = { leap: 'Dive_In', land: 'Dive_Out', shoot: 'Cast_Damage', hurt: 'Damage_Hurt', death: 'Death', star3: 'Reaction_3Star', streak: 'Reaction_WinStreakStart', top4: 'Reaction_Top4', boom: 'default' }, MORE = window.TFT_TACS || {};
+  // The one the player chose, if its model is there; the River Sprite otherwise
+  const has = id => String(id) === '1' || !!(MORE[id] && (TL.models.file('tacticians', id) || TL.localModels?.has('tacticians', id))), use = id => has(id) ? String(id) : '1';
+  const mine = () => use(TL.state?.settings?.tactician || '1'), list = () => ['1', ...Object.keys(MORE)].filter(has);
+  const who = (id = mine()) => WHO[id] || (MORE[id] ? { ...USUAL, ...MORE[id] } : WHO[1]), R = 268; // a portal is about two and a half hexes across
+  const face = (id = mine()) => MORE[id]?.pic ? 'https://raw.communitydragon.org/16.24/game/assets/characters/pet' + MORE[id].pic : TL.img.TACICON; // its round portrait
+  // Everyone else at the table brings one of their own
+  const deal = n => { const l = navigator.onLine === false ? [] : list().filter(x => x !== mine()), out = []; for (let i = 0; i < n; i++) out.push(l.length ? l.splice(Math.floor(Math.random() * l.length), 1)[0] : '1'); return out; };
   const pct = (v, of) => (v / of * 100).toFixed(3) + '%';
 
   /* What is seen through a portal: heavy sand clouds under a dark violet sky. Drawn once. */
@@ -39,7 +46,7 @@
     if (stay) setTimeout(() => { n.classList.add('shut'); setTimeout(() => n.remove(), 260); }, stay); return n;
   }
   /* The small swirl that turns where the portal will open: seven streaks of light bent around the middle (texture of the game) */
-  const RAW = 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/', STREAK = RAW + 'tft14_summonlevel2_base_swirl.png';
+  const RAW = 'https://raw.communitydragon.org/16.24/game/assets/maps/particles/tft/', STREAK = RAW + 'tft14_summonlevel2_base_swirl.png';
   let arms = null;
   function drawArms() {
     if (arms) return arms; const c = arms = document.createElement('canvas'), N = 220, i = new Image(); c.width = c.height = N; i.crossOrigin = 'anonymous';
@@ -111,5 +118,5 @@
     document.addEventListener('keydown', key, true); document.addEventListener('pointerdown', out, true); w.onclick = e => { const b = e.target.closest('[data-emote]'); if (b) pick(+b.dataset.emote); };
   }
 
-  TL.tactician = { swirl, STREAK, WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
+  TL.tactician = { has, use, mine, list, face, deal, swirl, STREAK, WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
 })(window.TL);

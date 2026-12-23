@@ -218,7 +218,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   sm = await S(() => ({ aug: TL.state.sim.augments[0], ph: TL.state.sim.phase, lab: TL.state.augLab.history[0] }));
   ok('증강체 선택 (시뮬레이터) + 증강 기록 연동', sm.aug?.id === augId && sm.aug.tier === 'Gold' && sm.ph === 'planning' && sm.lab?.picked === sm.aug.name, JSON.stringify(sm.aug));
   // gold/xp math: set a known state
-  await S(() => { const s = TL.state.sim; s.gold = 30; s.level = 3; s.xp = 2; s.streak = 0; TL.save(); TL.views.sim.render(); });
+  await S(() => { const s = TL.state.sim; s.gold = 30; s.level = 3; s.xp = 2; s.streak = 0; s.choices = []; /* the augment was picked at random: some open a choice */ TL.save(); TL.views.sim.render(); });
   await page.click('#sXp'); await page.waitForTimeout(60);
   sm = await S(() => ({ g: TL.state.sim.gold, lv: TL.state.sim.level, xp: TL.state.sim.xp }));
   ok('XP 구매: 4G → 4XP, Lv3 2/6 → Lv4 0/10', sm.g === 26 && sm.lv === 4 && sm.xp === 0, JSON.stringify(sm));

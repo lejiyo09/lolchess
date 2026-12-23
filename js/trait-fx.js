@@ -14,6 +14,29 @@
   const layer = (field, cls, before) => { let l = field.querySelector(':scope > .' + cls); if (!l) { l = document.createElement('div'); l.className = cls; const at = before && field.querySelector(':scope > .ar-grid'); at ? at.after(l) : field.append(l); } return l; };
   const has = (u, trait) => !!TL.data.champ(u.champ)?.traits?.includes(trait);
 
+  /* A champion of five gold or more reaches three stars: it turns gold and dances (js/battle3d.js) on the celebration picture of its trait. The pictures are
+     the client's own ("trait_celebration", or the champion's floor picture); a trait without one shows the gold alone. Seen in stills of Set 19 games:
+     the gold figure, the dance, the picture at its feet. How long it takes and how the picture moves are not published. [picture, 1 = white: takes the colour (2 = white on black), turns] */
+  const GF = 'https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/set_19/content/', TC = GF + 'shared/vfx/trait_celebration/', CH = GF + 'champions/', STAR_MS = 5000;
+  const STAR = {
+    Heartsteel: [[TC + 'heartsteel/textures/t_tft19_heartsteel_heart_celebration_glow', 1], [TC + 'heartsteel/textures/t_tft19_heartsteel_heart_celebration_back']],
+    'Gu Feng': [[TC + 'heavenscale/textures/t_janna_skin56_r_cloud01', 0, 1]],
+    Manager: [[TC + 'manager/textures/t_hex_base', 1], [TC + 'manager/textures/t_manager_logo', 1]],
+    'Beach Pop': [[TC + 'oceansong/textures/t_base_innerglowbg'], [TC + 'oceansong/textures/t_base_shieldring', 0, 1]],
+    Classical: [[TC + 'virtuoso/textures/t_demacia_decal_backer', 1], [TC + 'virtuoso/textures/t_demacia_decal', 0, 1]],
+    EDM: [[TC + 'edm/textures/t_trait_edm_celebration_icon', 1]],
+    'R&B': [[TC + 'rnb/textures/trait_icon_19_r_b_large_white_blur', 1], [TC + 'rnb/textures/trait_icon_19_r_b_large_white', 1]],
+    Pentakill: [[TC + 'pentakill/textures/t_leona_skin21_dust_128', 1, 1]],
+    Hyperpop: [[TC + 'glitterbomb/textures/t_r_decal_flower_01', 2, 1]],
+    nidalee: [[CH + 'nidalee/vfx/textures/t_nidalee_set19_decal_v02', 1, 1]], pyke: [[CH + 'pyke/vfx/textures/t_pyke_set19_decal_spell']],
+  };
+  function star(field, view, champ, at) {
+    const c = TL.data.champ(champ), key = STAR[champ] ? champ : (c?.traits || []).find(t => STAR[t]); if (!key) return;
+    const col = TL.abilityFx.look(champ)[0], d = document.createElement('i'); d.className = 'fx-star'; d.style.cssText = view.box(at, 330) + `;--t:${STAR_MS}ms`;
+    d.innerHTML = STAR[key].map(([src, white, turn]) => { const u = `url(${src}.png)`; return `<b class="${turn ? 'turn' : ''}" style="${white ? `background:${col};-webkit-mask:${u} center/contain no-repeat;mask:${u} center/contain no-repeat${white === 2 ? ';mask-mode:luminance' : ''}` : `background:${u} center/contain no-repeat`}"></b>`; }).join('');
+    layer(field, 'ar-star', true).append(d); setTimeout(() => d.remove(), STAR_MS);
+  }
+
   let run = 0, shown = null; // the counter keeps climbing while the screen redraws
   // Cheering fans on their stage: a long octagon with a notch at both ends and a big pastel star, on which they dance in a ring
   const FANS = n => Array.from({ length: n }, (_, i) => { const a = i / (n - 1) * 6.2832 + 0.5; return i ? [118 * Math.sin(a), 150 * Math.cos(a)] : [6, 6]; }); // one in the middle, the others around it
@@ -45,7 +68,7 @@
   const reach = (view, at) => svg(view, 'fx-reach', [0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI / 6 + i * Math.PI / 3, p = [at[0] + 212 * Math.sin(a), at[1] + 212 * Math.cos(a)]; return !hexes(view).some(h => (h[1] > 2000) === (at[1] > 2000) && Math.hypot(h[0] - p[0], h[1] - p[1]) < 60) ? '' : `<polygon points="${pts(hexAt(view, p, 104))}"/>`; }).join('') + `<polygon class="me" points="${pts(hexAt(view, at, 104))}"/>`);
   const marks = (view, m) => (m.inst || []).map(a => reach(view, a)).join('') + (m.spot || []).map(a => spotlight(view, a)).join('') + (m.bias || []).map(a => heart(view, a)).join('');
 
-  TL.traitFx = {
+  TL.traitFx = { star, STAR_MS, STAR_ART: Object.values(STAR).flat().map(x => x[0] + '.png'),
     /* Places of the fans, for their models */
     fans: (view, n) => { const [cx, cz] = view.arena.props.fans; return FANS(n).map(([x, z]) => ({ at: [cx + x, cz + z] })); },
     /* Props of the player's active traits. o: { hype, next, bling } with null for "not active", ionic: number of fans; ground: [[x, z]] under Pentakill units */
@@ -125,7 +148,7 @@
           f.u.forEach(([id, r, c]) => { where[id] = [r, c]; });
           f.u.forEach(([id, r, c, , , , al]) => { const n = units[id]; if (n) { n.style.cssText = view.box(view.centre(r, c), 300); n.style.opacity = al ? '' : 0; } });
           Object.entries(hearts).forEach(([id, h]) => { const x = f.u.find(y => y[0] === id), at = x && x[6] ? x[1] + ',' + x[2] : 'gone'; if (at === h.at) return; h.at = at; h.g.innerHTML = at === 'gone' ? '' : heart(view, view.centre(x[1], x[2])); });
-          (f.b || []).forEach(([id, r, c]) => { let n = ball[id]; if (!n) { n = ball[id] = document.createElement('div'); n.className = 'fx-ball'; n.innerHTML = '<i></i><b></b>'; over.append(n); }
+          (f.b || []).forEach(([id, r, c]) => { let n = ball[id]; if (!n) { n = ball[id] = document.createElement('div'); n.className = 'fx-ball'; n.innerHTML = '<i></i><b></b>'; under.append(n); /* it stands among the figures: it must not hide them */ }
             const [x, z] = view.centre(r, c), p = view.at(x, 0, z), d = 330 * p.scale; n.style.cssText = `left:${pct(p.x - d / 2, view.crop.w)};top:${pct(p.y - d * 0.86, view.crop.h)};width:${pct(d, view.crop.w)};height:${pct(d, view.crop.h)};z-index:${2 + r}`; });
           Object.keys(ball).forEach(id => { ball[id].hidden = !(f.b || []).some(x => String(x[0]) === id); });
         },

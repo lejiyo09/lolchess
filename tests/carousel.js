@@ -25,5 +25,14 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  �
   r = await setup(2); ok(r.n === 3 && !r.red && !r.over, 'field has room → it simply stays there ' + JSON.stringify(r));
   r = await p.evaluate(async () => { const A = TL.views.sim._api; A.newGame({ combatMode: 'battle', scenario: { stage: 2, round: 3, hp: 90, gold: 10, level: 5, xp: 0, streak: 0 } }); TL.views.sim.render(); document.querySelector('.hb.hp[data-scout]').click(); const away = !!document.querySelector('#sGoField'); A.nextRound(); await new Promise(r => setTimeout(r, 400)); return { away, n: document.querySelectorAll('.cc-u').length }; });
   ok(r.away && r.n > 0, 'the carousel opens even while another field is being watched ' + JSON.stringify(r));
+  // Two players may share a name (ranked bots did): still one unit each, also while they walk and take by themselves
+  r = await p.evaluate(async () => {
+    const A = TL.views.sim._api, most = () => { const n = {}; TL.state.sim.carousel.forEach(o => { if (o.takenBy) n[o.takenBy] = (n[o.takenBy] || 0) + 1; }); return [Object.keys(n).length, Math.max(0, ...Object.values(n))]; };
+    A.newGame({ combatMode: 'battle', scenario: { stage: 2, round: 3, hp: 90, gold: 10, level: 5, xp: 0, streak: 0 } }); const s = TL.state.sim; s.timerOn = false; s.bots.forEach(b => { b.name = '같은 이름'; b.alive = true; });
+    A.nextRound(); if (s.phase !== 'carousel') return { ph: s.phase }; TL.go('sim'); await new Promise(r => setTimeout(r, 300)); s.car.at -= 25000; let seen = [0, 0], units = s.bots.map(b => b.units.length);
+    for (let i = 0; i < 60 && seen[0] < 7; i++) { await new Promise(r => setTimeout(r, 150)); s.car && (s.car.at -= 300); const m = most(); seen = [m[0], Math.max(seen[1], m[1])]; }
+    A.pickCarousel(s.carousel.findIndex(o => !o.takenBy)); const m = most(); return { live: seen, all: m[0], most: m[1], places: s.carousel.length };
+  });
+  ok(r.live?.[0] === 7 && r.live[1] === 1 && r.all === 8 && r.most === 1, 'one unit for every player, even with the same names ' + JSON.stringify(r));
   ok(!errs.length, 'no page errors ' + errs.join()); await b.close(); console.log(`carousel: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error('✗', e.message); process.exit(1); });

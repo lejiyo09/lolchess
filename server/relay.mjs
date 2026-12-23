@@ -3,7 +3,7 @@
    - Serves this repo's static files over http (so LAN players can open http://<ip>:8787 and use same-origin ws://).
    - WebSocket endpoint /ws (RFC 6455, text frames only) with rooms:
        client → {t:'join', room, name}            server → {t:'welcome', id, host, room}
-       server → {t:'roster', members:[{id,name}], host}   (broadcast on every join/leave)
+       server → {t:'roster', members:[{id,name,tac}], host}   (broadcast on every join/leave)
        client → {t:'send', to:'all'|'host'|'others'|<id>, data}  server → {t:'msg', from, data}
      First member of a room is host; if the host leaves, the next member becomes host.
    The relay never looks at game data: the host's browser is authoritative (see js/mp.js).
@@ -77,7 +77,7 @@ server.on('upgrade', (req, sock) => {
 
 function roster(r) {
   const room = rooms.get(r); if (!room) return;
-  const msg = { t: 'roster', room: r, host: room.host, members: [...room.members.values()].map(m => ({ id: m.id, name: m.name })) };
+  const msg = { t: 'roster', room: r, host: room.host, members: [...room.members.values()].map(m => ({ id: m.id, name: m.name, tac: m.tac })) };
   room.members.forEach(m => m.send(msg));
 }
 function onMessage(c, txt) {
@@ -88,7 +88,7 @@ function onMessage(c, txt) {
     let room = rooms.get(r); if (!room) { room = { members: new Map(), host: c.id }; rooms.set(r, room); }
     if (room.members.size >= 8) return c.send({ t: 'error', msg: 'room full (8)' });
     if (room.started && !m.rejoin) return c.send({ t: 'error', msg: 'game already started' });
-    c.name = String(m.name || '').trim().slice(0, 16) || c.id; c.room = r; room.members.set(c.id, c);
+    c.name = String(m.name || '').trim().slice(0, 16) || c.id; c.tac = /^\d{1,7}$/.test(m.tac) ? String(m.tac) : '1'; c.room = r; room.members.set(c.id, c);
     c.send({ t: 'welcome', id: c.id, host: room.host, room: r }); roster(r); return;
   }
   const room = c.room && rooms.get(c.room); if (!room) return;
