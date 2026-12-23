@@ -49,7 +49,7 @@
     const s = now, T = TL.tactician; if (!s || s.gone || !s.el.isConnected) return; s.gone = true; s.el.querySelector('.cc-arrow')?.remove(); s.players.forEach(p => { if (p.gate) p.gate.hidden = true; });
     PETALS.forEach(at => { T.portal(s.layer, s.view, at).style.zIndex = 1; });
     s.players.forEach((p, i) => {
-      const k = PETALS.indexOf(PETALS.find(x => x[0] === p.home[0] && x[1] === p.home[1])), to = PETALS[(k + 4) % 8], start = p.at.slice(); s.d3.act(p.uid, T.who().leap, { fit: .95 });
+      const k = PETALS.indexOf(PETALS.find(x => x[0] === p.home[0] && x[1] === p.home[1])), to = PETALS[(k + 4) % 8], start = p.at.slice(); s.d3.act(p.uid, T.who(p.tac).leap, { fit: .95 });
       setTimeout(() => T.leap(start, to, { ms: 780 + (i * 37 % 5) * 25, high: 3.1 }, o => { if (now !== s) return;
         for (const [n, id, dx] of [[p.node, p.uid, 0], p.carry && [p.carry.node, p.carry.id, 90]].filter(Boolean)) { const at = [o.at[0] + dx, o.at[1]]; seat(s, n, at); n.style.setProperty('--fly', (o.y * 212 * s.view.at(...[at[0], 0, at[1]]).scale / s.view.crop.h * s.field.clientHeight).toFixed(1) + 'px'); s.d3.put(id, { at, y: o.done ? -9 : o.y, angle: o.angle }); n.hidden = o.done; }
       }), 60);
@@ -67,8 +67,8 @@
       const home = PETALS[i], L = o.live?.(), wait = o.units && L && p.release > L.t; let gate = null;
       if (wait) { gate = add(`<i class="cc-gate ${p.me ? 'cc-mine' : ''}"><b></b></i>`, home); gate.style.zIndex = 1; }
       const n = add(TL.ingame.plate(p), home); n.classList.add('cc-p'); if (p.me) n.insertAdjacentHTML('beforeend', '<i class="cc-arrow"></i>');
-      const q = { id: p.id, uid: p.me ? 'me' : 'p' + i, me: p.me, node: n, home, at: home.slice(), release: p.release || 0, gate, idle: t + Math.random() * 4000 }; s.players.push(q); if (p.me) s.me = q;
-      list.push({ id: q.uid, tactician: true, star: 1, side: i === 0 || i === 1 || i === 7 ? 'P' : 'E', at: home.slice(), node: n });
+      const q = { tac: TL.tactician.use(p.tac), id: p.id, uid: p.me ? 'me' : 'p' + i, me: p.me, node: n, home, at: home.slice(), release: p.release || 0, gate, idle: t + Math.random() * 4000 }; s.players.push(q); if (p.me) s.me = q;
+      list.push({ id: q.uid, tactician: true, tac: q.tac, star: 1, side: i === 0 || i === 1 || i === 7 ? 'P' : 'E', at: home.slice(), node: n });
     });
     (o.units || []).forEach((x, i, all) => {
       const c = TL.data.champ(x.champ), n = add(`<button type="button" class="cc-u cost-${c.cost}" data-car="${i}" aria-label="${TL.esc(TL.data.name(c) + ' · ' + TL.data.itn(x.item))}"><i class="cc-ring"></i><span class="cc-pic"><img src="${TL.img.champ(c.id) || ''}" alt="" draggable="false"></span><span class="cc-tag">${EYE}${TL.ui.item(x.item)}</span></button>`, [C, C]);

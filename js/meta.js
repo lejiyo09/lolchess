@@ -152,7 +152,7 @@
         ${stats.map(([cid, us]) => { const c = TL.data.champ(cid); if (!c || !us.trios.length) return ''; return `<div class="td-items"><div class="row nw" style="gap:6px;min-width:120px">${TL.ui.champ(c, 'xs')}<b class="small">${TL.esc(TL.data.name(c))}</b>${d.carries.includes(cid) ? '<span class="tag reroll">캐리</span>' : ''}</div>
           <div class="col" style="gap:2px">${us.trios.slice(0, 3).map((t, i) => `<div class="row nw small" style="gap:3px">${t.items.map(itemIcon).join('')}<span class="tiny ${i === 0 ? 'gold-t' : ''}">${t.guide ? '가이드 추천' : t.avgPlace != null ? t.avgPlace + '등 · ' + pct(t.pick) : '통계 미제공'}</span></div>`).join('')}</div></div>`; }).join('') || '<div class="tiny">-</div>'}
         <h4>추천 증강</h4><div class="col" style="gap:3px">${(d.augments || []).map(id => { const a = TL.data.aug(id); return a ? `<div class="small" title="${TL.esc(TL.data.desc(a))}"><b class="tier-${a.tier}">${TL.esc(TL.data.name(a))}</b> <span class="tiny">${TL.data.tierKo(a.tier)}</span></div>` : ''; }).join('') || '<div class="tiny">-</div>'}</div>
-        <h4>회전초밥 우선순위</h4><div class="row">${(d.carousel || []).map((i, k) => `<span class="row nw" style="gap:3px;margin-right:6px">${k + 1}. ${itemIcon(i)}<span class="tiny">${TL.esc(itemName(i))}</span></span>`).join('') || '<span class="tiny">-</span>'}</div>
+        <h4>공동 선택 우선순위</h4><div class="row">${(d.carousel || []).map((i, k) => `<span class="row nw" style="gap:3px;margin-right:6px">${k + 1}. ${itemIcon(i)}<span class="tiny">${TL.esc(itemName(i))}</span></span>`).join('') || '<span class="tiny">-</span>'}</div>
       </div>
     </div>`;
   }
@@ -209,7 +209,7 @@
     const el = TL.$('#view-meta');
     if (tab === 'tier' && TL.data.tierDecks()) {
       const T = TL.data.tierDecks();
-      el.innerHTML = `<div class="view-head"><div><h2>메타 덱 <span class="muted small">티어덱 · ${TL.esc(TL.data.patchLabel(T.meta.patch))}</span></h2><p>기존 티어덱 양식: 등급별 조합 → 펼치면 가이드 기반 레벨별 배치 예시 · 유닛별 추천 아이템 · 증강 · 회전초밥 · 레벨업 타이밍</p></div><div class="row">${TL.statusPill(T.meta.status === 'historical-stats' ? 'historical-stats' : 'live')}<span class="tiny">${T.decks.length}개 덱</span></div></div>${tabsHTML()}${renderTier(el)}`;
+      el.innerHTML = `<div class="view-head"><div><h2>메타 덱 <span class="muted small">티어덱 · ${TL.esc(TL.data.patchLabel(T.meta.patch))}</span></h2><p>기존 티어덱 양식: 등급별 조합 → 펼치면 가이드 기반 레벨별 배치 예시 · 유닛별 추천 아이템 · 증강 · 공동 선택 · 레벨업 타이밍</p></div><div class="row">${TL.statusPill(T.meta.status === 'historical-stats' ? 'historical-stats' : 'live')}<span class="tiny">${T.decks.length}개 덱</span></div></div>${tabsHTML()}${renderTier(el)}`;
       bindTabs(el); bindTier(el); return;
     }
     const M = TL.data.meta();

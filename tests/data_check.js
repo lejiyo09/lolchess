@@ -257,7 +257,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const minion = result.units.find(u => u.side === 'E' && u.monster);
     const events = result.frames.flatMap(frame => frame.e || []).filter(event => event[1] === gnar?.id);
     const attacks = events.filter(event => event[0] === 'a').length;
-    const rockAttacks = events.filter(event => event[0] === 'c').length;
+    const rockAttacks = events.filter(event => event[0] === 'a' && event[3]).length;
     return {
       maxMana: gnar?.maxMana,
       dealt: gnar?.dealt || 0,

@@ -77,9 +77,11 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
       const born = Date.now(); let next = null; const game = () => { const s = TL.current === 'sim' && TL.state?.sim; return s && s.phase !== 'over' ? s : null; };
       const offer = w => { next = w; if (!game() || Date.now() - born < 30000) w.postMessage('SKIP_WAITING'); };
       document.addEventListener('visibilitychange', () => { const s = game(); if (next && document.hidden && !(s && (s.mp && !s.mp.ended || s.phase === 'combat'))) next.postMessage('SKIP_WAITING'); });
+      setInterval(() => { if (next && !game()) next.postMessage('SKIP_WAITING'); }, 4000); // the game it waited for is over
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
       reg.addEventListener('updatefound', () => { const w = reg.installing; if (!w) return; w.addEventListener('statechange', () => { if (w.state === 'installed') { if (navigator.serviceWorker.controller) offer(w); else w.postMessage('SKIP_WAITING'); } }); });
-      setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000); // hourly check while open
+      let asked = Date.now(); const ask = () => { if (Date.now() - asked > 5 * 60 * 1000 && navigator.onLine) { asked = Date.now(); reg.update().catch(() => {}); } }; // an installed app stays open for days
+      setInterval(ask, 15 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); }); addEventListener('focus', ask);
     }).catch(e => console.warn('SW 등록 실패', e));
     // ask the browser not to evict local records (best effort; installed PWAs are usually granted)
     if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});

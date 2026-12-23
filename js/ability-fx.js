@@ -3,7 +3,7 @@
    is drawn is exactly the area that was hit. Colours are taken from the textures of each champion's Set 19 model; the glass-like shields, glowing ground discs and
    blue / orange damage numbers follow footage of a Set 19 game. Projectiles, hits, ground rings and the small pieces that fly off are the
    champions' own pictures from the Set 19 game client (ART below), fetched when a battle needs them; how they move is drawn here,
-   because the client's particle definitions are not published. A champion without such a picture keeps the drawn shape. */
+   because Set 19's own particle definitions are not published (js/vfx.js plays those of the League skins some champions share). A champion without such a picture keeps the drawn shape. */
 'use strict';
 (function (TL) {
   // champion: [main colour, second colour, projectile]
@@ -171,8 +171,12 @@
     const [low, top] = layers, U = Object.fromEntries(res.units.map(u => [u.id, u])), at = {}, list = [];
     const o0 = view.centre(0, 0), dx = view.centre(0, 1)[0] - o0[0], dz = view.centre(1, 0)[1] - o0[1];
     const G = (x, y, h = 0) => view.at(o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz); // board plane + height in hexes → screen
-    const xyOf = id => at[id] || [3.25, 3];
+    const xyOf = id => at[id] || [3.25, 3], C3 = TL.arenaCast?.SCENE;
     let now = 0, then = 0, speed = 1, raf = 0, stop = false;
+    // the client's own particle systems, for the champions whose definitions are published (js/vfx.js): they take the place of what is drawn below
+    const V = TL.vfx?.attach(field, view, field.querySelector(':scope > .ar-grid')), own = {}, W3 = (x, y, h = 0) => [o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz], face = (p, q) => Math.atan2((q[1] - p[1]) / 0.8660254 * dz, (q[0] - p[0]) * dx);
+    res.units.forEach(u => { if (V && TL.vfx.entry(u.champ)) TL.vfx.load(u.champ).then(b => { if (b) own[u.champ] = b; }); });
+    const system = (id, part) => own[U[id]?.champ]?.[part]?.[0], play = (id, part, o) => { const s = system(id, part); return s ? V.play(s, { B: own[U[id].champ].B, ...o }) : null; }, standing = (id, h) => () => W3(...xyOf(id), h);
 
     const path = (g, pts) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); };
     const neon = (g, pts, c, w, a, close) => { path(g, pts); if (close) g.closePath(); g.lineJoin = g.lineCap = 'round'; [[3.2, 0.16], [1.7, 0.35], [0.7, 0.95]].forEach(([m, al], i) => { g.lineWidth = w * m; g.strokeStyle = i === 2 ? mix(c) : rgba(c, 1); g.globalAlpha = a * al; g.stroke(); }); g.globalAlpha = 1; };
@@ -217,6 +221,7 @@
     function projectile(e, q, t) {
       const a = e.sky ? [xyOf(e.to)[0] - 0.6, xyOf(e.to)[1] - 0.4] : e.p, b = xyOf(e.to), hop = e.sky ? 0 : /bomb|ball|mushroom|rock|orb|confetti/.test(e.shape) ? 0.75 : 0.12, bow = e.sway || 0;
       const at = s => { const vx = b[0] - a[0], vy = b[1] - a[1], L = Math.hypot(vx, vy) || 1, m = Math.sin(Math.PI * s); return G(a[0] + vx * s - vy / L * bow * m, a[1] + vy * s + vx / L * bow * m, e.sky ? 5 * (1 - s) + 0.4 : 0.5 + hop * m); };
+      if (e.sys) { e.sys.pt = q; return; }
       const p = at(q), z = at(Math.max(0, q - 0.06)), S = p.scale * dx, r = S * 0.115 * (e.big || 1), tail = TRAIL[e.shape] ?? 0.45, n = 9;
       top.globalCompositeOperation = 'lighter';
       const pts = []; for (let i = 0; i <= n; i++) { const s = q - tail * 0.5 * i / n; if (s < 0) break; pts.push(at(s)); }
@@ -229,8 +234,9 @@
     const slash = (g, id, c, q, n, big, seed) => { const [x, y] = xyOf(id), p = G(x, y, 0.55), S = p.scale * dx * (big ? 1.25 : 0.72); g.globalCompositeOperation = 'lighter';
       for (let i = 0; i < n; i++) { const s = clamp(q * 1.6 - i * 0.18); if (s <= 0 || s >= 1) continue; g.save(); g.translate(p.x, p.y); g.rotate(seed + i * 1.9); g.scale(1, 0.42); const a0 = -1.3 + 2.4 * ease(s); g.lineCap = 'round'; [[0.2, c, 0.5], [0.07, '#ffffff', 0.95]].forEach(([w, col, al]) => { g.globalAlpha = al * (1 - s); g.strokeStyle = col; g.lineWidth = S * w; g.beginPath(); g.arc(0, 0, S * 0.72, a0 - 1.1, a0 + 0.35); g.stroke(); }); g.restore(); }
       spot(g, p, c, S * 0.75 * (1 - q), 0.8 * (1 - q)); g.globalCompositeOperation = 'source-over'; };
-    const blast = (x, y, r, c, c2, q, seed, champ) => { const s = ease(clamp(q * 1.5)), a = 1 - q, C = circle(x, y, r * s); low.globalCompositeOperation = 'lighter'; const p = G(x, y), R = r * p.scale * dx; low.save(); path(low, C); low.closePath(); low.clip(); spot(low, p, c, R * 1.25, 0.75 * a); low.restore();
-      neon(low, C, c, R * 0.055 + 2, a, true); neon(low, circle(x, y, r * s * 0.62), c2, R * 0.025 + 1, a * 0.7, true); low.globalCompositeOperation = 'source-over'; top.globalCompositeOperation = 'lighter'; const own = champ && painted(champ, 'r'); if (own && s > 0.02) { low.globalCompositeOperation = 'lighter'; lay(own, x, y, r * s, a * 1.4, seed + q * 0.5); low.globalCompositeOperation = 'source-over'; } if (!(champ && pieces(champ, x, y, 9, q, r * 0.9, 1.1, seed))) sparks(top, x, y, c, 12, q, r * 0.9, 0.9, seed); top.globalCompositeOperation = 'source-over'; };
+    const blast = (x, y, r, c, c2, q, seed, champ) => { const s = ease(clamp(q * 1.5)), a = 1 - q, C = circle(x, y, r * s); low.globalCompositeOperation = 'lighter'; const p = G(x, y), R = r * p.scale * dx, own = champ && painted(champ, 'r'); // the client's own ring stands alone; without one the struck area is drawn
+      if (!own) { low.save(); path(low, C); low.closePath(); low.clip(); spot(low, p, c, R * 1.25, 0.75 * a); low.restore(); }
+      if (!own) { neon(low, C, c, R * 0.055 + 2, a, true); neon(low, circle(x, y, r * s * 0.62), c2, R * 0.025 + 1, a * 0.7, true); } low.globalCompositeOperation = 'source-over'; top.globalCompositeOperation = 'lighter'; if (own && s > 0.02) { low.globalCompositeOperation = 'lighter'; lay(own, x, y, r * s, a * 1.4, seed + q * 0.5); low.globalCompositeOperation = 'source-over'; } if (!(champ && pieces(champ, x, y, 9, q, r * 0.9, 1.1, seed))) sparks(top, x, y, c, 12, q, r * 0.9, 0.9, seed); top.globalCompositeOperation = 'source-over'; };
 
     const DRAW = {
       shot: { d: e => e.d, f: projectile },
@@ -240,11 +246,11 @@
       ring: { d: () => 0.6, f: (e, q) => blast(...e.p, e.r, e.c, e.c2, q, e.s, U[e.u]?.champ) },
       boom: { d: () => 0.6, f: (e, q) => { const p = e.r ? e.p : xyOf(e.to); blast(...p, e.r || 0.9, e.c, e.c2, q, e.s, U[e.u]?.champ); } },
       slam: { d: () => 0.6, f: (e, q) => { const p = xyOf(e.to2 || e.to), r = e.u && U[e.u]?.champ === 'mordekaiser' ? 2.4 : 1.4; blast(...p, r, e.c, e.c2, q, e.s, U[e.u]?.champ); low.globalAlpha = 1 - q; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + e.s, m = r * 0.85 * ease(clamp(q * 3)); path(low, [G(...p), G(p[0] + Math.cos(a + 0.12) * m * 0.55, p[1] + Math.sin(a + 0.12) * m * 0.55), G(p[0] + Math.cos(a) * m, p[1] + Math.sin(a) * m)]); low.strokeStyle = '#0a0d0c'; low.lineWidth = 7; low.stroke(); low.strokeStyle = e.c; low.lineWidth = 2.5; low.stroke(); } low.globalAlpha = 1; } },
-      line: { d: () => 0.65, f: (e, q) => { const s = ease(clamp(q * 2)), a = clamp(2.2 - q * 2.2), w = e.w; low.globalCompositeOperation = 'lighter'; fill(low, band(e.p, e.q, w, 0, s), e.c, 0.28 * a); fill(low, band(e.p, e.q, w * 0.4, 0, s), e.c2, 0.4 * a); const B = band(e.p, e.q, w, 0, s); neon(low, [B[0], B[1]], e.c, 4, a); neon(low, [B[3], B[2]], e.c, 4, a); low.globalCompositeOperation = 'source-over';
+      line: { d: () => 0.65, f: (e, q, t) => { if (V && U[e.u]?.champ === 'zeri') { C3.laser(V, W3, t, e.life, e); return; } const s = ease(clamp(q * 2)), a = clamp(2.2 - q * 2.2), w = e.w; low.globalCompositeOperation = 'lighter'; fill(low, band(e.p, e.q, w, 0, s), e.c, 0.28 * a); fill(low, band(e.p, e.q, w * 0.4, 0, s), e.c2, 0.4 * a); const B = band(e.p, e.q, w, 0, s); neon(low, [B[0], B[1]], e.c, 4, a); neon(low, [B[3], B[2]], e.c, 4, a); low.globalCompositeOperation = 'source-over';
         if (q < 0.55) { const F = band(e.p, e.q, w, Math.max(0, s - 0.16), s), h = [e.p[0] + (e.q[0] - e.p[0]) * s, e.p[1] + (e.q[1] - e.p[1]) * s], p = G(...h, 0.3); top.globalCompositeOperation = 'lighter'; fill(top, F, e.c, 0.5); spot(top, p, e.c, p.scale * dx * w * 1.5, 0.9); top.globalCompositeOperation = 'source-over'; } } },
       cone: { d: () => 0.55, f: (e, q) => { const s = ease(clamp(q * 2)), a = clamp(2 - q * 2), F = fan(e.p, e.q, e.r * s, e.deg); low.globalCompositeOperation = 'lighter'; low.save(); path(low, F); low.closePath(); low.clip(); const p = G(...e.p), R = p.scale * dx * e.r; spot(low, p, e.c, R * 1.4, a); spot(low, p, e.c2, R * s, a * 0.6); low.restore(); neon(low, F.slice(1), e.c, 6, a); low.globalCompositeOperation = 'source-over'; } },
       cross: { d: () => 0.7, f: (e, q) => { [[0.5, 0.866], [0.5, -0.866]].forEach(([x, y]) => DRAW.line.f({ ...e, p: [e.p[0] - x * e.r, e.p[1] - y * e.r], q: [e.p[0] + x * e.r, e.p[1] + y * e.r], w: 0.34 }, q)); } },
-      zone: { d: e => e.d, f: (e, q, t) => { const p = e.on ? xyOf(e.on) : e.p, a = Math.min(1, t * 4) * Math.min(1, (e.d - t) * 3); if (e.on && at[e.on] && at[e.on].dead) return true; const S = G(...p).scale * dx; low.globalCompositeOperation = 'lighter'; low.save(); const C = circle(...p, e.r); path(low, C); low.closePath(); low.clip(); spot(low, G(...p), e.c, S * e.r * 1.35, 0.42 * a); low.restore(); const own = painted(U[e.u]?.champ, 'r'); if (own) lay(own, ...p, e.r, 0.8 * a, t * 0.5); neon(low, C, e.c, 5, a * 0.9, true);
+      zone: { d: e => e.d, f: (e, q, t) => { const p = e.on ? xyOf(e.on) : e.p, a = Math.min(1, t * 4) * Math.min(1, (e.d - t) * 3); if (e.on && at[e.on] && at[e.on].dead) return true; const S = G(...p).scale * dx; low.globalCompositeOperation = 'lighter'; const own = painted(U[e.u]?.champ, 'r'); if (own) { lay(own, ...p, e.r, a, t * 0.5); low.globalCompositeOperation = 'source-over'; return; } low.save(); const C = circle(...p, e.r); path(low, C); low.closePath(); low.clip(); spot(low, G(...p), e.c, S * e.r * 1.35, 0.42 * a); low.restore(); neon(low, C, e.c, 5, a * 0.9, true);
         const w = (t * 1.0) % 1; neon(low, circle(...p, e.r * w), e.c2, 2.5, a * (1 - w) * 0.9, true); for (let i = 0; i < 6; i++) { const g = i / 6 * TAU + t * 0.9; spot(low, G(p[0] + Math.cos(g) * e.r, p[1] + Math.sin(g) * e.r, 0.05), e.c2, S * 0.13, a); } low.globalCompositeOperation = 'source-over'; } },
       shield: { d: e => Math.min(e.d, 5), f: (e, q, t) => { const id = e.on || e.u, h = at[id]; if (!h || h.dead) return true; const p = G(...h, 0.52), R = p.scale * dx * 0.62 * (0.85 + 0.15 * ease(clamp(t * 5))), a = Math.min(1, (e.d - t) * 3), g = top.createRadialGradient(p.x, p.y, R * 0.5, p.x, p.y, R); g.addColorStop(0, rgba(e.c, 0)); g.addColorStop(0.78, rgba(e.c, 0.14)); g.addColorStop(0.95, rgba(e.c, 0.6)); g.addColorStop(1, 'rgba(255,255,255,.75)'); top.globalAlpha = a; top.fillStyle = g; top.beginPath(); top.arc(p.x, p.y, R, 0, TAU); top.fill(); top.strokeStyle = 'rgba(255,255,255,.7)'; top.lineWidth = R * 0.05; top.lineCap = 'round'; top.beginPath(); top.arc(p.x, p.y, R * 0.84, 3.7, 4.5); top.stroke(); top.globalAlpha = 1; } },
       heal: { d: e => Math.min(e.d || 0.9, 8), f: (e, q, t) => { const id = e.on || e.u, h = at[id]; if (!h || h.dead) return true; top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const w = (t * 0.9 + i / 6) % 1, a = i * 2.4; const p = G(h[0] + Math.cos(a) * 0.36, h[1] + Math.sin(a) * 0.3, w * 1.1), s = p.scale * dx * 0.05; top.globalAlpha = (1 - w) * 0.95 * Math.min(1, ((e.d || 0.9) - t) * 3); top.fillStyle = '#7dffa0'; top.fillRect(p.x - s, p.y - s * 0.3, s * 2, s * 0.6); top.fillRect(p.x - s * 0.3, p.y - s, s * 0.6, s * 2); } top.globalAlpha = 1; top.globalCompositeOperation = 'source-over'; } },
@@ -281,8 +287,9 @@
         top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 14; i++) { const u = (q * 2 + i * 0.137) % 1, k = O(D - 0.4 + (i * 0.37) % 2, ((i * 0.71) % 2.4) - 1.2, 0.1 + u * 1.2); spot(top, k, i % 2 ? e.c : e.c2, k.scale * dx * 0.07, a * (1 - u)); }
         top.globalCompositeOperation = 'lighter'; const c = O(D + 0.6, 0, 1.1 + lift); spot(top, c, e.c, c.scale * dx * 0.9, 0.5 * a); top.globalCompositeOperation = 'source-over'; top.globalAlpha = 1; } },
       clones: { d: () => 0.9, f: (e, q) => { const p = xyOf(e.u), r = e.r * Math.sin(Math.PI * q); top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3, h = G(p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, 0.5), S = h.scale * dx; neon(top, [G(...p, 0.4), h], e.c, 3, 0.5 * (1 - q)); spot(top, h, i % 2 ? e.c : e.c2, S * 0.42, 0.9); } top.globalCompositeOperation = 'source-over'; } },
-      chandelier: { d: e => e.d + 0.5, f: (e, q, t) => { const s = clamp(t / e.d), p = G(...e.p, 6 * (1 - s * s) + 0.3), S = p.scale * dx; if (s < 1) { neon(low, circle(...e.p, 1.6), e.c, 4, s, true); top.save(); top.translate(p.x, p.y); top.strokeStyle = '#ffd98a'; top.fillStyle = '#ffd98a'; top.lineWidth = S * 0.05; top.beginPath(); top.moveTo(0, -S * 6); top.lineTo(0, -S * 0.7); top.stroke(); [[0.95, 0], [0.6, -0.32]].forEach(([w, y]) => { top.beginPath(); top.ellipse(0, S * y, S * w, S * w * 0.32, 0, 0, TAU); top.stroke(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; spot(top, { x: Math.cos(a) * S * w, y: S * y + Math.sin(a) * S * w * 0.32 - S * 0.1 }, '#ffd98a', S * 0.16); } }); top.restore(); } else { const z = (t - e.d) / 0.5; blast(...e.p, 6, e.c, '#ffd98a', z, 1); blast(...e.p, 2, '#ffd98a', e.c, z, 4); } } },
-      gale: { d: e => e.d, f: (e, q, t) => { const a = Math.min(1, t) * Math.min(1, e.d - t) * 0.55; top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const y = (i * 0.77 + 0.2) % 6.4, x0 = -1.5 + ((t * (1.6 + i % 3 * 0.5) + i * 1.3) % 10), n = 14; neon(top, Array.from({ length: n }, (_, j) => G(x0 + j * 0.16, y + Math.sin(j * 0.5 + t * 3 + i) * 0.16, 0.5 + (i % 3) * 0.35)), i % 2 ? e.c : e.c2, 2.4, a); } top.globalCompositeOperation = 'source-over'; } },
+      chandelier: { d: e => e.d + 1.3, f: (e, q, t) => { if (V) { C3.chandelier(V, W3, t, e.d, e); return; } const s = clamp(t / e.d), p = G(...e.p, 6 * (1 - s * s) + 0.3), S = p.scale * dx; if (s < 1) { neon(low, circle(...e.p, 1.6), e.c, 4, s, true); top.save(); top.translate(p.x, p.y); top.strokeStyle = '#ffd98a'; top.fillStyle = '#ffd98a'; top.lineWidth = S * 0.05; top.beginPath(); top.moveTo(0, -S * 6); top.lineTo(0, -S * 0.7); top.stroke(); [[0.95, 0], [0.6, -0.32]].forEach(([w, y]) => { top.beginPath(); top.ellipse(0, S * y, S * w, S * w * 0.32, 0, 0, TAU); top.stroke(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; spot(top, { x: Math.cos(a) * S * w, y: S * y + Math.sin(a) * S * w * 0.32 - S * 0.1 }, '#ffd98a', S * 0.16); } }); top.restore(); } else { const z = (t - e.d) / 0.5; blast(...e.p, 6, e.c, '#ffd98a', z, 1); blast(...e.p, 2, '#ffd98a', e.c, z, 4); } } },
+      cards: { d: () => 3.4, f: (e, q, t) => { if (V) C3.cards(V, W3, t, e.life, e); } },
+      gale: { d: e => e.d, f: (e, q, t) => { if (V) { C3.gale(V, W3, t, e.d); return; } const a = Math.min(1, t) * Math.min(1, e.d - t) * 0.55; top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const y = (i * 0.77 + 0.2) % 6.4, x0 = -1.5 + ((t * (1.6 + i % 3 * 0.5) + i * 1.3) % 10), n = 14; neon(top, Array.from({ length: n }, (_, j) => G(x0 + j * 0.16, y + Math.sin(j * 0.5 + t * 3 + i) * 0.16, 0.5 + (i % 3) * 0.35)), i % 2 ? e.c : e.c2, 2.4, a); } top.globalCompositeOperation = 'source-over'; } },
       flowers: { d: () => 0.7, f: (e, q) => { for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + e.s, p = [e.p[0] + Math.cos(a) * 0.8, e.p[1] + Math.sin(a) * 0.8]; blast(...p, 0.95, i % 2 ? e.c : e.c2, '#ffffff', q, i); } } },
       zombie: { d: e => e.d, f: (e, q, t) => { const b = xyOf(e.to), x = e.p[0] + (b[0] - e.p[0]) * q, y = e.p[1] + (b[1] - e.p[1]) * q, p = G(x, y, 0.35 + 0.1 * Math.abs(Math.sin(t * 9))), S = p.scale * dx; top.save(); top.translate(p.x, p.y); top.rotate(Math.sin(t * 9) * 0.2); top.globalAlpha = 0.95; top.fillStyle = '#3f7a2a'; top.beginPath(); top.arc(0, -S * 0.22, S * 0.17, 0, TAU); top.fill(); top.fillRect(-S * 0.13, -S * 0.08, S * 0.26, S * 0.34); top.fillStyle = '#d8ff7a'; top.fillRect(-S * 0.09, -S * 0.26, S * 0.05, S * 0.05); top.fillRect(S * 0.04, -S * 0.26, S * 0.05, S * 0.05); top.restore(); top.globalCompositeOperation = 'lighter'; spot(top, p, e.c, S * 0.6, 0.5); top.globalCompositeOperation = 'source-over'; } },
       wave: { d: () => 1.3, f: (e, q) => { const p = xyOf(e.u); low.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const s = clamp(q * 1.5 - i * 0.14); if (s > 0 && s < 1) neon(low, circle(...p, 8 * ease(s), 0, 64), i % 2 ? e.c : e.c2, 10, 1 - s, true); } low.globalCompositeOperation = 'source-over'; } },
@@ -292,17 +299,28 @@
       swing: { d: () => 0.22, f: (e, q) => slash(top, e.to, e.c, q, 1, false, e.s) },
     };
     let burned = -1;
+    function theirs(e) { // true: the client's own system shows this event
+      const u = e.u, ids = e.ids || (e.to ? [e.to] : []);
+      if (e.kind === 'shot' && !e.sky) { const part = e.ba ? 'ba' : 'shot'; if (!system(u, part)) return false; const a = e.p, pos = q => { const b = xyOf(e.to); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; }, s = { pt: 0 }; e.sys = s;
+        e.run = () => play(u, part, { at: () => W3(...pos(Math.min(1, s.pt)), 0.45), face: face(a, xyOf(e.to)), fly: true, end: e.life }); return true; }
+      if (/^(hit|mace|slam)$/.test(e.kind)) { const part = e.ba || e.kind === 'mace' ? 'bahit' : 'hit'; if (!system(u, part) || !ids.length) return false; const from = xyOf(u); e.run = () => ids.forEach(id => play(u, part, { at: standing(id, system(u, part).feet ? 0 : 0.45), face: face(from, xyOf(id)), end: 1.2 })); return e.kind !== 'slam'; }
+      if (/^(shield|haste)$/.test(e.kind)) { const id = e.on || u; if (!system(u, 'self')) return false; e.run = () => play(u, 'self', { at: standing(id, e.kind === 'shield' ? 0.4 : 0.02), end: e.life }); return true; }
+      if (e.kind === 'line' && system(u, 'line')) { e.run = () => play(u, 'line', { at: () => W3(...e.p, 0.02), face: face(e.p, e.q), end: 1.5 }); return true; }
+      if (e.kind === 'dash' && system(u, 'dash')) { const s = e.sys = { pt: 0 }; e.run = () => play(u, 'dash', { at: () => { s.pt = Math.min(1, (now - e.t0) / e.life); return W3(e.p[0] + (e.q[0] - e.p[0]) * s.pt, e.p[1] + (e.q[1] - e.p[1]) * s.pt, 0.4); }, face: face(e.p, e.q), fly: true, end: e.life }); return false; }
+      return false;
+    }
     function add(kind, u, o) {
       const D = DRAW[kind]; if (!D) return; const L = look(U[u]?.champ || (U[u]?.name === '지옥의 우상' ? 'infernal-idol' : '')), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
       if (kind === 'zone' && (o.d >= 30 || o.on)) list.filter(x => x.kind === 'zone' && x.u === u && x.on && o.on).forEach(x => list.splice(list.indexOf(x), 1)); // renewed, not stacked
       if (kind === 'shield' || kind === 'haste' || kind === 'heal') { const id = o.on || u, i = list.findIndex(x => x.kind === kind && (x.on || x.u) === id); if (i >= 0) list.splice(i, 1); }
-      e.life = D.d(e); D.start && D.start(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
+      e.life = D.d(e); D.start && D.start(e); if (V) e.own = theirs(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
     }
     function tick(ms) {
       raf = 0; if (stop || !low.canvas.isConnected) return; const dt = Math.min(0.1, (ms - then) / 1000) * speed; then = ms; now += dt;
       layers.forEach(g => { g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); });
-      for (let i = 0; i < list.length; i++) { const e = list[i], t = now - e.t0; if (t < 0) continue; if (t >= e.life || DRAW[e.kind].f(e, t / e.life, t) === true) list.splice(i--, 1); }
-      if (list.length) raf = requestAnimationFrame(tick); else layers.forEach(g => g.clearRect(0, 0, W, H));
+      for (let i = 0; i < list.length; i++) { const e = list[i], t = now - e.t0; if (t < 0) continue; if (e.run) { e.run(); e.run = null; } if (t >= e.life || (e.own && !e.sys ? false : DRAW[e.kind].f(e, t / e.life, t) === true)) list.splice(i--, 1); }
+      if (V) { V.step(dt); V.draw(); }
+      if (list.length || V?.count()) raf = requestAnimationFrame(tick); else layers.forEach(g => g.clearRect(0, 0, W, H));
     }
     return {
       frame(f, sp) {
@@ -310,11 +328,13 @@
         if (sp > 8) return;
         f.e.forEach(e => {
           if (e[0] === 'v') add(e[1], e[2], e[3]);
+          else if (e[0] === 'c' && U[e[1]]?.champ === 'twisted-fate' && U[e[1]].star >= 3) { if (!list.some(x => x.kind === 'cards')) add('cards', e[1], { p: xyOf(e[1]).slice(0, 2) }); }
+          else if (e[0] === 'c' && system(e[1], 'cast')) { play(e[1], 'cast', { at: standing(e[1], 0.02), end: 1.5 }); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }
           else if (e[0] === 's' && e[2]) add('stun', e[1], { d: e[2] });
           else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); else add('swing', e[1], { to: e[2] }); if (painted(U[e[1]].champ, 'h')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); }
         });
       },
-      clear() { stop = true; cancelAnimationFrame(raf); layers.forEach(g => g.canvas.remove()); },
+      clear() { stop = true; cancelAnimationFrame(raf); layers.forEach(g => g.canvas.remove()); V?.clear(); },
       count: () => list.length,
     };
   };

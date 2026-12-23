@@ -6,7 +6,7 @@
    CommunityDragon; the surroundings are from game footage (assets/arenas). Without them the board stays plain, in the same perspective. */
 'use strict';
 (function (TL) {
-  const CD = 'https://raw.communitydragon.org/latest/game/assets/';
+  const CD = 'https://raw.communitydragon.org/16.24/game/assets/';
   const HEX = 212, ROW = HEX * Math.sqrt(3) / 2, MID = 2000;
   // Player camera: solved by matching the floor texture with a Set 19 game screenshot; units there stand in the centre of these hexes.
   const GAME = { pitch: 44.6, fov: 28.24, dist: 3840, x: 2057.6, z: 1666.5, w: 1920, h: 1080 };

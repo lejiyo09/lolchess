@@ -3,7 +3,7 @@
    1600×1200 HUD units; textures load from CommunityDragon. Timing and arrangement follow a Set 19 game (video supplied by the owner). */
 'use strict';
 (function (TL) {
-  const CD = 'https://raw.communitydragon.org/latest/', UX = CD + 'game/assets/ux/tft/', TOP4 = 'mograph/sets/evergreen/top4/';
+  const CD = 'https://raw.communitydragon.org/16.24/', UX = CD + 'game/assets/ux/tft/', TOP4 = 'mograph/sets/evergreen/top4/';
   const ATLAS = { unit: [UX + 'tft_unitinfo_texture_atlas.png', 512, 512], icon: [CD + 'game/assets/ux/fonts/texticons.png', 256, 512], bar: [UX + 'tfthealthbaratlas.png', 512, 512], elim: [UX + 'tft_elimination_texture_atlas.png', 1024, 2048] };
   const g = v => `calc(${+v.toFixed(3)}px*var(--g))`;
   const esc = s => TL.esc(s);
@@ -89,9 +89,9 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
     // Centre, top surface and width of the rocks on the 1920×1080 screen; plates sit a little further apart
     const R = [[428, 800, 289], [764, 800, 278], [1116, 800, 291], [1474, 800, 317]], N = [388, 762, 1142, 1520], from = Math.floor((4 - players.length) / 2);
     el.innerHTML = `<div class="ig-stage t4-in"><img class="t4-sky" src="assets/arenas/top4-sky.webp" alt="" onerror="this.remove()"><img class="t4-title" src="${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png" alt="상위 4위">
-      <div class="t4-rocks ar-field">${players.map((p, i) => { const [x, y, w] = R[i + from], h = w * 583 / 689, d = `animation-delay:${.75 + i * .1}s`; return `<span class="t4-r" style="left:${pc(x - w / 2, 1920)};top:${pc(y - h * .3, 1080)};width:${pc(w, 1920)};${d}"><img src="assets/ui/top4-rock.webp" alt=""></span><span class="t4-p" data-i="${i}" style="left:${pc(x, 1920)};top:${pc(y, 1080)};animation-delay:${1.05 + i * .12}s"><img src="${p.pic || TL.img.TACICON}" alt=""></span><span class="t4-n" style="left:${pc(N[i + from], 1920)};${d};background-image:url(${UX}${TOP4}top4_evergreen_nameplate.png)">${esc(p.name)}</span>`; }).join('')}</div></div>`;
+      <div class="t4-rocks ar-field">${players.map((p, i) => { const [x, y, w] = R[i + from], h = w * 583 / 689, d = `animation-delay:${.75 + i * .1}s`; return `<span class="t4-r" style="left:${pc(x - w / 2, 1920)};top:${pc(y - h * .3, 1080)};width:${pc(w, 1920)};${d}"><img src="assets/ui/top4-rock.webp" alt=""></span><span class="t4-p" data-i="${i}" style="left:${pc(x, 1920)};top:${pc(y, 1080)};animation-delay:${1.05 + i * .12}s"><img src="${p.pic || TL.tactician.face(TL.tactician.use(p.tac))}" alt=""></span><span class="t4-n" style="left:${pc(N[i + from], 1920)};${d};background-image:url(${UX}${TOP4}top4_evergreen_nameplate.png)">${esc(p.name)}</span>`; }).join('')}</div></div>`;
     root.append(el);
-    const field = el.querySelector('.t4-rocks'), d3 = TL.battle3d.attach(field, V, null, {}, null), drop = setTimeout(() => d3.statics(players.map((p, i) => ({ id: 't4' + i, tactician: true, star: 1, side: 'E', tall: 1.35, at: V.ground(R[i + from][0], R[i + from][1]), node: field.querySelector(`[data-i="${i}"]`) }))), 1150);
+    const field = el.querySelector('.t4-rocks'), d3 = TL.battle3d.attach(field, V, null, {}, null), drop = setTimeout(() => d3.statics(players.map((p, i) => ({ id: 't4' + i, tactician: true, tac: p.tac, star: 1, side: 'E', tall: 1.35, at: V.ground(R[i + from][0], R[i + from][1]), node: field.querySelector(`[data-i="${i}"]`) }))), 1150);
     const end = () => { if (!show4) return; clearTimeout(drop); clearTimeout(show4); show4 = null; d3.stop(); el.remove(); done?.(); };
     show4 = setTimeout(end, 4600); el.onclick = end;
   }

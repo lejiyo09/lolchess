@@ -1,13 +1,76 @@
 /* Which clips of a model the battle uses. Shared with tools/pack_models.mjs, which puts exactly these in the file the battle loads. */
 const choose = (clips, want, not) => clips.filter(c => want.test(c.name) && !(not && not.test(c.name)));
-export function pickClips(clips) {
-  const TO = /to_?(idle|run)|into|recall/i;
-  const idle = choose(clips, /idle/i, /to_?idle|into|idle_?\d*_?in\d*$|spell|aggro/i)[0] || choose(clips, /idle/i)[0] || clips[0];
-  const run = choose(clips, /run|walk|gallop/i, /spell|to_?run|idle|windup|recall/i)[0];
+/* Abilities of more than one clip, or whose clip cannot be told from its name. The files hold only what the game uses for the champion in Teamfight Tactics;
+   the order follows the names (in → loop → out) and the ability's text. A clip is given by the end of its name, then how long:
+     nothing: its own length · ':0.4': cut after so many seconds · '=0.4': squeezed or stretched into them · '~': again and again until the cast is over · '=': once, over the whole cast
+   next: attacks changed by the ability or a passive; third: every third cast */
+const PLAY = {
+  'akali-k-da': { cast: ['Spell3DashSpraycan~', 'Spell3ToIdle'] },
+  'akali-true-damage': { cast: ['Spell4Dash2:.4', 'Spell4Dash1Hit'] },
+  alune: { cast: ['SpellCharge', 'SpellFire'] },
+  amumu: { cast: ['amumuspell4'] },
+  ashe: { cast: ['Spell1IN'], next: ['Skin43Spell1'] },
+  aurora: { cast: ['Spell4_E=', 'Crit:.6'] },
+  briar: { cast: ['Spell4_Dash_Enter:.35', 'Spell4_Dash_Exit'], next: ['Attack1_Frenzy', 'Attack2_Frenzy', 'Attack3_Frenzy'] },
+  camille: { cast: ['Spell20', 'Spell2toIdle'] },
+  'dr-mundo': { cast: ['Spell4Idle'] },
+  evelynn: { cast: ['KDA3Spell4', 'Spell4OUT'] },
+  ezreal: { cast: ['EL2Spell1', 'EL2Spell2', 'Spell2toIdle'] },
+  gragas: { cast: ['Spell2Loop:.5', 'Spell2Winddown'], next: ['AttackPassive'] },
+  graves: { cast: ['skin05Spell3:.5'], next: ['skin05Spell1'] },
+  jax: { cast: ['Spell1'] },
+  jhin: { next: ['Attack4'] },
+  jinx: { cast: ['Spell_Intro=.35', 'Spell_Loop~', 'Spell_Exit'] },
+  'k-sante': { cast: ['Spell2_Enter=.25', 'Spell2_Dash:.4', '2Spell1A'] },
+  kayle: { cast: ['kaylespell4', 'SpelltoIdle:.6'] },
+  'lee-sin': { cast: ['AS_Spell4=.4', 'AS_Spell1=.4', 'AS_Spell3:.5', 'AS_Spell2:.4'] },
+  locke: { cast: ['Spell1R:.27', 'Spell1L:.27', 'Spell1R:.6'] },
+  malzahar: { cast: ['06spell4~'] },
+  mel: { cast: ['RnBSpell'] },
+  mordekaiser: { cast: ['Spell3Cast=1.6'] },
+  'nunu-and-willump': { cast: ['Spell2In'] },
+  pyke: { cast: ['QuellerSpell4'] },
+  qiyana: { cast: ['BaseSpell2'] },
+  rakan: { cast: ['Wdash:.3', 'Wactivate'] },
+  rell: { cast: ['BipedSpell4Cast', 'BipedSpell4End'] },
+  'renata-glasc': { cast: ['Spell1Activate:.5', 'Spell1FlingBack', 'Spell1FlingBackINTOIdle:.5'] },
+  renekton: { cast: ['poolpartyspell4=.5', 'renektonspell1'] },
+  samira: { cast: ['Spell4Start='] },
+  seraphine: { cast: ['Spell2passive=', 'Spell2passivetoidle'] }, // she leaps up once, stays there while she sings, and lands
+  sett: { cast: ['Spell1A:.35', 'Spell1B:.6', 'Spell1BINTOIdle'] },
+  smeech: { cast: ['SpellAntic', 'JazzSpell:.4', 'SpellAtkLeft:.6'] },
+  swain: { cast: ['DemonWindup'] },
+  taliyah: { cast: ['Spell10=1.3'], third: ['Spell4toRun', 'Spell4Run:.4', 'Spell4JumpOffRun'] },
+  thresh: { cast: ['RaiderSpell4'] },
+  vayne: { cast: ['Spell1Ult'], next: ['AttackUlt'] },
+  viego: { cast: ['Spell2Dash', 'Spell2Dashtoidle'] },
+  wukong: { cast: ['spell2'] },
+  xayah: { cast: ['FinaleCast'] },
+  yasuo: { cast: ['2_Spell3'], third: ['Spell1C:.6', '2_spell4'] },
+  yone: { cast: ['Spell3BodyIn=.3', 'Spell3BodyLoop~', 'Spell3end2:.5'] },
+  yunara: { next: ['Spell1Attack1'] },
+  yuumi: { cast: ['DiscSpell_L'] },
+  zac: { cast: ['spell3windup=2', 'spell3back'] },
+  zeri: { cast: ['Spell3VaultMed:.45', 'Spell1Var~'] },
+  zoe: { cast: ['Spell1180:.45', 'Spell1bbase', 'Spell1toIdle:.5'] },
+};
+const find = (clips, end) => clips.find(c => c.name.endsWith(end)) || clips.find(c => c.name.toLowerCase().endsWith(end.toLowerCase()));
+const steps = (clips, list) => { const out = []; for (const s of list || []) { const [, name, how, sec] = s.match(/^(.+?)(?:([:=~])([\d.]*))?$/), clip = find(clips, name); if (!clip) return null; out.push({ clip, how: how || '', sec: +sec || 0 }); } return out.length ? out : null; };
+export function pickClips(clips, id) {
+  const TO = /to_?(idle|run)|into|recall/i, mine = PLAY[id] || {};
+  const base = n => clips.find(c => new RegExp('^' + n + '_?Base$', 'i').test(c.name)); // tacticians
+  const idle = base('Idle') || choose(clips, /idle/i, /to_?idle|into|idle_?\d*_?in\d*$|spell|aggro/i)[0] || choose(clips, /idle/i)[0] || clips[0];
+  const run = base('Run') || choose(clips, /run|walk|gallop/i, /spell|to_?run|idle|windup|recall/i)[0];
   let attack = choose(clips, /attack|auto/i, /to_?idle|into|end$|mid$|hit$|passive|tumble|ult|frenzy|spell|toidle/i);
   if (!attack.length) attack = choose(clips, /attack|crit/i, TO);
-  const cast = choose(clips, /spell|cast/i, /idle|run|loop|recall|out$|winddown|back|end$|windup|dash/i)[0] || choose(clips, /spell|channel/i, TO)[0];
+  const one = choose(clips, /spell|cast/i, /idle|run|loop|recall|out$|winddown|back|end$|windup|dash/i)[0] || choose(clips, /spell|channel/i, TO)[0];
+  const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean);
   const death = choose(clips, /death/i)[0];
-  const dance = choose(clips, /dance_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
-  return { idle, run, attack: attack.slice(0, 2), cast, death, dance };
+  const dance = choose(clips, /dance\d*_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
+  const short = [...mine.cast || [], ...mine.third || [], ...mine.next || []].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))); // some of its clips are in the other file
+  return { idle, run, attack: attack.slice(0, 2), cast, third, next, short, death, dance };
 }
+/* The other file has come: only what was missing changes */
+export const repick = (picked, clips, id) => { const { cast, third, next, short } = pickClips(clips, id); Object.assign(picked, { cast, third, next, short }); };
+/* Every clip a pick stands for: what the first file must hold */
+export const clipsOf = p => [p.idle, p.run, p.death, ...p.attack, ...p.next, ...[...p.cast || [], ...p.third || []].map(s => s.clip)].filter(Boolean);

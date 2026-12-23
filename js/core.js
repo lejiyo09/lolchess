@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.58.4';
+  const APP_VERSION = '2.59.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -87,7 +87,7 @@ window.TL = window.TL || {};
       const image = t.image || {};
       return image.url || (image.full ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-tactician/${encodeURIComponent(image.full)}` : null);
     },
-    TACICON: 'https://raw.communitydragon.org/latest/game/assets/characters/pettftavatar/hud/icon_tft_avatar_blue.png', // the River Sprite's round portrait, as the game shows it in the player list
+    TACICON: 'https://raw.communitydragon.org/16.24/game/assets/characters/pettftavatar/hud/icon_tft_avatar_blue.png', // the River Sprite's round portrait, as the game shows it in the player list
     INSTRUMENT: `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-trait/DA_MysticInstrument19.png`, // The Songbringer's Mystical Instruments in the shop
     traitByName(name) { const t = TL.data.trait(/^(Rising Star|Superstar)$/.test(name) ? 'Indie' : name); return t && assetHas('traits', t.id) ? `assets/traits/${t.id}.svg` : null; },
     item(id) {
@@ -1554,7 +1554,7 @@ window.TL = window.TL || {};
   /* ---------------- trait (synergy) panel, as in the client: a click on a trait pins it; pointing at a champion in it opens a second box
      with role, traits and unlock condition. TL.traitTip.game (js/sim.js) adds what only the running game knows. ---------------- */
   TL.traitTip = (() => {
-    const SEL = '.trait[data-trait], .ht[data-trait]', LOCK = 'https://raw.communitydragon.org/latest/game/assets/ux/tft/teamplanner/teameditor/unlockableindicator_locked.png';
+    const SEL = '.trait[data-trait], .ht[data-trait]', LOCK = 'https://raw.communitydragon.org/16.24/game/assets/ux/tft/teamplanner/teameditor/unlockableindicator_locked.png';
     let tip = null, sub = null, name = null;
     const api = { game: null }, game = () => TL.current === 'sim' && api.game || {};
     function html(el) {
@@ -1584,14 +1584,16 @@ window.TL = window.TL || {};
     }
     const make = cls => { const d = document.createElement('div'); d.className = 'it-tip ' + cls + ' hide'; document.body.appendChild(d); return d; };
     const fit = (box, l, t) => { box.style.left = Math.max(6, Math.min(l, innerWidth - box.offsetWidth - 6)) + 'px'; box.style.top = Math.max(6, Math.min(t, innerHeight - box.offsetHeight - 6)) + 'px'; };
+    // While its window is open an orange hexagon lies under every champion of the trait
+    const light = ids => { const st = document.getElementById('trLight') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'trLight' })); st.textContent = ids.length ? ids.map(i => `#sBoard .hex[data-wear="${CSS.escape(i)}"] .ig-hit`).join() + '{background:var(--hex-lit) 0 0/100% 100%}' : ''; };
     function open(el) {
-      name = el.dataset.trait; const h = html(el); if (!h) return hide();
+      name = el.dataset.trait; const h = html(el); if (!h) return hide(); light((el.dataset.tmem || '').split(',').filter(Boolean));
       tip ||= make('tr-tip'); tip.innerHTML = h; tip.classList.remove('hide');
       const ig = el.closest('.ig'), u = ig && +getComputedStyle(ig).getPropertyValue('--u'), r = (ig || el).getBoundingClientRect(); // the client always opens it in the same place
       tip.style.setProperty('--tu', u || 1); if (u) fit(tip, r.left + 248 * u, r.top + 228 * u); else fit(tip, r.right + 8, r.top);
       const flip = tip.querySelector('.tr-flip'); if (flip) flip.onclick = () => { const n = name; game().flip?.(n); const again = [...document.querySelectorAll(SEL)].find(x => x.dataset.trait === n); if (again) open(again); };
     }
-    const hide = () => { name = null; tip?.classList.add('hide'); sub?.classList.add('hide'); };
+    const hide = () => { if (name) light([]); name = null; tip?.classList.add('hide'); sub?.classList.add('hide'); };
     document.addEventListener('pointerdown', e => { if (name && !e.target.closest?.('.tr-tip')) { api.was = e.target.closest?.(SEL)?.dataset.trait === name; hide(); } else api.was = false; }, true);
     document.addEventListener('click', e => { const el = e.target.closest?.(SEL); if (el && !api.was && !e.target.closest('.ib-nub')) open(el); });
     document.addEventListener('mouseover', e => {
