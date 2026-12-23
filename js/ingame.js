@@ -79,9 +79,38 @@
   const orbNode = id => root?.querySelector(`[data-orb="${id}"]`);
   function touch() { orbs.slice().forEach(o => { if (o.air > performance.now() || Math.hypot(o.at[0] - TAC.me.at[0], o.at[1] - TAC.me.at[1]) > 115 || o.stuck) return; const n = orbNode(o.id), got = openOrb?.(o.id); if (!got) { o.stuck = true; setTimeout(() => { o.stuck = false; }, 2500); return; } orbs = orbs.filter(x => x !== o); if (n) burst(n, o.at, got); }); }
   function shove(t, k, to) { const from = t.at.slice(); TL.tactician.leap(from, [TL.clamp(to[0], 1130, 2870), TL.clamp(to[1], 1000, 3000)], { ms: 320, high: .18 }, o => { t.at = o.at; const n = root?.querySelector(`[data-tac=${k}]`); if (n && cur) { seat(n, o.at); cur.d3?.put('tac:' + k, { at: o.at, y: o.y, angle: t.angle }); } }); }
-  function burst(n, at, got) { // it pops into light; items float up, gold jumps out as coins
-    n.remove(); const b = document.createElement('div'); b.className = 'orb-pop'; b.innerHTML = '<i></i>' + '<s></s>'.repeat(7) + got.map(([k, v], i) => k === 'gold' ? Array.from({ length: Math.min(12, v + 2) }, (_, j) => `<u style="--a:${(j * 137 % 360)}deg;--d:${(j % 4) * 40}ms"></u>`).join('') : k === 'item' ? `<b style="--i:${i}">${TL.ui.item(v)}</b>` : `<b style="--i:${i}"><img src="${(window.TFT_CONSUMABLE_ASSETS || {})[v] || ''}" alt=""></b>`).join('');
-    const l = fxLayer(); if (!l) return; l.append(b); seat(b, at); setTimeout(() => b.remove(), 1300);
+  /* It pops into light. Items fly straight into the inventory, champions stand on the bench at once, gold falls to the ground as coins and goes to the tactician */
+  const FLY = 500, GLOW = 1000, FALL = 700;
+  let fresh = []; // what has just come in: { sel, n (counted from the last one that fits), at (when it is there), keep (it was there before) }
+  function burst(n, at, got) {
+    n.remove(); const b = document.createElement('div'); b.className = 'orb-pop'; b.innerHTML = '<i></i>' + '<s></s>'.repeat(7); const l = fxLayer(); if (!l) return; l.append(b); seat(b, at); setTimeout(() => b.remove(), 1000);
+    const r = b.getBoundingClientRect(), now = performance.now(), nth = {}; let k = 0;
+    got.forEach(([kind, v, had]) => {
+      if (kind === 'gold') return coins(l, at, v);
+      if (kind === 'unit') return fresh.push({ sel: `#sBench [data-uid="${v}"]`, n: 0, at: now, unit: true });
+      const sel = kind === 'item' ? `.hud-inv [data-item="${v}"]` : `.hud-inv [data-cons="${v}"]`, f = { sel, n: 0, at: now + FLY + k * 90, keep: had }; fresh.push(f); if (kind === 'item') fresh.forEach(x => { if (x !== f && x.sel === sel) x.n++; });
+      flyIn(f, r, kind === 'item' ? TL.ui.item(v) : `<img src="${(window.TFT_CONSUMABLE_ASSETS || {})[v] || ''}" alt="">`, k++ * 90);
+    });
+  }
+  const freshNode = f => { const l = root ? [...root.querySelectorAll(f.sel)] : []; return l[l.length - 1 - f.n]; };
+  function flyIn(f, r, pic, wait) { // from the orb to its place in the inventory
+    setTimeout(() => {
+      const to = freshNode(f)?.getBoundingClientRect(); if (!to?.width) return; const e = document.createElement('div'); e.className = 'orb-fly'; e.innerHTML = pic; e.style.cssText = `width:${to.width}px;height:${to.height}px`; (document.fullscreenElement || document.body).append(e);
+      const w = to.width / 2, T = (x, y, z) => `translate(${x - w}px,${y - w}px) scale(${z})`;
+      e.animate([{ transform: T(r.left, r.top, .5), opacity: 0 }, { transform: T(r.left + (to.left + w - r.left) * .12, r.top + (to.top + w - r.top) * .12 + w, .8), opacity: 1, offset: .15 }, { transform: T(to.left + w, to.top + w, 1), opacity: 1 }], { duration: Math.max(60, f.at - performance.now()), easing: 'cubic-bezier(.4,.1,.7,.9)', fill: 'both' }).finished.catch(() => {}).then(() => setTimeout(() => e.remove(), 70)); // until the picture below is painted
+    }, wait + 20); // the inventory has been drawn by then
+  }
+  function arrivals() { // after every redraw: a place stays empty until its item is there, then its frame lights up for a second
+    const now = performance.now(); fresh = fresh.filter(f => now < f.at + GLOW); fresh.forEach(f => { const n = freshNode(f); if (!n) return; if (f.unit) n.classList.add('unit-in'); else { n.classList.add('item-in'); if (!f.keep) n.classList.add('item-wait'); } n.style.setProperty('--in', (f.at - now).toFixed(0) + 'ms'); });
+  }
+  function coins(l, at, gold) { // one per gold, at most ten
+    const n = Math.min(10, gold), dir = Math.atan2(2150 - at[1], 2000 - at[0]) + (Math.random() - .5), mid = [at[0] + Math.cos(dir) * (n > 1 ? 330 : 120), at[1] + Math.sin(dir) * (n > 1 ? 330 : 120)], far = n > 1 ? 70 + n * 8 : 0;
+    const pct = p => { const q = cur.view.at(p[0], 0, p[1]), c = cur.view.crop; return { left: q.x / c.w * 100 + '%', top: q.y / c.h * 100 + '%' }; }, from = pct(at);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 2 * Math.PI + dir, land = pct([TL.clamp(mid[0] + Math.cos(a) * far * (i % 2 ? 1 : .55), 1100, 2900), TL.clamp(mid[1] + Math.sin(a) * far * (i % 2 ? 1 : .55), 1100, 2900)]), c = document.createElement('div'); c.className = 'orb-coin'; c.innerHTML = '<b></b><u></u>'; c.style.setProperty('--r', i * 67 % 360 + 'deg'); Object.assign(c.style, land); l.append(c);
+      c.animate([from, land], { duration: FALL, easing: 'linear' });
+      setTimeout(() => { if (!c.isConnected || !cur) return c.remove(); c.classList.add('go'); c.animate([land, pct(TAC.me.at)], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(() => c.remove()); }, FALL + 420 + i * 45);
+    }
   }
   function fxLayer() { const host = cur?.field; if (!host) return null; let l = host.querySelector('.ar-orbfx'); if (!l) { l = document.createElement('div'); l.className = 'ar-orbfx'; host.append(l); } return l; } // on the field itself, so a redraw does not cut it short
   function goTo(at) { TAC.me.to = [TL.clamp(at[0], 1010, 2990), TL.clamp(at[1], 1000, 3000)]; mark(root.querySelector('.ig-tacs'), m => seat(m, TAC.me.to)); if (!walking) walk(performance.now()); }
@@ -142,7 +171,7 @@
     },
     onItemDrag,
     orbs(list, open) {
-      openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
+      arrivals(); openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
       el.innerHTML = orbs.map(TL.orbs.html).join(''); orbs.forEach(o => { const n = orbNode(o.id); seat(n, o.at); fly(n, o, now); }); if (orbs.length && !walking) touch();
       el.onclick = e => { const o = orbs.find(x => x.id === e.target.closest('[data-orb]')?.dataset.orb); if (o) goTo(o.at); };
     },

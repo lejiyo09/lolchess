@@ -2133,9 +2133,9 @@
     o.in.forEach(([kind, a, n = 1]) => {
       if (kind === 'gold') { s.gold += a; got.push(a + 'G'); show.push(['gold', a]); }
       else if (kind === 'component' || kind === 'item' || kind === 'radiant') { const it = kind === 'item' ? a : TL.pick(itemPool(kind)).id; s.items.push(it); got.push(TL.data.itn(it)); show.push(['item', it]); }
-      else if (kind === 'cons') { got.push(addCons(a, n)); show.push(['cons', a]); }
+      else if (kind === 'cons') { const k = a === 'remover' && s.cons.golden ? 'reforger' : a, had = s.cons[k] > 0; got.push(addCons(a, n)); show.push(['cons', k, had]); }
       else if (kind === 'anvil') for (let i = 0; i < n; i++) got.push(queueChoice(a, 4, { component: '조합 아이템 모루', completed: '완성 아이템 모루', artifact: '유물 모루' }[a], ''));
-      else for (let i = 0; i < n; i++) { const c = benchFree() >= 0 && randChamp(a); if (c && grantChamp(c.id)) { got.push(TL.data.name(c)); } else { left.push([kind, a, n - i]); break; } }
+      else for (let i = 0; i < n; i++) { const c = benchFree() >= 0 && randChamp(a), u = c && grantChamp(c.id); if (u) { got.push(TL.data.name(c)); show.push(['unit', u.id]); } else { left.push([kind, a, n - i]); break; } }
     });
     const c = TL.orbs.colour(o.k); if (got.length) log(`전리품 구슬(${{ silver: '은색', blue: '파란색', gold: '금색', prismatic: '프리즘' }[c]}): ${got.join(', ')}`, 'item');
     if (left.length) { o.in = left; TL.toast('대기석이 가득 차서 구슬 속 챔피언을 받을 수 없어.'); } else s.orbs.splice(s.orbs.indexOf(o), 1);
