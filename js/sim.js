@@ -730,8 +730,7 @@
     'akali-true-damage': () => `${trk().blingEarned}/320`, sona: () => `영감 ${trk().sonaInsp}/20`, 'baron-nashor': () => `악기 ${trk().instruments.length}/5 · ${Math.round(trk().malzDmg / 1000)}k/60k`, rakan: () => `${trk().l8wDone ? '✔' : '✗'}4연승 ${trk().l8lDone ? '✔' : '✗'}3연패`, gwen: () => `${trk().cheers}/250`, janna: () => `${trk().xayahInterest}/25`, 'lee-sin': () => `${trk().xayahPlayerDmg}/40`, teemo: () => `${trk().hype}/900` };
   const UNLOCK_COND_KO = {
     kobuko:'2성 직스가 아이템 1개 장착',ashe:'비치 팝 챔피언이 아이템 2개 장착',
-    lulu:'하이퍼팝 활성화 중 10회 시전',nasus:'클래식 챔피언 아이템 장착 (요구 수치 미공개)',
-    'renata-glasc':'클래식/안무가 챔피언 아이템 장착 (요구 수치 미공개)',
+    lulu:'하이퍼팝 활성화 중 10회 시전',
     samira:'클래식/배신자/명사수 챔피언에게 아이템 2개',seraphine:'2단계 회전초밥 전 새로고침 4회',
     tristana:'하이퍼팝 활성화 중 처치 5회',evelynn:'K/DA/배신자 고유 챔피언 3명',
     galio:'수호자/난동꾼/선봉대 특성 활성화 (수치 미공개)',syndra:'비치 팝/안무가 고유 별 등급 충족 (수치 미공개)',
@@ -781,12 +780,8 @@
     switch(c.id) {
       case 'kobuko': {const u=B.find(x=>x.champ==='ziggs');return pack([p(`직스 ★${u?.star||0}`,u?.star||0,2),p('아이템',u?realItems(u):0,1)]);}
       case 'ashe': return pack([p('비치 팝 아이템',best(u=>memberOf(u,'Beach Pop')),2)]);
-      case 'nasus': return {text:`클래식 아이템 ${best(u=>memberOf(u,'Classical'))}개 · 요구 수치 미공개`,pct:null,unknown:true};
-      case 'renata-glasc': return {text:`클래식/안무가 아이템 ${best(u=>memberOf(u,'Classical')||memberOf(u,'Choreographer'))}개 · 요구 수치 미공개`,pct:null,unknown:true};
       case 'samira': return pack([p('조건 특성 아이템',best(u=>['Classical','Renegade','Trickshot'].some(n=>memberOf(u,n))),2)]);
       case 'evelynn': return pack([p('고유 K/DA·배신자',count(['K/DA','Renegade']),3)]);
-      case 'galio': return {text:`관련 특성 ${TRS(B).filter(t=>['Bodyguard','Juggernaut','Frontman'].includes(t.name)&&t.active>=0).length}개 활성 · 요구 수치 미공개`,pct:null,unknown:true};
-      case 'syndra': return {text:`고유 별 등급 ${stars(['Beach Pop','Choreographer'])}단계 · 요구 수치 미공개`,pct:null,unknown:true};
       case 'tibbers': {const u=B.find(x=>x.champ==='annie');return pack([p(`애니 ★${u?.star||0}`,u?.star||0,2),p('아이템',u?realItems(u):0,1)]);}
       case 'alistar': return pack([lv(7),p('쇠사슬 조끼',B.some(u=>/Caster|Marksman/.test(TL.data.champ(u.champ)?.role||'')&&(u.items||[]).includes('chain-vest'))?1:0,1)]);
       case 'alune': return pack([lv(7),p('하트스틸/신동 고유 챔피언',count(['Heartsteel','Prodigy']),4)]);

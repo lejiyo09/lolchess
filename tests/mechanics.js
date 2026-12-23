@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const s = TL.state.sim;
     s.board = [{ id: 'a', champ: 'ziggs', star: 2, items: ['b-f-sword'], pos: 3 }]; TL.views.sim.render(); o.kobuko = !!s.unlocked.kobuko && s.guaranteed.includes('kobuko');
     s.board.push({ id: 'b', champ: 'annie', star: 2, items: ['chain-vest'], pos: 4 }); TL.views.sim.render(); o.tibbers = !!s.unlocked.tibbers; o.alistarNo = !s.unlocked.alistar; // Annie is a Tank, not Caster/Marksman
-    o.manualNasus = !s.unlocked.nasus;
+    o.fromStart = ['nasus', 'renata-glasc', 'galio', 'syndra'].every(id => !TL.data.champ(id).unlock) && TL.data.champs().filter(c => c.unlock).length === 32;
     s.board = [{ id: 'h1', champ: 'ziggs', star: 2, items: [], pos: 3 }, { id: 'h2', champ: 'lulu', star: 2, items: [], pos: 10 }, { id: 'h3', champ: 'tristana', star: 2, items: [], pos: 11 }, { id: 'h4', champ: 'kobuko', star: 2, items: [], pos: 2 }];
     for (let k = 0; k < 8; k++) { s.phase = 'planning'; s.stage = 3; s.round = 3; s.hp = 90; TL.views.sim._api.fight(); TL.views.sim._api.finishBattle(); }
     o.trk = s.trk; o.lulu = !!s.unlocked.lulu; o.panel = !!document.querySelector('.unl-list') && document.querySelectorAll('.unl').length;
@@ -43,7 +43,7 @@ const { chromium } = require('playwright'); const path = require('path');
     ['auto-unlock: 2★ Ziggs with an item → Kobuko (+ guaranteed shop)', r.kobuko],
     ['auto-unlock: 2★ Annie with an item → Tibbers', r.tibbers],
     ['no false unlock (Alistar needs a Caster/Marksman)', r.alistarNo],
-    ['unpublished requirement stays manual (Nasus)', r.manualNasus],
+    ['32 unlockable champions; Nasus, Renata, Galio and Syndra are in the shop from the start', r.fromStart],
     ['combat unlock: Hyperpop casts → Lulu', r.lulu && r.trk.hyperCasts >= 10],
     ['Hype accumulates after player combat', r.trk.hype > 0],
     ['unlock progress panel rendered', r.panel >= 30],
