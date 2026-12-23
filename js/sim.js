@@ -578,12 +578,32 @@
     if (s.bandPick === uid) s.bandPick = null;
     if (sel === uid) sel = null; log(`${TL.data.name(c)} ${u.star}★ 판매 +${v}G${u.items?.length ? ' (아이템 반환)' : ''}`, 'sell'); TL.save(); render();
   }
+  /* Things a trait lets the player place on their half: Beach Pop's instruments, Rock's Infernal Idol, Rakan's clones. They stay where they were put;
+     a champion set down on one changes places with it. The Manager's spotlight is always the last hex of the back row (seen in three games). */
+  const SPOT = 27, INST = ['북', '마라카스'];
+  function syncObjs() {
+    const s = S(), tr = TRS(s.board), tier = n => (tr.find(x => x.name === n) || {}).active ?? -1, want = [], old = s.objs || [];
+    if (tier('Rock') >= 0) want.push({ id: 'obj:idol', kind: 'idol', name: '지옥의 우상', hp: 1000 });
+    for (let i = 0, n = tier('Beach Pop'); i < (n < 0 ? 0 : n < 1 ? 1 : 2); i++) want.push({ id: 'obj:inst' + i, kind: 'inst', name: INST[i] });
+    const rk = tier('Boy Band') >= 0 && s.board.filter(u => u.champ === 'rakan').sort((a, b) => b.star - a.star)[0]; if (rk) for (let i = 0; i < (rk.star >= 3 ? 9 : 2); i++) want.push({ id: 'obj:clone' + i, kind: 'clone', name: '라칸 분신', champ: 'rakan', star: rk.star, hp: 1000 });
+    if (!want.length) return s.objs = [];
+    const used = new Set(s.board.map(u => u.pos)), xy = p => [p % 7 + (Math.floor(p / 7) & 1) / 2, Math.floor(p / 7) * .866], far = (a, b) => Math.hypot(xy(a)[0] - xy(b)[0], xy(a)[1] - xy(b)[1]);
+    want.forEach(o => { const was = old.find(x => x.id === o.id); if (was && !used.has(was.pos)) { o.pos = was.pos; used.add(o.pos); } });
+    want.forEach(o => { if (o.pos != null) return; const was = old.find(x => x.id === o.id), free = Array.from({ length: 28 }, (_, p) => p).filter(p => !used.has(p) && p !== SPOT), at = was ? was.pos : o.kind === 'idol' ? 3 : o.kind === 'clone' ? rk.pos : null;
+      const near = p => s.board.reduce((n, u) => n + (far(p, u.pos) < 1.1 ? (memberOf(u, 'Beach Pop') ? 3 : 1) : 0), 0); o.pos = free.sort((a, b) => at != null ? far(a, at) - far(b, at) : near(b) - near(a) || b - a)[0]; used.add(o.pos); });
+    return s.objs = want.filter(o => o.pos != null);
+  }
+  function moveObj(id, pos) {
+    const s = S(), o = (s.objs || []).find(x => x.id === id); if (!o || o.pos === pos) return; if (boardLocked()) return lockMsg();
+    const u = s.board.find(x => x.pos === pos), p = s.objs.find(x => x.pos === pos); if (u) u.pos = o.pos; else if (p) p.pos = o.pos; o.pos = pos; TL.save(); render();
+  }
   function moveUnit(uid, target) {
     const s = S(); const u = findU(uid); if (!u) return; const onBoard = s.board.includes(u);
     if (boardLocked() && (onBoard || target.zone === 'board')) return lockMsg();
     if (target.zone === 'board') {
       if (u.lockedUntil && !s.board.includes(u)) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) return TL.toast(`조우자 Star Attraction: ${u.lockedUntil}부터 배치할 수 있어.`, 'err'); }
       const occ = s.board.find(x => x.pos === target.pos);
+      const thing = (s.objs || []).find(x => x.pos === target.pos); if (thing && onBoard) thing.pos = u.pos;
       if (onBoard) { if (occ && occ !== u) occ.pos = u.pos; u.pos = target.pos; }
       else { if (occ?.noScoutLocked) return TL.toast('NO SCOUT NO PIVOT: 전투 참가 챔피언은 다른 유닛과 교체해 벤치로 보낼 수 없어.', 'err'); const si = s.bench.indexOf(u); if (si < 0) return; const projected = usedTeamSlots(s.board) - (occ ? slotCost(occ) : 0) + slotCost(u); if (projected > maxTeamSlots()) return TL.toast(`배치 인원 초과 (사용 ${projected}/${maxTeamSlots()} 슬롯${u.champ === BARON ? ' · 내셔 남작은 2칸' : ''})`, 'err'); if (occ) { s.bench[si] = occ; s.board.splice(s.board.indexOf(occ), 1); delete occ.pos; } else s.bench[si] = null; u.pos = target.pos; s.board.push(u); if (baseId(u.champ) === 'sona') s.bandPick = u.id; /* Producer: choose the band on every placement */ }
     } else if (target.zone === 'bench') {
@@ -609,7 +629,7 @@
   /* ---------- trait progress (Hyperpop Hype · True Damage Bling · Manager gold) and automatic champion unlocks ----------
      Unlock conditions = data/champions.json unlockCondition (game text). Board conditions are checked whenever the board changes;
      combat conditions accumulate from the battle engine's own counters. Conditions whose number is unpublished stay manual. */
-  const myTr = () => ({ hype: trk().hype, td: S().tdSide || 'A', instruments: trk().instruments.length, mix: S().mix || null, noAutoBias: true });
+  const myTr = () => ({ objs: syncObjs().map(o => ({ kind: o.kind, pos: o.pos })), hype: trk().hype, td: S().tdSide || 'A', instruments: trk().instruments.length, mix: S().mix || null, noAutoBias: true });
   const myBattleOpts = () => ({ pHype: trk().hype, pTdSide: S().tdSide || 'A', pTr: myTr(), collab: S().collab || [] });
   const trOpts = (a, b) => ({ pHype: a ? a.hype : 0, pTdSide: a ? a.td : 'A', eHype: b ? b.hype : 0, eTdSide: b ? b.td : 'A', pTr: a || {}, eTr: b || {}, collab: S().collab || [] });
   const TRK0 = () => ({ itsMeKills: 0, preRolls: 0, hyperCasts: 0, hyperKills: 0, captSec: 0, cheers: 0, xayahDmg: 0, xayahInterest: 0, xayahPlayerDmg: 0, bling: 0, blingEarned: 0, bLoss: 0, hype: 0, hypeLv: 0, pyke: false, beachAll: false,
@@ -2905,6 +2925,10 @@
         <div class="tiny" style="margin-top:4px">증강 등급 순서(2-1/3-2/4-2): ${(s.augPlan || []).map(t => t ? `<b class="tier-${t}">${TL.data.tierKo(t)}</b>` : '?').join(' → ')}</div></div></div></div>`;
   }
   /* The concert stage (js/concert.js): 1-1 and carousel rounds. Players sit clockwise from me. */
+  // The eye over a unit of the carousel: what it is and what it holds, in the unit panel; the same eye again, or a click elsewhere, closes it
+  let looked = null;
+  function look(o) { looked = o && looked?.champ === o.champ && looked?.item === o.item ? null : o; const n = TL.$('#sSel'); if (n) n.innerHTML = looked ? lookHTML() : ''; }
+  const lookHTML = () => TL.hud.unitCard({ id: 'car', champ: looked.champ, star: 1, items: [looked.item] });
   let wasStage = false; // the player has just been there: they come back through a portal
   const stagePhase = () => ['encounter', 'carousel'].includes(S().phase);
   const onStage = () => stagePhase() && scoutTarget == null && away !== rid();
@@ -2914,7 +2938,7 @@
     const players = [{ id: 'me', me: true, name: myName(), level: s.level, hp: s.hp, color: 0, release: car && T.at('me') }, ...s.bots.map((b, i) => b.alive && { id: i, name: b.name, level: b.level || 1, hp: b.hp, color: i + 1, release: car && T.at(i) }).filter(Boolean)];
     const host = e && { champ: e.hostChamp || (TL.data.champs().find(c => e.hostKo && TL.data.name(c).startsWith(e.hostKo)) || {}).id, title: TL.data.name(e), text: TL.data.desc(e) };
     const live = car ? () => ({ t: carClock(), step: T.step, by: S().carousel.map(carOwner), go: S().car.go }) : null;
-    TL.concert.show(into, { key: [s.id, rid(), s.phase, car && s.carousel.map(o => o.champ + o.item).join()].join('|'), players, units: car ? s.carousel.map(o => ({ champ: o.champ, item: o.item })) : null, host, live }, i => { if (takeCarousel(i)) { TL.save(); render(); } });
+    TL.concert.show(into, { key: [s.id, rid(), s.phase, car && s.carousel.map(o => o.champ + o.item).join()].join('|'), players, units: car ? s.carousel.map(o => ({ champ: o.champ, item: o.item })) : null, host, live }, i => { if (takeCarousel(i)) { TL.save(); render(); } }, look);
   }
   function showTop4() { // once, when the lobby is down to four
     const s = S(), alive = s.bots.filter(b => b.alive); if (s.top4 || s.hp <= 0 || alive.length > 3 || !alive.length || ['combat', 'over', 'mpwait', 'mpnext'].includes(s.phase)) return;
@@ -2954,7 +2978,7 @@
       <div class="row" style="margin-top:4px"><label class="tiny">목표 ${next}장 · 예산</label><input type="number" id="sCalcG" value="${Math.max(0, s.gold)}" style="width:70px"/><button class="xs" id="sCalcRun">계산</button></div><div class="tiny" id="sCalcOut"></div>`;
   }
   function selHTML() {
-    const s = S(), u = findU(sel); if (!u) return '';
+    const s = S(), u = findU(sel); if (looked) { if (s.phase === 'carousel') return lookHTML(); looked = null; } if (!u) return '';
     return TL.hud.unitCard(u, { sell: `판매 ${TL.ui.coin(E.sellValue(TL.data.champ(u.champ).cost, u.star))}`, button: baseId(u.champ) === 'sona' && s.phase === 'planning' && s.board.includes(u) ? (u.champ === 'sona' ? '밴드 고르기' : '밴드 바꾸기') : '' });
   }
   function bind(keptCombat) {
@@ -2986,12 +3010,13 @@
     TL.$$('[data-aug]').forEach(b => b.onclick = () => pickAug(b.dataset.aug, ''));
     const shopPanel = TL.$('#sShopPanel'); if (shopPanel) { shopPanel.ondragover = e => { e.preventDefault(); shopPanel.classList.add('sellhint'); }; shopPanel.ondragleave = e => { if (!shopPanel.contains(e.relatedTarget)) shopPanel.classList.remove('sellhint'); }; shopPanel.ondrop = e => { shopPanel.classList.remove('sellhint'); let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } if (d.kind === 'unit') sell(d.uid); }; }
     const click = zone => (p, uid) => {
+      if (isObj(uid)) { if (sel) moveUnit(sel, { zone, pos: p }); return; } if (isObj(sel)) sel = null;
       if (selCons && uid) return useCons(selCons, uid);
       if (selItem != null && uid) return equipFromBench(selItem, uid);
       if (uid) { sel = sel === uid ? null : uid; return render(); }
       if (sel) return moveUnit(sel, zone === 'board' ? { zone, pos: p } : { zone, slot: p });
     };
-    const drop = (d, t) => { if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return TL.toast('아이템은 유닛 위에 놓아 줘.'); return equipFromBench(+d.idx, t.uid); } };
+    const isObj = id => String(id || '').startsWith('obj:'), drop = (d, t) => { if (isObj(t.uid) && d.kind === 'item') return; if (isObj(d.uid)) return t.zone === 'board' ? moveObj(d.uid, t.pos) : undefined; if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return TL.toast('아이템은 유닛 위에 놓아 줘.'); return equipFromBench(+d.idx, t.uid); } };
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
     const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [];
     const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live || stage), view = homeStage.view;
@@ -3004,7 +3029,7 @@
       units3d.push(...TL.ingame.bench(benchEl, enemyBench, view, { flip: true, readOnly: true }));
     } else {
       const act = { selected: sel, onDrop: busy ? null : drop, onRemove: busy ? null : sell };
-      if (!live) units3d.push(...TL.ingame.board(boardEl, s.board, view, { ...act, onClick: busy ? null : click('board') }));
+      if (!live) units3d.push(...TL.ingame.board(boardEl, s.board, view, { ...act, objects: s.phase === 'over' ? [] : syncObjs(), onRemove: busy ? null : id => { if (!isObj(id)) sell(id); }, onClick: busy ? null : click('board') }));
       units3d.push(...TL.ingame.bench(benchEl, s.bench, view, { ...act, onClick: busy ? null : click('bench') }));
     }
     TL.$('.ig-golds').innerHTML = TL.ingame.gold(view, s.gold, viewBot ? viewBot.gold || 0 : null);
@@ -3020,12 +3045,14 @@
     if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
     TL.ingame.orbs(viewBot ? [] : s.orbs || [], openOrb);
     if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, u => { const own = s.board.find(x => x.pos === u.startPos); if (!own) return; if (selItem != null) equipFromBench(selItem, own.id); }, (d, u) => { const own = d.kind === 'item' && d.from === 'sim' && s.board.find(x => x.pos === u.startPos); if (own) equipFromBench(+d.idx, own.id); });
+    if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
     if (live) { if (!viewBot) livePlayer?.statics(units3d); } else if (!stage) homeStage.d3.statics(units3d);
     if (stage) showStage(TL.$('.ig-home')); else if (stagePhase()) TL.concert.hide(); else TL.concert.close();
     { // what the player's own traits put on the arena
       const mine = TRS(s.board), on = n => !viewBot && mine.some(x => x.name === n && x.active >= 0), T = trk(), levels = TL.data.rules().hyperpop?.levels || [];
       const field = live ? TL.$('#sArena .ar-field') : homeStage.field, v = live && livePlayer ? livePlayer.view : view, spot = u => v.centre(4 + Math.floor(u.pos / 7), u.pos % 7);
       const o = { hype: on('Hyperpop') ? T.hype : null, next: levels.find(x => x > T.hype), bling: on('True Damage') ? T.bling : null, blingNext: (M19().trueDamageConvert || {}).levels?.find(x => x > T.bling), side: s.tdSide || 'A', ionic: on('Ionic Spark') ? 4 + 2 * mine.find(x => x.name === 'Ionic Spark').active + 2 : 0 };
+      if (!live && !viewBot) { const at = p => v.centre(4 + Math.floor(p / 7), p % 7); o.marks = { spot: on('Manager') ? [at(SPOT)] : [], bias: s.board.filter(u => u.bias).map(u => at(u.pos)), inst: (s.objs || []).filter(x => x.kind === 'inst').map(x => at(x.pos)) }; }
       if (field) TL.traitFx.props(field, v, o, live ? null : on('Pentakill') ? s.board.filter(u => TL.data.champ(u.champ)?.traits.includes('Pentakill')).map(spot) : []);
       if (hypeFx && !live) {
         const h = hypeFx; hypeFx = null;

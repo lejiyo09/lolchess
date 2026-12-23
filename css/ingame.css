@@ -553,3 +553,11 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig-tac .ig-tacpic,.cc-u .cc-pic{translate:0 calc(-1*var(--fly,0px))}
 .tac-wheel{position:absolute;z-index:60;width:0;height:0}.ig .tac-wheel button.hb{position:absolute;left:0;top:0;width:calc(150px*var(--u));height:calc(58px*var(--u));translate:-50% -50%;color:#f0e6d2;font:700 calc(21px*var(--u))/1 sans-serif;text-align:center;background:#0a1417eb;border:calc(2px*var(--u)) solid #785a28}.ig .tac-wheel button.hb:hover{background:#1e2d33;border-color:#f0d58c}.tac-wheel small{margin-right:.5em;color:#a09b8c;font-size:.75em}
 .ig .tac-wheel button.hb:nth-child(1){top:calc(-72px*var(--u))}.ig .tac-wheel button.hb:nth-child(2){left:calc(118px*var(--u))}.ig .tac-wheel button.hb:nth-child(3){top:calc(72px*var(--u))}.ig .tac-wheel button.hb:nth-child(4){left:calc(-118px*var(--u))}
+/* what traits put under the units: spotlight, Bias stage, reach of an instrument */
+.fx-spot,.fx-heart,.fx-reach{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.fx-hearts{position:absolute;inset:0}
+.fx-spot .fl{fill:#0b2f9ee6}.fx-spot .gr{fill:none;stroke:#2f6fe0;stroke-width:2;opacity:.6}.fx-spot .rm{fill:none;stroke:#19e6ff;stroke-width:8;stroke-linejoin:round;filter:drop-shadow(0 0 7px #19e6ff)}.fx-spot .rw{fill:none;stroke:#d9ffff;stroke-width:2.5;stroke-linejoin:round}
+.fx-spot .pp{fill:#eef0e4;animation:fxPaper 5.6s linear infinite}@keyframes fxPaper{0%{transform:translate(0,-34px) rotate(0);opacity:0}15%,80%{opacity:.95}100%{transform:translate(12px,30px) rotate(300deg);opacity:0}}
+.fx-heart .gl{fill:#ff7a2a55;stroke:#ff8a3a;stroke-width:12;stroke-linejoin:round;filter:blur(5px)}.fx-heart .fr{fill:#e2893c;stroke:#ffb070;stroke-width:3;stroke-linejoin:round}.fx-heart .in{fill:#5a4a30;stroke:#7a3f1e;stroke-width:3;stroke-linejoin:round}.fx-heart .ba{stroke:#a99a62;stroke-width:9;fill:none;opacity:.9}.fx-heart .tg{stroke-width:11;stroke-linecap:round;opacity:.95}
+.fx-reach polygon{fill:#35d6d018;stroke:#7df3ea;stroke-width:2.5;stroke-opacity:.5}.fx-reach .me{fill:#35d6d030;stroke-opacity:.85}
+.cc-eye{pointer-events:auto;cursor:pointer}.cc-eye:hover{filter:brightness(1.6)}.cc-u.gone{cursor:default}
+.ig-obj .ar-mon{pointer-events:none}.ig-obj.is3d .ar-mon{display:none}

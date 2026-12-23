@@ -122,11 +122,12 @@
     board(el, units, view, opts = {}) {
       const at = pos => opts.flip ? [3 - Math.floor(pos / 7), 6 - pos % 7] : [4 + Math.floor(pos / 7), pos % 7];
       el.innerHTML = Array.from({ length: 28 }, (_, pos) => {
-        const u = units.find(x => x.pos === pos), [r, c] = at(pos);
+        const u = units.find(x => x.pos === pos), [r, c] = at(pos), o = !u && (opts.objects || []).find(x => x.pos === pos);
+        if (o) return `<button type="button" class="hex occ ig-obj ${o.kind}" style="${view.style(r, c)};z-index:${10 + r * 2}" data-pos="${pos}" data-uid="${o.id}" draggable="true" title="${TL.esc(o.name)}" data-sell="${TL.esc(o.name)}" aria-label="${TL.esc(o.name)}"><span class="ig-hit"></span><span class="ar-mon">${TL.esc(o.name.slice(0, 2))}</span>${o.hp ? TL.ui.unitBar({ star: o.star || 0, maxHp: o.hp, hasMana: false, items: [] }) : ''}</button>`;
         return `<button type="button" class="hex ${u ? 'occ cost-' + TL.data.champ(u.champ)?.cost : 'empty'} ${u && opts.selected === u.id ? 'sel' : ''}" style="${view.style(r, c)};z-index:${10 + r * 2}" data-pos="${pos}" ${attrs(u, opts) || `aria-label="${Math.floor(pos / 7) + 1}행 ${pos % 7 + 1}열"`}>${u ? body(u) : '<span class="ig-hit"></span>'}</button>`;
       }).join('');
       TL.board.wire(el, { ...opts, onDrag });
-      return units.map(u => hold({ id: u.id, champ: u.champ, star: u.star, side: opts.flip ? 'E' : 'P', at: view.centre(...at(u.pos)), node: el.querySelector(`[data-uid="${u.id}"]`) }));
+      return [...units, ...(opts.objects || [])].map(u => hold({ id: u.id, champ: u.champ, monster: u.kind && !u.champ, name: u.name, star: u.star || 1, side: opts.flip ? 'E' : 'P', at: view.centre(...at(u.pos)), node: el.querySelector(`[data-uid="${u.id}"]`) }));
     },
     bench(el, bench, view, opts = {}) {
       el.innerHTML = bench.map((u, i) => `<div class="slot ${u ? 'occ cost-' + TL.data.champ(u.champ)?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" style="${view.box(view.bench(i, opts.flip), 187)};z-index:${opts.flip ? 5 : 26}" data-slot="${i}" ${attrs(u, opts)} tabindex="0">${u ? body(u) : '<span class="ig-hit"></span>'}</div>`).join('');

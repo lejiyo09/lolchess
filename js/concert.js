@@ -6,7 +6,7 @@
   const PIC = 'assets/arenas/concert-stage.webp', C = 2000, ORBIT = 400, TURN = 19, WALK = 900, PETAL = 190, EDGE = 1290, TOUCH = 95;
   // Eight petals, clockwise from the player's own
   const PETALS = [[55, -1024], [-593, -738], [-1022, -65], [-730, 683], [-53, 988], [666, 791], [1008, 127], [737, -640]].map(([x, z]) => [C + x, C + z]);
-  const EYE = '<i class="cc-eye"></i>';
+  const EYE = '<i class="cc-eye" role="button" title="기물 정보"></i>';
   let now = null; // { key, el, view, d3, units, players, me, t0, raf, o }
 
   const pct = (el, p, c) => { el.style.left = (p.x / c.w * 100).toFixed(3) + '%'; el.style.top = (p.y / c.h * 100).toFixed(3) + '%'; };
@@ -26,7 +26,7 @@
     for (const u of s.units) {
       const by = L ? L.by[u.i] : null;
       if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, angle: o.angle }); continue; }
-      const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.node.disabled = true; if (s.me?.chase === u) { s.me.chase = null; s.me.to = null; } /* somebody was faster */ if (p) { p.carry = u; p.chase = null; p.to = p.home.slice(); } } // taken: it follows its new owner home
+      const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.node.classList.add('gone'); if (s.me?.chase === u) { s.me.chase = null; s.me.to = null; } /* somebody was faster */ if (p) { p.carry = u; p.chase = null; p.to = p.home.slice(); } } // taken: it follows its new owner home
       if (!p) { u.node.hidden = true; continue; }
       const d = far(u.at, p.at), go = d > 150; if (go) step(u, p.at, Math.min(d - 140, WALK * 1.15 * dt)); seat(s, u.node, u.at); s.d3.put(u.id, { at: u.at, run: go, angle: u.angle });
     }
@@ -74,7 +74,7 @@
       const c = TL.data.champ(x.champ), n = add(`<button type="button" class="cc-u cost-${c.cost}" data-car="${i}" aria-label="${TL.esc(TL.data.name(c) + ' · ' + TL.data.itn(x.item))}"><i class="cc-ring"></i><span class="cc-pic"><img src="${TL.img.champ(c.id) || ''}" alt="" draggable="false"></span><span class="cc-tag">${EYE}${TL.ui.item(x.item)}</span></button>`, [C, C]);
       const u = { i, id: 'c' + i, node: n, a: Math.PI / 2 - i / all.length * 2 * Math.PI, at: [C, C] }; u.at = orbit(s, u, t).at; s.units.push(u); list.push({ id: u.id, champ: c.id, star: 1, side: 'E', at: u.at, node: n });
       const who = o.live?.().by[i], q = who != null && s.players.find(p => p.id === who); if (q) u.at = [q.home[0] - 120, q.home[1] - 60]; // already taken when the stage is drawn again
-      n.onclick = () => { if (!u.by && s.me && !s.me.carry) { s.me.chase = u; s.me.to = u.at.slice(); } };
+      n.onclick = e => { if (e.target.closest('.cc-eye')) { e.stopPropagation(); return s.onLook?.(x); } s.onLook?.(null); if (!u.by && s.me && !s.me.carry) { s.me.chase = u; s.me.to = u.at.slice(); } };
     });
     if (o.host) {
       const at = [C, C - 40], n = add(`<div class="cc-host">${o.host.champ ? `<span class="cc-pic"><img src="${TL.img.champ(o.host.champ) || ''}" alt="" draggable="false"></span>` : ''}</div>`, at);
@@ -91,9 +91,9 @@
     hide() { if (now) { now.d3.stop(); now.el.remove(); } },
     /* host element · { key, players: [{ id, me, name, level, hp, color, release }], units: [{ champ, item }], host: { champ, title, text },
        live(): { t: seconds into the round, step: seconds between two releases, by: [player id | null per unit], go: { player id: { k: unit, at: second } } } } · onPick(i): the player touched unit i */
-    show(into, o, onPick) {
+    show(into, o, onPick, onLook) {
       if (!now || now.key !== o.key) { close(); now = build(o); }
-      const s = now; s.o = o; s.onPick = onPick; into.append(s.el); s.d3.statics(s.list);
+      const s = now; s.o = o; s.onPick = onPick; s.onLook = onLook; into.append(s.el); s.d3.statics(s.list);
     },
     /* The player's tactician walks to a point of the screen */
     go(x, y) {
