@@ -60,7 +60,7 @@
     const crop = near ? NEAR : WIDE, at = (x, y, z) => { const p = project(GAME, x, y, z); return { x: p.x - crop.x, y: p.y - crop.y, scale: p.scale }; };
     const pc = (v, of) => (v / of * 100).toFixed(3) + '%';
     return {
-      near, crop, camera: GAME, unit: HEX,
+      near, crop, camera: GAME, unit: HEX, at,
       // Box of one hex on screen; its centre is where a unit's feet are.
       style(r, c) { return this.box(centre(r, c)); },
       box([x, z], units = HEX) {

@@ -276,7 +276,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   // round-start rewind
   const g0 = await S(() => TL.state.sim.gold);
   await S(() => { TL.state.sim.gold += 0; }); await page.click('#sRoll').catch(() => { });
-  await page.evaluate(() => { document.querySelector('.tt-more').open = true; }); await page.click('#sRestart'); await modalBtn('확인');
+  await page.click('#sGear'); await page.click('#sRestart'); await modalBtn('확인');
   ok('라운드 시작 상태로 되돌리기', (await S(() => TL.state.sim.gold)) === g0);
   // play to game over quickly with auto mode
   await S(() => { TL.state.sim.combatMode = 'auto'; TL.state.sim.hp = 3; TL.views.sim.render(); });
