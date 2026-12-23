@@ -545,7 +545,7 @@
         const groups = {}; (boardLocked() ? s.bench.filter(Boolean) : units()).forEach(u => { if (u.star === star) (groups[baseId(u.champ)] = groups[baseId(u.champ)] || []).push(u); });
         for (const [cid, arr] of Object.entries(groups)) {
           if (arr.length < 3) continue;
-          const three = arr.sort((a, b) => ((s.board.includes(b) ? 2 : 0) + (b.champ !== cid ? 1 : 0)) - ((s.board.includes(a) ? 2 : 0) + (a.champ !== cid ? 1 : 0))).slice(0, 3);
+          const three = arr.sort((a, b) => ((s.board.includes(b) && !b.over ? 2 : 0) + (b.champ !== cid ? 1 : 0)) - ((s.board.includes(a) && !a.over ? 2 : 0) + (a.champ !== cid ? 1 : 0))).slice(0, 3);
           const host = three[0]; const items = three.flatMap(u => u.items || []);
           three.slice(1).forEach(u => { const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null; });
           host.star = star + 1; host.items = []; ['takedowns', 'permAp'].forEach(k => { const n = Math.max(...three.map(u => u[k] || 0)); if (n) host[k] = n; });
@@ -1243,33 +1243,33 @@
     s.pendingCheckpoint = q ? { r, q, lowHp: s.hp <= 40 && !CP[r] } : null;
   }
   function genCarousel() {
-    // Layouts: champion arrangement + item arrangement rolled from the Set 19 carousel tables (tftflow, data/game-rules.json).
-    // The cost mix of "Stage N Normal" is not public → approximated per stage (training model).
+    // Size, cost line-up and item line-up as in the Set 19 carousel tables (tftflow, data/game-rules.json carousel + carouselCosts).
     const s = S(); const st = Math.min(s.stage, 7); const cr = (TL.data.rules().carousel || {})[String(st)] || {};
     const size = cr.size ? weighted(cr.size, x => x[1])[0] : 9;
     const champLay = cr.champions ? weighted(cr.champions.filter(x => x[1] > 0), x => x[1])[0] : 'Normal';
     const itemLay = cr.items ? weighted(cr.items.filter(x => x[1] > 0), x => x[1])[0] : 'Opening';
-    const normal = { 2: [1, 1, 2, 2, 2, 3], 3: [2, 2, 3, 3, 3, 4], 4: [3, 3, 4, 4, 4, 5], 5: [3, 4, 4, 4, 5, 5], 6: [4, 4, 4, 5, 5], 7: [4, 4, 5, 5] }[st] || [1, 2];
-    const costMix = { 'Twos And Threes': [2, 3], 'All Threes': [3], 'All Twos': [2], 'Threes And Fours': [3, 4], 'More Fives': [4, 5, 5], 'Fours And Fives': [4, 5], 'All Fours': [4] }[champLay] || normal;
+    const costs = (TL.data.rules().carouselCosts?.[champLay] || [1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 3]).slice(0, size); // nine places, two more for 11, two more for 13
     const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id));
     const done = TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF);
     const emb = TL.data.items().filter(i => i.type === 'emblem');
-    const fullOf = cmp => done.filter(i => (i.recipe || []).includes(cmp));
     const FULL = { 'Sword Full': 'b-f-sword', 'Vest Full': 'chain-vest', 'Belt Full': 'giants-belt', 'Bow Full': 'recurve-bow', 'Cloak Full': 'negatron-cloak', 'Tear Full': 'tear-of-the-goddess', 'Gloves Full': 'sparring-gloves', 'Rod Full': 'needlessly-large-rod' };
-    const items = Array.from({ length: size }, (_, k) => {
-      if (itemLay === 'One Of All') return (k < comps.length ? comps[k] : TL.pick(comps)).id;
-      if (itemLay === 'Spats And Random') return (k < 2 ? TL.data.item('spatula') || TL.pick(comps) : TL.pick(comps)).id;
-      if (itemLay === 'All Random Full' || itemLay === 'Completed Unbuilt') return TL.pick(done).id;
-      if (itemLay === 'Completed And 2 Emblems') return (k < 2 ? TL.pick(emb) : TL.pick(done)).id;
-      if (itemLay === 'Completed And 3 Emblems') return (k < 3 ? TL.pick(emb) : TL.pick(done)).id;
-      if (FULL[itemLay]) return (TL.pick(fullOf(FULL[itemLay])) || TL.pick(done)).id;
-      if (itemLay === 'All Tactician Items') return (TL.pick(TL.data.items().filter(i => /tactician/i.test(i.name))) || TL.pick(done)).id;
-      if (itemLay === 'Half Full Half Comp') return (k % 2 ? TL.pick(done) : TL.pick(comps)).id;
-      return TL.pick(comps).id; // Opening
-    });
-    const carPool = () => shopPool().filter(x => !x.unlock); // unlockable champions never show up on the carousel (even once unlocked)
-    const pool = c => carPool().filter(x => x.cost === c && (s.pool[x.id] || 0) > 0);
-    s.carousel = TL.shuffle(items).map(item => { const l = pool(TL.pick(costMix)); const c = l.length ? TL.pick(l) : TL.pick(carPool().filter(x => (s.pool[x.id] || 0) > 0)); return { champ: c.id, item }; });
+    const spat = () => TL.pick(['spatula', 'frying-pan']), comp = () => TL.pick(comps).id, full = () => TL.pick(done).id, em = () => TL.pick(emb).id;
+    const all = f => Array.from({ length: 13 }, (_, k) => f(k)), eight = () => TL.shuffle(comps).map(i => i.id);
+    const built = new Set([...s.items, ...units().flatMap(u => u.items || []), ...s.bots.flatMap(b => [...(b.items || []), ...(b.units || []).flatMap(u => u.items || [])])]);
+    const crown = ['tacticians-crown', 'tacticians-cape', 'tacticians-shield'], cmp = FULL[itemLay];
+    const items = (itemLay === 'One Of All' ? [...eight(), spat(), comp(), comp(), comp(), spat()]
+      : itemLay === 'Spats And Random' ? all(k => ([0, 3, 6, 9, 12].includes(k) ? spat() : comp()))
+      : itemLay === 'All Random Full' ? all(full)
+      : itemLay === 'Completed Unbuilt' ? (l => all(k => l[k]?.id || full()))(TL.shuffle(done.filter(i => !built.has(i.id)))) // items nobody has yet
+      : itemLay === 'Completed And 2 Emblems' ? all(k => ([1, 7].includes(k) ? em() : full()))
+      : itemLay === 'Completed And 3 Emblems' ? all(k => ([1, 4, 7].includes(k) ? em() : full()))
+      : itemLay === 'Half Full Half Comp' ? all(k => (k < 5 || k === 9 || k === 11 ? full() : comp()))
+      : itemLay === 'All Tactician Items' ? all(k => crown[k % 3])
+      : cmp ? (l => [(TL.pick(emb.filter(i => (i.recipe || []).includes(cmp))) || TL.pick(emb)).id, ...l, ...TL.shuffle(l)])(TL.shuffle(TL.data.items().filter(i => i.type === 'completed' && (i.recipe || []).includes(cmp))).map(i => i.id))
+      : [...eight(), comp(), 'recurve-bow', 'b-f-sword', 'needlessly-large-rod', 'sparring-gloves']).slice(0, size); // Opening
+    const carPool = () => shopPool().filter(x => !x.unlock && (s.pool[x.id] || 0) > 0); // unlockable champions never show up on the carousel (even once unlocked)
+    const used = new Set(), draw = cost => { const l = carPool(), same = l.filter(x => x.cost === cost), c = TL.pick(same.filter(x => !used.has(x.id))) || TL.pick(same) || TL.pick(l); used.add(c.id); return c.id; };
+    const row = TL.shuffle(items); s.carousel = TL.shuffle(costs).map((c, k) => ({ champ: draw(c), item: row[k] }));
     s.carouselLayout = { size, champLay, itemLay };
     // Lowest HP first (ties at random). Each player waits on their petal until their turn comes: see carouselTick.
     const order = [{ me: true, hp: s.hp }, ...s.bots.map((b, i) => ({ i, hp: b.hp })).filter(x => s.bots[x.i].alive)].map(x => ({ ...x, r: Math.random() })).sort((a, b) => a.hp - b.hp || a.r - b.r);
@@ -1312,11 +1312,23 @@
     const s = S(), o = s.carousel[k]; if (!b || !b.alive || !o || o.takenBy) return; o.takenBy = b.name;
     if (b.units && !b.mirror) { b.units.push({ id: TL.uid('b'), champ: o.champ, star: 1, items: [] }); s.pool[o.champ] = Math.max(0, (s.pool[o.champ] || 0) - 1); b.items.push(o.item); botMerge(b); }
   }
+  /* A carousel champion with a full bench stands on the field: bottom row, furthest left free place, also above the team size (count in red).
+     It moves to the bench as soon as a place is free there; whoever is still too many when planning ends is sold. (LoL Wiki "TFT:Carousel", "TFT:Arena", V10.25) */
+  function overflow(u) {
+    const s = S(), taken = new Set(s.board.map(x => x.pos)), pos = [3, 2, 1, 0].flatMap(r => Array.from({ length: 7 }, (_, c) => r * 7 + c)).find(p => !taken.has(p));
+    if (pos != null) s.board.push(Object.assign(u, { pos, over: true }));
+  }
+  function settleOverflow(end) {
+    const s = S(); for (const u of s.board.filter(x => x.over)) {
+      if (usedTeamSlots(s.board) <= maxTeamSlots()) { delete u.over; continue; } // there is room for it: a normal unit from now on
+      const f = benchFree(); if (f >= 0) { s.board.splice(s.board.indexOf(u), 1); delete u.pos; delete u.over; s.bench[f] = u; } else if (end) sell(u.id);
+    }
+  }
   function takeCarousel(i) { // my tactician touched a unit
     const s = S(), o = s.carousel[i]; if (s.phase !== 'carousel' || !o || o.takenBy || carDone('me')) return false;
     o.takenBy = 'me';
     const free = benchFree(); const u = { id: TL.uid('u'), champ: o.champ, star: 1, items: [] };
-    if (free >= 0) s.bench[free] = u; s.pool[o.champ] = Math.max(0, (s.pool[o.champ] || 0) - 1); s.items.push(o.item);
+    if (free >= 0) s.bench[free] = u; else overflow(u); s.pool[o.champ] = Math.max(0, (s.pool[o.champ] || 0) - 1); s.items.push(o.item);
     log(`회전초밥: ${TL.data.name(TL.data.champ(o.champ))} + ${TL.data.itn(o.item)}`, 'item'); merge();
     s.history.push({ r: rid(), type: 'carousel' });
     if (s.enc) { s.enc.carousels = (s.enc.carousels || 0) + 1; const eff = effOf(); if (eff.type === 'after-carousels' && s.enc.carousels <= (eff.count || 2)) grantItems(eff.items, `조우자 ${TL.data.name(encOf())} (${s.enc.carousels}번째 회전초밥 후)${eff.note ? ' — ' + eff.note : ''}`); }
@@ -2003,7 +2015,7 @@
   }
   function fight() {
     const s = S(); if (s.phase !== 'planning') return;
-    const type = E.roundType(s.stage, s.round);
+    settleOverflow(true); const type = E.roundType(s.stage, s.round);
     if (usedTeamSlots(s.board) > maxTeamSlots()) return TL.toast('팀 슬롯 초과 상태로는 전투를 시작할 수 없어.', 'err');
     if (mpOn() && type === 'pvp') { autoFill(); if (usedTeamSlots(s.board) > maxTeamSlots()) return; return mpReady(); }
     if (s.combatMode === 'battle' && (type === 'pve' || type === 'pvp') && window.TL.battle) { autoFill(); return startBattle(); }
@@ -2343,10 +2355,11 @@
     const s = S();
     if (s.phase === 'combat') return finishBattle();
     if (s.phase === 'encounter') { s.history.push({ r: rid(), type: 'encounter' }); log('1-1 종료 → 1-2', 'sys'); return nextRound(); }
-    if (s.phase === 'carousel') { const l = carLeft(); if (!carDone('me') && l.length) { log('시간 초과 — 회전초밥 자동 선택', 'sys'); takeCarousel(TL.pick(l)); } return endCarousel(); }
+    if (s.phase === 'carousel') { const l = carLeft(); if (!carDone('me') && l.length) { log('시간 초과 — 회전초밥 자동 선택', 'sys'); const cost = k => TL.data.champ(s.carousel[k].champ).cost, top = Math.max(...l.map(cost)); takeCarousel(TL.pick(l.filter(k => cost(k) === top))); } /* the dearest of what is left */ return endCarousel(); }
     if (s.phase === 'augment') { if (!s.augOffer.length) genAugOffer(); if (s.augOffer.length) { log('시간 초과 — 증강 무작위 선택', 'sys'); pickAug(TL.pick(s.augOffer), '시간 초과(자동 선택)'); } }
     if (S().phase !== 'planning') return;
     while (s.choices && s.choices.length) { const ch = s.choices.shift(); const id = TL.pick(ch.options); s.items.push(id); log(`${ch.title}: ${TL.data.itn(id)} (시간 초과 — 자동 선택)`, 'item'); }
+    settleOverflow(true);
     while (usedTeamSlots(s.board) > maxTeamSlots()) { const u = s.board[s.board.length - 1]; const f = benchFree(); if (f >= 0) { s.board.pop(); delete u.pos; s.bench[f] = u; log(`시간 초과 — 배치 초과 유닛 ${TL.data.name(TL.data.champ(u.champ))} 대기석으로`, 'sys'); } else { sell(u.id); } }
     s.pendingCheckpoint = null; log('시간 초과 — 전투 시작', 'sys'); fight();
   }
@@ -2439,7 +2452,7 @@
     }
     if (s.bots && s.bots.some(b => b.gold == null)) assignDecks();
     if (!s.cons) s.cons = consInit(); if (!s.choices) s.choices = [];
-    syncSeraphine(); checkUnlocks(); benchReturns(); syncPersistentAugments(); syncHeartsteelBias(); sanitizeInstrumentShop();
+    if (s.phase === 'planning') settleOverflow(); syncSeraphine(); checkUnlocks(); benchReturns(); syncPersistentAugments(); syncHeartsteelBias(); sanitizeInstrumentShop();
     if (s.phase === 'combat' && !s.pendingBattle) s.phase = s.mp && !s.mp.ended && s.pendingBattle == null && E.roundType(s.stage, s.round) === 'pvp' ? 'mpwait' : 'planning';
     const need = xpNeed(s.level); const tr = TRS(s.board); const type = E.roundType(s.stage, s.round);
     if (scoutTarget != null && !s.bots?.[scoutTarget]) scoutTarget = null;

@@ -89,7 +89,7 @@ gr['roundNotes'] = {'1-1': '조우자(Opening Encounter) 등장 + 시작 챔피�
 gr['carouselGivesIncome'] = False
 gr['carouselGivesXp'] = False
 gr['carousel'] = {k: v for k, v in snap['carousel'].items()}
-gr['carouselNote'] = '회전초밥: Stage 2~7의 x-4. 챔피언 수(9/11/13)와 구성·아이템 배열 확률은 표 기준. "Stage N Normal" 배열의 코스트 구성은 미공개 → 시뮬레이터는 스테이지별 근사 코스트 사용.'
+# gr['carouselCosts'] / gr['carouselNote']: written by hand from the same page (cost line-ups), kept as they are
 gr['augmentTierSequences'] = snap['augmentTierSequences']
 gr['augmentNote'] = '증강 등급은 게임 시작 시 3라운드(2-1/3-2/4-2) 등급 조합 하나가 가중치로 정해짐(18개 조합, 총 가중치 109). 첫 증강: 골드 65.1% · 실버 25.7% · 프리즘 9.2%.'
 gr['goldSubscription'] = snap['goldSubscription']
