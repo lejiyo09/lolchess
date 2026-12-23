@@ -2487,7 +2487,8 @@
   function render() {
     const el = TL.$('#view-sim');
     document.body.classList.toggle('sim-imm', !!S() && simImm() && TL.current === 'sim');
-    if (!S()) { TL.ingame.closeHome(); return renderStart(el); }
+    if (!S()) { TL.ingame.closeHome(); TL.preload.start(); return renderStart(el); }
+    TL.preload.start(); queueMicrotask(() => { const s = S(); if (s && TL.current === 'sim') TL.preload.near(s, s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve' ? pveBoard() : []); });
     const s = S(); const R = TL.data.rules();
     // Refresh stale saved offers after a data update; never show a disabled or wrong-round augment.
     if (s.phase === 'augment') {

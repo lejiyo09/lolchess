@@ -1,12 +1,13 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
-   Strategy: precache everything on install; network-first for navigations/data/code so updates arrive when online,
-   cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.52.0';
+   Strategy: precache everything on install; code and data are cache-first (their address carries the version), pages network-first
+   so updates arrive when online, cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
+const VERSION = '2.53.0';
 const CACHE = 'tft-lab-' + VERSION;
+const ART = 'tft-art-1'; // the game's pictures from Riot and CommunityDragon: kept for all later versions
 const ASSETS = [
-  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.52.0', './css/ingame.css?v=2.52.0', './data/bundle.js?v=2.52.0', './data/cosmetics.js?v=2.52.0',
-  './assets/index.js?v=2.52.0', './assets/models/index.js?v=2.52.0', './assets/consumables.js?v=2.52.0', './js/core.js?v=2.52.0', './js/dashboard.js?v=2.52.0', './js/meta.js?v=2.52.0', './js/builder.js?v=2.52.0', './js/abilities.js?v=2.52.0', './js/battle.js?v=2.52.0', './js/vendor/peerjs.min.js?v=2.52.0', './js/mp.js?v=2.52.0', './js/sim.js?v=2.52.0', './js/ranked.js?v=2.52.0', './js/augments.js?v=2.52.0', './js/scout.js?v=2.52.0',
-  './js/drill.js?v=2.52.0', './js/records.js?v=2.52.0', './js/settings.js?v=2.52.0', './js/local-models.js?v=2.52.0', './js/arena.js?v=2.52.0', './js/cdragon-models.js?v=2.52.0', './js/battle3d.js?v=2.52.0', './js/trait-fx.js?v=2.52.0', './js/ability-fx.js?v=2.52.0', './js/ingame.js?v=2.52.0', './js/concert.js?v=2.52.0', './js/hud.js?v=2.52.0', './js/unlock.js?v=2.52.0', './js/collection.js?v=2.52.0', './js/vendor/model-viewer.min.js?v=2.52.0', './js/app.js?v=2.52.0',
+  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.53.0', './css/ingame.css?v=2.53.0', './data/bundle.js?v=2.53.0', './data/cosmetics.js?v=2.53.0',
+  './assets/index.js?v=2.53.0', './assets/models/index.js?v=2.53.0', './assets/consumables.js?v=2.53.0', './js/core.js?v=2.53.0', './js/dashboard.js?v=2.53.0', './js/meta.js?v=2.53.0', './js/builder.js?v=2.53.0', './js/abilities.js?v=2.53.0', './js/battle.js?v=2.53.0', './js/vendor/peerjs.min.js?v=2.53.0', './js/mp.js?v=2.53.0', './js/sim.js?v=2.53.0', './js/ranked.js?v=2.53.0', './js/augments.js?v=2.53.0', './js/scout.js?v=2.53.0',
+  './js/drill.js?v=2.53.0', './js/records.js?v=2.53.0', './js/settings.js?v=2.53.0', './js/local-models.js?v=2.53.0', './js/arena.js?v=2.53.0', './js/cdragon-models.js?v=2.53.0', './js/battle3d.js?v=2.53.0', './js/preload.js?v=2.53.0', './js/trait-fx.js?v=2.53.0', './js/ability-fx.js?v=2.53.0', './js/ingame.js?v=2.53.0', './js/concert.js?v=2.53.0', './js/hud.js?v=2.53.0', './js/unlock.js?v=2.53.0', './js/collection.js?v=2.53.0', './js/vendor/model-viewer.min.js?v=2.53.0', './js/app.js?v=2.53.0',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
@@ -20,7 +21,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('tft-lab-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('tft-lab-') && k !== CACHE) || k === 'tft-models').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -29,38 +30,36 @@ self.addEventListener('fetch', e => {
   // Official TFT Data Dragon art: cache champion icons/splashes, arenas and tacticians for offline use.
   const path = url.pathname.toLowerCase();
   const isTftImage = ((url.origin === 'https://ddragon.leagueoflegends.com' && path.startsWith('/cdn/16.24.1/img/tft-')) ||
-    (url.origin === 'https://raw.communitydragon.org' && (path.startsWith('/latest/game/assets/maps/') || path.startsWith('/latest/game/assets/loadouts/tftmapskins/') || path.startsWith('/latest/game/assets/ux/') || path.startsWith('/latest/game/ko_kr/assets/ux/') || path.startsWith('/latest/game/uiautoatlas/') || path.startsWith('/16.24/game/')))) &&
+    url.origin === 'https://raw.communitydragon.org') &&
     ['.png', '.webp', '.jpg', '.jpeg', '.skn'].some(ext => path.endsWith(ext));
   if (isTftImage) {
     e.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      const cached = await cache.match(req);
+      const cache = await caches.open(ART);
+      const cached = await cache.match(req, { ignoreVary: true });
+      if (cached && cached.type === 'opaque' && req.mode === 'cors') { const r = await fetch(req); if (r.ok) await cache.put(req, r.clone()); return r; }
       if (cached) return cached;
-      try {
-        const response = await fetch(req);
-        if (response && (response.ok || response.type === 'opaque')) await cache.put(req, response.clone());
-        return response;
-      } catch (err) {
-        const fallback = await cache.match(req);
-        if (fallback) return fallback;
-        throw err;
-      }
+      // asked for with CORS, so the browser does not count each one as several megabytes of storage
+      const response = req.mode === 'no-cors' ? await fetch(req.url, { mode: 'cors', credentials: 'omit' }).catch(() => fetch(req)) : await fetch(req);
+      if (response && (response.ok || response.type === 'opaque')) cache.put(req, response.clone()).catch(() => {});
+      return response;
     })());
     return;
   }
   if (url.origin !== location.origin) return;
-  if (path.includes('/assets/models/') && path.endsWith('.glb')) { // large and the same in every version: kept in a cache of their own
-    e.respondWith(caches.open('tft-models').then(async c => (await c.match(req, { ignoreSearch: true })) || fetch(req).then(r => { if (r && r.ok) c.put(req, r.clone()); return r; })));
+  if (path.includes('/assets/models/') && path.endsWith('.glb')) return; // the page keeps these itself (TL.models.bytes)
+  if (url.searchParams.has('v')) { // code and data carry the version in their address, so what is kept is never out of date
+    e.respondWith(caches.open(CACHE).then(async c => (await c.match(req)) || fetch(req).then(r => { if (r && r.ok && r.type === 'basic' && url.searchParams.get('v') === VERSION) c.put(req, r.clone()).catch(() => {}); return r; }).catch(() => c.match(req, { ignoreSearch: true }).then(m => m || Response.error()))));
     return;
   }
   if (new URL(req.url).pathname.includes('/assets/')) { // art: cache-first
     e.respondWith(caches.match(req).then(m => m || fetch(req).then(r => { if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; })));
     return;
   }
-  e.respondWith(
-    fetch(req).then(r => {
-      if (r && r.ok && r.type === 'basic') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-      return r;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(m => m || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
-  );
+  const kept = () => caches.match(req, { ignoreSearch: true }).then(m => m || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+  const net = fetch(req).then(r => {
+    if (r && r.ok && r.type === 'basic') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    return r;
+  });
+  const wait = new Promise(ok => setTimeout(ok, 2500)).then(kept).then(m => m || net); // a slow line opens the page that is kept
+  e.respondWith(Promise.race([net, wait]).catch(() => kept().then(m => m || Response.error())));
 });

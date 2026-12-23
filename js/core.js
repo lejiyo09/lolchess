@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.52.0';
+  const APP_VERSION = '2.53.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -95,6 +95,20 @@ window.TL = window.TL || {};
   TL.models = {
     arena(id) { return (window.TFT_MODELS || {}).arenas?.[String(id)] || null; },
     tactician(id) { return (window.TFT_MODELS || {}).tacticians?.[String(id)] || null; },
+    // Bytes of a packed model: once fetched they stay in the browser, for all later versions of the app too (until assets/models/index.js gets a new v)
+    bytes(url, low) { // low: fetched ahead, gives way to what the screen waits for
+      if (!low) { TL.models.urgent++; const done = () => { if (!--TL.models.urgent) TL.preload?.pump(); }; const p = TL.models.bytes(url, true); p.then(done, done); return p; }
+      const busy = TL.models.busy; if (busy.has(url)) return busy.get(url).then(b => b.slice(0));
+      const p = (async () => {
+        let box = null; const name = 'tft-models-' + ((window.TFT_MODELS || {}).v || 1); try { box = await caches.open(name); } catch (e) { /* not allowed here */ }
+        const had = await box?.match(url).catch(() => null); if (had) return had.arrayBuffer();
+        const r = await fetch(url, { priority: TL.models.urgent ? 'high' : 'low' }); if (!r.ok) throw new Error('model ' + r.status);
+        const buf = await r.arrayBuffer(); box?.put(url, new Response(buf.slice(0))).catch(() => {}); return buf;
+      })();
+      busy.set(url, p); p.finally(() => busy.delete(url)).catch(() => {}); return p.then(b => b.slice(0));
+    },
+    busy: new Map(), urgent: 0,
+    async kept(url) { try { return !!await (await caches.open('tft-models-' + ((window.TFT_MODELS || {}).v || 1))).match(url); } catch (e) { return false; } },
     file(kind, id) { return location.protocol === 'file:' ? null : (window.TFT_MODELS || {})[kind]?.[String(id)] || null; },
     champion(id) { return (window.TFT_MODELS || {}).champions?.[String(id)] || null; },
     expected(kind, id) { return `assets/models/${kind}/${id}.glb`; },
@@ -106,7 +120,7 @@ window.TL = window.TL || {};
     champ(c, cls = '') {
       if (!c) return `<span class="cp ${cls}">?</span>`;
       const src = TL.img.champ(c.id);
-      return src ? `<img class="cp cost-${c.cost} ${cls}" src="${src}" alt="${TL.esc(TL.data.name(c))}" title="${TL.esc(TL.data.name(c))}" loading="lazy" draggable="false">` : `<span class="cp cpf cost-${c.cost} ${cls}">${TL.esc((TL.data.name(c) || '?').slice(0, 2))}</span>`;
+      return src ? `<img class="cp cost-${c.cost} ${cls}" src="${src}" alt="${TL.esc(TL.data.name(c))}" title="${TL.esc(TL.data.name(c))}" draggable="false">` : `<span class="cp cpf cost-${c.cost} ${cls}">${TL.esc((TL.data.name(c) || '?').slice(0, 2))}</span>`;
     },
     item(id, cls = '') {
       // data-iid → hover tooltip + right-click combine table (TL.itemTip); no native title so it never doubles up

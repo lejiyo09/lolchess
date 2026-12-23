@@ -45,6 +45,7 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
     if (TL._overrideInvalid) TL.toast('저장된 사용자 데이터셋이 유효하지 않아 내장 데이터를 사용 중이야. Data & Settings 확인.', 'err');
     TL.saveNow();
     autoBackup();
+    setTimeout(TL.preload.start, 1200); // once the first screen stands
   }
   /* ---------- PWA: install prompt, update flow, persistent storage ---------- */
   TL.pwa = {
@@ -69,7 +70,8 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupInstall); else setupInstall();
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
     let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) return; reloading = true; location.reload(); });
+    let first = !navigator.serviceWorker.controller; // a first visit already runs this version: no reload
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (first) { first = false; return; } if (reloading) return; reloading = true; location.reload(); });
     navigator.serviceWorker.register('sw.js?v=2.45.7').then(reg => {
       const offer = w => TL.modal && TL.modal('새 버전이 준비됐어', '<p class="small">앱(또는 데이터) 새 버전을 받았어. 지금 새로고침하면 적용돼. 기록은 그대로 유지돼.</p>', { buttons: [{ label: '나중에' }, { label: '지금 적용', cls: 'primary', onClick: () => w.postMessage('SKIP_WAITING') }] });
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);

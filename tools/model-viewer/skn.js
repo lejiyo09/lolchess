@@ -53,9 +53,18 @@ async function loadPicture(desc) {
 /* src: GLB url, or a description of a CommunityDragon mesh / picture (js/cdragon-models.js) */
 export const loadModel = src => typeof src === 'string' ? loadGlb(src) : src.picture ? loadPicture(src) : loadSkn(src);
 
+/* Bytes of a GLB, unpacked if it is one of the packed files (tools/pack_models.mjs: gzip). The app keeps its own files in the browser (js/preload.js). */
+async function glbBytes(url) {
+  const get = window.TL?.models?.bytes, buf = get && !/^(blob|data):/.test(url) ? await get(url) : await bytes(url), head = new Uint8Array(buf, 0, 2);
+  return head[0] === 0x1f && head[1] === 0x8b ? new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : buf;
+}
+const parseGlb = buf => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '');
+// Clips in the files beside a packed model ('.dance', '.more'); they move the bones by name
+export const loadClips = async (url, part) => (await parseGlb(await glbBytes(url.replace(/\.glb(?=\?|$)/, part + '.glb')))).animations;
+
 // A see-through part whose texture and colour are missing from the file would show as a white sheet (Lulu's "Hair"): dropped
 async function loadGlb(url) {
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), all = [];
+  const gltf = await parseGlb(await glbBytes(url)), all = [];
   gltf.scene.traverse(o => { if (o.isMesh) all.push(o); });
   const blank = o => { const m = o.material; return m.transparent && !m.map && !m.vertexColors && m.opacity === 1 && m.color?.getHex() === 0xffffff; };
   // The River Sprite's body is a drop of water drawn by a shader of the game, which the export leaves out: clear in the middle, a bright rim
