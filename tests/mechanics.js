@@ -21,8 +21,8 @@ const { chromium } = require('playwright'); const path = require('path');
     // unlocks in the simulator
     TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', scenario: { stage: 3, round: 3, hp: 90, gold: 40, level: 7, xp: 0, streak: 0 }, encounter: 'random' }); TL.go('sim');
     const s = TL.state.sim;
-    s.board = [{ id: 'a', champ: 'ziggs', star: 2, items: ['b-f-sword'], pos: 3 }]; TL.views.sim.render(); o.kobuko = !!s.unlocked.kobuko && s.guaranteed.includes('kobuko');
-    s.board.push({ id: 'b', champ: 'annie', star: 2, items: ['chain-vest'], pos: 4 }); TL.views.sim.render(); o.tibbers = !!s.unlocked.tibbers; o.alistarNo = !s.unlocked.alistar; // Annie is a Tank, not Caster/Marksman
+    s.board = [{ id: 'a', champ: 'ziggs', star: 2, items: ['b-f-sword'], pos: 3 }]; TL.views.sim.render(); const early = !!s.unlocked.kobuko; TL.views.sim._api.checkUnlocks(true); /* the board counts when a fight is over */ o.kobuko = !early && !!s.unlocked.kobuko && s.guaranteed.includes('kobuko');
+    s.board.push({ id: 'b', champ: 'annie', star: 2, items: ['chain-vest'], pos: 4 }); TL.views.sim.render(); TL.views.sim._api.checkUnlocks(true); o.tibbers = !!s.unlocked.tibbers; o.alistarNo = !s.unlocked.alistar; // Annie is a Tank, not Caster/Marksman
     o.fromStart = ['nasus', 'renata-glasc', 'galio', 'syndra'].every(id => !TL.data.champ(id).unlock) && TL.data.champs().filter(c => c.unlock).length === 32;
     s.board = [{ id: 'h1', champ: 'ziggs', star: 2, items: [], pos: 3 }, { id: 'h2', champ: 'lulu', star: 2, items: [], pos: 10 }, { id: 'h3', champ: 'tristana', star: 2, items: [], pos: 11 }, { id: 'h4', champ: 'kobuko', star: 2, items: [], pos: 2 }];
     for (let k = 0; k < 8; k++) { s.phase = 'planning'; s.stage = 3; s.round = 3; s.hp = 90; TL.views.sim._api.fight(); TL.views.sim._api.finishBattle(); }

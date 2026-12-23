@@ -13,6 +13,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   const lift = async (from, to, look) => { await p.mouse.move(...from); await p.mouse.down(); await p.mouse.move(from[0] + 6, from[1] - 6); await p.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 3 }); await p.mouse.move(...to, { steps: 3 }); await p.mouse.move(to[0] + 1, to[1]); await p.mouse.move(...to); await p.waitForTimeout(60); const r = look && await look(); await p.mouse.up(); await p.waitForTimeout(30); return r; };
   const tip = () => S(() => { const t = document.querySelector('.it-tip:not(.hide)'); return t && { text: t.innerText, who: !!t.querySelector('.it-w') }; });
 
+  const begun = async ms => { await p.waitForFunction(() => Date.now() > (TL.state.sim.pendingBattle?.go || 0)); await p.waitForTimeout(ms); }; // the tacticians have travelled, the fight runs
   await setup(); let r;
   const card = await mid('[data-buy="1"]'), id = await S(() => TL.state.sim.shop[1]);
   r = await lift(card, [900, 420], () => S(() => ({ g: document.querySelectorAll('.ig-card .sc').length, held: getComputedStyle(document.querySelector('[data-buy="1"]')).opacity }))); if (shots) await p.screenshot({ path: shots + '/a.png' });
@@ -32,7 +33,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   r = await S(() => ({ u: TL.state.sim.board[0].items.length, inv: TL.state.sim.items.length, left: TL.state.sim.cons.remover, fx: !!document.querySelector('#sBoard [data-uid="A"] .eq-pop') })); ok(!r.u && r.inv === 2 && r.left === 1 && r.fx, 'let go: every item back in the inventory, one remover used ' + JSON.stringify(r));
 
   // In a fight: every living champion of mine, from its bars to its feet, and the bench
-  await setup({ level: 2 }); await S(() => TL.views.sim._api.fight()); await p.waitForTimeout(700);
+  await setup({ level: 2 }); await S(() => TL.views.sim._api.fight()); await begun(700);
   const at = await S(() => { const v = document.querySelectorAll('#sArena .ar-u.me'); return [...v].map(n => { const r = n.getBoundingClientRect(); return [r.x + r.width / 2, r.y, r.height]; }); });
   ok(at.length === 2, 'two of mine are fighting'); r = await lift(await mid('#sItems [data-idx="1"]'), [at[1][0], at[1][1] + at[1][2] * .5], tip); r = await S(() => ({ ph: TL.state.sim.phase, worn: TL.state.sim.board.map(u => u.items.length), inv: TL.state.sim.items.length, toast: document.querySelector('.toast')?.innerText })); ok(r.ph === 'combat' && r.inv === 1 && !r.toast, 'during a fight ' + JSON.stringify(r));
   await lift(await mid('#sItems [data-idx="0"]'), await mid('#sBench [data-uid="N"]', .3)); ok(await S(() => !TL.state.sim.items.length && TL.state.sim.bench[4].items.length === 1), 'during a fight, bench');
@@ -42,7 +43,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   await p.mouse.click(...await mid('#sBoard [data-pos="24"]')); ok(await S(() => TL.state.sim.board[1].pos === 12 && !document.querySelector('#sSel>*')), 'a click on an empty hex closes it, nobody moves');
   await p.mouse.move(...await mid('#sBench [data-uid="N"]', .5)); await p.keyboard.press('w'); ok(await S(() => TL.state.sim.board.length === 3 && !TL.state.sim.bench[4]), 'W: from the bench to the field'); await p.mouse.move(...await mid('#sBoard [data-uid="N"]', .4)); await p.keyboard.press('e'); ok(await S(() => TL.state.sim.board.length === 2), 'E sells the champion under the pointer');
   await setup({ level: 2, items: ['guinsoos-rageblade'] }); await lift(await mid('#sItems [data-idx="0"]'), await mid('#sBoard [data-uid="B"]', .4)); ok(await S(() => document.querySelector('#sBoard [data-uid="B"] .ub-n')?.textContent === '0'), "Guinsoo's Rageblade shows 0 as soon as it is put on"); if (shots) await p.screenshot({ path: shots + '/g0.png' });
-  await S(() => TL.views.sim._api.fight()); await p.waitForTimeout(3600); r = await S(() => [...document.querySelectorAll('#sArena .me .ub-n')].map(n => +n.textContent)); if (shots) await p.screenshot({ path: shots + '/g1.png' }); ok(r[0] > 0 && r[0] % 7 === 0, 'and 7 more every second of the fight: ' + r);
+  await S(() => TL.views.sim._api.fight()); await begun(3600); r = await S(() => [...document.querySelectorAll('#sArena .me .ub-n')].map(n => +n.textContent)); if (shots) await p.screenshot({ path: shots + '/g1.png' }); ok(r[0] > 0 && r[0] % 7 === 0, 'and 7 more every second of the fight: ' + r);
 
   // Augments: no message about rewards
   await S(() => { const s = TL.state.sim; s.phase = 'augment'; s.stage = 2; s.round = 1; TL.views.sim._api.genAugOffer(null); TL.views.sim._api.pickAug(s.augOffer[0], ''); }); await p.waitForTimeout(100); r = await S(() => [...document.querySelectorAll('.toast')].map(t => t.innerText).join()); ok(!/ë³´ìƒ/.test(r), 'no reward message after choosing an augment');

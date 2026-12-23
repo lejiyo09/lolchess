@@ -8,6 +8,7 @@
 (function (TL) {
   // champion: [main colour, second colour, projectile]
   const LOOK = {
+    'infernal-idol': ['#ff5a2e', '#ffc04a', 'fire'],
     elise: ['#b9a0ff', '#ff8ac0', 'web'], gnar: ['#ff8a3a', '#ffd35a', 'rock'], katarina: ['#5aa0ff', '#e8f0ff', 'blade'], kayn: ['#ff4a8a', '#8a6aff', 'blade'], kennen: ['#4affea', '#ff4a6a', 'bolt'], kobuko: ['#ff4ad0', '#7dff5a', 'note'],
     lillia: ['#ff5aa0', '#c08aff', 'orb'], neeko: ['#ff5ac0', '#ffd35a', 'confetti'], olaf: ['#ff7a2e', '#ffc05a', 'blade'], sett: ['#ff8a5a', '#6ab8ff', 'orb'], taric: ['#ffd84a', '#5ab8ff', 'orb'], varus: ['#ff3ac8', '#4affe8', 'arrow'], yunara: ['#ff7ab8', '#ffd98a', 'orb'],
     ziggs: ['#ff4a9a', '#e8ff4a', 'bomb'], zoe: ['#5ab8ff', '#ffd84a', 'ball'], annie: ['#ff6a9a', '#ff9a4a', 'orb'], ashe: ['#5a9bff', '#ffe45a', 'arrow'], camille: ['#4ae8ff', '#c05aff', 'blade'], ezreal: ['#ff6a8a', '#5ad0ff', 'bolt'], gragas: ['#ff3aa0', '#ff7af0', 'ball'],
@@ -117,7 +118,9 @@
     im.onload = () => {
       const s = Math.min(1, 192 / Math.max(im.width, im.height)), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.max(1, im.width * s); k.height = Math.max(1, im.height * s);
       g.drawImage(im, 0, 0, k.width, k.height);
-      if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0, k.width, k.height); }
+      // Pictures on black are meant to be added to the scene: here black becomes clear
+      try { const D = g.getImageData(0, 0, k.width, k.height), d = D.data, n = d.length, w = k.width * 4; if ([0, w - 4, n - w, n - 4].every(i => d[i + 3] > 250 && d[i] + d[i + 1] + d[i + 2] < 60)) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); im.clear = D; } } catch (e) { /* drawn as it is */ }
+      if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; const own = document.createElement('canvas'); own.width = k.width; own.height = k.height; if (im.clear) own.getContext('2d').putImageData(im.clear, 0, 0); else own.getContext('2d').drawImage(im, 0, 0, k.width, k.height); g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(own, 0, 0); }
       pics[key] = k;
     };
     im.onerror = () => { setTimeout(() => delete pics[key], 30000); };
@@ -263,7 +266,7 @@
     };
     let burned = -1;
     function add(kind, u, o) {
-      const D = DRAW[kind]; if (!D) return; const L = look(U[u]?.champ), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
+      const D = DRAW[kind]; if (!D) return; const L = look(U[u]?.champ || (U[u]?.name === '지옥의 우상' ? 'infernal-idol' : '')), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
       if (kind === 'zone' && (o.d >= 30 || o.on)) list.filter(x => x.kind === 'zone' && x.u === u && x.on && o.on).forEach(x => list.splice(list.indexOf(x), 1)); // renewed, not stacked
       if (kind === 'shield' || kind === 'haste' || kind === 'heal') { const id = o.on || u, i = list.findIndex(x => x.kind === kind && (x.on || x.u) === id); if (i >= 0) list.splice(i, 1); }
       e.life = D.d(e); D.start && D.start(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
@@ -289,4 +292,5 @@
     };
   };
   TL.abilityFx.look = look; TL.abilityFx.LOOK = LOOK;
+  TL.abilityFx.ART = [...new Set(Object.values(ART).flatMap(o => Object.values(o).map(a => SRC + a[0] + '.png')))];
 })(window.TL);

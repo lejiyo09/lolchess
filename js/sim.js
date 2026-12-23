@@ -729,7 +729,7 @@
   function battleTrack(res, side) { // pull the player's side counters out of a battle result
     if (!res || !res.stats) return null; const st = res.stats[side] || {}; const mine = res.units.filter(u => u.side === side && !u.monster && !u.clone);
     return { hyperCasts: st.hyperCasts || 0, hyperKills: st.hyperKills || 0, captSec: st.captSec || 0, cheers: st.cheers || 0, dmg: TL.sum(mine.map(u => u.dealt)), mgrGold: st.mgrGold || 0, beachCosts: st.beachCosts || [], captJoin: st.captJoin || [],
-      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, augGold: st.augGold || 0, physicalDamage: st.physicalDamage || 0, manaSpent: st.manaSpent || 0, swiftstrikerAttacks: st.swiftstrikerAttacks || 0, itsMeKills: mine.find(u => u.startPos === 27)?.itsMeKills || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken, startPos: u.startPos, ...(u.takedowns ? { td: u.takedowns } : {}), ...(u.champ === 'illaoi' ? { casts: u.casts || 0 } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.permAp ? { ap: u.permAp } : {}) })) };
+      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, augGold: st.augGold || 0, mixGold: st.mixGold || 0, physicalDamage: st.physicalDamage || 0, manaSpent: st.manaSpent || 0, swiftstrikerAttacks: st.swiftstrikerAttacks || 0, itsMeKills: mine.find(u => u.startPos === 27)?.itsMeKills || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken, startPos: u.startPos, ...(u.takedowns ? { td: u.takedowns } : {}), ...(u.champ === 'illaoi' ? { casts: u.casts || 0 } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.permAp ? { ap: u.permAp } : {}) })) };
   }
   function freestyle(n, star) { // Akali (True Damage), after every 4 takedowns: A-Side 2/3/20 gold, B-Side 1/1/10 Player Health
     const s = S(); if (!(n > 0)) return; const b = (s.tdSide || 'A') === 'B', v = n * ((b ? [1, 1, 10] : [2, 3, 20])[star - 1] || (b ? 10 : 20));
@@ -803,6 +803,8 @@
     if (fielding('xayah')) T.xayahDmg += b.dmg;
     if (new Set(b.beachCosts).size >= 5) T.beachAll = true;
     if (b.mgrGold) { s.gold += b.mgrGold; log(`매니저: 스포트라이트 골드 +${b.mgrGold}G`, 'gold'); }
+    if (b.mixGold && playerCombat) { s.gold += b.mixGold; log(`일류 비트 믹서: 처치 골드 +${b.mixGold}G`, 'gold'); }
+    s.mixUsed = mixState()?.mix || null;
     if (b.augGold) { s.gold += b.augGold; log(`전투 증강 보상: +${b.augGold}G`, 'gold'); }
     if (Number.isFinite(b.itsMeKills)) T.itsMeKills = b.itsMeKills;
     b.captJoin.forEach(id => { const f = benchFree(); if (f >= 0 && TL.data.champ(id) && TL.data.champ(id).cost <= 5) { s.bench[f] = { id: TL.uid('u'), champ: id, star: 1, items: [] }; log(`클래식: 매혹된 ${TL.data.name(TL.data.champ(id))}이(가) 대기석에 합류 (15%)`, 'buy'); } });
@@ -1343,6 +1345,13 @@
     if (IS_CONS[type]) { if (!memb('Ionic Spark')) return TL.toast('Ionic Spark 챔피언에게만 쓸 수 있어.', 'err'), true; const g = u.gifts = u.gifts || {}; Object.entries(IS_CONS[type][1]).forEach(([k, v]) => { g[k] = (g[k] || 0) + v; }); s.cons[type]--; log(`${IS_CONS[type][0]} → ${nm}`, 'item'); return true; }
     return false;
   }
+  // The Illbeats Mixer (js/mixer.js): its button sits in the trait's own row while the trait is active
+  function mixState(tr) {
+    const s = S(); if (!s) return null; const t = (tr || TRS(s.board)).find(x => /^illbeats$/i.test(x.name)); if (!t || !t.count) return null;
+    const eff = t.active >= 0 ? t.trait.tiers[t.active].effect : '', dec = TL.mixer.cap(eff);
+    return { dec, mult: /50% stronger/.test(eff) ? 1.5 : 1, mix: TL.mixer.fit(s.mix, dec), applied: s.mixUsed };
+  }
+  TL.mixer.use({ get: () => !S() || scoutTarget != null ? null : mixState(), set: m => { S().mix = m; TL.save(); } });
   function set19HTML(tr, act) { // act: only the lines with something to press (they stay under the trait list); without it: every counter, for the tools panel
     const s = S(); const T = trk(); const R = M19(); const on = n => tr.some(x => x.name === n && x.active >= 0); const out = []; const mdl = t => `<span class="pill st st-training-model" title="${TL.esc(t || '')}">모델</span>`;
     if (on('8-Bit') || T.score8) { const P = (R.eightBit || {}).prizes || []; const nx = P[T.prizes8]; out.push(`<div class="tiny">8비트 점수 <b class="gold-t">${T.score8.toLocaleString()}</b>${nx ? ` · 다음 상품 ${nx[0].toLocaleString()}` : ' · 모든 상품 획득'}</div>`); }
@@ -1351,9 +1360,7 @@
     if (on('Collab') || T.collabInsp) out.push(`<div class="tiny">콜라보 영감 ${T.collabInsp}/7 · 이번 게임 콜라보: ${(s.collab || []).map(id => TL.esc(TL.data.name(TL.data.champ(id)))).join(', ')} ${mdl(R.collab?.note)}</div>`);
     if (units().some(u => /^seraphine/.test(u.champ))) out.push(`<div class="tiny">인디: 3성 ${T.threeStars}/4 ${T.threeStars >= 4 ? '· 슈퍼스타' : T.threeStars ? '· 떠오르는 별' : ''} ${mdl(R.indie?.note)}</div>`);
     if (on('Ionic Spark')) out.push(`<div class="tiny">Ionic Spark 플레이어 전투 ${T.ionicPc}회 (7: 2회마다 골드+소모품) ${mdl(R.ionicSpark?.note)}</div>`);
-    const ib = tr.find(x => x.name === 'Illbeats' && x.active >= 0) || tr.find(x => x.name === 'ILLBEATS' && x.active >= 0);
-    if (ib) { const dec = +((ib.trait.tiers[ib.active].effect || '').match(/(\d+) Decibels/) || [0, 0])[1]; const mix = s.mix || {}; const used = Object.values(mix).reduce((a, b) => a + b, 0); const KO = { adap: '공격력·주문력', as: '공격 속도', hp: '체력', res: '방어·마저' };
-      out.push(`<div class="tiny">일비츠 믹서: ${used}/${dec} 데시벨 ${Object.keys(KO).map(k => `<span class="row nw" style="display:inline-flex;gap:2px">${KO[k]} <b>${mix[k] || 0}</b><button class="xs" data-mix="${k}:-1">−</button><button class="xs" data-mix="${k}:1" ${used >= dec ? 'disabled' : ''}>+</button></span>`).join(' ')} ${mdl(R.illbeats?.note)}</div>`); }
+    const ib = mixState(tr); if (ib?.dec) out.push(`<div class="tiny">일류 비트 믹서: ${ib.dec} 데시벨 · 체력 ${ib.mix.hp} · 공격력 ${ib.mix.ad} · 주문력 ${ib.mix.ap} · 골드 ${ib.mix.gold} ${mdl(R.illbeats?.note)}</div>`);
     if (T.beast) out.push(`<div class="tiny red-t">짐승의 두루마리: 플레이어 전투 연패 ${T.beast.lossRow}/2 · 11레벨 경로 ${s.level >= 10 ? `(XP ${s.xp}/999)` : ''}</div>`);
     if (T.tdOffer) out.push(`<div class="tiny">True Damage 블링 ${T.bling}: <button class="xs" id="sTdConv">보상으로 전환 (${Math.floor(T.bling / ((R.trueDamageConvert || {}).blingPerGold || 5))}G)</button><button class="xs" id="sTdKeep">Keep Rising</button> ${mdl(R.trueDamageConvert?.note)}</div>`);
     const show = act ? out.filter(x => x.includes('<button')).map(x => x.replace(/<span class="pill[^>]*>.*?<\/span>/g, '')) : out;
@@ -1361,7 +1368,6 @@
   }
   function bind19() {
     const s = S(); const T = trk();
-    TL.$$('[data-mix]').forEach(b => b.onclick = () => { const [k, d] = b.dataset.mix.split(':'); s.mix = s.mix || {}; s.mix[k] = Math.max(0, (s.mix[k] || 0) + +d); TL.save(); render(); });
     TL.$$('[data-scroll]').forEach(b => b.onclick = () => { s.scrollOffer = false; addCons(b.dataset.scroll, 1); log(`고풍: ${b.dataset.scroll === 'scrollBeast' ? '짐승의 두루마리' : '천상의 기도 두루마리'} 선택 → 고풍 챔피언에게 사용`, 'item'); TL.save(); render(); });
     TL.$$('[data-band]').forEach(b => b.onclick = () => { const u = s.board.find(x => x.id === s.bandPick); s.bandPick = null; if (u && s.phase === 'planning' && u.champ !== b.dataset.band) { u.champ = b.dataset.band; log(`프로듀서: 소나 → ${TL.data.name(TL.data.champ(u.champ))}`, 'sys'); } TL.save(); b.classList.add('taken'); setTimeout(render, 260); });
     const again = TL.$('#sBand'); if (again) again.onclick = () => { s.bandPick = sel; TL.save(); render(); };
@@ -2806,7 +2812,7 @@
     const PER = 9, pages = all ? 1 : Math.max(1, Math.ceil(list.length / PER)); traitPage %= pages;
     const shown = all ? list : list.slice(traitPage * PER, traitPage * PER + PER);
     return `<div class="htl">${shown.map(x => { const src = TL.img.traitByName(x.name);
-      return `<div class="ht t-${x.style}" data-trait="${TL.esc(x.name)}" data-tcount="${x.count}" data-tact="${x.active}" data-tstyle="${x.style}" data-tmem="${TL.esc((x.members || []).join(','))}"><p>${TL.esc(x.ko)}<small>${x.active < 0 ? `${x.count} / ${x.tiers[0]}` : x.tiers.map((m, i) => i === x.active ? `<b>${m}</b>` : m).join(' › ')}</small></p><i>${src ? `<img src="${src}" alt="" draggable="false">` : `<b>${TL.esc(x.ko.slice(0, 2))}</b>`}</i><u>${x.count}</u></div>`; }).join('')}</div>${pages > 1 ? `<button type="button" class="hb ht-more" id="sTraitMore" title="다른 특성 보기">${traitPage ? '‹' : (list.length - PER) + '+'}</button>` : ''}`;
+      return `<div class="ht t-${x.style}" data-trait="${TL.esc(x.name)}" data-tcount="${x.count}" data-tact="${x.active}" data-tstyle="${x.style}" data-tmem="${TL.esc((x.members || []).join(','))}"><p>${TL.esc(x.ko)}<small>${x.active < 0 ? `${x.count} / ${x.tiers[0]}` : x.tiers.map((m, i) => i === x.active ? `<b>${m}</b>` : m).join(' › ')}</small>${/^illbeats$/i.test(x.name) && x.active >= 0 ? TL.mixer.nub() : ''}</p><i>${src ? `<img src="${src}" alt="" draggable="false">` : `<b>${TL.esc(x.ko.slice(0, 2))}</b>`}</i><u>${x.count}</u></div>`; }).join('')}</div>${TL.mixer.html(shown.findIndex(x => /^illbeats$/i.test(x.name)))}${pages > 1 ? `<button type="button" class="hb ht-more" id="sTraitMore" title="다른 특성 보기">${traitPage ? '‹' : (list.length - PER) + '+'}</button>` : ''}`;
   }
 
   function scoutBench(b, brd) {
@@ -3253,7 +3259,7 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, targetUnlockTrackerHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
+  V._api = { checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, targetUnlockTrackerHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
   V.cheat = cheatText;
   TL.views.sim = V;
 })(window.TL);

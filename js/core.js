@@ -1593,7 +1593,7 @@ window.TL = window.TL || {};
     }
     const hide = () => { name = null; tip?.classList.add('hide'); sub?.classList.add('hide'); };
     document.addEventListener('pointerdown', e => { if (name && !e.target.closest?.('.tr-tip')) { api.was = e.target.closest?.(SEL)?.dataset.trait === name; hide(); } else api.was = false; }, true);
-    document.addEventListener('click', e => { const el = e.target.closest?.(SEL); if (el && !api.was) open(el); });
+    document.addEventListener('click', e => { const el = e.target.closest?.(SEL); if (el && !api.was && !e.target.closest('.ib-nub')) open(el); });
     document.addEventListener('mouseover', e => {
       const ch = e.target.closest?.('.tr-tip [data-cid]'); if (!ch) return sub?.classList.add('hide');
       sub ||= make('cs-tip'); sub.innerHTML = champHTML(TL.data.champ(ch.dataset.cid)); sub.style.setProperty('--tu', tip.style.getPropertyValue('--tu')); sub.classList.remove('hide');

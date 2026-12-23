@@ -141,7 +141,7 @@
   function goTo(at) { TAC.me.to = [TL.clamp(at[0], 1010, 2990), TL.clamp(at[1], 1000, 3000)]; mark(root.querySelector('.ig-tacs'), m => seat(m, TAC.me.to)); if (!walking) walk(performance.now()); }
   function mark(into, place) { const m = document.createElement('i'); m.className = 'ig-go2'; m.innerHTML = '<b></b><b></b><b></b>'; into.append(m); place(m); setTimeout(() => m.remove(), 450); } // where the player was sent
   function onRightClick(e) {
-    const el = e.target.closest?.('.ig'); if (!el || el !== root || e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.hud-top,.ig-sel,.modal,.tft-tools,.ig-overlay>*,[class*=choice]')) return;
+    const el = e.target.closest?.('.ig'); if (!el || el !== root || e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.hud-top,.ib-mixer,.ig-sel,.modal,.tft-tools,.ig-overlay>*,[class*=choice]')) return;
     if (root.querySelector('.cc')) { e.preventDefault(); e.stopPropagation(); return TL.concert.go(e.clientX, e.clientY); }
     if (!cur?.field.isConnected || !root.querySelector('[data-tac=me]')) return;
     e.preventDefault(); e.stopPropagation(); const [x, z] = toGround(e.clientX, e.clientY); goTo([x, z]);
@@ -212,7 +212,7 @@
     fighters(nodes, units, onDrop, onLook) {
       const el = root, near = (e, all) => { let best = null, bd = 70 * (parseFloat(getComputedStyle(el).getPropertyValue('--u')) || 1) * 1.2; units.forEach(u => { const n = nodes?.[u.id]; if (!all && (u.side !== 'P' || !u.champ || u.clone) || !n || n.style.visibility === 'hidden' || n.classList.contains('dead')) return; const b = n.getBoundingClientRect(), y = e.clientY - b.y, d = Math.hypot(e.clientX - b.x - b.width / 2, y - TL.clamp(y, b.height * -.3, b.height * .7)); // anywhere from its bars to its feet
         if (d < bd) { bd = d; best = u; } }); return best; };
-      const skip = e => e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.ig-sel,.modal,.tft-tools,.slot.occ,.orb');
+      const skip = e => e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.ib-mixer,.ig-sel,.modal,.tft-tools,.slot.occ,.orb');
       wearer = (uid, e) => onDrop(null, uid ? null : skip(e) ? null : near(e), uid);
       el.onclick = e => { if (!skip(e) && !e.target.closest('button,.hud-arm,.uh')) onLook?.(near(e, true)?.id); };
       el.ondragover = e => { if (!skip(e)) e.preventDefault(); };

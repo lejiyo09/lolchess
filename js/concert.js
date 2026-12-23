@@ -26,7 +26,7 @@
     if (s.gone) return; const L = s.o.live?.();
     for (const u of s.units) {
       const by = L ? L.by[u.i] : null;
-      if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, angle: o.angle }); continue; }
+      if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, run: true, angle: o.angle }); continue; }
       const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.node.classList.add('gone'); if (p) { p.carry = u; if (!p.me) { p.to = null; p.idle = t + 1000 + Math.random() * 3000; } } } // taken: it follows its owner, who stays free to walk
       if (!p) { u.node.hidden = true; continue; }
       const d = far(u.at, p.at), go = d > 150; if (go) step(u, p.at, Math.min(d - 140, WALK * 1.15 * dt)); seat(s, u.node, u.at); s.d3.put(u.id, { at: u.at, run: go, angle: u.angle });

@@ -304,12 +304,9 @@
     const R = (TL.data.rules().set19Model || {}); const T = id => tf.find(x => x.id === id);
     const comp = T('composer'); const n = Math.min(5, tr.instruments || 0);
     if (comp && n) U.forEach(u => { if (!u.monster) u.ap += 3 * n * (u.champ === 'malzahar' ? 2 : 1); }); // "For each one you have, your team gains 3% Ability Power. Malzahar gains double."
-    const ib = T('illbeats'); if (ib) { const M = R.illbeats || {}; const per = M.perDecibel || { adap: 1.5, as: 1.5, hp: 15, res: 1.5 };
-      const dec = +((ib.eff.match(/(\d+) Decibels/) || [0, 0])[1]); const mult = /50% stronger/.test(ib.eff) ? 1.5 : 1;
-      const mix = tr.mix && Object.keys(tr.mix).length ? tr.mix : (M.defaultMix || { adap: 0.5, as: 0.25, hp: 0.25 });
-      const tot = Object.values(mix).reduce((a, b) => a + b, 0) || 1;
-      U.forEach(u => { if (u.monster) return; const k = (u.isT(ib.name) ? 1 : 0.5) * mult * dec / tot; // "Your team gains 50% of the mix."
-        const a = (mix.adap || 0) * k * per.adap; u.adp += a; u.ap += a; u.asB += (mix.as || 0) * k * per.as; const h = (mix.hp || 0) * k * per.hp; u.maxHp += h; u.hp += h; const r = (mix.res || 0) * k * per.res; u.armor += r; u.mr += r; }); }
+    const ib = T('illbeats'); if (ib) { const dec = TL.mixer.cap(ib.eff), mult = /50% stronger/.test(ib.eff) ? 1.5 : 1, mix = TL.mixer.fit(tr.mix, dec), v = k => TL.mixer.value(k, mix[k], mult);
+      U.forEach(u => { if (u.monster) return; const k = u.isT(ib.name) ? 1 : 0.5; // "Your team gains 50% of the mix."
+        u.adp += v('ad') * k; u.ap += v('ap') * k; const h = u.maxHp * v('hp') * k / 100; u.maxHp += h; u.hp += h; u.goldKill = v('gold') * k; }); }
     const hs = T('heartsteel'); if (hs && hs.tier >= 1) { // Bias Selector #1 (3 Heartsteel) / #2 (5): "make them your Bias and improve their Ability"
       const mem = U.filter(u => !u.monster && u.isT(hs.name)); const want = hs.tier >= 2 ? 2 : 1;
       let bias = mem.filter(u => u.fx.bias).slice(0, want);
@@ -347,7 +344,7 @@
     // Bard's Horn: 130 more Mana, 2/7/20 Mana on attack, a cast sends a meep to the bench. Broken against monsters, and after a cast in overtime.
     const horn = (u, foe) => { if (u.champ !== 'bard' || u.clone || u.horn || !hasIt(u, TL.HORN) || foe.every(v => v.monster)) return; u.horn = true; u.maxMana += 130; };
     P.forEach(u => horn(u, Eb)); Eb.forEach(u => horn(u, P));
-    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, augGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0, physicalDamage: 0, manaSpent: 0, swiftstrikerAttacks: 0 });
+    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, augGold: 0, mixGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0, physicalDamage: 0, manaSpent: 0, swiftstrikerAttacks: 0 });
     const M19 = TL.data.rules().set19Model || {};
     let zc = 0; // summoned units (Infernal Idol, ghouls, Rakan's clones)
     function freeNear(r0, c0, S) { const oc = occ(); const rows = S === 'P' ? [4, 5, 6, 7] : [0, 1, 2, 3]; let best = null, bd = 99;
@@ -374,6 +371,7 @@
       if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) stats[src.side].mogulHp += 25; // contracted kills grant Dr. Mundo 25 permanent Health
       if (src && src !== u && src.side !== u.side) {
         const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++;
+        if (src.goldKill && !u.monster && !u.clone && Math.random() * 100 < src.goldKill) st.mixGold += TL.mixer.goldAt(opts.stage || 4);
         if (src.itsMeBaby) { src.itsMeKills++; if (src.itsMeKills % 5 === 0) st.augGold++; }
         SIDE[src.side].units.filter(a => a.alive && a.augSpecials?.challengerGrace).forEach(a => refreshChallengerGrace(a, true));
         const orb = SIDE[src.side].units.find(a => a.augSpecials?.healingOrbs);
@@ -435,8 +433,8 @@
       const rk = T('rock'); if (rk) { // Infernal Idol: grows with the star levels of Rock champions (stats: labelled model in data/game-rules.json)
         const I = M19.rockIdol || {}; const stars = mem(rk.name).reduce((a, u) => a + u.star, 0); const at = best(rk.name) || U[0];
         X.rock = { name: rk.name, tier: rk.tier, dmg: 0, win: 0, boltPct: +((rk.trait?.tiers?.[3]?.effect || '').match(/(\d+)%/) || [0, 18])[1] };
-        const idol = at && summon(S, { name: '지옥의 우상', hp: (I.hpBase ?? 700) + (I.hpPerStar ?? 110) * stars, ad: (I.adBase ?? 40) + (I.adPerStar ?? 7) * stars, as: I.as ?? 0.7, armor: I.armor ?? 40, mr: I.mr ?? 40, range: 1, cost: 3 }, put('idol')[0] || at, { idol: true, stars });
-        if (idol) { X.rock.idol = idol; if (rk.tier >= 2) { idol.maxMana = I.mana ?? 80; idol.manaAtk = 10; } } }
+        const idol = at && summon(S, { name: '지옥의 우상', hp: (I.hpBase ?? 1000) * ((I.hpByStage || [])[rk.tier]?.[TL.clamp(opts.stage || 4, 1, 6) - 1] ?? 1) + (I.hpPerStar ?? 35) * stars, ad: (I.ad || [])[rk.tier] ?? 60, as: I.as ?? 0.7, armor: I.armor ?? 40, mr: I.mr ?? 40, range: 1, cost: 3 }, put('idol')[0] || at, { idol: true, stars });
+        if (idol) { X.rock.idol = idol; if (rk.tier >= 2) { idol.maxMana = I.mana ?? 60; idol.manaAtk = 10; idol.lane = { dmg: (I.blast?.damage || [])[rk.tier] || 450, heal: (I.blast?.heal || [])[rk.tier] || 200, less: I.blast?.lessPerHit ?? 40 }; } } }
       const pk = T('pentakill'); if (pk && X.penta) X.penta.maiden = pk.tier >= 2 && /Iron Maiden/.test(pk.eff);
       U.forEach(u => { if (!u.bias) return; // Heartsteel Bias upgrades (ability text "Heartsteel Upgrade: …")
         if (u.champ === 'aphelios' && u.chakram) u.chakram.have = Math.max(u.chakram.have, 5);
@@ -891,8 +889,12 @@
       if (u.bias && u.champ === 'alune') exec(u, [{ op: 'dmg', n: 2, sel: 'tgt', hits: 5 }], T); // "Fire 5 blasts at target"
       if (u.bias && u.champ === 'ezreal' && u.st.casts % 3 === 0) exec(u, [{ op: 'dmg', n: 1, sel: 'others2' }], T); // "Every 3rd cast hits enemies in a 2 hex radius"
       if (u.bias && u.champ === 'yone') exec(u, [{ op: 'dmg', n: 1, sel: 'tgt', t: 'p', hits: 2 }], T); // "Casts strike 2 more times"
-      if (u.idol) { const F = foes(u); if (F.length) { let bestL = null, bn = 0; for (let r = 0; r < 8; r++) { const L = F.filter(v => v.r === r); if (L.length > bn) { bn = L.length; bestL = L; } } for (let c = 0; c < 7; c++) { const L = F.filter(v => v.c === c); if (L.length > bn) { bn = L.length; bestL = L; } }
-        const B = (M19.rockIdol || {}).blast || {}; (bestL || []).forEach(v => hit(u, v, (B.base ?? 150) + (B.perStar ?? 25) * (u.stars || 0), 'magic', true)); } } // "fires a massive blast through the most enemies" (damage: model)
+      if (u.lane) { // Rock (5): "On cast, he fires a massive blast through the most enemies!": down the line with the most of them, 40% less for each one it has passed
+        const F = foes(u), way = F.map(v => ({ a: aimAt(u, v), L: inLine(u, v, 9, LINE_W, aimAt(u, v)) })).sort((x, y) => y.L.length - x.L.length)[0];
+        if (way) { const { o, t: q } = way.a, d = Math.hypot(q.x - o.x, q.y - o.y) || 1; fx('line', u, { p: [o.x, o.y], q: [o.x + (q.x - o.x) / d * 9, o.y + (q.y - o.y) / d * 9], w: LINE_W });
+          way.L.forEach((v, i) => hit(u, v, u.lane.dmg * Math.pow(1 - u.lane.less / 100, i), 'magic', true)); }
+        heal(u, u.lane.heal);
+      }
     }
     function attack(u) {
       const tg = u.target; u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
