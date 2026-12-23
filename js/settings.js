@@ -151,6 +151,9 @@
           <label class="row" style="margin-top:8px;color:var(--text)"><input type="checkbox" id="stKo" ${s.showKo ? 'checked' : ''}/> 한글 표시 — 챔피언·특성·아이템·증강·조우자 이름과 설명을 게임 내 공식 한글로 (끄면 영문)</label>
           <div class="row" style="margin-top:8px"><button class="primary sm" id="stSave">설정 저장</button></div>
         </div>
+        ${TL.offline.can() ? `<div class="panel" id="offBox"><h3>오프라인 플레이</h3><div class="small" id="offSay" aria-live="polite">확인하는 중…</div><progress id="offBar" max="1" value="0" style="width:100%;margin:8px 0" hidden></progress>
+          <div class="row" style="margin-top:6px"><button class="primary sm" id="offSave">지금 전부 저장</button>${TL.pwa.standalone() ? '' : '<button class="sm" id="offInstall">앱으로 설치</button>'}</div>
+          <div class="tiny" style="margin-top:6px">한 번 저장하면 인터넷 없이도 봇과 게임할 수 있어 (친구와 멀티플레이는 인터넷 필요). 오프라인에서는 <b>설치한 앱</b>으로 열거나, 주소 끝에 <b>/</b>까지 넣어 <code>${TL.esc(new URL('./', location.href).href)}</code>로 열어 줘. <b>/</b>가 없으면 열리지 않아. 방문 기록이나 사이트 데이터를 지우면 저장한 파일도 지워져.</div></div>` : ''}
         <div class="panel"><h3>앱 기록 백업 / 복원</h3><div class="tiny">조합·시뮬레이터·증강·정찰·매치 기록·설정 전체(JSON). 다른 기기/브라우저로 옮길 때 사용.</div>
           <div class="row" style="margin-top:6px"><button class="sm gold" id="aExport">전체 기록 내보내기</button><button class="sm" id="aImportBtn">앱 기록 복원…</button><input type="file" id="aImport" accept="application/json,.json" hidden/></div>
           <div class="divider"></div><button class="sm danger" id="aReset">전체 기록 초기화</button>
@@ -169,7 +172,15 @@
     TL.$$('[data-bkd]', host).forEach(x => x.onclick = () => { const b = get(x.dataset.bkd); TL.download(`tft-lab-backup-${b.kind}-${b.created.slice(0, 10)}.json`, b.data); });
     TL.$$('[data-bkx]', host).forEach(x => x.onclick = async () => { await TL.idb.delBackup(x.dataset.bkx); renderBackups(); });
   }
+  function bindOffline() {
+    const say = TL.$('#offSay'), bar = TL.$('#offBar'), go = TL.$('#offSave'); if (!say) return; const shown = () => say.isConnected;
+    const check = async () => { const { total, todo } = await TL.offline.missing(true); if (!shown()) return; say.textContent = todo.length ? `${total}개 중 ${total - todo.length}개 저장됨` : `저장 완료 — 인터넷 없이도 할 수 있어 (${total}개)`; go.hidden = !todo.length; };
+    go.onclick = async () => { if (!navigator.onLine) return TL.toast('저장하려면 인터넷에 연결돼 있어야 해.', 'err'); go.disabled = true; bar.hidden = false;
+      const failed = await TL.offline.save((n, total) => { bar.value = n / total; say.textContent = `저장하는 중… ${n} / ${total}`; }).catch(e => [e.message]); if (!shown()) return; bar.hidden = true; go.disabled = false; await check(); if (failed.length) TL.toast(`${failed.length}개를 받지 못했어. 저장 공간과 인터넷을 확인하고 다시 눌러 줘.`, 'err'); };
+    const inst = TL.$('#offInstall'); if (inst) inst.onclick = () => TL.$('#installBtn').onclick(); check().catch(() => { say.textContent = '이 브라우저에서는 저장 상태를 확인할 수 없어.'; });
+  }
   function bind() {
+    bindOffline();
     const s = TL.state.settings;
     TL.$('#dValidate').onclick = () => { const v = TL.data.validate(TL.data.bundle()); TL.modal('데이터 검증 결과', `<div class="notice ${v.errors.length ? 'red' : 'green'} tiny">오류 ${v.errors.length} · 경고 ${v.warnings.length}</div>${v.errors.length ? '<h4>오류</h4><div class="tiny">' + v.errors.map(TL.esc).join('<br>') + '</div>' : ''}${v.warnings.length ? '<h4>경고</h4><div class="tiny">' + v.warnings.map(TL.esc).join('<br>') + '</div>' : ''}<h4>상태 분포</h4><div class="tiny">${['champions', 'traits', 'items', 'augments', 'arenas', 'tacticians'].map(f => { const c = {}; (TL.data.bundle()[f]?.[f] || []).forEach(x => c[x.status || '?'] = (c[x.status || '?'] || 0) + 1); return `${f}: ${Object.entries(c).map(([k, n]) => k + ' ' + n).join(', ') || '목록 준비 중'}`; }).join('<br>')}</div>`); };
     TL.$('#dRepair').onclick = () => { const r = TL.data.repair(TL.data.bundle()); if (!r.log.length) return TL.toast('복구할 문제가 없어.', 'ok'); TL.confirm('자동 복구', '<div class="tiny">' + r.log.map(TL.esc).join('<br>') + '</div>', () => doApply(r.fixed, '자동 복구', r.log), '복구 적용'); };

@@ -39,6 +39,10 @@ def art_list():
 
 def main():
     print(art_list(), 'pictures in assets/files.json')
+    models = os.path.join(ROOT, 'assets', 'models')  # clips in files beside the models: js/preload.js fetches them for offline games
+    clips = sorted(f'assets/models/{k}/{n}' for k in os.listdir(models) if os.path.isdir(os.path.join(models, k)) for n in os.listdir(os.path.join(models, k)) if n.endswith(('.dance.glb', '.more.glb')))
+    with open(os.path.join(models, 'clips.json'), 'w') as f:
+        json.dump(clips, f, separators=(',', ':'))
     html = read('index.html')
     # head: single-file wording, drop links that need separate files
     html = html.replace('<title>TFT Lab · Set 19.2</title>', '<title>TFT Lab · Set 19.2 (single-file)</title>')

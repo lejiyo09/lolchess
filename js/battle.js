@@ -159,7 +159,7 @@
       }
       else if (NOSTAT.has(id)) { o.member = {}; } // condition / threshold text, simulated as mechanics below — the numbers in it are not flat stats
       else if (id === 'collab') { const m = eff.match(/(\d+)%/); o.member = {}; o.special = { inspire: m ? +m[1] : 0 }; } // gained on inspiration
-      else if (id === 'ionic-spark') { const m = eff.match(/Health (\d+)/); o.member = { hp: m ? +m[1] : 0 }; } // letters / gifts arrive during combat (traitSecond)
+      else if (id === 'ionic-spark') { const m = eff.match(/Health (\d+)/); o.member = { hp: m ? +m[1] : /rush the stage/.test(eff) ? 1200 : 0 }; } // letters / gifts arrive during combat (traitSecond)
       else if (id === 'renegade') { o.member = { ...traitFx(eff), precision: true }; }
       else if (id === 'slayer') { o.member = { ...traitFx(eff), missingScale: true }; }
       else if (/your team|allies/i.test(eff)) o.team = traitFx(eff);
@@ -341,6 +341,9 @@
        Disco Fever duration (rest of combat). Since v2.12 also simulated: Pentakill ghouls / Iron Maiden, Rock's Infernal Idol, Illbeats mixer,
        EDM upgrades, Heartsteel Bias, Boy Band clones, One Monster Band, Collab inspiration, Record Contract, Gu Feng scrolls. Stats without a
        published value come from data/game-rules.json set19Model (status training-model). 8-Bit prizes and Hype rewards are paid in js/sim.js. */
+    // Bard's Horn: 130 more Mana, 2/7/20 Mana on attack, a cast sends a meep to the bench. Broken against monsters, and after a cast in overtime.
+    const horn = (u, foe) => { if (u.champ !== 'bard' || u.clone || u.horn || !hasIt(u, TL.HORN) || foe.every(v => v.monster)) return; u.horn = true; u.maxMana += 130; };
+    P.forEach(u => horn(u, Eb)); Eb.forEach(u => horn(u, P));
     const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, augGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0, physicalDamage: 0, manaSpent: 0, swiftstrikerAttacks: 0 });
     const M19 = TL.data.rules().set19Model || {};
     let zc = 0; // summoned units (Infernal Idol, ghouls, Rakan's clones)
@@ -460,7 +463,6 @@
       if (X.bp && X.bp.breeze && sec % 10 === 0) X.units.forEach(u => { if (u.alive && u.isT(X.bp.name)) { heal(u, u.maxHp * 0.2); gainMana(u, 30); } });
       if (X.ionic && sec % 4 === 0) X.units.forEach(u => { if (!u.alive || !u.isT(X.ionic.name)) return; st.cheers++; heal(u, u.maxHp * 0.02); u.asB += 7; setAs(u);
         if (X.ionic.tier >= 1 && !u.st.gift) { u.st.gift = true; if (/^Attack/.test(TL.data.champ(u.champ)?.role || '')) { u.adp += 25; setAd(u); } else u.ap += 25; } });
-      if (X.ionic && X.ionic.tier >= 3 && sec % 4 === 0) { const w = sec / 4; foes(X.units[0]).forEach(v => hit(X.units.find(u => u.alive && u.isT(X.ionic.name)) || X.units.find(u => u.alive), v, v.maxHp * 0.05 * w, 'magic', true, true)); if (rec) ev.push(['x', 'fans', S]); } // 10: the fans storm the stage, every wave stronger than the last (patch 19.2; the amount is a model)
       if (X.spot && sec % 5 === 0) spotlight(S);
       if (sec === 8) kdaSongs(S, false);
       X.units.forEach(u => { if (u.alive && u.bias && u.champ === 'sett' && sec % 4 === 0) heal(u, u.maxHp * 0.04 * (2 - hpPct(u))); }); // Sett Bias: every 4 s heal 4% max Health, up to +100% by missing Health
@@ -856,6 +858,7 @@
       if (u.champ && !u.clone) stats[u.side].manaSpent += spent;
       const d0 = u.dealt; const ezB = u.bias && u.champ === 'ezreal'; if (ezB) u.amp += 25;
       if (u.champ === 'baron-nashor') castBaronEnsemble(u);
+      else if (u.horn) { u.meeps = (u.meeps || 0) + 1; if (t > OT) { u.horn = false; u.maxMana -= 130; } }
       else if (u.script && u.script.cast) exec(u, u.script.cast, tgt);
       else {
         if (a.hpGain && !u.flags.hpGained) { u.flags.hpGained = true; const g = (a.hpGain[s] || a.hpGain[0]) * u.ap / 100; u.maxHp += g; u.hp += g; }
@@ -908,7 +911,7 @@
       if (u.bias && u.champ === 'k-sante' && tg.alive) hit(u, tg, NV(u, 2), 'physical', false, true); // K'Sante Bias: Armor/MR-scaled bonus physical damage on attack
       if (u.mounted && u.beat && u.st.atk % 3 === 0 && tg.alive) { const v = (u.armor + u.mr) * (u.beat.pct[u.star - 1] ?? u.beat.pct[0]) / 100; foes(u).filter(e => dist(e, tg) <= 1).forEach(e => hit(u, e, v, 'magic', true, true)); }
       if (u.ab.onAtkHeal) heal(u, (u.ab.onAtkHeal[u.star - 1] || u.ab.onAtkHeal[0]) * u.ap / 100);
-      gainMana(u, u.manaAtk + u.manaOnAtk);
+      gainMana(u, u.manaAtk + u.manaOnAtk + (u.horn ? ([2, 7, 20][u.star - 1] || 20) * u.ap / 100 : 0));
       if (hasIt(u, 'krakens-fury') && u.st.kraken < 15) { u.st.kraken++; u.adp += 3.5; setAd(u); if (u.st.kraken === 15) { u.asB += 15; setAs(u); } }
       titanStack(u);
       if (rec) ev.push(['a', u.id, tg.id]);
@@ -1028,7 +1031,7 @@
       u.armor0 += b.armor - a.armor; u.mr0 += b.mr - a.mr; u.crit = Math.min(100, u.crit + b.crit - a.crit);
       const hp = b.maxHp - a.maxHp; u.maxHp += hp; u.hp = Math.max(1, u.hp + hp); if (u.maxMana) u.mana = Math.min(u.maxMana, u.mana + Math.max(0, b.mana - a.mana));
       u.precision = u.precision || b.precision; if (b.manaMult) u.manaMult = b.manaMult; u.items = b.items; Object.assign(u.flags, b.flags);
-      const fresh = id => b.items.includes(id) && !old.includes(id);
+      const fresh = id => b.items.includes(id) && !old.includes(id); if (fresh(TL.HORN)) horn(u, E);
       if (fresh('crownguard')) addShield(u, u.maxHp * 0.2, 8);
       if (fresh('evenshroud') && t < 15) { u.armor += 15; u.mr += 15; }
       if (fresh('quicksilver')) u.unstop = t + 18;
@@ -1039,6 +1042,9 @@
     while (t < MAX_T) {
       t += DT; while (equips.length && t >= equips[0].t) wear(equips.shift());
       const sec = Math.floor(t + 1e-6); if (sec > lastSec) { lastSec = sec; second(sec); traitSecond('P', sec); traitSecond('E', sec); }
+      ['P', 'E'].forEach(S => { const X = SIDE[S]; if (!X.ionic || X.ionic.tier < 3 || t + 1e-6 < 1.5 * ((X.ionic.waves || 0) + 1)) return; // 10 Ionic Spark: a wave of fans every 1.5 s for 700 magic damage past half the Magic Resist (patch 19.2). It "ramps up over combat": +10 % a wave is a model
+        const w = X.ionic.waves = (X.ionic.waves || 0) + 1, by = X.units.find(u => u.alive && u.isT(X.ionic.name)) || X.units.find(u => u.alive); if (!by) return; if (rec) ev.push(['x', 'fans', S]);
+        foes(by).forEach(v => { const mr = Math.max(0, v.mr || 0); hit(by, v, 700 * (1 + .1 * (w - 1)) * (100 + mr) / (100 + mr / 2), 'magic', true, true); }); });
       all.forEach(u => { // Nunu & Willump: the disco ball slowly rolls into enemies, hitting every enemy it passes through (speed/size: model)
         if (!u.alive || !u.ball) return; const b = u.ball; b.cd -= DT; if (b.cd > 0) return; b.cd = b.spd;
         if (!b.tgt || !b.tgt.alive) b.tgt = foes(u).filter(v => !(v.st.ballCd > t + 0.5)).sort((x, y) => dist(b, x) - dist(b, y))[0] || foes(u)[0]; if (!b.tgt) return;
@@ -1092,7 +1098,7 @@
     const hpf = side => { const l = all.filter(u => u.side === side); return TL.sum(l.filter(u => u.alive).map(u => u.hp)) / Math.max(1, TL.sum(l.map(u => u.maxHp))); };
     const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : !pa.length && !ea.length ? (Math.random() < 0.5 ? 'P' : 'E') : hpf('P') >= hpf('E') ? 'P' : 'E';
     if (rec) snap(t);
-    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).map(s => ({ side: s, ...SIDE[s].spotAt })), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
+    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).map(s => ({ side: s, ...SIDE[s].spotAt })), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.meeps ? { meeps: u.meeps } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
   }
 
 

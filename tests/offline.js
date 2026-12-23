@@ -1,0 +1,22 @@
+/* A visit, then no server at all: the app opens, the game's pictures and models are there. Remote hosts are answered here, not on the internet. */
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m); } else { fail++; console.log('  ✗', m); } };
+const root = path.resolve(__dirname, '..'), B = '/lolchess/', T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+let hold = true; const waiting = [];
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (!u.startsWith(B)) { r.writeHead(404); return r.end(); } const f = u.slice(B.length) || 'index.html';
+  const go = () => fs.readFile(path.join(root, f), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); if (hold && waiting.length < 3 /* a browser opens six lines to a host */ && /^assets\/.*\.(webp|png|svg|glb)$/.test(f)) waiting.push(go); else go(); }).listen(0, async () => {
+  const url = `http://127.0.0.1:${srv.address().port}${B}`, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-')), c = await chromium.launchPersistentContext(dir, { viewport: { width: 1366, height: 768 } }), errs = [];
+  const px = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'); let net = true; await c.route(/^https:/, r => net ? r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: px }) : r.abort());
+  try {
+    let p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(url, { waitUntil: 'commit' }); await p.waitForFunction(() => window.TL?.offline && navigator.serviceWorker.controller, null, { timeout: 15000 });
+    ok(waiting.length > 0, 'the offline copy of the app is ready while its pictures are still on the way'); hold = false; waiting.splice(0).forEach(f => f());
+    let m; for (let i = 0; i < 60; i++) { m = await p.evaluate(() => TL.offline.missing(false).then(x => [x.total, x.todo.length])); if (!m[1]) break; await p.waitForTimeout(500); } ok(m[0] > 600 && m[1] === 0, 'everything a game needs is kept without being asked for: ' + m);
+    await p.evaluate(() => TL.go('settings')); await p.waitForFunction(() => /저장됨|완료/.test(TL.$('#offSay')?.textContent)); const part = await p.textContent('#offSay'); await p.click('#offSave'); await p.waitForFunction(() => /저장 완료/.test(TL.$('#offSay').textContent), null, { timeout: 40000 }); ok(/저장됨/.test(part) && await p.isHidden('#offSave'), 'settings: the button fetches the rest: ' + part + ' → ' + await p.textContent('#offSay'));
+    await p.close(); net = false; srv.closeAllConnections(); srv.close(); p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); const bad = new Set(); p.on('requestfailed', r => bad.add(r.url())); p.on('response', r => r.status() >= 400 && bad.add(r.url()));
+    await p.goto(url); ok(await p.evaluate(() => !!TL.state), 'the server is gone: the address still opens the app');
+    for (const [stage, round] of [[2, 1], [2, 4], [4, 7], [6, 2]]) { await p.evaluate(([stage, round]) => { const A = TL.views.sim._api; A.newGame({ combatMode: 'battle', scenario: { stage, round, hp: 60, gold: 50, level: 8, xp: 0, streak: 0 } }); TL.go('sim'); const s = TL.state.sim; if (s.phase === 'planning') { s.choices = []; s.board = ['bard', 'nasus', 'elise', 'lux', 'sett'].map((c, i) => ({ id: 'z' + i, champ: c, star: 2, items: [], pos: [22, 2, 3, 24, 4][i] })); s.meeps = 2; TL.views.sim.render(); A.fight(); } }, [stage, round]); await p.waitForTimeout(1500); }
+    for (const v of await p.evaluate(() => Object.keys(TL.views))) { await p.evaluate(v => TL.go(v), v); await p.waitForTimeout(250); }
+    const lost = [...bad].filter(u => !/sw\.js/.test(u)); ok(!lost.length, 'offline games and every screen miss nothing: ' + lost.length + ' ' + lost.slice(0, 5).join(' ')); ok(!errs.length, 'no JS errors ' + (errs[0] || ''));
+  } catch (e) { fail++; console.log('  ✗', e.message); }
+  await c.close(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); console.log(`offline: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);
+});

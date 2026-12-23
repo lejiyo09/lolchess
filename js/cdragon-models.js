@@ -30,6 +30,7 @@
     'sona-pentakill': { base: G, skn: SO + 'skin26/sona_skin26.skn', map: SO + 'skin26/sona_skin26_tx_cm.png', parts: { weapon_base: pentakill, weapon_gold: pentakill, strings: pentakill, recalllegs: null }, back: true, scale: 1.3 },
     // Made for TFT, no mesh published anywhere: the game's own full-body render stands in
     'sona-ionic-spark': { picture: 'assets/splashes/sona-ionic-spark-figure.webp', height: 2.4, scale: 1 },
+    meep: { base: 'https://raw.communitydragon.org/16.24/game/assets/characters/', skn: 'bardfollower/skins/base/bardfollower.skn', map: 'bard/skins/base/bardfollower_base_tx_cm.png' }, // Bard's meep on the bench
     seraphine: seraphine(1, { hair: 'hair' }), 'seraphine-rising-star': seraphine(2), 'seraphine-superstar': seraphine(3),
   };
   MODELS['sona-k-da'].parts.sona_skin77_genre2_sphere_expression_plane_dance_mat = null;

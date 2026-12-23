@@ -1,13 +1,13 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
    Strategy: precache everything on install; code and data are cache-first (their address carries the version), pages network-first
    so updates arrive when online, cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.57.0';
+const VERSION = '2.58.0';
 const CACHE = 'tft-lab-' + VERSION;
 const ART = 'tft-art-1'; // the game's pictures from Riot and CommunityDragon: kept for all later versions
 const ASSETS = [
-  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.57.0', './css/ingame.css?v=2.57.0', './data/bundle.js?v=2.57.0', './data/cosmetics.js?v=2.57.0',
-  './assets/index.js?v=2.57.0', './assets/models/index.js?v=2.57.0', './assets/consumables.js?v=2.57.0', './js/core.js?v=2.57.0', './js/dashboard.js?v=2.57.0', './js/meta.js?v=2.57.0', './js/builder.js?v=2.57.0', './js/abilities.js?v=2.57.0', './js/battle.js?v=2.57.0', './js/vendor/peerjs.min.js?v=2.57.0', './js/mp.js?v=2.57.0', './js/tactician.js?v=2.57.0', './js/orbs.js?v=2.57.0', './js/sim.js?v=2.57.0', './js/ranked.js?v=2.57.0', './js/augments.js?v=2.57.0', './js/scout.js?v=2.57.0',
-  './js/drill.js?v=2.57.0', './js/records.js?v=2.57.0', './js/settings.js?v=2.57.0', './js/local-models.js?v=2.57.0', './js/arena.js?v=2.57.0', './js/cdragon-models.js?v=2.57.0', './js/battle3d.js?v=2.57.0', './js/preload.js?v=2.57.0', './js/trait-fx.js?v=2.57.0', './js/ability-fx.js?v=2.57.0', './js/ingame.js?v=2.57.0', './js/concert.js?v=2.57.0', './js/hud.js?v=2.57.0', './js/unlock.js?v=2.57.0', './js/collection.js?v=2.57.0', './js/vendor/model-viewer.min.js?v=2.57.0', './js/app.js?v=2.57.0',
+  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.58.0', './css/ingame.css?v=2.58.0', './data/bundle.js?v=2.58.0', './data/cosmetics.js?v=2.58.0',
+  './assets/index.js?v=2.58.0', './assets/models/index.js?v=2.58.0', './assets/consumables.js?v=2.58.0', './js/core.js?v=2.58.0', './js/dashboard.js?v=2.58.0', './js/meta.js?v=2.58.0', './js/builder.js?v=2.58.0', './js/abilities.js?v=2.58.0', './js/battle.js?v=2.58.0', './js/vendor/peerjs.min.js?v=2.58.0', './js/mp.js?v=2.58.0', './js/tactician.js?v=2.58.0', './js/orbs.js?v=2.58.0', './js/sim.js?v=2.58.0', './js/ranked.js?v=2.58.0', './js/augments.js?v=2.58.0', './js/scout.js?v=2.58.0',
+  './js/drill.js?v=2.58.0', './js/records.js?v=2.58.0', './js/settings.js?v=2.58.0', './js/local-models.js?v=2.58.0', './js/arena.js?v=2.58.0', './js/cdragon-models.js?v=2.58.0', './js/battle3d.js?v=2.58.0', './js/preload.js?v=2.58.0', './js/trait-fx.js?v=2.58.0', './js/ability-fx.js?v=2.58.0', './js/ingame.js?v=2.58.0', './js/concert.js?v=2.58.0', './js/hud.js?v=2.58.0', './js/unlock.js?v=2.58.0', './js/collection.js?v=2.58.0', './js/vendor/model-viewer.min.js?v=2.58.0', './js/app.js?v=2.58.0',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
@@ -19,8 +19,8 @@ self.addEventListener('install', e => {
     try { // pictures: copied from the last version's cache unless their hash changed
       const res = await fetch('./assets/files.json', { cache: 'reload' }), list = await res.clone().json(), was = {};
       for (const k of (await caches.keys()).filter(k => k.startsWith('tft-lab-') && k !== CACHE)) { const old = await caches.open(k), had = await old.match('./assets/files.json').then(r => r && r.json()).catch(() => null); if (had && !Array.isArray(had)) for (const u in had) was[u] = [old, had[u]]; }
-      const need = []; await Promise.all(Object.keys(list).map(async u => { const [old, hash] = was[u] || [], r = hash === list[u] && await old.match('./' + u); r ? await c.put('./' + u, r) : need.push('./' + u); }));
-      for (let i = 0; i < need.length; i += 40) await c.addAll(need.slice(i, i + 40).map(u => new Request(u, { cache: 'reload' })));
+      await Promise.all(Object.keys(list).map(async u => { const [old, hash] = was[u] || [], r = hash === list[u] && await old.match('./' + u); if (r) await c.put('./' + u, r); }));
+      // what is new or changed is fetched by the page (js/preload.js): waiting for it here would leave the app without its offline copy when it is closed early
       await c.put('./assets/files.json', res);
     } catch (err) { /* art is optional; runtime cache fills it */ }
   }));

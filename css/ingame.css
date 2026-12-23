@@ -562,3 +562,4 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .fx-ric{position:absolute;width:3.2%;height:.5%;border-radius:50%;rotate:var(--a);background:linear-gradient(90deg,#fff0,#ffd45a 55%,#fff);filter:drop-shadow(0 0 5px #ff9a2e)}
 .fx-rose{position:absolute;width:1.5%;aspect-ratio:1;border-radius:50% 50% 50% 0;background:radial-gradient(circle at 45% 40%,#ff9fb0 0 14%,#d6123a 30%,#7d0420 75%);filter:drop-shadow(0 0 6px #ff4a6a)}
 .ig.arriving .ig-count{opacity:0}.ig-count{transition:opacity .4s}
+.ig-meep>b{position:absolute;right:26%;bottom:22%;font-size:13px;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}

@@ -33,7 +33,7 @@
     return `<div class="uc" data-wear="${c.id}" data-star="${star}">${pic('unit', [2, 34, 253, 44], 0, 32, 251, 716)}${pic('unit', [2, 2, 253, 34], 0, 0, 251, 32)}${pic('unit', [2, 44, 253, 76], 0, 748, 251, 32)}
       <span class="uc-art" style="${at(11, 34, 240, 142)}">${art ? `<img src="${art}" alt="" draggable="false">` : ''}</span>${pic('unit', S, 151 - sw / 2 - 20, 8, sw, 26)}
       ${c.traits.slice(0, 4).map((t, i) => { const src = TL.img.traitByName(t); return `<span class="uc-tr" style="${at(21, 46 + i * 32, 170, 24)}">${src ? `<img src="${src}" alt="">` : '<b></b>'}${esc(TL.data.tn(t))}</span>`; }).join('')}
-      ${c.cost > 5 ? `<i style="${at(11, 176, 240, 30)};background:url(${UX}tft_unitinfocard_rarity6.png) 0 0/100% 100%"></i>` : pic('unit', [266, flag, 506, flag + 30], 11, 176, 240, 30)}
+      ${pic('unit', [266, flag, 506, flag + 30], 11, 176, 240, 30)}
       ${text('uc-name', 21, 175, 170, 31, esc(TL.data.name(c)))}${text('uc-cost', 214, 181, 36, 20, c.cost)}
       ${pic('bar', [269, 163, 354, 174], 11, 208, 240, 20)}${pic('bar', [269, 175, 354, 186], 11, 208, 240, 20)}${text('uc-bar', 27, 208, 208, 20, `${n.maxHp} / ${n.maxHp}`)}
       ${pic('bar', [269, 163, 354, 174], 11, 230, 240, 20)}${a.manaCost ? pic('bar', [269, 187, 354, 198], 11, 230, 240, 20, `;clip-path:inset(0 ${100 - (a.manaStart || 0) / a.manaCost * 100}% 0 0)`) : ''}${text('uc-bar', 27, 230, 208, 20, a.manaCost ? `${a.manaStart || 0} / ${a.manaCost}` : '')}
@@ -87,5 +87,5 @@
   document.addEventListener('mousemove', e => { if (cur) cur.isConnected ? place(e) : hide(); });
   document.addEventListener('pointerdown', hide, true); addEventListener('blur', hide);
 
-  TL.hud = { unitCard, elimination, top4 };
+  TL.hud = { unitCard, elimination, top4, ART: [...Object.values(ATLAS).map(a => a[0]), `${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png`, `${UX}${TOP4}top4_evergreen_nameplate.png`] };
 })(window.TL);

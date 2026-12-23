@@ -322,5 +322,5 @@
     provisionalLPForPlace: place => LP_PROVISIONAL[clamp(Math.floor(Number(place) || 1), 1, 8) - 1],
     provisionalScoreForPlace: place => PLACEMENT_SCORE[clamp(Math.floor(Number(place) || 1), 1, 8) - 1]
   };
-  TL.views.ranked = V;
+  TL.views.ranked = V; TL.ranked = Object.assign(TL.ranked || {}, { ART: TIERS.map(t => DDragon + 'TFT_Regalia_' + t.img + '.png') });
 })(window.TL);

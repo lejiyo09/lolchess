@@ -28,6 +28,48 @@
     shop.slice().reverse().forEach(id => picture(TL.img.champSplash(id), false, true)); pump();
     clearTimeout(timer); timer = setTimeout(() => TL.battle3d.warm([{ tactician: true }, ...monsters, ...units]), 60);
   }
+  /* Everything a game without internet needs: the app's own pictures, the models, and the pictures from Riot and CommunityDragon.
+     all: also what only the collection shows (every arena). */
+  const CD = 'https://raw.communitydragon.org/latest/', UX = CD + 'game/assets/ux/tft/', FONT = CD + 'plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/tft/';
+  const abs = u => new URL(u, document.baseURI).href;
+  // Models, how they dance after a won fight, the tactician's emotes; all: also the clips only the collection's viewer plays
+  const modelList = async all => { const M = window.TFT_MODELS || {}, own = Object.values(M).flatMap(g => g && typeof g === 'object' ? Object.values(g) : []).filter(x => typeof x === 'string'), clips = await json('assets/models/clips.json') || [];
+    return [...own, ...clips.filter(x => all || /\.dance\.|\/tacticians\//.test(x))]; };
+  function remote(all) {
+    const l = [], add = (...u) => u.forEach(x => x && /^https:/.test(x) && l.push(x)), champs = TL.data.champs();
+    champs.forEach(c => { add(TL.img.champ(c.id), TL.img.champIcon(c.id), TL.img.champSplash(c.id), TL.ui.roleIcon(c).match(/src="([^"]+)/)?.[1]);
+      const m = TL.cdragonModel?.(c.id); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); });
+    { const m = TL.cdragonModel('meep'); add(m.base + m.skn, m.base + m.map, TL.img.item(TL.HORN), TL.img.INSTRUMENT); }
+    (TL.data.items() || []).forEach(i => add(TL.img.item(i.id))); (TL.data.augs?.() || []).forEach(a => add(TL.img.aug(a.id)));
+    add(TL.img.tactician('1'), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art());
+    for (const st of ['current', 'upcoming', 'defeat', 'victory']) { ['minions', 'krugs', 'wolves', 'raptors', 'dragon', 'elder', 'herald', 'swords'].forEach(n => add(`${UX}stageicons/${n}${st}.png`));
+      add(`${UX}stageicons/augment_${st === 'upcoming' ? 'up_coming' : st}.png`); if (st !== 'victory') add(`${UX}stageicons/draft${st}.png`); if (st !== 'defeat') add(`${UX}stageicons/encounter_${st}.png`); }
+    add(FONT + 'statbaseattack.png', ...(TL.ranked?.ART || [])); if (all) (TL.data.arenas?.() || []).forEach(a => add(TL.img.arena(a.id)));
+    return [...new Set(l)];
+  }
+  const json = async u => { try { return await (await fetch(u)).json(); } catch (e) { return null; } }, own = async () => Object.keys(await json('assets/files.json') || {});
+  const list = async all => { const m = await modelList(all); return [...new Set([...(await own()).map(abs), ...(await styled()).filter(u => /^https:/.test(u)), ...remote(all)])].map(url => ({ url })).concat(m.map(url => ({ url: abs(url), model: url }))); };
+  const canKeep = () => location.protocol !== 'file:' && 'caches' in window && 'serviceWorker' in navigator;
+  async function missing(all) { // → { total, todo }
+    const have = new Set(); for (const k of (await caches.keys()).filter(k => /^tft-(lab|art|models)-/.test(k))) (await (await caches.open(k)).keys()).forEach(r => have.add(r.url));
+    const l = await list(all); return { total: l.length, todo: l.filter(x => !have.has(x.url) && !gone.has(x.url)) };
+  }
+  const gone = new Set(); // not published (any more): nothing to wait for
+  async function grab(x) { // the service worker keeps what passes through it; before it is in charge the page does it
+    if (x.model) return TL.models.bytes(x.model, true);
+    const mine = x.url.startsWith(location.origin), r = await fetch(x.url, mine ? { cache: 'reload' } : { mode: 'cors', credentials: 'omit' });
+    if (!r.ok) { if (r.status === 404 || r.status === 403) gone.add(x.url); throw new Error(x.url + ' ' + r.status); }
+    if (navigator.serviceWorker.controller) return r.arrayBuffer();
+    return (await caches.open(!mine || /\/assets\/(splashes|faces|augments)\//.test(x.url) ? 'tft-art-1' : 'tft-lab-' + TL.APP_VERSION)).put(x.url, r);
+  }
+  // Fetches all that is missing. say(done, total) as it goes → what could not be fetched
+  let saving = null;
+  const save = (say = () => {}, all = true) => saving ||= (async () => {
+    navigator.storage?.persist?.().catch(() => {}); const { total, todo } = await missing(all); let done = total - todo.length, k = 0; const failed = []; say(done, total);
+    await Promise.all(Array.from({ length: 6 }, async () => { while (k < todo.length) { const x = todo[k++]; try { await grab(x); } catch (e) { if (!gone.has(x.url)) failed.push(x.url); } say(++done - failed.length, total); } }));
+    return failed;
+  })().finally(() => { saving = null; });
+
   function start() { // once: soon after the app opens, or with the simulator
     if (started) return; started = true;
     styled().then(l => { l.forEach(u => picture(u, true, true)); pump(); });
@@ -42,6 +84,10 @@
       (TL.data.augs?.() || []).forEach(a => picture(TL.img.aug(a.id)));
     }
     pump();
+    // Then whatever is still missing for a game without internet, once nothing else is waiting
+    if (canKeep() && !thrifty()) { const later = async () => { if (pictures.left || models.left || TL.models.urgent) return setTimeout(later, 3000); if (!navigator.onLine) return;
+      const failed = await save(undefined, false).catch(() => ['?']); if (!failed.length && !localStorage.getItem('tft-lab-offline')) { try { localStorage.setItem('tft-lab-offline', '1'); } catch (e) { /* full */ } TL.toast?.('오프라인 저장 완료 — 이제 인터넷 없이도 열려.', 'ok'); } }; setTimeout(later, 3000); }
   }
+  TL.offline = { can: canKeep, missing, save };
   TL.preload = { start, near, pump, get left() { return [pictures.left, models.left]; } };
 })(window.TL);

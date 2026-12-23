@@ -98,5 +98,5 @@
     document.addEventListener('keydown', key, true); document.addEventListener('pointerdown', out, true); w.onclick = e => { const b = e.target.closest('[data-emote]'); if (b) pick(+b.dataset.emote); };
   }
 
-  TL.tactician = { WHO, BOOM, who, portal, leap, boom, emotes, R };
+  TL.tactician = { WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
 })(window.TL);

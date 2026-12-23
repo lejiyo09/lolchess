@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.57.0';
+  const APP_VERSION = '2.58.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -87,10 +87,12 @@ window.TL = window.TL || {};
       const image = t.image || {};
       return image.url || (image.full ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-tactician/${encodeURIComponent(image.full)}` : null);
     },
+    INSTRUMENT: `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-trait/DA_MysticInstrument19.png`, // The Songbringer's Mystical Instruments in the shop
     traitByName(name) { const t = TL.data.trait(/^(Rising Star|Superstar)$/.test(name) ? 'Indie' : name); return t && assetHas('traits', t.id) ? `assets/traits/${t.id}.svg` : null; },
     item(id) {
       const it = TL.data.item(id); if (!it) return null;
       if (assetHas('items', id)) return `assets/items/${id}.webp`;
+      if (id === TL.HORN) return `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-item/DA_Bard19_UniqueItem.png`;
       return it.type === 'emblem' && it.grantsTrait ? TL.img.traitByName(it.grantsTrait) : null;
     },
   };
@@ -305,6 +307,11 @@ window.TL = window.TL || {};
   const swapper = pairs => { const to = new Map(); pairs.forEach(([en, ko]) => { if (!to.has(en)) to.set(en, ko); }); const list = [...to.keys()].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     if (!list.length) return s => s; const re = new RegExp('(^|[^A-Za-z])(' + list.join('|') + ')(?![A-Za-z])', 'g'); return s => s.replace(re, (m0, p, en) => p + to.get(en)); };
   const D = { bundle: null, base: null, idx: null, overridden: false };
+  // Bard brings it along; only he can hold it. Not in items.json, so nothing hands it out.
+  TL.HORN = 'bards-horn-of-the-traveler';
+  const HORN_ITEM = { id: TL.HORN, name: "Bard's Horn of the Traveler", nameKo: '바드의 여행자 나팔', type: 'unique', recipe: null, stats: '', status: 'live',
+    description: "Change Bard's Ability to one that summons meeps which you can sell for XP. This Ability costs 130 more Mana to cast. Only Bard can hold this item. Bench Bard to remove it! Temporarily breaks in rounds vs monsters and after casting in overtime.",
+    descriptionKo: '바드의 스킬이 판매해 경험치를 얻을 수 있는 정령을 소환하도록 바뀝니다. 스킬 마나 소모량이 130 증가하고, 기본 공격 시 추가 마나를 2/7/20 얻습니다. 바드만 장착할 수 있으며, 바드를 대기석으로 옮기면 해제됩니다. 몬스터 라운드와 연장전에서 스킬을 사용한 뒤에는 일시적으로 파괴됩니다.' };
   TL.data = {
     FILES,
     async init() {
@@ -354,7 +361,7 @@ window.TL = window.TL || {};
     traits: () => D.bundle.traits.traits,
     trait: n => D.idx.trait[n],
     items: () => D.bundle.items.items,
-    item: id => D.idx.item[id],
+    item: id => D.idx.item[id] || (id === TL.HORN ? HORN_ITEM : undefined),
     itemByName: n => D.idx.itemName[String(n || '').toLowerCase()] || D.idx.itemName[n],
     combine: (a, b) => D.idx.recipe[[a, b].sort().join('+')] || null,
     augs: () => D.bundle.augments.augments,
@@ -1403,6 +1410,7 @@ window.TL = window.TL || {};
     equip(unit, itemId, maxItems = 3) {
       const it = TL.data.item(itemId); const ch = TL.data.champ(unit.champ); if (!it || !ch) return { ok: false, msg: '알 수 없는 아이템' };
       const items = (unit.items || []).slice();
+      if (itemId === TL.HORN && (unit.champ !== 'bard' || items.includes(TL.HORN))) return { ok: false, msg: '여행자 나팔은 바드만 장착할 수 있어.' };
       if (it.type === 'emblem' && (ch.traits.includes(it.grantsTrait) || items.some(x => TL.data.item(x)?.grantsTrait === it.grantsTrait))) return { ok: false, msg: `${TL.data.name(ch)}은(는) 이미 ${TL.data.tn(it.grantsTrait)} 특성을 가지고 있어 상징을 장착할 수 없어.` };
       if (items.includes(TL.THIEF)) return { ok: false, msg: '도적의 장갑은 아이템 슬롯 3개를 차지해.' };
       if (it.type === 'component') {
@@ -1420,7 +1428,7 @@ window.TL = window.TL || {};
      Right-click on a unit's own item icons is left alone (it still removes the unit). */
   TL.itemTip = (() => {
     const SEL = '[data-iid],[data-item]';
-    const TYPE_KO = { component: '재료', completed: '완성 아이템', emblem: '상징', radiant: '찬란한 아이템', artifact: '유물', support: '서포트 아이템', special: '특수 아이템' };
+    const TYPE_KO = { component: '재료', completed: '완성 아이템', emblem: '상징', radiant: '찬란한 아이템', artifact: '유물', support: '서포트 아이템', special: '특수 아이템', unique: '바드 전용' };
     const NOTE = /^(파열|파쇄|화상|상처|정밀|둔화|진귀|고유|Sunder|Shred|Burn|Wound|Precision|Slow|Elusive|Unique)/;
     let tip = null, ctx = null, cur = null, held = [];
     const idOf = el => el.dataset.iid || el.dataset.item;
