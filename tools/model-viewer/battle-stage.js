@@ -77,6 +77,22 @@ function trimCache(used) {
   }
 }
 
+/* A line of light around a figure: the same meshes once more, inside out, pushed outward on the screen and set behind the figure */
+const rimMaterial = () => {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffd21c, side: THREE.BackSide, transparent: true, depthWrite: false }); m.rim = { value: new THREE.Vector2(0.003, 0.005) };
+  m.onBeforeCompile = s => {
+    s.uniforms.rim = m.rim; s.vertexShader = 'uniform vec2 rim;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      #ifdef USE_SKINNING
+        vec3 rn = objectNormal;
+      #else
+        vec3 rn = normal;
+      #endif
+      vec4 rc = projectionMatrix * vec4(normalMatrix * rn, 0.), rb = projectionMatrix * (mvPosition - vec4(0., 0., .6, 0.));
+      gl_Position.xy += rc.xy / max(length(rc.xy), 1e-5) * rim * gl_Position.w; gl_Position.z = rb.z / rb.w * gl_Position.w;`);
+  };
+  m.customProgramCacheKey = () => 'rim'; return m;
+};
+
 class Actor {
   constructor(proto, unit) {
     this.unit = unit; this.clips = proto.clips; this.named = proto.named; this.fit = proto.fit;
@@ -140,7 +156,16 @@ class Actor {
     if (!this.alive && (this.gone += dt * speed) > (this.clips.death ? 1.8 : 0.2)) this.group.visible = false;
     this.mixer.update(dt * speed);
   }
-  dispose() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); }
+  glow(ms) {
+    this.until = performance.now() + ms; if (this.rim) return; const l = []; this.model.traverse(o => { if (o.isMesh && o.visible && !o.material.transparent && o.geometry.attributes.normal) l.push(o); });
+    this.rim = rimMaterial(); this.rims = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.rim) : new THREE.Mesh(o.geometry, this.rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 5; o.add(n); return n; });
+  }
+  glowing(w, h) {
+    if (!this.rim) return; const left = this.until - performance.now(), px = Math.max(1.5, h / 330); if (left <= 0) return this.dark();
+    this.rim.opacity = Math.min(1, left / 450); this.rim.rim.value.set(2 * px / w, 2 * px / h);
+  }
+  dark() { this.rims?.forEach(n => n.removeFromParent()); this.rim?.dispose(); this.rims = this.rim = null; }
+  dispose() { this.dark(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); }
 }
 
 const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30));
@@ -175,7 +200,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   const aim = new THREE.Vector3((cam.x - 2000) / unit, 0, (2000 - cam.z) / unit);
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
   // Units throw a long shadow toward the lower right, as in the game
-  const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 }));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
   sun.position.set(-4.4, 9, -5.6); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 1 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; scene.add(sun, ground);
   const actors = new Map(); let wanted = new Map(), W = 0, H = 0, hidden = false, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map();
@@ -218,7 +243,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
     gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
-    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); place(a); });
+    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); place(a); a.glowing(W, H); });
     gl.render(scene, camera);
   };
   const stage = {
@@ -236,6 +261,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
       held.forEach((p, id) => actors.get(id)?.put(p));
     },
     put(id, p) { if (p) held.set(id, p); else held.delete(id); const a = actors.get(id); if (a && p) a.put(p); },
+    glow(id, ms) { actors.get(id)?.glow(ms); },
     act(id, name, o) { actors.get(id)?.act(name, o); },
     fail() { stage.stop(); onFail?.(); },
     stop() {

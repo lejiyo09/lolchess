@@ -44,31 +44,46 @@
   function onItemDrag(e, node) {
     e.dataTransfer.setDragImage(BLANK, 0, 0);
     const b = node.getBoundingClientRect(), img = node.querySelector('img'), g = document.createElement('span'); g.className = 'ig-ghost'; g.style.cssText = `width:${b.width}px;height:${b.height}px`;
-    if (img) { const i = new Image(); i.src = img.src; i.alt = ''; g.append(i); } document.body.append(g); drag = { node, ghost: g }; node.classList.add('held'); follow(e);
+    if (img) { const i = new Image(); i.src = img.src; i.alt = ''; g.append(i); } document.body.append(g); drag = { node, ghost: g, item: node.dataset.item || 'cons:' + node.dataset.cons }; node.classList.add('held'); follow(e);
+  }
+  /* A shop card, lifted out of its place by the corner it was taken at. Let go above the shop: bought. */
+  function onCardDrag(e, node, take) {
+    e.dataTransfer.setDragImage(BLANK, 0, 0);
+    const b = node.getBoundingClientRect(), g = document.createElement('div'), c = node.cloneNode(true); c.removeAttribute('data-buy'); c.removeAttribute('title'); c.style.transform = `scale(${b.width / node.offsetWidth})`; g.className = 'ig-card'; g.append(c); root.append(g);
+    drag = { node, ghost: g, card: take, dx: e.clientX - b.left, dy: e.clientY - b.top, top: b.top }; root.classList.add('is-card'); setTimeout(() => drag?.node === node && node.classList.add('held')); follow(e);
+  }
+  let wearer = null; // (pointer event) → the player's champion there, given by the fight or the board
+  function overWearer(e) { // the window of the item it would become
+    if (!drag?.item) return; const n = e.target.closest?.('#sBoard [data-uid][draggable=true],#sBench [data-uid][draggable=true]'), u = wearer?.(n ? n.dataset.uid : null, e), r = u && (drag.item.startsWith('cons:') ? { ok: true } : TL.itemsUI.equip(u, drag.item, TL.data.rules().maxItemsPerUnit || 3));
+    if (r?.ok) TL.itemTip.wear(r.combined ? r.combined.id : drag.item, u.champ, u.star || 1, e.clientX, e.clientY); else TL.itemTip.hide();
   }
   function follow(e) {
     if (!drag || (!e.clientX && !e.clientY)) return;
+    if (drag.card) { const b = root.getBoundingClientRect(); if (!drag.ghost.isConnected) root.append(drag.ghost); drag.ghost.style.left = e.clientX - drag.dx - b.left + 'px'; drag.ghost.style.top = e.clientY - drag.dy - b.top + 'px'; if (e.clientY < drag.top) e.preventDefault(); return; }
+    if (drag.item && e.type === 'dragover') overWearer(e);
     if (drag.ghost) { drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px'; return; }
     if (!drag.from || !cur) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, n = drag.node; n.style.setProperty('--dx', dx + 'px'); n.style.setProperty('--dy', dy + 'px');
     cur.d3?.put(drag.u.id, { at: toGround(drag.from[0] + dx, drag.from[1] + dy), y: 0.12 });
   }
   function release() {
-    if (!drag) return; const d = drag; drag = null; root?.classList.remove('is-drag'); setTimeout(() => root?.querySelectorAll('.drop').forEach(n => n.classList.remove('drop'))); d.ghost?.remove(); d.node.classList.remove('held');
+    if (!drag) return; const d = drag; drag = null; root?.classList.remove('is-drag', 'is-card'); if (d.item) TL.itemTip.hide(); setTimeout(() => root?.querySelectorAll('.drop').forEach(n => n.classList.remove('drop'))); d.ghost?.remove(); d.node.classList.remove('held');
     if (d.u) { d.node.style.removeProperty('--dx'); d.node.style.removeProperty('--dy'); cur?.d3?.put(d.u.id, { at: root?.querySelector(`[data-uid="${d.u.id}"]`)?.unit3d?.at || d.u.at }); cur?.d3?.put(d.u.id, null); }
   }
   const mouse = [innerWidth / 2, innerHeight / 2]; addEventListener('pointermove', e => { mouse[0] = e.clientX; mouse[1] = e.clientY; }, { passive: true });
-  document.addEventListener('dragover', follow); addEventListener('dragend', release); addEventListener('drop', release, true); // before the drop redraws the board
+  document.addEventListener('dragover', follow); addEventListener('dragend', release); addEventListener('drop', e => { const c = drag?.card, up = c && e.clientY < drag.top; if (c) { e.preventDefault(); e.stopPropagation(); } release(); if (up) c(); }, true); // before the drop redraws the board
 
   /* Tacticians: the River Sprite for everyone. Right-click sends the player's own one walking, as in the game. */
-  const TAC = { me: { at: [1195, 1890], to: null }, op: { at: [2810, 2130] } }, SPEED = 720; // game units per second
+  const TAC = { me: { at: [1195, 1890], to: null }, op: { at: [2810, 2130] } };
+  /* Game units per second, measured in a Set 19 game: 358 (175 stretches of walking), and 1200 while loot lies on the ground, until the last of it is taken */
+  const pace = now => orbs.some(o => o.air <= now) ? 1200 : 360;
   const COLORS = ['#e07a2e', '#8f8cff', '#36c5d8', '#e6c93a', '#e45fae', '#49c26b', '#b06be8', '#dd4d43'];
   const plate = t => `<div class="ig-tac ${t.me ? 'me' : 'op'}" data-tac="${t.me ? 'me' : 'op'}"><span class="ig-tacpic"><img src="${TL.img.TACICON}" alt="" draggable="false"></span><span class="ig-plate"><small>${TL.esc(t.name)}</small><b>${t.level}</b><i><u style="width:${TL.clamp(t.hp, 0, 100)}%;background:${COLORS[(t.color || 0) % 8]}"></u></i></span></div>`;
   function seat(el, at) { /* on the field */ const p = cur.view.at(at[0], 0, at[1]), c = cur.view.crop; el.style.left = p.x / c.w * 100 + '%'; el.style.top = p.y / c.h * 100 + '%'; }
   let walking = 0;
   function walk(now, last = now) {
     const t = TAC.me, el = root?.querySelector('[data-tac=me]'); walking = 0; if (!t.to || t.fly) return;
-    const dx = t.to[0] - t.at[0], dz = t.to[1] - t.at[1], left = Math.hypot(dx, dz), step = Math.min(left, (now - last) / 1000 * SPEED), end = left <= step + 1;
+    const dx = t.to[0] - t.at[0], dz = t.to[1] - t.at[1], left = Math.hypot(dx, dz), step = Math.min(left, (now - last) / 1000 * pace(now)), end = left <= step + 1;
     if (left) t.at = end ? t.to : [t.at[0] + dx / left * step, t.at[1] + dz / left * step];
     if (left > 1) t.angle = Math.atan2(dx, -dz); if (end) t.to = null;
     if (el && cur) { seat(el, t.at); cur.d3?.put('tac:me', { at: t.at, run: !end, angle: t.angle }); }
@@ -91,6 +106,11 @@
       const sel = kind === 'item' ? `.hud-inv [data-item="${v}"]` : `.hud-inv [data-cons="${v}"]`, f = { sel, n: 0, at: now + FLY + k * 90, keep: had }; fresh.push(f); if (kind === 'item') fresh.forEach(x => { if (x !== f && x.sel === sel) x.n++; });
       flyIn(f, r, kind === 'item' ? TL.ui.item(v) : `<img src="${(window.TFT_CONSUMABLE_ASSETS || {})[v] || ''}" alt="">`, k++ * 90);
     });
+  }
+  /* An item goes on: a yellow burst, light at the feet, and the figure keeps a golden outline for a second */
+  let worn = []; const WORN = 1050;
+  function shine() { // again after every redraw, where it was
+    const now = performance.now(); worn = worn.filter(w => now < w.at + WORN); worn.forEach(w => { const n = w.node?.() || root?.querySelector(`#sBoard [data-uid="${w.uid}"],#sBench [data-uid="${w.uid}"]`); if (!n || n.querySelector('.eq-pop')) return; const p = document.createElement('span'); p.className = 'eq-pop'; p.style.setProperty('--t', w.at - now + 'ms'); p.innerHTML = '<u></u><i></i>' + '<s></s>'.repeat(9); n.append(p); setTimeout(() => p.remove(), w.at + WORN - now); });
   }
   const freshNode = f => { const l = root ? [...root.querySelectorAll(f.sel)] : []; return l[l.length - 1 - f.n]; };
   function flyIn(f, r, pic, wait) { // from the orb to its place in the inventory
@@ -171,18 +191,25 @@
     },
     onItemDrag,
     orbs(list, open) {
-      arrivals(); openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
+      arrivals(); shine(); openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
       el.innerHTML = orbs.map(TL.orbs.html).join(''); orbs.forEach(o => { const n = orbNode(o.id); seat(n, o.at); fly(n, o, now); }); if (orbs.length && !walking) touch();
       el.onclick = e => { const o = orbs.find(x => x.id === e.target.closest('[data-orb]')?.dataset.orb); if (o) goTo(o.at); };
     },
     orbDrop(o, from) { const now = performance.now(), x = { ...o, from, air: now + 550 }; orbs.push(x); const el = root?.querySelector('.ig-orbs'); if (!el || !cur || !document.querySelector('.ig:not(.ig-scout)')) return; el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); const n = orbNode(o.id); seat(n, o.at); fly(n, x, now); setTimeout(() => { if (!walking) touch(); }, 600); },
-    /* The player's own fighters take items: dropped on them, or clicked after picking an item. Closest one under the pointer. */
-    fighters(nodes, units, onClick, onDrop) {
-      const el = root, near = e => { let best = null, bd = 70 * (parseFloat(getComputedStyle(el).getPropertyValue('--u')) || 1) * 1.2; units.forEach(u => { const n = nodes?.[u.id]; if (u.side !== 'P' || !u.champ || u.clone || !n || n.classList.contains('dead')) return; const b = n.getBoundingClientRect(), d = Math.hypot(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height * .1); if (d < bd) { bd = d; best = u; } }); return best; };
+    /* The player's own fighters take items: dropped on them. Closest one under the pointer. */
+    /* Items taken off a champion fly together into the inventory. box: where the champion stood */
+    takeOff(box, ids) { const now = performance.now(), r = { left: box.left + box.width / 2, top: box.top + box.height * .3 }; ids.forEach((v, k) => { const sel = `.hud-inv [data-item="${v}"]`, f = { sel, n: 0, at: now + 380 + k * 25 }; fresh.push(f); fresh.forEach(x => { if (x !== f && x.sel === sel) x.n++; }); flyIn(f, r, TL.ui.item(v), k * 25); }); arrivals(); },
+    onCardDrag, dragging: () => drag && (drag.card ? 'card' : drag.item ? 'item' : 'unit'),
+    wearer(f) { wearer = f; },
+    /* fight: { id, player } when the champion is fighting */
+    wear(uid, fight) { worn = worn.filter(w => w.uid !== uid); worn.push({ uid, at: performance.now(), node: fight && (() => fight.player()?.nodes[fight.id]) }); shine(); (fight ? fight.player() : cur?.d3)?.glow?.(fight ? fight.id : uid, !!fight); },
+    fighters(nodes, units, onDrop) {
+      const el = root, near = e => { let best = null, bd = 70 * (parseFloat(getComputedStyle(el).getPropertyValue('--u')) || 1) * 1.2; units.forEach(u => { const n = nodes?.[u.id]; if (u.side !== 'P' || !u.champ || u.clone || !n || n.classList.contains('dead')) return; const b = n.getBoundingClientRect(), y = e.clientY - b.y, d = Math.hypot(e.clientX - b.x - b.width / 2, y - TL.clamp(y, b.height * -.3, b.height * .7)); // anywhere from its bars to its feet
+        if (d < bd) { bd = d; best = u; } }); return best; };
       const skip = e => e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.ig-sel,.modal,.tft-tools,.slot.occ,.orb');
+      wearer = (uid, e) => onDrop(null, uid ? null : skip(e) ? null : near(e), uid);
       el.ondragover = e => { if (!skip(e)) e.preventDefault(); };
       el.ondrop = e => { if (skip(e) || e.defaultPrevented) return; let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } const u = near(e); if (u) { e.preventDefault(); onDrop(d, u); } };
-      el.onclick = e => { if (skip(e)) return; const u = near(e); if (u) onClick(u); };
     },
     /* d3: whatever draws the units outside the fight. me / op: { name, level, hp, color } */
     tacticians(d3, view, field, me, op) {

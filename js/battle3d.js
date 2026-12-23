@@ -38,7 +38,9 @@
       const off = n => n && n.classList.remove('is3d');
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
       const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...view.spot(r, c), al]);
+      const lit = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
+        const left = (lit.get(id) || 0) - performance.now(); if (left > 0) stage?.glow(id, left); else lit.delete(id);
         const s = still.find(u => u.id === id);
         if (s) { if (s.node) { s.node.classList.add('is3d'); s.node.style.setProperty('--head', view.headAt(s.at, h).toFixed(1) + '%'); } return; }
         const n = nodes[id]; if (!n) return; n.classList.add('is3d');
@@ -71,6 +73,7 @@
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
+        glow(id, fighter) { const k = fighter ? id : 's:' + id; lit.set(k, performance.now() + GLOW); stage?.glow(k, GLOW); },
         act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name
         stop: close,
       };

@@ -50,6 +50,8 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ub-it{display:flex;gap:calc(1 * var(--p));width:max-content;margin-left:calc(-9 * var(--p));padding:0 calc(1 * var(--p)) calc(1 * var(--p));background:#05070d}
 .ub-it .ii{display:block;width:calc(24 * var(--p));height:calc(24 * var(--p));border:0;border-radius:0;box-shadow:none}
 .ub-it .ii img{width:100%;height:100%}
+.ub-it>span{position:relative;display:block}
+.ub .ub-it .ub-n{position:absolute;left:-50%;right:-50%;top:auto;bottom:calc(-10 * var(--p));text-align:center;font:600 calc(17 * var(--p))/1 var(--font,inherit);color:#f6e77c;font-style:normal;text-shadow:none;-webkit-text-stroke:calc(4 * var(--p)) #05070d;paint-order:stroke fill;pointer-events:none;z-index:1}
 .ig-name{display:none}
 .ig-gold{position:absolute;background:0 0/500% 200% no-repeat;animation:goldin .35s ease-out}@keyframes goldin{from{opacity:0;translate:0 -18%}}
 .ig-count{position:absolute;left:50.3%;top:25.6%;transform:translate(-50%,-50%) scaleY(.82);display:flex;align-items:center;gap:.16em;font-size:calc(104px * var(--u));font-weight:900;letter-spacing:-.02em;color:#1b1c0ea6;pointer-events:none}
@@ -573,3 +575,15 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .fx-rose{position:absolute;width:1.5%;aspect-ratio:1;border-radius:50% 50% 50% 0;background:radial-gradient(circle at 45% 40%,#ff9fb0 0 14%,#d6123a 30%,#7d0420 75%);filter:drop-shadow(0 0 6px #ff4a6a)}
 .ig.arriving .ig-count{opacity:0}.ig-count{transition:opacity .4s}
 .ig-meep>b{position:absolute;right:26%;bottom:22%;font-size:13px;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
+
+/* A shop card held by the pointer; an item over a champion lights no hex; what happens when a champion puts it on */
+.ig-card{position:absolute;z-index:70;pointer-events:none;width:0;height:0;filter:drop-shadow(0 8px 10px #000b)}.ig .ig-card button.sc{position:absolute;left:0;top:0;transform-origin:0 0}
+.ig button.sc[draggable=true]{cursor:grab}.ig button.sc.held{opacity:.001}
+.ig:not(.is-drag) :is(.hex,.slot).drop .ig-hit{background:none}
+.eq-pop,.eq-pop>*{position:absolute;pointer-events:none}.eq-pop{left:50%;top:38%;width:0;height:0;z-index:40}
+.eq-pop i{left:calc(-52px*var(--u));top:calc(-52px*var(--u));width:calc(104px*var(--u));height:calc(104px*var(--u));background:radial-gradient(closest-side,#fff9b8 12%,#ffe631 34%,#ffc81e99 58%,#ffb40000);clip-path:polygon(50% 0,57% 26%,72% 8%,69% 31%,93% 21%,77% 41%,100% 50%,77% 58%,92% 79%,69% 70%,70% 94%,57% 75%,50% 100%,43% 75%,29% 93%,31% 70%,8% 78%,23% 58%,0 50%,23% 41%,8% 22%,31% 31%,28% 8%,43% 26%);animation:eqPop .3s var(--t) ease-in both}@keyframes eqPop{from{transform:scale(1.15) rotate(-6deg);opacity:1}60%{opacity:1}to{transform:scale(.22) rotate(8deg);opacity:0}}
+.eq-pop u{left:calc(-58px*var(--u));top:calc(-8px*var(--u));width:calc(116px*var(--u));height:calc(74px*var(--u));border-radius:50%;background:radial-gradient(closest-side,#ffa51fd9,#ff970f8c 50%,#ff8a0000);animation:eqFloor .55s var(--t) ease-out both}@keyframes eqFloor{from{transform:scale(.6);opacity:0}25%{transform:none;opacity:1}to{opacity:0}}
+.eq-pop s{left:0;top:0;width:calc(11px*var(--u));height:calc(2.5px*var(--u));background:#ffe95a;box-shadow:0 0 4px #ffcf1f;transform-origin:0 50%;rotate:calc(var(--i)*40deg + 12deg);animation:eqBit .5s var(--t) ease-out both}@keyframes eqBit{from{transform:translateX(calc(14px*var(--u)));opacity:0}20%{opacity:1}to{transform:translateX(calc(64px*var(--u))) scaleX(.3);opacity:0}}
+.eq-pop s:nth-of-type(1){--i:0}.eq-pop s:nth-of-type(2){--i:1}.eq-pop s:nth-of-type(3){--i:2}.eq-pop s:nth-of-type(4){--i:3}.eq-pop s:nth-of-type(5){--i:4}.eq-pop s:nth-of-type(6){--i:5}.eq-pop s:nth-of-type(7){--i:6}.eq-pop s:nth-of-type(8){--i:7}.eq-pop s:nth-of-type(9){--i:8}
+.ig .hud-inv .cons-count{left:4px;top:4px;right:auto;bottom:auto;min-width:17px;padding:0 2px;box-sizing:border-box;background:#d9a93a;color:#1c1503;font-size:15px;line-height:17px;text-align:center;z-index:1}.ig .hud-inv .cons-use.held{opacity:.25}
+.it-tip .it-h .cons-icon.ii.lg{width:62px;height:62px;border:0;border-radius:0;box-shadow:none;object-fit:cover}.it-tip .it-h .it-ic:empty{display:none}

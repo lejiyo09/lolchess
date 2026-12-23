@@ -11,7 +11,7 @@
   const V = {};
   const E = TL.engine;
   const S = () => TL.state.sim;
-  let hypeFx = null, sel = null, selItem = null, calcTarget = null, liveRes = null, livePlayer = null, toolsOpen = false, scoutTarget = null, away = null /* round whose stage the player has left to look at their own field */, lastPhase = null, targetTraitFilter = 'all', targetInsightTab = 'progress', targetInsightTrait = 'arcanist';
+  let hypeFx = null, sel = null, calcTarget = null, liveRes = null, livePlayer = null, toolsOpen = false, scoutTarget = null, away = null /* round whose stage the player has left to look at their own field */, lastPhase = null, targetTraitFilter = 'all', targetInsightTab = 'progress', targetInsightTrait = 'arcanist';
   let plannerCacheBundle = null, plannerCache = null;
   function plannerData() {
     const bundle = TL.data.bundle();
@@ -238,13 +238,13 @@
     if (s.gold < cost) return TL.toast(`골드 부족 (XP 구매 ${cost}G)`, 'err');
     s.gold -= cost; s.stats.xpGold += cost; s.stats.xpBuys++; addXp((R.xpPerBuy ?? 4) + ((s.augFlags || {}).xpBonus || 0)); log(`XP 구매 +${R.xpPerBuy ?? 4} −${cost}G → Lv${s.level} (${s.xp}/${xpNeed(s.level) ?? '-'})`, 'xp'); TL.save(); render();
   }
-  /* ---------- consumables (자석 제거기 · 재조합기 · 복제기) ---------- */
-  const CONS_KO = { remover: '자석 제거기', golden: '황금 아이템 제거기', reforger: '재조합기', dup: '챔피언 복제기', lesser: '하급 챔피언 복제기', tiny: '소형 챔피언 복제기', masterwork: '걸작 업그레이드',
+  /* ---------- consumables (아이템 제거기 · 재조합기 · 복제기) ---------- */
+  const CONS_KO = { remover: '아이템 제거기', golden: '황금 아이템 제거기', reforger: '재조합기', dup: '챔피언 복제기', lesser: '하급 챔피언 복제기', tiny: '소형 챔피언 복제기', masterwork: '걸작 업그레이드',
     contract: '음반 계약서', bias: '바이어스 선택기', scrollBeast: '짐승의 두루마리', scrollPrayer: '천상의 기도 두루마리',
     is_ad: '용기의 부적', is_ap: '열정의 부적', is_as: '활력의 부적', is_crit: '행운의 부적', is_hp: '기쁨의 부적', isL_ap: '대형 마법 믹스', isL_as: '대형 상어 칩', isL_crit: '대형 부리토', isL_hp: '대형 셀러리', is_cookie: '소나의 쿠키' };
   const CONS_DESC = {
-    remover:'대상 챔피언에게 장착된 아이템을 모두 해제해 아이템 창고로 돌려보냅니다.',
-    golden:'장착 아이템을 모두 해제합니다. 사용 횟수 제한이 없으며, 보유 중에는 이후 획득하는 자석 제거기가 재조합기로 바뀝니다.',
+    remover:'챔피언에게 사용하면 모든 아이템 장착을 해제합니다.',
+    golden:'장착 아이템을 모두 해제합니다. 사용 횟수 제한이 없으며, 보유 중에는 이후 획득하는 아이템 제거기가 재조합기로 바뀝니다.',
     reforger:'장착 아이템을 모두 해제하고, 각 아이템을 같은 분류의 무작위 아이템으로 바꿔 아이템 창고로 돌려보냅니다.',
     dup:'대상 챔피언의 1성 복사본을 하나 획득합니다. 현재 시뮬레이터에서는 5코스트 이하 챔피언에게 사용할 수 있습니다.',
     lesser:'3코스트 이하 챔피언의 1성 복사본을 하나 획득합니다.',
@@ -277,15 +277,21 @@
     if (ch.up) { const u = findU(ch.up), k = u ? (u.items || []).findIndex(x => radiantOf(x) === id) : -1; if (k < 0) return addCons('masterwork', 1); u.items.splice(k, 1); }
     s.items.push(id); log(`${ch.title}: ${TL.data.itn(id)} ${note}`, 'item');
   }
-  let selCons = null;
+  /* What the item window says about a consumable: text of the game, then the two grey lines */
+  TL.consumable = key => CONS_KO[key] && { ko: CONS_KO[key], icon: consIcon(key, 'ii lg'), text: `<div class="it-d">${TL.esc(CONS_DESC[key] || '')}</div>${['contract', 'bias'].includes(key) ? '' : `<div class="it-note">전투 중인 챔피언에게는 사용할 수 없습니다.${key === 'golden' ? '' : '\n소모품: 이 아이템은 사용하면 사라집니다.'}</div>`}` };
+  /* Dropped on a champion: the same light as with an item; whatever it wore goes back to the inventory */
+  function dropCons(type, uid) {
+    const s = S(), u = findU(uid), n = s.cons[type], had = s.items.length, bias = u?.bias; if (!u) return; const box = TL.$(`#sBoard [data-uid="${uid}"],#sBench [data-uid="${uid}"]`)?.getBoundingClientRect(); useCons(type, uid);
+    if (s.cons[type] === n && s.items.length === had && u.bias === bias) return; TL.ingame.wear(uid); if (box && ['remover', 'golden', 'reforger'].includes(type)) TL.ingame.takeOff(box, s.items.slice(had));
+  }
   function useCons(type, uid) {
     const s = S(); const u = findU(uid); if (!u) return; const c = TL.data.champ(u.champ);
     if (!(s.cons[type] > 0)) return;
     if (boardLocked() && s.board.includes(u)) return lockMsg();
-    if (useSet19Cons(type, u)) { if (type === 'bias') { syncHeartsteelBias(); if (s.board.filter(x => x.bias && heartsteelMember(x)).length >= (s.cons.bias || 0)) selCons = null; } else if (!(s.cons[type] > 0)) selCons = null; TL.save(); return render(); }
+    if (useSet19Cons(type, u)) { if (type === 'bias') syncHeartsteelBias(); TL.save(); return render(); }
     if (type === 'masterwork') { // game text: "choose a Radiant version of that champion's craftable completed items. Upgrade the item you choose to its Radiant equivalent and unequip it."
       const shiny = [...new Set((u.items || []).map(radiantOf).filter(Boolean))]; if (!shiny.length) return TL.toast('찬란하게 바꿀 완성 아이템이 없는 챔피언이야.', 'err');
-      s.cons[type]--; (s.choices ||= []).push({ title: '걸작 업그레이드', options: shiny.slice(0, 4), up: u.id }); selCons = null; TL.save(); return render();
+      s.cons[type]--; (s.choices ||= []).push({ title: '걸작 업그레이드', options: shiny.slice(0, 4), up: u.id }); TL.save(); return render();
     }
     if (type === 'remover' || type === 'golden' || type === 'reforger') {
       if (!(u.items || []).length) return TL.toast('장착한 아이템이 없는 챔피언이야.', 'err');
@@ -298,26 +304,25 @@
       if (c.cost > max) return TL.toast(`${CONS_KO[type]}는 ${max}코스트 이하 챔피언에만 쓸 수 있어.`, 'err');
       if (!grantChamp(u.champ, 1)) return; s.cons[type]--; log(`${CONS_KO[type]} → ${TL.data.name(c)} 1성 복제`, 'item'); merge();
     }
-    selCons = null; TL.save(); render();
+    TL.save(); render();
   }
   function consHTML() {
     const s = S(); const C = TL.data.rules().consumables || {};
     const list = Object.keys(CONS_KO).filter(k => s.cons[k] > 0);
     const biasSelected = s.board.filter(u => u.bias && heartsteelMember(u)).length;
-    const qty = k => k === 'golden' ? '∞' : k === 'bias' ? `${biasSelected}/${s.cons[k]}명` : `×${s.cons[k]}`;
+    const qty = k => k === 'golden' ? '∞' : k === 'bias' ? `${biasSelected}/${s.cons[k]}명` : s.cons[k];
     return `<div class="cons-panel"><div class="small cons-panel-label">소모품</div><div class="cons-grid">${list.map(k => {
-      const selected = selCons === k;
-      return `<div class="cons-cell"><button type="button" class="cons-use ${selected ? 'gold' : ''}" data-cons="${k}" aria-pressed="${selected}" title="${TL.esc(CONS_KO[k] + ' · 클릭 후 대상 챔피언 클릭')}">${consIcon(k)}<span class="cons-name">${TL.esc(CONS_KO[k])}</span><small class="cons-count">${qty(k)}</small></button><button type="button" class="cons-info" data-cons-info="${k}" aria-label="${TL.esc(CONS_KO[k])} 효과 보기" title="효과 보기">i</button></div>`;
-    }).join('') || '<span class="tiny">없음</span>'}</div>${selCons ? '<b class="tiny gold-t cons-selected-hint">→ 사용할 챔피언 클릭</b>' : ''}</div>
-      <div class="tiny dim" style="margin-top:4px">시작 자석 제거기 ${C.startRemovers ?? 0}개 <span class="pill st st-training-model" title="${TL.esc(C.startRemoversNote || '')}">사용자 확인</span> · PvE 라운드마다 +${C.pveRemover ?? 0} <span class="pill st st-live" title="${TL.esc(C.pveRemoverNote || '')}">공식</span></div>`;
+      return `<div class="cons-cell"><button type="button" class="cons-use" data-cons="${k}" draggable="true" aria-label="${TL.esc(CONS_KO[k])}">${consIcon(k)}<span class="cons-name">${TL.esc(CONS_KO[k])}</span><small class="cons-count" ${qty(k) === 1 ? 'hidden' : ''}>${qty(k)}</small></button><button type="button" class="cons-info" data-cons-info="${k}" aria-label="${TL.esc(CONS_KO[k])} 효과 보기" title="효과 보기">i</button></div>`;
+    }).join('') || '<span class="tiny">없음</span>'}</div></div>
+      <div class="tiny dim" style="margin-top:4px">시작 아이템 제거기 ${C.startRemovers ?? 0}개 <span class="pill st st-training-model" title="${TL.esc(C.startRemoversNote || '')}">사용자 확인</span> · PvE 라운드마다 +${C.pveRemover ?? 0} <span class="pill st st-live" title="${TL.esc(C.pveRemoverNote || '')}">공식</span></div>`;
   }
   function consInfoHTML(key) {
     const s = S();
     const biasSelected = s.board.filter(u => u.bias && heartsteelMember(u)).length;
     const qty = key === 'golden' ? '∞회 사용 가능' : key === 'bias' ? `${biasSelected}/${s.cons[key]}명 지정됨` : `보유 ${s.cons[key] || 0}개`;
     const hint = ['contract','bias','scrollBeast','scrollPrayer'].includes(key)
-      ? '소모품 버튼을 선택한 뒤 대상 챔피언을 클릭하세요. 특성/배치 조건을 확인해야 합니다.'
-      : '소모품 버튼을 선택한 뒤 적용할 챔피언을 클릭하세요.';
+      ? '대상 챔피언 위로 끌어다 놓으세요. 특성/배치 조건을 확인해야 합니다.'
+      : '적용할 챔피언 위로 끌어다 놓으세요.';
     return `<div class="cons-detail"><div class="cons-detail-head">${consIcon(key,'cons-icon-large')}<div><b>${TL.esc(CONS_KO[key])}</b><small>${TL.esc(qty)}</small></div></div><p>${TL.esc(CONS_DESC[key] || '효과 설명이 준비되지 않았습니다.')}</p><div class="cons-detail-hint">${TL.esc(hint)}</div></div>`;
   }
   // The client's armory popup (tftarmory): anvils, artifact and scroll choices, Sona's band. Its own textures and coordinates, css .hud-arm
@@ -441,7 +446,7 @@
       else if (g.k === 'coin') { const heads = Math.random() < 0.5; got.push(`동전 ${heads ? '앞면' : '뒷면'}`); const sub = heads ? g.heads : g.tails; if (sub.length) applyGrants(sub, why, depth + 1); }
     });
     const a = TL.data.aug(why.id);
-    if (got.filter(Boolean).length) log(`증강 ${a ? TL.data.name(a) : ''} ${why.label || '즉시 보상'}: ${got.filter(Boolean).join(', ')}`, 'item');
+    if (got.filter(Boolean).length) log(`증강 ${a ? TL.data.name(a) : ''} ${why.label || ''}: ${got.filter(Boolean).join(', ')}`, 'item');
     merge(); return got;
   }
   /* ---------- augment triggers (conditional / ongoing effects parsed from the official text) ---------- */
@@ -618,12 +623,8 @@
   function equipFromBench(itemIdx, uid) {
     const s = S(); const u = findU(uid); const id = s.items[itemIdx]; if (!u || !id) return;
     const r = TL.itemsUI.equip(u, id, TL.data.rules().maxItemsPerUnit || 3); if (!r.ok) return TL.toast(r.msg, 'err');
-    const was = (u.items || []).slice(); u.items = r.items; s.items.splice(itemIdx, 1); const late = boardLocked() && s.board.includes(u) && !wearNow(u, was); // LoL Wiki: champions can be equipped before or during combat if (r.combined) fireAug('craft', { item: r.combined }); log(`${TL.data.itn(id)} → ${TL.data.name(TL.data.champ(u.champ))}${r.combined ? ` (${TL.data.name(r.combined)} 완성)` : ''}${late ? ' · 다음 라운드부터 적용' : ''}`, 'item'); selItem = null; TL.save(); render();
-    if (late) TL.toast('이번 전투가 아니라 다음 라운드부터 적용돼.');
-  }
-  function combineOnBench(i, j) {
-    const s = S(); const a = s.items[i], b = s.items[j]; const r = TL.data.combine(a, b); if (!r) return TL.toast('조합법이 없는 재료 조합이야.', 'err');
-    s.items = s.items.filter((_, k) => k !== i && k !== j); s.items.push(r.id); fireAug('craft', { item: r.id }); log(`아이템 조합: ${TL.data.name(r)} (훈련 편의 기능 — 실제 게임은 유닛에 장착해 조합)`, 'item'); TL.save(); render();
+    const was = (u.items || []).slice(); u.items = r.items; s.items.splice(itemIdx, 1); const own = boardLocked() && s.board.includes(u), f = own && liveRes?.units.find(x => x.side === 'P' && x.startPos === u.pos && x.champ && !x.clone); if (own) wearNow(u, was); // LoL Wiki: champions can be equipped before or during combat
+    if (r.combined) fireAug('craft', { item: r.combined }); log(`${TL.data.itn(id)} → ${TL.data.name(TL.data.champ(u.champ))}${r.combined ? ` (${TL.data.name(r.combined)} 완성)` : ''}`, 'item'); TL.save(); render(); TL.ingame.wear(uid, f && livePlayer?.nodes[f.id] ? { id: f.id, player: () => livePlayer } : null);
   }
 
 
@@ -650,7 +651,6 @@
     const selected = eligible.filter(u => u.bias);
     selected.slice(available).forEach(u => { u.bias = false; });
     s.cons = s.cons || consInit(); s.cons.bias = available; trk().biasGiven = available;
-    if (!available && selCons === 'bias') selCons = null;
     return { available, selected: Math.min(selected.length, available) };
   }
   function syncPersistentAugments() {
@@ -1413,7 +1413,7 @@
     s.carouselOrder.forEach(who => {
       if (who === 'me' || !s.bots[who]?.alive || t < T.at(who) || carDone(who)) return;
       const g = s.car.go[who];
-      if (!g || s.carousel[g.k].takenBy) { const k = botCarouselChoice(s.bots[who]); if (k != null) s.car.go[who] = { k, at: t + (g ? .8 : 1.1 + Math.random() * 1.2) }; } // somebody was faster: the next best one
+      if (!g || s.carousel[g.k].takenBy) { const k = botCarouselChoice(s.bots[who]); if (k != null) s.car.go[who] = { k, at: t + TL.concert.eta(who, k) + (g ? 0 : .1 + Math.random() * .7) }; } // somebody was faster: the next best one
       else if (t >= g.at) { botCarouselPick(s.bots[who], g.k); changed = true; }
     });
     if (changed) TL.save();
@@ -2281,7 +2281,7 @@
     const s = S(); const R = TL.data.rules();
     if (mpOn() && !mpAdvancing) { // lockstep: the round ends for everyone on the host's clock
       if (s.mp.awaitNext !== rid()) { s.mp.awaitNext = rid(); TL.mp.send('host', { k: 'done', r: rid(), seat: s.mp.seat }); }
-      s.phase = 'mpnext'; sel = null; selItem = null; TL.save(); render(); return;
+      s.phase = 'mpnext'; sel = null; TL.save(); render(); return;
     }
     if (s.bots.every(b => !b.alive)) return gameOver();
     s.prevRid = rid(); s.round++; if (s.round > E.roundsInStage(s.stage)) { s.stage++; s.round = 1; }
@@ -2291,7 +2291,7 @@
     else startPlanning(false);
     if (E.roundType(s.stage, s.round) === 'pvp') s.nextOpp = mpOn() ? null : pickOpp();
     if (mpOn() && s.mp.host) mpHostPhase();
-    sel = null; selItem = null; TL.save(); render();
+    sel = null; TL.save(); render();
   }
   function gameOver() {
     const s = S(); const alive = s.bots.filter(b => b.alive).length; s.placement = s.hp > 0 ? 1 : alive + 1; s.phase = 'over'; sel = null; s.hp = Math.max(0, s.hp);
@@ -2609,9 +2609,8 @@
     s.augments.push({ id, name: a.name, tier: a.tier, at: rid(), reason });
     TL.state.augLab.history.unshift({ id: TL.uid('a'), date: new Date().toISOString(), offers: s.augOffer.map(x => TL.data.aug(x)?.name), picked: a.name, pickedTier: a.tier, reason, ctx: { stage: rid(), hp: s.hp, gold: s.gold, level: s.level, streak: s.streak, source: 'sim' } });
     log(`증강 선택: ${TL.data.name(a)} (${TL.data.tierKo(a.tier)})`, 'aug'); s.augOffer = []; s.phase = 'planning';
-    const pr = TL.augGrant.parse(a); s._lastChamp = null; const got = applyGrants(pr.grants, { id }); registerAugmentEffects(a, pr);
+    const pr = TL.augGrant.parse(a); s._lastChamp = null; applyGrants(pr.grants, { id }); registerAugmentEffects(a, pr);
     TL.save(); render();
-    TL.toast(got.length ? `증강 즉시 보상 지급: ${got.filter(Boolean).slice(0, 4).join(', ')}${got.length > 4 ? ' …' : ''}` : '즉시 지급 보상이 없는 증강이야.', got.length ? 'ok' : '');
   }
 
   /* ---------- render ---------- */
@@ -2659,8 +2658,8 @@
     ${oppName && !scoutBot ? `<div class="ig-vs">vs <b>${TL.esc(oppName)}</b></div>` : ''}
     ${s.mp ? `<div class="ig-mp"><b>방 ${TL.esc(s.mp.room)}</b> · ${s.mp.ended ? '종료됨 — 다른 자리는 AI가 이어서 플레이' : TL.mp && TL.mp.connected() ? '연결됨' : TL.mp && TL.mp.reconnecting && TL.mp.reconnecting() ? '재연결 중…' : '<b class="red-t">연결 끊김</b> <button class="xs" id="mpLocal">로컬 AI로 계속</button>'}${s.mp.spec ? ' · 관전' : ''}</div>` : ''}
 
-    <div class="hud-inv" title="${selItem != null ? '아이템 선택됨 → 유닛 클릭 / 다른 재료 클릭 시 조합' : '아이템: 클릭 후 유닛 클릭, 또는 드래그 · 재료 2개 클릭 = 조합'}"><i></i><i></i><i></i><div class="hud-items">
-        <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type} ${selItem === k ? 'sel' : ''}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}">${TL.ui.item(i)}</span>`; }).join('')}</div>${consHTML()}
+    <div class="hud-inv"><i></i><i></i><i></i><div class="hud-items">
+        <div class="itembench" id="sItems">${s.items.map((i, k) => { const it = TL.data.item(i); return `<span class="itm icon ${it?.type}" draggable="true" data-item="${i}" data-from="sim" data-idx="${k}">${TL.ui.item(i)}</span>`; }).join('')}</div>${consHTML()}
         ${'<span class="ig-slot"></span>'.repeat(Math.max(0, 10 - s.items.length - Object.keys(CONS_KO).filter(k => s.cons[k] > 0).length))}</div></div>
     <div class="hud-traits">${hudTraitsHTML(viewedTraits, port)}<div class="ig-extra">${scoutBot ? '' : set19HTML(viewedTraits, true)}</div></div>
     ${lobbyHTML()}
@@ -2676,11 +2675,11 @@
     <div class="ig-sel" id="sSel"></div>
     ${auto ? '' : `<button class="ig-go" id="sFight" ${s.phase !== 'planning' ? 'hidden' : ''} title="Space">${type === 'pve' ? 'PvE 전투' : '전투 시작'}</button>`}
     ${s.phase === 'encounter' && !mpOn() && !timerOn() ? '<button class="ig-go" id="sEncGo">1-2로 진행</button>' : s.phase === 'over' && s.overView === 'watch' ? '<button class="ig-go" id="sLeave">나가기</button>' : ''}
-    ${scoutBot || stagePhase() ? `<button type="button" class="hb cc-shop ${!scoutBot && !onStage() ? 'to-stage' : ''}" id="sGoField" aria-label="${!scoutBot && !onStage() ? '무대로 돌아가기' : '내 전장으로 이동'}"></button>` : ''}
+    ${scoutBot || s.phase === 'carousel' || stagePhase() && !onStage() ? `<button type="button" class="hb cc-shop ${!onStage() && (!scoutBot || s.phase === 'encounter') ? 'to-stage' : ''}" id="sGoField" aria-label="${!onStage() && (!scoutBot || s.phase === 'encounter') ? '무대로 돌아가기' : '내 전장으로 이동'}"></button>` : ''}
     ${shopOK() && !scoutBot ? `<div class="hud-dock">${shopHTML()}</div>` : ''}${choiceHTML() || bandHTML()}
     <details class="tft-tools" id="sTools" ${toolsOpen ? 'open' : ''}><summary>도구 · 기록 · 규칙 <span class="tiny">롤다운 계산 · 해금 · 증강 수동 보정 · 로그 · 단축키</span><b>닫기</b></summary>
       ${toolsOpen ? `<div class="tools-grid">
-        <div class="panel"><h3>규칙 · 단축키</h3><div class="tiny">단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 전략가 이동 · 아이템 우클릭 = 조합표 · 드래그로 배치 · 상점으로 드래그 = 판매</div>
+        <div class="panel"><h3>규칙 · 단축키</h3><div class="tiny">단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 가리킨 기물 판매 · <span class="kbd">W</span> 가리킨 기물 배치/회수 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 전략가 이동 · 아이템 우클릭 = 조합표 · 드래그로 배치 · 상점으로 드래그 = 판매</div>
           <div class="notice purple tiny"><b>실제 규칙 적용 (${TL.esc(TL.data.patchLabel(TL.data.rules().meta?.patch || ''))})</b>: 1-1 조우자·증강 등급 순서·스테이지 피해·XP 표·상점 확률·풀 크기(7코 포함)·회전초밥 크기·조우자 효과표(골드 구독·비트 발사) — Set 19 표·Riot 19.1 노트 / 수입·이자·연속 보너스·판매가 — Set 18 값 유지. ${s.combatMode === 'battle' ? '<b>실전 전투</b>: 헥스 전투 엔진(실제 스탯·스킬 수치·아이템·특성 수치, 이동/마나 규칙은 모델) · 상대 7명 = 라이브 티어덱(Blitz) 레벨별 실제 배치 · 봇끼리도 전투. ' : ''}<b>훈련용 모델</b>: ${s.combatMode === 'battle' ? '' : '전투 결과 추정, '}봇의 성장(별·아이템 속도), PvE 전리품, 회전초밥 챔피언 구성, 시작 챔피언 선정(무작위 1코스트, 추론), 다른 플레이어의 풀 사용량.</div>
           <div class="tiny" style="margin-top:6px">이번 라운드 종료 예상 수입(지출 없음 가정): 기본 ${E.passiveIncome(s.stage, s.round + 1 > E.roundsInStage(s.stage) ? 1 : s.round + 1)} + 이자 ${nextInterest} + 연속 ${E.streakGold(s.streak + (s.streak >= 0 ? 1 : -1))}(결과에 따라)</div>
           <div class="tiny" style="margin-top:4px">훈련용 전투력: 내 보드 <b>${me.p.toFixed(1)}</b> · 이 라운드 표준 상대 <b>${typ.p.toFixed(1)}</b> (Lv${typ.units} 기준)</div></div>
@@ -2943,11 +2942,11 @@
           if (!id) return '<div class="sc-empty"></div>';
           if (String(id).startsWith('inst:')) {
             const k = +id.split(':')[1];
-            return `<button class="hb sc sc-r${k} inst" data-buy="${i}" title="신비로운 악기 — 1~5등급 모두 무료. 등급별 1개만 보유 가능. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금."><span class="sc-art"><img class="fb" src="${TL.img.INSTRUMENT}" alt="" draggable="false" onerror="this.remove()"></span><span class="sc-fr"></span><span class="sc-nm">신비로운 악기 ${k}등급</span><span class="sc-cost">${cost(0)}</span></button>`;
+            return `<button class="hb sc sc-r${k} inst" data-buy="${i}" draggable="true" title="신비로운 악기 — 1~5등급 모두 무료. 등급별 1개만 보유 가능. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금."><span class="sc-art"><img class="fb" src="${TL.img.INSTRUMENT}" alt="" draggable="false" onerror="this.remove()"></span><span class="sc-fr"></span><span class="sc-nm">신비로운 악기 ${k}등급</span><span class="sc-cost">${cost(0)}</span></button>`;
           }
           const own = ownedCopies(id), up = shopUpgradePreview(id), mine = targetParty().includes(id);
           return shopCard(TL.data.champ(id), {
-            attr: `data-buy="${i}" ${s2.gold < TL.data.champ(id).cost ? 'data-poor="1"' : ''}`,
+            attr: `data-buy="${i}" ${s2.gold < TL.data.champ(id).cost ? 'data-poor="1"' : 'draggable="true"'}`,
             cls: `${own ? 'owned' : ''} ${up ? 'upgrade-ready upgrade-' + up : ''}`, tip: ` · 보유 ${own}장 · 풀 ${s2.pool[id]}장`,
             extra: `${up ? `<span class="up-beam"></span><span class="up-stars" role="img" aria-label="구매하면 ${up}성 완성"></span>` : ''}${mine ? '<span class="sc-mark" title="목표 파티">✦</span>' : ''}`
           });
@@ -3031,7 +3030,7 @@
     TL.planner.bind(TL.$('#view-sim') || document);
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
     TL.$$('[data-scout-self]').forEach(b => b.onclick = () => scout(null));
-    q('#sGoField', () => scout(scoutTarget == null && away === rid() ? 'stage' : 'self')); q('#sTraitMore', () => { traitPage++; render(); });
+    q('#sGoField', () => scout(S().phase === 'encounter' || scoutTarget == null && away === rid() ? 'stage' : 'self')); q('#sTraitMore', () => { traitPage++; render(); });
     q('#sRecap', () => { if (!liveRes) return TL.toast('전투 중에 볼 수 있어.'); meterOpen = !meterOpen; paintMeter(); }); paintMeter();
     const arena = TL.$('#sArena');
     if (arena && liveRes && !keptCombat) { playFight(); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
@@ -3041,21 +3040,21 @@
     q('#sCpSave', () => { s.decisions.push({ r: s.pendingCheckpoint.r, q: s.pendingCheckpoint.q, note: TL.$('#sCpNote').value, hp: s.hp, gold: s.gold, level: s.level, lowHp: s.pendingCheckpoint.lowHp }); s.pendingCheckpoint = null; TL.save(); render(); });
     q('#sCpSkip', () => { if (s.pendingCheckpoint.lowHp) s.decisions.push({ r: s.pendingCheckpoint.r, q: s.pendingCheckpoint.q, note: '(건너뜀)', lowHp: true }); s.pendingCheckpoint = null; TL.save(); render(); });
     q('#sLeave', () => { s.overView = 'end'; scoutTarget = null; render(); }); q('#sWatch', () => { s.overView = 'watch'; render(); });
-    TL.$$('[data-buy]').forEach(b => b.onclick = () => buy(+b.dataset.buy));
+    TL.$$('[data-buy]').forEach(b => {
+      const i = +b.dataset.buy, id = s.shop[i]; b.onclick = () => buy(i);
+      b.ondragstart = e => { TL.ingame.onCardDrag(e, b, () => { if (S() === s && s.shop[i] === id) buy(i); }); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'shop' })); };
+    });
     TL.$$('[data-augt]').forEach(b => b.onclick = () => { genAugOffer(b.dataset.augt || null); TL.save(); render(); });
     TL.$$('[data-augre]').forEach(b => b.onclick = () => { rerollAug(+b.dataset.augre); TL.save(); render(); });
     q('#sChooseHide', () => TL.$('.choose')?.classList.toggle('off'));
     q('#sEncGo', () => { s.history.push({ r: rid(), type: 'encounter' }); log('1-1 종료 → 1-2', 'sys'); nextRound(); });
     TL.$$('[data-aug]').forEach(b => b.onclick = () => pickAug(b.dataset.aug, ''));
-    const shopPanel = TL.$('#sShopPanel'); if (shopPanel) { shopPanel.ondragover = e => { e.preventDefault(); shopPanel.classList.add('sellhint'); }; shopPanel.ondragleave = e => { if (!shopPanel.contains(e.relatedTarget)) shopPanel.classList.remove('sellhint'); }; shopPanel.ondrop = e => { shopPanel.classList.remove('sellhint'); let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } if (d.kind === 'unit') sell(d.uid); }; }
-    const click = zone => (p, uid) => {
-      if (isObj(uid)) { if (sel) moveUnit(sel, { zone, pos: p }); return; } if (isObj(sel)) sel = null;
-      if (selCons && uid) return useCons(selCons, uid);
-      if (selItem != null && uid) return equipFromBench(selItem, uid);
-      if (uid) { sel = sel === uid ? null : uid; return render(); }
-      if (sel) return moveUnit(sel, zone === 'board' ? { zone, pos: p } : { zone, slot: p });
+    const shopPanel = TL.$('#sShopPanel'); if (shopPanel) { shopPanel.ondragover = e => { e.preventDefault(); if (TL.ingame.dragging() !== 'unit') return; shopPanel.classList.add('sellhint'); }; shopPanel.ondragleave = e => { if (!shopPanel.contains(e.relatedTarget)) shopPanel.classList.remove('sellhint'); }; shopPanel.ondrop = e => { shopPanel.classList.remove('sellhint'); let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } if (d.kind === 'unit') sell(d.uid); }; }
+    const click = (p, uid) => {
+      const to = !uid || isObj(uid) || sel === uid ? null : uid; if (to !== sel) { sel = to; render(); } // a click only opens or closes the champion's panel; champions, items and objects are moved by dragging
     };
-    const isObj = id => String(id || '').startsWith('obj:'), drop = (d, t) => { if (isObj(t.uid) && d.kind === 'item') return; if (d.uid === 'meep') return; if (isObj(d.uid)) return t.zone === 'board' ? moveObj(d.uid, t.pos) : undefined; if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return TL.toast('아이템은 유닛 위에 놓아 줘.'); return equipFromBench(+d.idx, t.uid); } };
+    const isObj = id => String(id || '').startsWith('obj:'), drop = (d, t) => { if (isObj(t.uid) && ['item', 'cons'].includes(d.kind)) return; if (d.kind === 'cons') return t.uid ? dropCons(d.cons, t.uid) : undefined; if (d.uid === 'meep') return; if (isObj(d.uid)) return t.zone === 'board' ? moveObj(d.uid, t.pos) : undefined; if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return; return s.items[+d.idx] === d.item ? equipFromBench(+d.idx, t.uid) : undefined; } };
+    TL.ingame.wearer(uid => uid ? findU(uid) : null);
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
     const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [];
     const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live || stage), view = homeStage.view;
@@ -3068,8 +3067,8 @@
       units3d.push(...TL.ingame.bench(benchEl, enemyBench, view, { flip: true, readOnly: true }));
     } else {
       const act = { selected: sel, onDrop: busy ? null : drop, onRemove: busy ? null : sell };
-      if (!live) units3d.push(...TL.ingame.board(boardEl, s.board, view, { ...act, objects: s.phase === 'over' ? [] : syncObjs(), onRemove: busy ? null : id => { if (!isObj(id)) sell(id); }, onClick: busy ? null : click('board') }));
-      units3d.push(...TL.ingame.bench(benchEl, s.bench, view, { ...act, meeps: s.meeps || 0, onClick: busy ? null : click('bench') }));
+      if (!live) units3d.push(...TL.ingame.board(boardEl, s.board, view, { ...act, objects: s.phase === 'over' ? [] : syncObjs(), onRemove: busy ? null : id => { if (!isObj(id)) sell(id); }, onClick: busy ? null : click }));
+      units3d.push(...TL.ingame.bench(benchEl, s.bench, view, { ...act, meeps: s.meeps || 0, onClick: busy ? null : click }));
     }
     TL.$('.ig-golds').innerHTML = TL.ingame.gold(view, s.gold, viewBot ? viewBot.gold || 0 : null);
     const count = TL.$('.ig-count'), used = usedTeamSlots(s.board), max = maxTeamSlots();
@@ -3083,7 +3082,7 @@
     }
     if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
     TL.ingame.orbs(viewBot ? [] : s.orbs || [], openOrb);
-    if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, u => { const own = s.board.find(x => x.pos === u.startPos); if (!own) return; if (selItem != null) equipFromBench(selItem, own.id); }, (d, u) => { const own = d.kind === 'item' && d.from === 'sim' && s.board.find(x => x.pos === u.startPos); if (own) equipFromBench(+d.idx, own.id); });
+    if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, (d, u, uid) => { const own = u ? s.board.find(x => x.pos === u.startPos) : uid && findU(uid); if (!d) return own; if (own && d.kind === 'item' && d.from === 'sim' && s.items[+d.idx] === d.item) equipFromBench(+d.idx, own.id); });
     if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
     { const io = !viewBot && !stage && TRS(s.board).find(x => x.name === 'Ionic Spark' && x.active >= 0), v = live && livePlayer ? livePlayer.view : view; if (io) TL.traitFx.fans(v, 5 + 2 * io.active).forEach((f, i) => units3d.push({ id: 'fan' + i, monster: true, name: '열혈 팬', star: 1, side: i % 2 ? 'P' : 'E', at: f.at, node: f.node })); }
     if (live) { if (!viewBot) livePlayer?.statics(units3d); } else if (!stage) homeStage.d3.statics(units3d);
@@ -3100,13 +3099,13 @@
       }
     }
     TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
-    TL.$$('[data-cons]').forEach(b => b.onclick = () => { selCons = selCons === b.dataset.cons ? null : b.dataset.cons; selItem = null; render(); });
+    TL.$$('[data-cons]').forEach(b => { b.ondragstart = e => { TL.ingame.onItemDrag(e, b); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'cons', cons: b.dataset.cons })); }; });
     TL.$$('[data-cons-info]').forEach(b => b.onclick = () => {
       const key = b.dataset.consInfo; if (!CONS_KO[key]) return;
       TL.modal(`${CONS_KO[key]} 효과`, consInfoHTML(key), { buttons: [{ label: '닫기' }] });
     });
     TL.$$('[data-pickc]').forEach(b => b.onclick = () => { if (!s.choices.length) return; takeChoice(b.dataset.pickc); TL.save(); render(); });
-    TL.$$('#sItems [data-idx]').forEach(x => { x.onclick = () => { const k = +x.dataset.idx; if (selItem != null && selItem !== k) { const a = TL.data.item(s.items[selItem]), b = TL.data.item(s.items[k]); if (a?.type === 'component' && b?.type === 'component') { const i = selItem; selItem = null; return combineOnBench(i, k); } } selItem = selItem === k ? null : k; render(); }; x.ondragstart = e => { TL.ingame.onItemDrag(e, x); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); }; });
+    TL.$$('#sItems [data-idx]').forEach(x => { x.ondragstart = e => { TL.ingame.onItemDrag(e, x); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); }; });
     const us = TL.$('#sUnlockSel'); if (us) us.onchange = () => { const c = TL.data.champ(us.value); TL.$('#sUnlockCond').textContent = c ? '조건: ' + (c.unlockCondition || '미공개') : ''; };
     q('#sUnlock', () => { const id = TL.$('#sUnlockSel').value; const c = id && TL.data.champ(id); if (!c || s.unlocked[id]) return; s.unlocked[id] = true; s.guaranteed.push(id); log(`해금 처리: ${TL.data.name(c)} (다음 상점 1장 보장)`, 'sys'); showChampionUnlock(c); TL.save(); render(); });
     q('#sUnlockPreview', () => { const id = TL.$('#sUnlockSel')?.value; const c = id && TL.data.champ(id); if (!c) return TL.toast('먼저 미리 볼 챔피언을 선택해 줘.'); showChampionUnlock(c); });
@@ -3159,17 +3158,20 @@
       <h4>PvP 결과 (훈련용 전투력 추정)</h4><div class="scroll" style="max-height:200px"><table class="table"><thead><tr><th>라운드</th><th>결과</th><th>피해</th><th>내/상대 전투력</th><th>추정 승률</th><th>골드</th><th>Lv</th></tr></thead><tbody>${pvp.map(h => `<tr><td>${h.r}</td><td class="${h.result === 'win' ? 'green-t' : 'red-t'}">${h.result === 'win' ? '승' : '패'}</td><td>${h.dmg || ''}</td><td>${h.me} / ${h.opp}</td><td>${Math.round(h.p * 100)}%</td><td>${h.gold}</td><td>${h.level}</td></tr>`).join('')}</tbody></table></div>
       <div class="notice tiny" style="margin-top:8px">체크: ① 50G 이상을 오래 들고 있었는지(초과 골드는 이자 없음) ② 롤다운 전 레벨을 먼저 올렸는지 ③ 체력 40 이하에서 지출을 미루지 않았는지 ④ 판단 포인트 메모와 실제 행동이 일치했는지.</div>`);
   }
+  let mouse = [-1, -1]; document.addEventListener('pointermove', e => { mouse = [e.clientX, e.clientY]; }, { passive: true, capture: true });
+  const under = () => document.elementFromPoint(...mouse)?.closest('#sBoard [data-uid][draggable=true],#sBench [data-uid][draggable=true]')?.dataset.uid; // the champion under the pointer
   V.hotkey = e => {
     const s = S(); if (!s) return;
     if (scoutTarget != null && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) {
-      if (e.key === 'Escape') { e.preventDefault(); return scout(null); }
+      if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); return scout(null); }
       if (e.key === '1' || e.key === '3') { e.preventDefault(); return scout(scoutNeighbor(scoutTarget, e.key === '1' ? -1 : 1)); }
     }
     const k = e.key.toLowerCase();
     if (k === 't' && TL.ingame.canEmote()) { e.preventDefault(); TL.ingame.emoteWheel(); }
     else if (k === 'd') { e.preventDefault(); reroll(); }
     else if (k === 'f') { e.preventDefault(); buyXp(); }
-    else if (k === 'e' && sel) { e.preventDefault(); sell(sel); }
+    else if (k === 'e' && under()) { e.preventDefault(); sell(under()); }
+    else if (k === 'w' && under()) { e.preventDefault(); const id = under(), u = findU(id), at = l => l.find(p => !s.board.some(x => x.pos === p) && !(s.objs || []).some(x => x.pos === p)); if (!u) return; if (s.board.includes(u)) { const slot = s.bench.findIndex(x => !x); if (slot >= 0) moveUnit(id, { zone: 'bench', slot }); } else { const far = (TL.data.champ(u.champ).stats?.range || 1) > 1, pos = at((far ? [3, 2, 1, 0] : [0, 1, 2, 3]).flatMap(row => [3, 2, 4, 1, 5, 0, 6].map(c => row * 7 + c))); if (pos != null) moveUnit(id, { zone: 'board', pos }); } }
     else if (k === ' ' && s.phase === 'planning' && !mpOn() && !timerOn()) { e.preventDefault(); fight(); }
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };

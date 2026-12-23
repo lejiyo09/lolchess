@@ -304,10 +304,9 @@ const { chromium } = require('playwright'); const path = require('path');
     return { crown: crownResult, bias: { available, targetId }, instruments: { generated: generated.filter(x => x === 'inst:2').length, duplicates, ownedDuplicate, keepsExistingSlot, sanitizeKeepsFirst, instrumentPrices } };
   });
   ok('저주받은 왕관 선택 경로: 슬롯 +2 및 PvP 패배 피해 2배, 남작 2칸', specialMechanics.crown.selected && specialMechanics.crown.slots === 7 && specialMechanics.crown.loss === 18 && specialMechanics.crown.usedSlots === 3, JSON.stringify(specialMechanics.crown));
-  await p.click('[data-cons="bias"]');
-  await p.click(`#sBoard [data-uid="${specialMechanics.bias.targetId}"]`);
+  await p.evaluate(id => { const drag = (a, b) => { const A = document.querySelector(a), B = document.querySelector(b); if (!A || !B) return false; const d = new DataTransfer(), r = B.getBoundingClientRect(), at = { bubbles: true, cancelable: true, dataTransfer: d, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; A.dispatchEvent(new DragEvent('dragstart', at)); B.dispatchEvent(new DragEvent('dragover', at)); B.dispatchEvent(new DragEvent('drop', at)); return true; }; drag('[data-cons="bias"]', `#sBoard [data-uid="${id}"]`); }, specialMechanics.bias.targetId);
   const biasUi = await p.evaluate(() => ({ picked: !!TL.state.sim.board.find(u => u.id === 'bias-test-0')?.bias, count: document.querySelector('[data-cons="bias"] .cons-count')?.textContent || '' }));
-  ok('최애 선택기 실제 UI 클릭 → 하트스틸 챔피언 지정', specialMechanics.bias.available === 1 && biasUi.picked && biasUi.count === '1/1명', JSON.stringify(biasUi));
+  ok('최애 선택기 끌어다 놓기 → 하트스틸 챔피언 지정', specialMechanics.bias.available === 1 && biasUi.picked && biasUi.count === '1/1명', JSON.stringify(biasUi));
   await p.evaluate(() => {
     const s = TL.state.sim; const u = s.board.find(x => x.bias);
     s.board = s.board.filter(x => x !== u); s.bench[0] = u; TL.views.sim.render();

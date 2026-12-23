@@ -100,6 +100,9 @@
   }
   const hasIt = (u, id) => u.items.includes(id);
   const nIt = (u, id) => u.items.filter(i => i === id).length;
+  /* The yellow number under an item on the unit bar: attack speed gained by Guinsoo's Rageblade in %, stacks of Titan's Resolve and Kraken's Fury */
+  const COUNT = { 'guinsoos-rageblade': u => 7 * (u.st.sec || 0), 'radiant-guinsoos-rageblade': u => 16 * (u.st.sec || 0), 'titans-resolve': u => u.st.titan, 'krakens-fury': u => u.st.kraken };
+  const countsOf = u => (u.st ? u.items.slice(0, 3).filter(i => COUNT[i]).map(i => COUNT[i](u)) : []);
 
   /* ---------- traits ---------- */
   function traitFx(effect) { // plain stat words of a trait tier → stat bonus
@@ -475,7 +478,7 @@
     const shieldOf = u => u.shields.reduce((a, s) => a + s.v, 0);
     let snaps = 0; const tally = () => all.filter(u => !u.monster).map(u => [u.id, ...(u.by || [0, 0, 0]).map(Math.round), Math.round(u.taken || 0), Math.round(u.recv || 0)]);
     const by = (u, type, v) => { (u.by = u.by || [0, 0, 0])[type === 'physical' ? 0 : type === 'magic' ? 1 : 2] += v; };
-    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally() }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0]), e: ev.splice(0), ...(all.some(u => u.ball && u.alive) ? { b: all.filter(u => u.ball && u.alive).map(u => [u.id, u.ball.r, u.ball.c]) } : {}) }); // b: disco balls
+    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally() }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0, ...(countsOf(u).length ? [countsOf(u)] : [])]), e: ev.splice(0), ...(all.some(u => u.ball && u.alive) ? { b: all.filter(u => u.ball && u.alive).map(u => [u.id, u.ball.r, u.ball.c]) } : {}) }); // b: disco balls
     const setAd = u => { u.ad = u.baseAd * (1 + u.adp / 100); }, setAs = u => { if (u.champ === 'jhin') { const e = u.asB * 0.8 - (u.asConv || 0); u.asConv = (u.asConv || 0) + e; u.adp += e; setAd(u); u.as = u.baseAs; return; } u.as = u.baseAs * (1 + u.asB / 100); }; // Jhin: 1% bonus Attack Speed → 0.8% Attack Damage
     const hpPct = u => u.hp / u.maxHp;
     const armorOf = u => u.armor * (u.deb.sunder > t ? 0.7 : 1), mrOf = u => u.mr * (u.deb.shred > t ? 0.7 : 1);
@@ -980,7 +983,7 @@
         if (u.augGraceActive && t >= u.augGraceUntil) { u.asB -= u.augSpecials.challengerGrace.as || 30; setAs(u); u.augGraceActive = false; }
         if (u.deb.burn && u.deb.burn.until > t) direct(u.deb.burn.src, u, u.maxHp * u.deb.burn.pct / 100);
         if (!u.alive) return;
-        if (u.asRamp) { u.asB += u.asRamp; setAs(u); }
+        if (u.asRamp) { u.asB += u.asRamp; setAs(u); if (u.st && u.items.some(i => i.endsWith('guinsoos-rageblade'))) u.st.sec = (u.st.sec || 0) + 1; }
         if (sec % 5 === 0) { const n = nIt(u, 'archangels-staff'); if (n) u.ap += 20 * n; }
         if (sec % 2 === 0 && hasIt(u, 'dragons-claw')) heal(u, u.maxHp * 0.025);
         if (hasIt(u, 'spirit-visage')) heal(u, (u.maxHp - u.hp) * 0.02);
@@ -1129,12 +1132,12 @@
     const tfx = TL.traitFx?.battle(el.querySelector('.ar-field'), view, res), vfx = TL.abilityFx?.(el.querySelector('.ar-field'), view, res);
     const pos = (r, c) => view.style(r, c) + ';z-index:' + (2 + r); // nearer rows in front
     // Only what changed is written, and nothing asks for the layout while the models are drawn: ten times a second this adds up
-    const parts = Object.fromEntries(Object.entries(nodes).map(([id, n]) => [id, { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), was: {} }]));
+    const parts = Object.fromEntries(Object.entries(nodes).map(([id, n]) => [id, { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), ct: n.querySelectorAll('.ub-n'), was: {} }]));
     const put = (p, k, el, w) => { if (el && p.was[k] !== w) { p.was[k] = w; el.style.width = w + '%'; } };
     const swing = (id, cls) => { const n = nodes[id]; if (n && !n.classList.contains('is3d')) { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); } };
     function draw(f) {
       const seen = new Set(f.u.map(x => x[0])); Object.keys(nodes).forEach(id => { const v = seen.has(id) ? '' : 'hidden', p = parts[id]; if (p.was.v !== v) { p.was.v = v; nodes[id].style.visibility = v; } }); // summons appear mid-combat
-      f.u.forEach(([id, r, c, hp, sh, mp, al]) => { const n = nodes[id]; if (!n) return; const u = U[id], p = parts[id], at = r * 99 + c; if (p.was.at !== at) { p.was.at = at; n.style.cssText = pos(r, c); } if (p.was.al !== !!al) { p.was.al = !!al; n.classList.toggle('dead', !al); }
+      f.u.forEach(([id, r, c, hp, sh, mp, al, ct]) => { const n = nodes[id]; if (!n) return; const u = U[id], p = parts[id], at = r * 99 + c; if (ct) { const k = ct.join(); if (p.was.ct !== k) { p.was.ct = k; ct.forEach((v, i) => { if (p.ct[i]) p.ct[i].textContent = v; }); } } if (p.was.at !== at) { p.was.at = at; n.style.cssText = pos(r, c); } if (p.was.al !== !!al) { p.was.al = !!al; n.classList.toggle('dead', !al); }
         put(p, 'hp', p.hp, +(hp / u.maxHp * 100).toFixed(2)); put(p, 'sh', p.sh, +Math.min(100, sh / u.maxHp * 100).toFixed(2));
         put(p, 'mp', p.mp, u.maxMana ? +Math.min(100, mp / u.maxMana * 100).toFixed(2) : 0); });
       tfx?.frame(f); if (!done) vfx?.frame(f, speed);
@@ -1162,11 +1165,11 @@
       next.units.forEach(u => {
         const was = U[u.id], n = nodes[u.id]; U[u.id] = u; if (u.maxHp === was.maxHp && String(u.items) === String(was.items)) return;
         const bar = n.querySelector('.ub'), head = bar.style.getPropertyValue('--head'); bar.insertAdjacentHTML('afterend', TL.ui.unitBar({ star: u.monster ? 0 : u.star, maxHp: u.maxHp, hasMana: !!u.maxMana, items: u.items })); bar.remove();
-        if (head) n.querySelector('.ub').style.setProperty('--head', head); Object.assign(parts[u.id], { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), was: {} });
+        if (head) n.querySelector('.ub').style.setProperty('--head', head); Object.assign(parts[u.id], { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), ct: n.querySelectorAll('.ub-n'), was: {} });
       });
       res = next; return true;
     }
-    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o) };
+    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];
@@ -1176,5 +1179,5 @@
     return rows.map(r => { const u = U[r[0]], v = val(r), art = TL.img.champ(u.champ), part = kind ? `<i class="k${kind}" style="width:${v / mx * 100}%"></i>` : ['p', 'm', 't'].map((c, i) => `<i class="${c}" style="width:${r[i + 1] / mx * 100}%"></i>`).join('');
       return `<div class="dm-row" title="${TL.esc(u.name)}"><span class="dm-ic cost-${u.cost || 1}">${art ? `<img src="${art}" alt="">` : ''}<em class="s${u.star}">${'★'.repeat(u.star || 1)}</em></span><b>${v.toLocaleString()}</b><span class="dm-bar">${part}</span></div>`; }).join('');
   }
-  TL.battle = { STAR_HP, STAR_AD, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
+  TL.battle = { counts: id => !!COUNT[id], STAR_HP, STAR_AD, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
 })(window.TL);
