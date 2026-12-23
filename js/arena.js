@@ -35,6 +35,9 @@
     const [a, b, c, d, e, f, g, h] = m.map((row, i) => row[8] / row[i]);
     return `matrix3d(${[a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, c, f, 0, 1].map(n => +n.toPrecision(9)).join(',')})`;
   }
+  // Bench slots and gold columns, from the same map data (BenchHomeLocator, GoldMineLocator and their Away twins)
+  const benchXZ = (i, away) => away ? [2801 - i * 187, 2865] : [1204 + i * 187, 1135];
+  const goldXZ = (i, away) => away ? [2916, 2462 - i * 160] : [1104, 1615 + i * 160];
   const image = src => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.alt = ''; i.draggable = false; i.onload = () => ok(i); i.onerror = () => no(new Error('arena image')); i.src = src; });
 
   function view(near) {
@@ -43,14 +46,18 @@
     return {
       near, crop, camera: GAME, unit: HEX,
       // Box of one hex on screen; its centre is where a unit's feet are.
-      style(r, c) {
-        const [x, z] = centre(r, c), p = at(x, 0, z), w = HEX * p.scale, h = w * 0.8;
+      style(r, c) { return this.box(centre(r, c)); },
+      box([x, z], units = HEX) {
+        const p = at(x, 0, z), w = units * p.scale, h = w * 0.8;
         return `left:${pc(p.x - w / 2, crop.w)};top:${pc(p.y - h / 2, crop.h)};width:${pc(w, crop.w)};height:${pc(h, crop.h)}`;
       },
       // Same spot for the 3D layer: hex widths from the board centre, z toward the player
-      spot(r, c) { const [x, z] = centre(r, c); return [(x - MID) / HEX, (MID - z) / HEX]; },
+      spot(r, c) { return this.spotAt(centre(r, c)); },
+      spotAt: ([x, z]) => [(x - MID) / HEX, (MID - z) / HEX],
+      centre, bench: benchXZ, gold: goldXZ,
       // Height of a point h hex widths above a hex, in % of that hex's box (0 = top edge)
-      head(r, c, h) { const [x, z] = centre(r, c), a = at(x, 0, z), b = at(x, h * HEX, z); return 50 - (a.y - b.y) / (HEX * a.scale * 0.8) * 100; },
+      head(r, c, h) { return this.headAt(centre(r, c), h); },
+      headAt([x, z], h) { const a = at(x, 0, z), b = at(x, h * HEX, z); return 50 - (a.y - b.y) / (HEX * a.scale * 0.8) * 100; },
       hexes() {
         const R = HEX / Math.sqrt(3) * 0.92;
         return `<svg class="ar-grid" viewBox="0 0 ${crop.w} ${crop.h}" aria-hidden="true">${Array.from({ length: 56 }, (_, k) => {

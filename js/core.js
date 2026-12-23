@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.45.35';
+  const APP_VERSION = '2.46.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -801,7 +801,9 @@ window.TL = window.TL || {};
       el.innerHTML = html;
       el.classList.toggle('enemy', !!opts.enemy);
       el.classList.toggle('tilt', !opts.mini && !opts.noTilt && TL.state?.settings?.board3d !== false);
-      if (opts.mini) return;
+      if (!opts.mini) TL.board.wire(el, opts);
+    },
+    wire(el, opts) { // clicks and drag & drop for .hex buttons, whatever draws them
       if (opts.readOnly) {
         if (opts.onInspect) TL.$$('.hex.occ', el).forEach(h => {
           h.onclick = () => opts.onInspect(h.dataset.uid);
@@ -813,7 +815,7 @@ window.TL = window.TL || {};
         const pos = +h.dataset.pos;
         h.onclick = () => opts.onClick && opts.onClick(pos, h.dataset.uid || null);
         h.oncontextmenu = e => { e.preventDefault(); if (h.dataset.uid && opts.onRemove) opts.onRemove(h.dataset.uid); };
-        h.ondragstart = e => { e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'unit', uid: h.dataset.uid, from: opts.zone || 'board' })); e.dataTransfer.effectAllowed = 'move'; };
+        h.ondragstart = e => { opts.onDrag?.(e, h); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'unit', uid: h.dataset.uid, from: opts.zone || 'board' })); e.dataTransfer.effectAllowed = 'move'; };
         h.ondragover = e => { e.preventDefault(); h.classList.add('drop'); };
         h.ondragleave = () => h.classList.remove('drop');
         h.ondrop = e => { e.preventDefault(); h.classList.remove('drop'); let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } opts.onDrop && opts.onDrop(d, { zone: opts.zone || 'board', pos, uid: h.dataset.uid || null }); };
@@ -821,6 +823,9 @@ window.TL = window.TL || {};
     },
     renderBench(el, bench, opts = {}) {
       el.innerHTML = bench.map((u, i) => { const ch = u && TL.data.champ(u.champ); const art = u && TL.img.champ(u.champ); return `<div class="slot ${u ? 'occ cost-' + ch?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" data-slot="${i}" ${u ? `data-uid="${u.id}" draggable="${opts.readOnly ? 'false' : 'true'}" title="${TL.esc(TL.data.name(ch) + ' · ' + (ch?.traits || []).map(TL.data.tn).join(', '))}"` : ''} tabindex="0">${u ? `${art ? `<img class="sl-art" src="${art}" alt="" draggable="false" loading="lazy">` : ''}<span class="hs">${'★'.repeat(u.star)}</span><span class="hn">${TL.esc(TL.data.name(ch))}</span>${u.items?.length ? `<span class="hi">${u.items.map(x => TL.ui.item(x)).join('')}</span>` : ''}` : `<span class="dim">${i + 1}</span>`}</div>`; }).join('');
+      TL.board.wireBench(el, opts);
+    },
+    wireBench(el, opts) {
       if (opts.readOnly) {
         TL.$$('.slot', el).forEach(s => { s.onclick = null; s.oncontextmenu = e => e.preventDefault(); s.ondragstart = e => e.preventDefault(); });
         return;
@@ -829,7 +834,7 @@ window.TL = window.TL || {};
         const i = +s.dataset.slot;
         s.onclick = () => opts.onClick && opts.onClick(i, s.dataset.uid || null);
         s.oncontextmenu = e => { e.preventDefault(); if (s.dataset.uid && opts.onRemove) opts.onRemove(s.dataset.uid); };
-        s.ondragstart = e => { e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'unit', uid: s.dataset.uid, from: 'bench' })); };
+        s.ondragstart = e => { opts.onDrag?.(e, s); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'unit', uid: s.dataset.uid, from: 'bench' })); };
         s.ondragover = e => { e.preventDefault(); s.classList.add('drop'); };
         s.ondragleave = () => s.classList.remove('drop');
         s.ondrop = e => { e.preventDefault(); s.classList.remove('drop'); let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } opts.onDrop && opts.onDrop(d, { zone: 'bench', slot: i, uid: s.dataset.uid || null }); };

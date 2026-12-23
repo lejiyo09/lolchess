@@ -950,9 +950,9 @@
   function play(el, res, o = {}) {
     let i = 0, speed = o.speed || 1, timer = null, done = false;
     const U = Object.fromEntries(res.units.map(u => [u.id, u]));
-    const view = TL.arena.view(el.clientWidth > 0 && el.clientWidth < 560);
+    const view = TL.arena.view(o.near ?? (el.clientWidth > 0 && el.clientWidth < 560));
     el.innerHTML = `<div class="arena${view.near ? ' near' : ''}"><div class="ar-field" style="aspect-ratio:${view.crop.w}/${view.crop.h}">${view.hexes()}
-      ${res.units.map(u => { const art = !u.monster && TL.img.champ(u.champ); return `<div class="ar-u ${u.side === 'P' ? 'me' : 'en'} cost-${u.cost || 1}" data-u="${u.id}">${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ar-mon">${TL.esc((u.name || '?').slice(0, 2))}</span>`}<span class="ar-st">${u.monster ? '' : '★'.repeat(u.star)}</span><span class="ar-hp"><i></i><b></b></span>${u.maxMana ? '<span class="ar-mp"><i></i></span>' : ''}</div>`; }).join('')}<div class="ar-fx"></div></div>
+      ${res.units.map(u => { const art = !u.monster && TL.img.champ(u.champ); return `<div class="ar-u ${u.side === 'P' ? 'me' : 'en'} cost-${u.cost || 1}" data-u="${u.id}">${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ar-mon">${TL.esc((u.name || '?').slice(0, 2))}</span>`}<span class="ar-st">${u.monster ? '' : '★'.repeat(u.star)}</span><span class="ar-hp"><i></i><b></b></span>${u.maxMana ? '<span class="ar-mp"><i></i></span>' : ''}${(u.items || []).length ? `<span class="ar-it">${u.items.slice(0, 3).map(i => TL.ui.item(i)).join('')}</span>` : ''}</div>`; }).join('')}<div class="ar-fx"></div></div>
       <div class="ar-bar"><span class="ar-time">0.0s</span><button class="xs" data-sp="1">1×</button><button class="xs" data-sp="2">2×</button><button class="xs" data-sp="4">4×</button><button class="xs" data-sp="skip">결과로 건너뛰기</button><button class="xs ar-3dbtn" type="button" hidden>3D</button></div></div>`;
     const fx = el.querySelector('.ar-fx'); const nodes = Object.fromEntries([...el.querySelectorAll('[data-u]')].map(n => [n.dataset.u, n]));
     view.paint(el.querySelector('.ar-field'));
@@ -976,7 +976,7 @@
     function start() { clearInterval(timer); timer = setInterval(step, 100 / speed); }
     el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; start(); });
     draw(res.frames[0]); start();
-    return { stop: () => { clearInterval(timer); view3d?.stop(); }, finish };
+    return { stop: () => { clearInterval(timer); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list) };
   }
   function meterHTML(res) {
     const side = s => res.units.filter(u => u.side === s).sort((a, b) => b.dealt - a.dealt);

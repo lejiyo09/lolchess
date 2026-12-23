@@ -28,7 +28,8 @@ def main():
                   '<meta name="description" content="TFT Set 19.2 게임 연구 도구 — 단일 HTML 포터블 빌드" />', html)
     html = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n', '', html)
     html = html.replace('게임 연구</small>', '게임 연구 (single-file)</small>')
-    css = read('css/app.css')
+    css = read('css/app.css') + '\n' + read('css/ingame.css')
+    html = html.replace('<link rel="stylesheet" href="css/ingame.css" />', '')
     html = html.replace('<link rel="stylesheet" href="css/app.css" />', '<style>\n' + css + '\n</style>')
 
     def inline(m):

@@ -1,0 +1,222 @@
+/* In-game screen of the simulator. HUD pieces are authored for a 1560x900 window and scaled with --z (js/ingame.js). */
+.ig{--z:1;--u:var(--z);--gold:#c8aa6e;--ink:#0a1417;--line:#4b4a38;--txt:#f0e6d2;--dim:#a09b8c;position:relative;height:calc(100vh - 80px);min-height:420px;overflow:hidden;container-type:size;contain:layout paint;background:radial-gradient(ellipse at 50% 35%,#24382c,#0c1512 55%,#070b0c);color:var(--txt);user-select:none;font-size:13px}
+.ig.ig-full{position:fixed;inset:0;height:auto;min-height:0;z-index:50}
+body.sim-imm nav.side,body.sim-imm .foot{display:none}
+.ig button{font-family:inherit}
+.ig-top,.ig-vs,.ig-mp,.ig-left,.ig-right,.ig-tools,.ig .scout-boardbar,.ig-overlay>*,.ig-sel,.ig-go,.ig .shop-dock,.ig-result,.ig #sMeter,.ig .ar-bar{zoom:var(--z)}
+
+/* ---- arena ---- */
+.ig-stage{position:absolute;left:0;right:0;margin-inline:auto;top:-3.5cqh;width:min(100cqw,calc(88cqh * 1390 / 940));aspect-ratio:1390/940}
+.ig .ar-field{height:100%;border:0;border-radius:0;background:none;overflow:visible}
+.ig .ar-field::after{content:none}
+.ig .arena{height:100%}
+.ig .ar-scene{-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 11%,#000 89%,transparent 99%);mask-image:linear-gradient(90deg,transparent 1%,#000 11%,#000 89%,transparent 99%)}
+.ig.ig-live:not(.ig-scout) .ig-home .ar-field{visibility:hidden}
+.ig.ig-scout #sArena{display:none}
+.ig-home .ar-hex{transition:fill .15s,stroke .15s}
+.ig-home .ar-hex.en{visibility:hidden}
+.ig.ig-scout .ig-home .ar-hex.en{visibility:visible}.ig.ig-scout .ig-home .ar-hex.me{visibility:hidden}
+.ig:not(.ph-planning):not(.ig-scout) .ig-home .ar-hex{opacity:.45}
+.ig.is-drag .ig-home .ar-hex.me{stroke:rgba(90,225,240,.9);fill:rgba(40,150,165,.16)}
+.gf-board.ig-stage{pointer-events:none;z-index:3}
+.gf-board #sBoard,.gf-board #sBench,.ig-golds{position:absolute;inset:0;margin:0;padding:0}
+
+.ig .hex,.ig .slot{all:unset;box-sizing:border-box;position:absolute;display:block;pointer-events:none;cursor:pointer}
+.ig .hex,.ig .slot,.ig .hex:hover{background:none!important;outline:0!important;box-shadow:none!important}
+.ig .hex::before,.ig .hex::after,.ig .slot::before,.ig .slot::after{content:none}
+.ig-hit{position:absolute;inset:0;pointer-events:auto;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.ig .slot .ig-hit{clip-path:none;inset:3% 6%}
+.ig-tall{position:absolute;left:18%;right:18%;top:var(--head,10%);bottom:30%;pointer-events:auto}
+.ig .hex.empty:hover .ig-hit,.ig .slot:not(.occ):hover .ig-hit{background:rgba(110,220,235,.16)}
+.ig .hex.drop .ig-hit,.ig .slot.drop .ig-hit{background:rgba(110,230,245,.42)}
+.ig .sel .ig-hit{background:radial-gradient(ellipse,rgba(255,214,110,.15) 40%,rgba(255,214,110,.6) 72%,transparent 74%)}
+.ig .occ::before{content:"";position:absolute;left:17%;right:17%;top:23%;bottom:23%;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 72%)}
+.ig-face{position:absolute;left:50%;top:50%;width:56%;aspect-ratio:1;transform:translate(-50%,-62%);border-radius:50%;overflow:hidden;border:2px solid var(--cc);background:#10191c;box-shadow:0 3px 8px #000a;display:grid;place-items:center;font-size:11px}
+.ig-face img{width:100%;height:100%;object-fit:cover}
+.is3d>.ig-face{display:none}
+.ig-plate{position:absolute;left:50%;bottom:calc(100% - var(--head,8%) + 2px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;width:calc(62px * var(--u));pointer-events:none}
+.ig-stars{font-size:calc(11px * var(--u));line-height:1;letter-spacing:-1px;color:#d08b52;text-shadow:0 0 2px #000,0 1px 2px #000}
+.ig-stars.s2{color:#cfe0ea}.ig-stars.s3{color:#ffd45c}
+.ig-hp{width:100%;height:calc(7px * var(--u));padding:1px;background:#0b0f10;border-radius:2px;box-shadow:0 0 0 1px #000}
+.ig-hp i{display:block;height:100%;border-radius:1px;background:repeating-linear-gradient(90deg,transparent 0 14%,#0007 14% 15.5%),linear-gradient(#6fe07f,#2fa544)}
+.ig.ig-scout .gf-board .ig-hp i{background:repeating-linear-gradient(90deg,transparent 0 14%,#0007 14% 15.5%),linear-gradient(#f0776a,#b8342f)}
+.ig-items{display:flex;gap:1px}
+.ig-items .ii,.ar-it .ii{width:calc(17px * var(--u));height:calc(17px * var(--u));border-radius:2px;box-shadow:0 0 0 1px #000}
+.ig-name{display:none}
+.ig .occ:hover .ig-name{display:block;position:absolute;left:50%;top:86%;transform:translateX(-50%);padding:1px 7px;border-radius:3px;background:#050a0cdd;font-size:calc(12px * var(--z));font-weight:700;white-space:nowrap;z-index:2}
+.ig-gold{position:absolute}
+.ig-gold i{position:absolute;width:44%;height:36%;border-radius:50%;background:radial-gradient(circle at 38% 30%,#fff3b5,#f3c14a 42%,#a26a14 85%);box-shadow:0 2px 3px #0009,0 0 8px #ffc94a77;left:28%;top:0}
+.ig-gold i:nth-child(1){left:10%;top:22%}.ig-gold i:nth-child(2){left:46%;top:24%}
+.ig-count{position:absolute;left:50.4%;top:44%;transform:translate(-50%,-50%);font-size:calc(58px * var(--u));font-weight:900;color:#fff6;letter-spacing:.06em;text-shadow:0 2px 5px #0008}
+.ig-count.over{color:#ff7a6ab5}
+
+/* ---- fight ---- */
+.ar-it{position:absolute;top:calc(var(--head,12%) + 1px);display:flex;gap:1px;z-index:1}
+.ig .ar-it{margin-top:3px}
+.ig .combat-panel{display:contents}
+.ig .ar-hp{height:max(3px,calc(7px * var(--u)));box-shadow:0 0 0 1px #000}
+.ig .ar-bar{position:fixed;margin:0;right:12px;bottom:98px;gap:3px;z-index:4;padding:5px;background:#0b1518d9;border:1px solid var(--line);border-radius:4px}
+.ig .ar-time{min-width:36px;text-align:center}
+.ig-result{position:absolute;left:50%;top:104px;transform:translateX(-50%);z-index:12;margin:0!important;padding:8px 30px!important;border:0!important;border-radius:0!important;background:linear-gradient(90deg,transparent,#08222bee 20% 80%,transparent)!important;color:#cde!important;font-size:12px;white-space:nowrap;text-align:center}
+.ig-result b{display:block;font-size:26px;letter-spacing:.12em;color:#8fe3f0}.ig-result.l{background:linear-gradient(90deg,transparent,#2c0d10ee 20% 80%,transparent)!important}.ig-result.l b{color:#ff8a7a}
+.ig-result[hidden]{display:none!important}
+.ig #sMeter{position:fixed;right:222px;top:64px;width:340px;max-height:330px;overflow:auto;z-index:11;padding:6px;background:#0a1417e8;border:1px solid var(--line);border-radius:4px;scrollbar-width:thin}
+.ig #sMeter[hidden]{display:none}
+
+/* ---- top bar ---- */
+.ig-top{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:14px;height:44px;padding:0 26px;background:linear-gradient(#142326f2,#0a1417f2);border:1px solid var(--gold);border-top:0;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,16px 100%);white-space:nowrap}
+.igt-stage b{font-size:19px;font-weight:800}.igt-stage small{margin-left:7px;color:var(--dim);font-size:11px}
+.igt-track{display:flex;gap:5px}
+.igt-track span{position:relative;display:grid;place-items:center;width:25px;height:25px;color:#6d7774}
+.igt-track svg{width:19px;height:19px;fill:currentColor}
+.igt-track .w{color:#5fd0e6}.igt-track .l{color:#e0685c}
+.igt-track .cur{color:#ffe3a1;background:#c8aa6e30;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.igt-track .has-aug::after{content:"";position:absolute;bottom:-3px;width:6px;height:6px;transform:rotate(45deg);background:#b68cff}
+.igt-timer b{display:inline-block;min-width:38px;font-size:19px;font-weight:800;color:#ffe3a1;text-align:right}
+.igt-enc{max-width:130px;overflow:hidden;text-overflow:ellipsis;color:var(--dim);font-size:11px}
+.ig-vs{position:absolute;left:50%;top:50px;transform:translateX(-50%);z-index:9;padding:2px 16px;background:#0a1417c9;border-radius:3px;color:var(--dim)}.ig-vs b{color:#ff9d8f}
+.ig-mp{position:absolute;left:50%;top:78px;transform:translateX(-50%);z-index:9;font-size:11px;padding:2px 10px;background:#0a1417c9;border-radius:3px;white-space:nowrap}
+
+/* ---- left: items and traits ---- */
+.ig-left{position:absolute;left:8px;top:58px;z-index:8;display:flex;gap:10px;align-items:flex-start;max-height:640px}
+.ig .item-rail{display:block;width:44px;min-height:0;padding:4px;background:#0a1417d9;border:1px solid var(--line);border-radius:4px;box-shadow:none}
+.ig .item-rail .itembench{display:flex;flex-direction:column;gap:3px;align-items:center;max-height:396px;overflow:auto;scrollbar-width:none}
+.ig .item-rail .itm.icon{flex:none;width:34px;height:34px;padding:0;margin:0;border:1px solid #6b6247;border-radius:3px;background:#05090a;cursor:grab}
+.ig .item-rail .itm.icon .ii{width:32px;height:32px;border-radius:2px}
+.ig .item-rail .itm.sel{outline:2px solid #ffe08a}
+.ig-slot{flex:none;width:34px;height:34px;box-sizing:border-box;border:1px solid #29363a;border-radius:3px;background:#0003}
+.ig .cons-panel{margin-top:6px;padding:5px 0 0;border:0;border-top:1px solid var(--line);background:none}
+.ig .cons-panel-label,.ig .cons-info,.ig .cons-name,.ig .cons-panel~.tiny{display:none}
+.ig .cons-grid{display:flex;flex-direction:column;gap:3px;align-items:center}
+.ig .cons-cell{display:block;width:34px}
+.ig .cons-use{position:relative;display:block;width:34px;height:34px;min-height:0;padding:0;overflow:hidden;border:1px solid #6b6247;border-radius:3px;background:#05090a}
+.ig .cons-use>:first-child{width:32px;height:32px;margin:0}
+.ig .cons-use.gold{outline:2px solid #ffe08a}
+.ig .cons-count{position:absolute;right:0;bottom:0;padding:0 3px;background:#000c;color:#fff;font-size:10px;font-weight:700}
+.ig .cons-selected-hint{position:absolute;left:50px;bottom:0;width:150px}
+.ig-traits{width:182px;max-height:640px;overflow:auto;scrollbar-width:none}
+.ig-traits .traits{display:flex;flex-direction:column;gap:3px}
+.ig-traits .trait{display:grid;grid-template-columns:36px 1fr;gap:6px;align-items:center;min-height:38px;padding:0 6px 0 2px;border:0;border-radius:3px;background:linear-gradient(90deg,#0a1417e0 70%,#0a141700);box-shadow:none;font-size:12px}
+.ig-traits .trait.inactive{opacity:1;min-height:28px;color:#8b8f86;background:linear-gradient(90deg,#0a1417a8,#0a141700)}
+.ig-traits .trait.inactive .tcount,.ig-traits .trait.inactive .bps{opacity:.75}
+.ig-traits .tn{display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
+.ig-traits .tcount{min-width:19px;padding:1px 3px;text-align:center;background:#23302f;border-radius:2px;color:#fff;font-size:13px}
+.ig-traits .trait .teff,.ig-traits .tn .pill,.ig-traits .tn .tiny,.ig-traits .bps .tiny{display:none}
+.ig-traits .bps{font-size:11px;color:#7c8078}.ig-traits .bps .hit{color:#ffe3a1}
+.ig-traits .trait.inactive .bps{display:inline;margin-left:25px}
+.ig-extra{margin-top:5px;font-size:11px}.ig-extra:empty{display:none}.ig-extra .tiny{padding:3px 6px;background:#0a1417cc}.ig-extra .divider{display:none}
+.ig-augs{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+.ig-augs .ta{padding:4px 8px;border:0;border-left:3px solid currentColor;border-radius:2px;background:#0a1417d9;font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- right: players ---- */
+.ig-right{position:absolute;right:8px;top:58px;z-index:8;width:196px}
+.ig-right .tft-scoreboard{padding:0;border:0;background:none;box-shadow:none}
+.ig-right .scoreboard-head{display:none}
+.ig-right .scoreboard-list{display:flex;flex-direction:column;gap:5px}
+.ig-right .tft-scoreboard .lb-row{position:relative;display:flex;flex-direction:row-reverse;align-items:center;gap:7px;height:46px;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;color:var(--txt)}
+.ig-right .lb-avatar{flex:none;box-sizing:border-box;display:grid;place-items:center;width:42px;height:42px;border:2px solid #6f7a78;border-radius:50%;background:radial-gradient(circle at 40% 30%,#47606a,#15242a);font-size:15px;font-weight:800;color:#fff}
+.ig-right .lb-row.me .lb-avatar{border:3px solid #ffd45c;background:radial-gradient(circle at 40% 30%,#a5762c,#3b260c)}
+.ig-right .lb-row.scouted .lb-avatar{box-shadow:0 0 0 2px #0a1417,0 0 0 4px #7fe0f0}
+.ig-right .lb-info{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none;width:84px}
+.ig-right .tft-scoreboard .lb-n{max-width:84px;font-size:12px;text-shadow:0 1px 2px #000,0 0 4px #000}
+.ig-right .tft-scoreboard .lb-hp{width:84px;height:6px;background:#0a0d0e;border-radius:1px;box-shadow:0 0 0 1px #000;direction:rtl}
+.ig-right .tft-scoreboard .lb-hp i{border-radius:0;background:linear-gradient(#6fe07f,#2fa544)}
+.ig-right .tft-scoreboard .lb-hpval{order:3;box-sizing:border-box;width:36px;min-width:36px!important;padding:2px 0;background:#0a1417e0;border:1px solid var(--line);border-radius:3px;font-size:13px;text-align:center}
+.ig-right .matchup-sword{order:4;font-size:14px}
+.ig-right .lb-row.out{filter:grayscale(1)}
+
+/* ---- buttons and panels ---- */
+.igb{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 11px;border:1px solid #7c6b45;border-radius:3px;background:linear-gradient(#1e2d30,#0d181b);color:var(--txt);font-size:12px;font-weight:700;cursor:pointer;list-style:none;box-sizing:border-box}
+.igb:hover{border-color:#e6cd93;filter:brightness(1.15)}.igb b{color:#ffe3a1}
+.igb.danger{border-color:#8a4138;background:linear-gradient(#4a1f1b,#230f0d)}
+.ig-tools{position:absolute;right:8px;top:8px;z-index:30;display:flex;align-items:flex-start;gap:6px}
+.ig-tools .igb{height:28px;min-height:0!important}
+.ig-tools .tt-more{padding:0;border:0;background:none;box-shadow:none}
+.ig-tools .tt-more>summary{list-style:none;min-height:28px;padding:3px 10px;border:1px solid #7c6b45;border-radius:3px;background:linear-gradient(#1e2d30,#0d181b);font-size:14px}
+.ig-tools .tt-pop{background:#0a1417f7;border:1px solid var(--gold);border-radius:4px}
+.ig .scout-boardbar{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:12px;margin:0;padding:6px 8px 6px 16px;background:#0a1417ee;border:1px solid #7fbfca;border-radius:4px;white-space:nowrap}
+.ig .scout-boardbar small{color:var(--dim)}
+.ig .ig-go{position:fixed;right:26px;bottom:26px;z-index:12;min-width:150px;height:58px;padding:0 20px;border:2px solid #e2c27c;border-radius:4px;background:linear-gradient(#a27a34,#5c3d12);color:#fff5d8;font-size:19px;font-weight:800;text-shadow:0 1px 2px #000;box-shadow:0 4px 14px #000a,inset 0 0 0 2px #0004;cursor:pointer}
+.ig-go:hover{filter:brightness(1.18)}.ig .ig-go[hidden]{display:none}
+.ig-sel{position:absolute;right:14px;bottom:226px;z-index:13;width:216px}
+.ig-card{padding:9px;background:#0a1417f0;border:1px solid var(--cc);border-radius:4px}
+.igc-head{display:flex;gap:9px;align-items:center}.igc-head .igc-art{width:46px;height:46px;flex:none}.igc-head b{display:block;font-size:14px}.igc-head small{margin-left:6px;color:var(--dim)}.igc-star{color:#ffd45c}
+.igc-traits{display:flex;flex-direction:column;gap:2px;margin:7px 0;font-size:12px}.igc-traits span{display:flex;align-items:center;gap:5px}
+.igc-items{display:flex;gap:4px;margin-bottom:8px}.igc-items>span{width:30px;height:30px;border:1px solid #6b6247;background:#05090a}.igc-items .ii{width:28px;height:28px}
+.ig-card .igb{width:100%;justify-content:center}
+.ig-overlay{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:52px 12px 0;pointer-events:none;overflow:auto}
+.ig-overlay>*{pointer-events:auto;width:min(860px,94%);max-height:none;padding:16px!important;background:#0a1417f2!important;border:1px solid var(--gold)!important;border-radius:4px!important;box-shadow:0 10px 50px #000c}
+.ig-overlay .aug{min-height:190px;padding:18px 12px;text-align:center;align-items:center;border-radius:4px}
+.ig.ph-over .ig-overlay,.ig.ph-augment .ig-overlay,.ig.ph-carousel .ig-overlay,.ig.ph-encounter .ig-overlay{background:radial-gradient(ellipse,#0008,#0002 75%)}
+
+/* ---- shop ---- */
+.ig .shop-dock{position:absolute!important;left:50%!important;right:auto!important;bottom:0!important;width:980px!important;max-width:none!important;margin:0!important;transform:translateX(-50%);z-index:15!important}
+.ig #sShopPanel.tft-shop{max-width:none!important;border-radius:4px 4px 0 0!important;border-bottom:0!important}
+.ig #sShopPanel .ts-top{min-height:38px!important}
+.ig #sShopPanel .ts-main{grid-template-columns:132px minmax(0,1fr)!important}
+.ig #sShopPanel .ts-lv,.ig #sShopPanel .ts-gold,.ig #sShopPanel .ts-streak{height:34px!important}
+.ig #sShopPanel .ts-lock{height:32px!important;width:34px!important}
+.ig #sShopPanel .ts-btn{min-height:56px!important}
+.ig #sShopPanel .ts-gold{position:absolute!important;left:50%!important;top:-36px!important;transform:translateX(-50%)!important;min-width:92px!important;border-radius:6px 6px 0 0!important}
+.ig .ts-shop-tools{position:absolute;right:0;top:-31px}
+.ig.is-drag #sShopPanel::after{content:"여기에 놓아 판매";position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#1c0f0ce8;color:#ffcf8a;font-size:22px;font-weight:800;pointer-events:none}
+.ig.is-drag #sShopPanel.sellhint::after{background:#5a1f16ee;color:#fff}
+
+/* Champion cards. The art box keeps the picture's own 256:152 shape, so nothing is cropped or enlarged; the square
+   icon that replaces a missing picture is shown whole at the right, like the figure in the real card. */
+.ig .tft-unit-card{--foot:28px}
+.ig #sShopPanel .card.tft-unit-card,#view-sim .ig .carousel-shop .card.tft-unit-card{display:block!important;box-sizing:border-box!important;aspect-ratio:auto!important;height:auto!important;min-height:0!important;padding:0 0 var(--foot)!important;border:2px solid var(--cc)!important;border-image:none!important;border-radius:3px!important;background:#0b1215!important}
+.ig #sShopPanel .card.tft-unit-card.empty{aspect-ratio:256/182!important;padding:0!important;border:1px solid #2b3638!important;background:#0c1416!important}
+.ig #sShopPanel .card.tft-unit-card .cd-art-frame,#view-sim .ig .carousel-shop .card.tft-unit-card .cd-art-frame{position:relative!important;inset:auto!important;display:block!important;width:100%!important;height:auto!important;aspect-ratio:256/152!important;background:linear-gradient(90deg,#0b1215 25%,color-mix(in srgb,var(--cc) 45%,#0b1215))!important}
+.ig #sShopPanel .card.tft-unit-card .cd-art,#view-sim .ig .carousel-shop .card.tft-unit-card .cd-art{object-fit:contain!important;object-position:100% 50%!important;transform:none!important}
+.ig #sShopPanel .card.tft-unit-card::after,#view-sim .ig .carousel-shop .card.tft-unit-card::after{inset:0 0 var(--foot)!important;background:linear-gradient(90deg,#000a,#0000 60%)!important}
+.ig #sShopPanel .card.tft-unit-card .cd-cost-frame,#view-sim .ig .carousel-shop .card.tft-unit-card .cd-cost-frame{display:none!important}
+.ig #sShopPanel .card.tft-unit-card .cd-traits,#view-sim .ig .carousel-shop .card.tft-unit-card .cd-traits{bottom:calc(var(--foot) + 3px)!important;max-height:none!important}
+.ig #sShopPanel .card.tft-unit-card .cd-bot,#view-sim .ig .carousel-shop .card.tft-unit-card .cd-bot{height:var(--foot)!important;min-height:0!important;max-height:none!important;padding:0 7px!important;background:linear-gradient(color-mix(in srgb,var(--cc) 62%,#0b1215),color-mix(in srgb,var(--cc) 34%,#0b1215))!important}
+
+/* ---- tools drawer ---- */
+.ig .tft-tools{position:absolute;inset:54px 5%;z-index:40;margin:0;padding:12px;overflow:auto;background:#0a1417fa;border:1px solid var(--gold);border-radius:4px;user-select:text}
+.ig .tft-tools:not([open]){display:none}
+.ig .tft-tools>summary{display:flex;gap:10px;align-items:center;cursor:pointer}.ig .tft-tools>summary b{margin-left:auto;color:#ffe3a1}
+
+/* ---- portrait (phones) ---- */
+.ig-port{--u:calc(var(--z) * .56)}
+.ig-port .ig-stage{top:calc(92px * var(--z));width:100cqw;aspect-ratio:1140/850}
+.ig-port .ig-top{left:0;right:0;transform:none;height:40px;padding:0 100px 0 10px;gap:8px;clip-path:none}
+.ig-port .igt-track{gap:1px}.ig-port .igt-track span{width:19px;height:21px}.ig-port .igt-track svg{width:14px;height:14px}
+.ig-port .igt-enc,.ig-port .igt-stage small,.ig-port #sTarget{display:none}
+.ig-port .igt-stage b{font-size:16px}.ig-port .igt-timer b{font-size:16px;min-width:30px}
+.ig-port .ig-tools{top:5px;right:6px}
+.ig-port .ig-right{left:4px;right:4px;top:44px;width:auto}
+.ig-port .ig-right .scoreboard-list{flex-direction:row;justify-content:space-between;gap:0}
+.ig-port .ig-right .tft-scoreboard .lb-row{width:auto;height:44px;flex-direction:column;gap:0}
+.ig-port .ig-right .lb-info,.ig-port .matchup-placeholder{display:none}
+.ig-port .ig-right .lb-avatar,.ig-port .ig-right .lb-row.me .lb-avatar{width:30px;height:30px;font-size:12px}
+.ig-port .ig-right .tft-scoreboard .lb-hpval{margin-top:-5px;padding:0 3px;font-size:11px;z-index:1}
+.ig-port .ig-right .matchup-sword{position:absolute;top:-5px;right:-5px;font-size:12px}
+.ig-port .ig-left{left:0;right:0;top:calc(97px + 100cqw * 850 / 1140 / var(--z));display:block;max-height:none;padding:0 6px}
+.ig-port .item-rail{display:flex!important;flex-flow:row nowrap!important;width:auto!important;gap:6px;overflow-x:auto;box-sizing:border-box}
+.ig-port .item-rail .itembench{flex-wrap:nowrap;max-height:none!important}
+.ig-port .item-rail .itembench,.ig-port .cons-grid{flex-direction:row!important}
+.ig-port .cons-panel{margin:0!important;padding:0 0 0 6px!important;border-top:0!important;border-left:1px solid var(--line)!important}
+.ig-port .ig-traits{width:auto;display:flex;gap:4px;margin-top:5px;overflow-x:auto}
+.ig-port .ig-traits .traits{flex-direction:row}.ig-port .ig-traits .trait{flex:none;grid-template-columns:28px auto;min-height:32px;background:#0a1417d9}
+.ig-port .ig-traits .bps,.ig-port .ig-extra{display:none!important}
+.ig-port .ig-augs{flex-direction:row;margin:0}.ig-port .ig-augs .ta{display:flex;align-items:center;flex:none}
+.ig-port .shop-dock{width:calc(100% - 4px)!important}
+.ig-port #sShopPanel.tft-shop{padding:5px!important}
+.ig-port #sShopPanel .ts-top{display:flex!important;gap:4px!important}.ig-port #sShopPanel .ts-lv{flex:0 0 112px!important;padding:2px 7px!important}.ig-port #sShopPanel .ts-lv b{font-size:13px!important}.ig-port #sShopPanel .ts-lv small{font-size:10px!important}.ig-port #sShopPanel .ts-streak{flex:none!important;width:auto!important;min-width:40px!important}
+.ig-port #sShopPanel .ts-odds{order:0!important;flex:1!important;flex-wrap:nowrap!important;gap:4px!important;padding:0!important;font-size:10px!important}
+.ig-port #sShopPanel .ts-main{grid-template-columns:1fr!important}
+.ig-port #sShopPanel .ts-btns{flex-direction:row!important;order:2}.ig-port #sShopPanel .ts-btn{min-height:42px!important;padding:3px 9px!important}
+.ig-port #sShopPanel .shop{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important}
+.ig-port .tft-unit-card{--foot:24px}
+.ig-port #sShopPanel .card.tft-unit-card .cd-bot .nm{font-size:11px!important}.ig-port #sShopPanel .card.tft-unit-card .cd-bot .coin{font-size:11px!important}
+.ig-port #sShopPanel .card.tft-unit-card .trait-name,#view-sim .ig-port .carousel-shop .card.tft-unit-card .cd-traits{display:none!important}
+.ig-port .ig-vs{display:none}.ig-port .scout-boardbar{top:92px!important;gap:7px!important}
+.ig.ig-port .ig-go{right:8px;bottom:252px;min-width:112px;height:42px;font-size:15px}
+.ig-port .ig-sel{right:6px;bottom:302px;width:190px}
+.ig-port .ar-bar{right:auto;left:6px;bottom:254px;gap:3px}
+.ig-port #sMeter{right:6px;top:auto;bottom:304px;width:240px;max-height:170px}
+.ig-port .ig-overlay .g3{grid-template-columns:1fr}.ig-port .ig-overlay .aug{min-height:0;padding:10px}
+.ig-port .ts-shop-tools{display:none}
