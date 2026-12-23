@@ -240,7 +240,7 @@ const { chromium } = require('playwright'); const path = require('path');
     return {
       available:true, visible:!!overlay && style.display === 'flex' && style.position === 'fixed',
       centered:!!overlay && style.alignItems === 'center' && style.justifyContent === 'center',
-      card:!!card, label:!!overlay && overlay.textContent.includes('Unlocked!'),
+      card:!!card, label:!!overlay && /해금했습니다!|Unlocked!/.test(overlay.textContent),
       name:!!overlay && overlay.textContent.includes(TL.data.name(champ))
     };
   });

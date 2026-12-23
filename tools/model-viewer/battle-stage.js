@@ -156,7 +156,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
   const actors = new Map(); let wanted = new Map(), W = 0, H = 0, last = null, speed = 1, stopped = false, ended = false, lost = 0;
   const disc = new THREE.CircleGeometry(0.34, 28).rotateX(-Math.PI / 2);
-  const discMat = { P: 0x4fd18a, E: 0xe5555f }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.2, depthWrite: false });
+  const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.34, depthWrite: false });
 
   const resize = () => {
     const w = field.clientWidth, h = field.clientHeight; if (!w || !h || (w === W && h === H)) return;

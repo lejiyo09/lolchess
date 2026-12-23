@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/ingame.css?v=2.46.0" />
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ub1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e59a55"/><stop offset="1" stop-color="#a35a34"/></linearGradient><linearGradient id="ub2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2f6fb"/><stop offset="0.5" stop-color="#8fb3c4"/><stop offset="1" stop-color="#5f7683"/></linearGradient><linearGradient id="ub3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe36a"/><stop offset="0.5" stop-color="#e0a32c"/><stop offset="1" stop-color="#a86f1c"/></linearGradient><linearGradient id="ub4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dffd0"/><stop offset="0.5" stop-color="#35d79b"/><stop offset="1" stop-color="#1f9a72"/></linearGradient></defs></svg>
 <header class="app-header">
   <div class="brand"><div class="logo">TL</div><div><h1>TFT LAB</h1><small>Set 19.2 · Prismatic Tour · 게임 연구 (single-file)</small></div></div>
   <div class="row nw" style="gap:8px"><div class="hdr-status" id="hdrStatus"></div><button class="sm gold hide" id="installBtn" title="홈 화면/데스크톱에 앱으로 설치">⬇ 앱 설치</button></div>
@@ -202,6 +203,17 @@ window.TL = window.TL || {};
       return `<span class="ti t-${style} ${cls}" title="${TL.esc(kn)}">${src ? `<img src="${src}" alt="" draggable="false">` : `<b>${TL.esc(kn.slice(0, 2))}</b>`}</span>`;
     },
     stars(n) { return `<span class="stars s${n}">${'★'.repeat(n || 1)}</span>`; },
+    /* Unit bar of the client: star badge, health with a mark every 250, mana, items underneath. Sizes are in --p (css/ingame.css). */
+    unitBar({ star = 1, maxHp = 0, hp = 1, mana = 0, hasMana = true, items = [] }) {
+      const D = '#00111f', B = { // [body x, body y, width, height, drawing] in atlas pixels
+        1: [13, 0, 17, 13, `<path d="M0 6.5L6 0H17V13H6Z" fill="${D}"/><path d="M1.2 6.5L6 1.8H9L5.4 6.5L9 11.2H6Z" fill="url(#ub1)"/><path d="M10.6 2H12.6V11H10.6Z" fill="url(#ub1)"/>`],
+        2: [19, 5, 23, 23, `<path d="M0 11.5L10.5 0H13.5L19 5H23V18H19L13.5 23H10.5Z" fill="${D}"/><path d="M8.5 4.6L15 11.5L8.5 18.4L1.6 11.5ZM8.5 8.4L5.4 11.5L8.5 14.6L11.6 11.5Z" fill="url(#ub2)" fill-rule="evenodd"/><path d="M12 1.6L16.4 6.2L13.8 8.6L9.8 4.2ZM12 21.4L16.4 16.8L13.8 14.4L9.8 18.8Z" fill="url(#ub2)"/><path d="M17 7.2H19V15.8H17Z" fill="url(#ub2)"/>`],
+        3: [22, 4, 35, 21, `<path d="M0 10.5L8 1H16L18 0H32L35 4V17L32 21H18L16 20H8Z" fill="${D}"/><path d="M1.4 10.5L8.4 2.6H11.2L4.8 10.5L11.2 18.4H8.4ZM7.4 10.5L15.4 1.6H31.4L33 3.6H16.8L10.6 10.5L16.8 17.4H33L31.4 19.4H15.4Z" fill="url(#ub3)"/><path d="M13.4 10.5L18.4 6.4V14.6ZM20 6.2H22V14.8H20Z" fill="url(#ub3)"/>`],
+        4: [28, 8, 42, 29, `<path d="M0 14.5L7 7H13L17 4H22L26.5 0L31 4H37L42 8V21L37 25H31L26.5 29L22 25H17L13 22H7Z" fill="${D}"/><path d="M1.4 14.5L7.4 8.4H10L4.8 14.5L10 20.6H7.4ZM7 14.5L14 6.6H17L10.4 14.5L17 22.4H14ZM12.6 14.5L21.6 5.4H23.6L26.5 1.8L31.4 6H37L39 7.6H29.4L26.5 5.6L16 14.5L26.5 23.4L29.4 21.4H39L37 23H31.4L26.5 27.2L23.6 23.6H21.6Z" fill="url(#ub4)"/><path d="M19.4 14.5L24.4 10.4V18.6ZM26 10.2H28V18.8H26Z" fill="url(#ub4)"/>`],
+      }[star];
+      const step = maxHp > 6000 ? 1000 : 250, marks = maxHp > step ? `<u style="background-size:${step / maxHp * 100}% 100%"></u>` : '';
+      return `<span class="ub">${B ? `<svg class="ub-star" viewBox="0 0 ${B[2]} ${B[3]}" style="--x:${B[0]};--y:${B[1]};--w:${B[2]};--h:${B[3]}" aria-hidden="true">${B[4]}</svg>` : ''}<span class="ar-hp"><i style="width:${hp * 100}%"></i><b></b>${marks}</span><span class="ar-mp"${hasMana ? '' : ' style="visibility:hidden"'}><i style="width:${mana * 100}%"></i></span>${items.length ? `<span class="ub-it">${items.slice(0, 3).map(i => TL.ui.item(i)).join('')}</span>` : ''}</span>`;
+    },
     coin(n) { return `<span class="coin"><i></i>${n}</span>`; },
   };
 
@@ -3373,7 +3385,7 @@ window.TL = window.TL || {};
     const U = Object.fromEntries(res.units.map(u => [u.id, u]));
     const view = TL.arena.view(o.near ?? (el.clientWidth > 0 && el.clientWidth < 560));
     el.innerHTML = `<div class="arena${view.near ? ' near' : ''}"><div class="ar-field" style="aspect-ratio:${view.crop.w}/${view.crop.h}">${view.hexes()}
-      ${res.units.map(u => { const art = !u.monster && TL.img.champ(u.champ); return `<div class="ar-u ${u.side === 'P' ? 'me' : 'en'} cost-${u.cost || 1}" data-u="${u.id}">${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ar-mon">${TL.esc((u.name || '?').slice(0, 2))}</span>`}<span class="ar-st">${u.monster ? '' : '★'.repeat(u.star)}</span><span class="ar-hp"><i></i><b></b></span>${u.maxMana ? '<span class="ar-mp"><i></i></span>' : ''}${(u.items || []).length ? `<span class="ar-it">${u.items.slice(0, 3).map(i => TL.ui.item(i)).join('')}</span>` : ''}</div>`; }).join('')}<div class="ar-fx"></div></div>
+      ${res.units.map(u => { const art = !u.monster && TL.img.champ(u.champ); return `<div class="ar-u ${u.side === 'P' ? 'me' : 'en'} cost-${u.cost || 1}" data-u="${u.id}">${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ar-mon">${TL.esc((u.name || '?').slice(0, 2))}</span>`}${TL.ui.unitBar({ star: u.monster ? 0 : u.star, maxHp: u.maxHp, hasMana: !!u.maxMana, items: u.items })}</div>`; }).join('')}<div class="ar-fx"></div></div>
       <div class="ar-bar"><span class="ar-time">0.0s</span><button class="xs" data-sp="1">1×</button><button class="xs" data-sp="2">2×</button><button class="xs" data-sp="4">4×</button><button class="xs" data-sp="skip">결과로 건너뛰기</button><button class="xs ar-3dbtn" type="button" hidden>3D</button></div></div>`;
     const fx = el.querySelector('.ar-fx'); const nodes = Object.fromEntries([...el.querySelectorAll('[data-u]')].map(n => [n.dataset.u, n]));
     view.paint(el.querySelector('.ar-field'));
@@ -3405,7 +3417,7 @@ window.TL = window.TL || {};
     const row = u => `<div class="dm-row ${u.alive ? '' : 'dead'}">${u.monster ? `<span class="cp cpf xs">${TL.esc(u.name.slice(0, 2))}</span>` : TL.ui.champ(TL.data.champ(u.champ), 'xs')}<span class="dm-n">${TL.esc(u.name)}${u.monster ? '' : ' ' + '★'.repeat(u.star)}</span><span class="dm-bar"><i style="width:${u.dealt / mx * 100}%"></i></span><b>${u.dealt.toLocaleString()}</b></div>`;
     return `<div class="grid g2 dmeter"><div><div class="tiny green-t">내 유닛 피해량</div>${side('P').map(row).join('')}</div><div><div class="tiny red-t">상대 유닛 피해량</div>${side('E').map(row).join('')}</div></div>`;
   }
-  TL.battle = { run, play, meterHTML, ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
+  TL.battle = { STAR_HP, run, play, meterHTML, ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
 })(window.TL);
 
 </script>
@@ -4605,114 +4617,7 @@ window.TL = window.TL || {};
   }
 
   // TFT-style center-screen unlock card. Queue simultaneous unlocks so notices never overlap.
-  const unlockNoticeQueue = [];
-  let unlockNoticeShowing = false;
-  function showChampionUnlock(champOrId) {
-    const id = typeof champOrId === 'string' ? champOrId : champOrId && champOrId.id;
-    const champion = id && TL.data.champ(id);
-    if (!champion) return;
-    unlockNoticeQueue.push(champion.id);
-    if (unlockNoticeShowing) return;
-    unlockNoticeShowing = true;
-    const showNext = () => {
-      const nextId = unlockNoticeQueue.shift();
-      const c = nextId && TL.data.champ(nextId);
-      if (!c) {
-        if (unlockNoticeQueue.length) return showNext();
-        unlockNoticeShowing = false;
-        return;
-      }
-      const overlay = document.createElement('div');
-      overlay.className = 'tft-unlock-overlay';
-      overlay.setAttribute('role', 'status');
-      overlay.setAttribute('aria-live', 'polite');
-      overlay.setAttribute('aria-label', TL.data.name(c) + ' Unlocked!');
-
-      const card = document.createElement('div');
-      card.className = 'tft-unlock-card';
-      card.dataset.cost = String(c.cost || 0);
-
-      const art = document.createElement('div');
-      art.className = 'tft-unlock-art';
-      // The unlock portrait window is square. Prefer Riot's square TFT champion icon;
-      // use the local square portrait next, and the wide splash only as a last resort.
-      const imageCandidates = [
-        { url: TL.img.champIcon ? TL.img.champIcon(c.id) : null, className: 'is-icon' },
-        { url: TL.img.champ ? TL.img.champ(c.id) : null, className: 'is-icon' },
-        { url: TL.img.champSplash ? TL.img.champSplash(c.id) : null, className: 'is-splash' }
-      ].filter((candidate, index, all) =>
-        candidate.url && all.findIndex(other => other.url === candidate.url) === index
-      );
-      if (imageCandidates.length) {
-        const image = document.createElement('img');
-        let imageIndex = 0;
-        image.alt = TL.data.name(c);
-        image.draggable = false;
-        image.decoding = 'async';
-        const loadCandidate = () => {
-          const candidate = imageCandidates[imageIndex];
-          image.className = candidate.className;
-          image.src = candidate.url;
-        };
-        image.onerror = () => {
-          imageIndex += 1;
-          if (imageIndex < imageCandidates.length) {
-            loadCandidate();
-          } else {
-            image.remove();
-            art.classList.add('no-art');
-          }
-        };
-        loadCandidate();
-        art.appendChild(image);
-      } else {
-        art.classList.add('no-art');
-      }
-
-      const plaque = document.createElement('div');
-      plaque.className = 'tft-unlock-plaque';
-      const divider = document.createElement('span');
-      divider.className = 'tft-unlock-divider';
-      divider.setAttribute('aria-hidden', 'true');
-      const name = document.createElement('div');
-      name.className = 'tft-unlock-name';
-      name.textContent = TL.data.name(c);
-      const unlocked = document.createElement('div');
-      unlocked.className = 'tft-unlock-label';
-      unlocked.textContent = 'Unlocked!';
-      plaque.append(divider, name, unlocked);
-
-      const scrollwork = '<svg viewBox="0 0 64 76" aria-hidden="true" focusable="false">' +
-        '<path d="M55 68 C35 77 13 66 14 47 C15 31 33 22 45 33 C55 42 48 58 37 57 C28 56 25 46 31 41 C35 38 40 39 42 43 M15 48 C1 36 2 17 15 9 C27 2 43 10 43 23 C43 33 33 38 25 32 M18 61 L5 72 M47 14 L59 4" fill="none" stroke="#f2d27d" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<path d="M55 68 C43 70 35 64 32 55 M15 9 C20 4 28 4 34 7" fill="none" stroke="#fff0bd" stroke-width="1.2" stroke-linecap="round"/>' +
-        '<circle cx="9" cy="17" r="2" fill="#fff1be"/><circle cx="52" cy="57" r="2" fill="#fff1be"/>' +
-      '</svg>';
-      const flourishLeft = document.createElement('span');
-      flourishLeft.className = 'tft-unlock-ornament left';
-      flourishLeft.setAttribute('aria-hidden', 'true');
-      flourishLeft.innerHTML = scrollwork;
-      const flourishRight = document.createElement('span');
-      flourishRight.className = 'tft-unlock-ornament right';
-      flourishRight.setAttribute('aria-hidden', 'true');
-      flourishRight.innerHTML = scrollwork;
-
-      const lock = document.createElement('span');
-      lock.className = 'tft-unlock-lock';
-      lock.setAttribute('aria-hidden', 'true');
-
-      card.append(art, plaque, flourishLeft, flourishRight, lock);
-      overlay.appendChild(card);
-      document.body.appendChild(overlay);
-      window.setTimeout(() => {
-        overlay.classList.add('is-out');
-        window.setTimeout(() => {
-          overlay.remove();
-          showNext();
-        }, 800);
-      }, 2800);
-    };
-    showNext();
-  }
+  const showChampionUnlock = c => TL.unlockCard.show(c);
 
   function checkUnlocks() {
     const s = S(); if (!s || s.phase === 'over') return; const B = s.board;
@@ -6405,11 +6310,7 @@ window.TL = window.TL || {};
           const c = TL.data.champ(id);
           const own = ownedCopies(id);
           const upgradeStar = shopUpgradePreview(id);
-          const upgradeIndicator = upgradeStar === 2
-            ? `<span class="shop-upgrade-preview" title="구매하면 2성 완성" aria-label="구매 시 2성 완성"><img src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-tft/global/default/tft-piece-star-2.png" alt="" draggable="false"></span>`
-            : upgradeStar === 3
-              ? '<span class="shop-upgrade-glow" title="구매하면 3성 완성" aria-label="구매 시 3성 완성"></span>'
-              : '';
+          const upgradeIndicator = upgradeStar ? `<span class="up-beam"></span><span class="up-stars" role="img" aria-label="구매하면 ${upgradeStar}성 완성" title="구매하면 ${upgradeStar}성 완성">${'<svg viewBox="0 0 24 24"><path d="M12 1.5l3.1 6.9 7.4.8-5.5 5 1.5 7.4L12 17.9l-6.5 3.7L7 14.2l-5.5-5 7.4-.8z"/></svg>'.repeat(upgradeStar)}</span>` : '';
           const inTarget = targetParty().includes(id);
           const cls = [own ? 'owned' : '', upgradeStar ? `upgrade-ready upgrade-${upgradeStar}` : '', inTarget ? 'in-target-party' : ''].filter(Boolean).join(' ');
           return shopCard(c, {
@@ -6455,7 +6356,7 @@ window.TL = window.TL || {};
     const artHTML = art
       ? `<span class="cd-art-frame"><img class="cd-art" src="${art}" data-fallback="${TL.esc(fallback || '')}" alt="" draggable="false" loading="eager" decoding="async" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback;this.classList.add('cd-art-fallback')}else{this.remove();}"></span>`
       : fallback ? `<span class="cd-art-frame"><img class="cd-art cd-art-fallback" src="${fallback}" alt="" draggable="false" loading="eager" decoding="async"></span>` : '<span class="cd-art-frame cd-art-missing"></span>';
-    return `<button class="card tft-unit-card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${artHTML}<span class="cd-traits" aria-label="시너지">${(c.traits || []).map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}<span class="trait-name">${TL.esc(TL.data.tn(t))}</span></span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span><span class="cd-cost-frame" aria-hidden="true"></span></button>`;
+    return `<button class="card tft-unit-card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${artHTML}<span class="cd-traits" aria-label="시너지">${(c.traits || []).map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}<span class="trait-name">${TL.esc(TL.data.tn(t))}</span></span>`).join('')}</span>${TL.unlockCard.gemSVG(c.cost)}${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span><span class="cd-cost-frame" aria-hidden="true"></span></button>`;
   }
   function calcHTML() {
     const s = S(); const opts = TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && (!c.unlock || s.unlocked[c.id]));
@@ -8011,7 +7912,7 @@ window.TL = window.TL || {};
         if (s) { if (s.node) { s.node.classList.add('is3d'); s.node.style.setProperty('--head', view.headAt(s.at, h).toFixed(1) + '%'); } return; }
         const n = nodes[id]; if (!n) return; n.classList.add('is3d');
         // draw() rewrites the node's own style, so --head goes on the bars; the middle row is close enough for all of them
-        n.querySelectorAll('.ar-hp,.ar-mp,.ar-st,.ar-it').forEach(x => x.style.setProperty('--head', view.head(4, 3, h).toFixed(1) + '%'));
+        n.querySelector('.ub').style.setProperty('--head', view.head(4, 3, h).toFixed(1) + '%');
       };
       async function open() {
         const t = ++token; opening = true;
@@ -8061,11 +7962,10 @@ window.TL = window.TL || {};
   }
   addEventListener('resize', fit);
 
-  const HP = '<span class="ig-hp"><i></i></span>';
   function body(u) {
-    const ch = TL.data.champ(u.champ), art = TL.img.champ(u.champ), items = (u.items || []).slice(0, 3).map(i => TL.ui.item(i)).join('');
+    const ch = TL.data.champ(u.champ), art = TL.img.champ(u.champ), star = u.star || 1;
     return `<span class="ig-hit"></span><span class="ig-tall"></span><span class="ig-face">${art ? `<img src="${art}" alt="" draggable="false">` : TL.esc(TL.data.name(ch).slice(0, 2))}</span>
-      <span class="ig-plate"><span class="ig-stars s${u.star || 1}">${'★'.repeat(u.star || 1)}</span>${HP}${items ? `<span class="ig-items">${items}</span>` : ''}</span><span class="ig-name">${TL.esc(TL.data.name(ch))}</span>`;
+      ${TL.ui.unitBar({ star, maxHp: (ch.stats?.hp || 0) * (TL.battle.STAR_HP[star] || 1), mana: ch.ability?.manaCost ? (ch.ability.manaStart || 0) / ch.ability.manaCost : 0, items: u.items })}<span class="ig-name">${TL.esc(TL.data.name(ch))}</span>`;
   }
   const tip = u => { const ch = TL.data.champ(u.champ); return TL.esc(TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')); };
   const attrs = (u, o) => u ? `data-uid="${u.id}" draggable="${!o.readOnly}" title="${tip(u)}"` : '';
@@ -8114,6 +8014,79 @@ window.TL = window.TL || {};
       return row(mine, false) + (theirs == null ? '' : row(theirs, true));
     },
   };
+})(window.TL);
+
+</script>
+<!-- === js/unlock.js?v=2.46.0 === -->
+<script>
+/* TFT Lab — champion unlock card. Shape after the Set 19 client; every cost has its own colours, gem and amount of effects. */
+'use strict';
+(function (TL) {
+  // line: outline gradient · glow · dark: plate · rim: gem mount · echo: tilted outlines behind the card · sparks · rays
+  const LOOK = {
+    1: { line: ['#f1f5f8', '#8fa0ae', '#dde5ea'], glow: '#a9bac8', dark: ['#3d4a57', '#18202a'], rim: ['#e6edf0', '#7f8d96'], gem: ['#cfd8de', '#8a98a3'], echo: 0, sparks: 5 },
+    2: { line: ['#d4ffe2', '#2fc873', '#8dffb8'], glow: '#35e083', dark: ['#1b6b45', '#07261c'], rim: ['#eef4f6', '#83929b'], gem: ['#a6ffc4', '#2cc968'], echo: 1, sparks: 8 },
+    3: { line: ['#d3f6ff', '#2b9bff', '#7be4ff'], glow: '#38b6ff', dark: ['#24489c', '#0a1440'], rim: ['#eef4f6', '#83929b'], gem: ['#b9f8ff', '#12b9d6'], echo: 1, sparks: 12 },
+    4: { line: ['#ffd9ff', '#c93bff', '#ff8df1'], glow: '#d84bff', dark: ['#741c8f', '#260a3b'], rim: ['#ffe9ab', '#a8702a'], gem: ['#ffc0ff', '#d30fe6'], echo: 2, sparks: 16, rays: 1 },
+    5: { line: ['#fff6cd', '#ffa928', '#ffe27a'], glow: '#ffb52e', dark: ['#a35d0c', '#381a05'], rim: ['#fff0b8', '#b0762a'], gem: ['#ffe0a0', '#f07c0a'], echo: 2, sparks: 22, rays: 1, wings: 1 },
+    7: { line: ['#7ff3ff', '#a77bff', '#ff8df0', '#8dffd2'], glow: '#a98bff', dark: ['#4a2a86', '#160f38'], rim: ['#fff0b8', '#b0762a'], gem: ['#ffffff', '#a9c8dc'], echo: 3, sparks: 30, rays: 1, wings: 1, prism: 1 },
+  };
+  const CARD = 'M118 168 L446 76 L520 160 L648 188 L648 884 Q520 938 383 984 Q246 938 118 884 Z';
+  const ECHO = [['M106 146 L450 48 L545 158 L692 322 L650 650 L642 884 L383 1000 L112 884 Z', '#8dffd2'], ['M86 126 L454 30 L560 152 L700 330 L655 610 L383 1010 L112 860 Z', ''], ['M66 116 L456 12 L572 150 L704 326 L640 600 L120 700 Z', '#ff4fe6']];
+  const poly = (n, r, turn = 0) => Array.from({ length: n }, (_, i) => { const a = (i / n + turn) * 2 * Math.PI - Math.PI / 2; return [(r * Math.cos(a)).toFixed(1), (r * Math.sin(a)).toFixed(1)]; });
+  const facets = pts => pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; return `<path d="M0 0L${p}L${q}Z" fill="${i % 2 ? '#fff' : '#000'}" opacity="${[0.30, 0.10, 0.16, 0.22, 0.06, 0.2][i % 6]}"/>`; }).join('');
+  function gem(cost, L, R = 'ulR', G = 'ulG') { // same gem shapes as the shop card of that cost
+    if (cost === 1) return `<g class="ul-gem"><path d="M-46 -14L0 -34L46 -14L0 34Z" fill="url(#${R})" stroke="#10181d" stroke-width="5"/><path d="M-20 -7L0 -16L20 -7L0 14Z" fill="#26313a"/></g>`;
+    const shape = cost === 2 ? null : cost === 5 ? poly(10, 36).map((p, i) => i % 2 ? p.map(v => (v * 0.5).toFixed(1)) : p) : poly(cost === 3 ? 3 : cost === 4 ? 5 : 6, 32), mount = cost === 2 ? null : poly(cost === 3 ? 3 : cost === 4 ? 5 : 6, cost === 3 ? 62 : 48);
+    const y = cost === 3 ? 8 : 0;
+    const wing = L.wings ? 'M-40 -22L-108 -44L-150 -42L-128 -14L-92 -6L-84 12L-44 26Z' : 'M-38 -14L-104 -36L-126 -34L-92 -2L-40 14Z';
+    return `<g class="ul-gem"><path d="${wing}" fill="url(#${R})" stroke="#120f16" stroke-width="5"/><path d="${wing}" transform="scale(-1 1)" fill="url(#${R})" stroke="#120f16" stroke-width="5"/><g transform="translate(0 ${y})">
+      ${shape ? `<path d="M${mount.join('L')}Z" fill="url(#${R})" stroke="#120f16" stroke-width="6" stroke-linejoin="round"/><path d="M${shape.join('L')}Z" fill="url(#${G})" stroke="#120f16" stroke-width="5" stroke-linejoin="round"/>${facets(shape)}` : `<circle r="46" fill="url(#${R})" stroke="#120f16" stroke-width="6"/><circle r="29" fill="url(#${G})" stroke="#120f16" stroke-width="5"/><ellipse cx="-8" cy="-11" rx="11" ry="7" fill="#fff" opacity=".7"/>`}
+    </g></g>`;
+  }
+  const stops = c => c.map((x, i) => `<stop offset="${i / (c.length - 1)}" stop-color="${x}"/>`).join('');
+  const gemSVG = cost => { // small one for the top edge of a shop card
+    const L = LOOK[cost]; if (!L || cost === 1) return '';
+    const id = 'gm' + cost;
+    return `<svg class="cd-gem" viewBox="-152 -26 304 90" aria-hidden="true"><defs><linearGradient id="${id}R" x1="0" y1="0" x2="0" y2="1">${stops(L.rim)}</linearGradient><linearGradient id="${id}G" x1="0" y1="0" x2="1" y2="1">${stops(L.prism ? ['#ffd6f6', '#bff6ff', '#e6ffd9'] : L.gem)}</linearGradient></defs>${gem(cost, L, id + 'R', id + 'G')}</svg>`;
+  };
+  const FOCUS = {}; // where the figure stands in the picture, if not at the usual two thirds
+  function card(c) {
+    const cost = LOOK[c.cost] ? c.cost : 1, L = LOOK[cost], el = document.createElement('div');
+    el.className = 'tft-unlock-card' + (L.prism ? ' prism' : ''); el.dataset.cost = String(c.cost || 0); el.style.setProperty('--glow', L.glow);
+    const rnd = (a, b) => (a + Math.random() * (b - a)).toFixed(0);
+    el.innerHTML = `${L.rays ? '<span class="ul-rays"></span>' : ''}<svg viewBox="40 0 690 1072" aria-hidden="true">
+      <defs><linearGradient id="ulL" x1="0" y1="0" x2="1" y2="1">${stops(L.line)}${L.prism ? '<animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="5s" repeatCount="indefinite"/>' : ''}</linearGradient>
+        <linearGradient id="ulD" x1="0" y1="0" x2="0" y2="1">${stops(L.dark)}</linearGradient><linearGradient id="ulR" x1="0" y1="0" x2="0" y2="1">${stops(L.rim)}</linearGradient><linearGradient id="ulG" x1="0" y1="0" x2="1" y2="1">${L.prism ? stops(['#ffd6f6', '#bff6ff', '#e6ffd9', '#d6ccff']) : stops(L.gem)}</linearGradient>
+        <linearGradient id="ulF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L.dark[0]}" stop-opacity="0"/><stop offset="1" stop-color="${L.dark[0]}"/></linearGradient>
+        <radialGradient id="ulB" cx=".5" cy="1" r=".62"><stop offset="0" stop-color="${L.glow}" stop-opacity=".75"/><stop offset="1" stop-color="${L.glow}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="ulS"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="ulH" x1="0" y1="0" x2="1" y2="1">${stops(['#ff5fd8', '#6f8bff', '#4ff2e0', '#b6ff7a', '#ff9be6'])}</linearGradient>
+        <pattern id="ulP" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.2" fill="#fff"/></pattern><clipPath id="ulC"><path d="${CARD}"/></clipPath></defs>
+      ${ECHO.slice(0, L.echo).map(([d, col], i) => `<path class="ul-echo" style="--i:${i}" d="${d}" fill="none" stroke="${L.prism && col ? col : 'url(#ulL)'}" stroke-width="${10 - i}" stroke-linejoin="round"/>`).reverse().join('')}
+      <g clip-path="url(#ulC)"><rect x="100" y="60" width="570" height="940" fill="url(#ulD)"/><image class="ul-pic" x="100" y="70" width="570" height="630" preserveAspectRatio="xMidYMid slice"/>
+        ${L.prism ? '<rect class="ul-holo" x="100" y="60" width="570" height="940" fill="url(#ulH)"/>' : ''}<rect x="100" y="560" width="570" height="142" fill="url(#ulF)"/><rect x="100" y="700" width="570" height="300" fill="url(#ulD)"/><rect x="100" y="700" width="570" height="300" fill="url(#ulB)"/><rect x="100" y="800" width="570" height="200" fill="url(#ulP)" opacity="${cost > 3 ? 0.16 : 0.08}"/>
+        <rect x="118" y="694" width="530" height="8" fill="url(#ulL)"/><path class="ul-sheen" d="M-160 0H40L-60 1072H-260Z" fill="url(#ulS)"/></g>
+      <path d="${CARD}" fill="none" stroke="#0c0a18" stroke-width="20" stroke-linejoin="round" opacity=".55"/><path class="ul-line" d="${CARD}" fill="none" stroke="url(#ulL)" stroke-width="12" stroke-linejoin="round"/>
+      <g transform="translate(383 698)"><circle r="42" fill="${L.dark[1]}" stroke="url(#ulL)" stroke-width="7"/><path d="M-14 -2H14V9Q14 21 0 21Q-14 21 -14 9Z" fill="#f4f1ff"/><path class="ul-shackle" d="M8 -2V-12A9 9 0 0 1 26 -12V-6" fill="none" stroke="#f4f1ff" stroke-width="6" stroke-linecap="round"/><circle cy="8" r="4" fill="${L.dark[1]}"/></g>
+      <g transform="translate(383 1000)">${gem(cost, L)}</g></svg>
+      <div class="tft-unlock-label">${TL.data.ko() ? '해금했습니다!' : 'Unlocked!'}</div><div class="tft-unlock-name${TL.data.name(c).length > 6 ? ' long' : ''}">${TL.esc(TL.data.name(c))}</div>
+      ${Array.from({ length: L.sparks }, (_, i) => `<i class="ul-spark" style="left:${rnd(4, 96)}%;top:${rnd(45, 98)}%;--y:${rnd(-190, -50)}%;--s:${(0.5 + Math.random()).toFixed(2)};animation-delay:${rnd(150, 1500)}ms${L.prism ? ';color:' + ['#ff9cf0', '#8ff6ff', '#d4ffae', '#fff'][i % 4] : ''}"></i>`).join('')}`;
+    const pic = el.querySelector('.ul-pic'), wide = TL.img.champSplash(c.id), square = TL.img.champ(c.id);
+    const show = (src, next) => { if (!src) return next?.(); const im = new Image(); im.onerror = () => next?.(); im.onload = () => { // whole height of the picture, figure in the middle
+      const h = 630, w = h * im.naturalWidth / im.naturalHeight, x = Math.min(100, Math.max(670 - w, 383 - w * (FOCUS[c.id] ?? 0.68)));
+      if (w > h * 1.2) { pic.setAttribute('width', w); pic.setAttribute('x', x); } pic.setAttribute('href', src); }; im.src = src; };
+    show(wide, () => show(square));
+    return el;
+  }
+  const queue = []; let showing = false;
+  function next() {
+    const c = queue.shift(); showing = !!c; if (!c) return;
+    const o = document.createElement('div'); o.className = 'tft-unlock-overlay'; o.setAttribute('role', 'status'); o.setAttribute('aria-live', 'polite');
+    o.append(card(c)); document.body.appendChild(o);
+    setTimeout(() => { o.classList.add('is-out'); setTimeout(() => { o.remove(); next(); }, 400); }, 2500);
+  }
+  TL.unlockCard = { card, gemSVG, show(champOrId) { const c = TL.data.champ(typeof champOrId === 'string' ? champOrId : champOrId?.id); if (!c) return; queue.push(c); if (!showing) next(); } };
 })(window.TL);
 
 </script>

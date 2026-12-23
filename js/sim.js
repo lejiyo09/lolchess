@@ -978,114 +978,7 @@
   }
 
   // TFT-style center-screen unlock card. Queue simultaneous unlocks so notices never overlap.
-  const unlockNoticeQueue = [];
-  let unlockNoticeShowing = false;
-  function showChampionUnlock(champOrId) {
-    const id = typeof champOrId === 'string' ? champOrId : champOrId && champOrId.id;
-    const champion = id && TL.data.champ(id);
-    if (!champion) return;
-    unlockNoticeQueue.push(champion.id);
-    if (unlockNoticeShowing) return;
-    unlockNoticeShowing = true;
-    const showNext = () => {
-      const nextId = unlockNoticeQueue.shift();
-      const c = nextId && TL.data.champ(nextId);
-      if (!c) {
-        if (unlockNoticeQueue.length) return showNext();
-        unlockNoticeShowing = false;
-        return;
-      }
-      const overlay = document.createElement('div');
-      overlay.className = 'tft-unlock-overlay';
-      overlay.setAttribute('role', 'status');
-      overlay.setAttribute('aria-live', 'polite');
-      overlay.setAttribute('aria-label', TL.data.name(c) + ' Unlocked!');
-
-      const card = document.createElement('div');
-      card.className = 'tft-unlock-card';
-      card.dataset.cost = String(c.cost || 0);
-
-      const art = document.createElement('div');
-      art.className = 'tft-unlock-art';
-      // The unlock portrait window is square. Prefer Riot's square TFT champion icon;
-      // use the local square portrait next, and the wide splash only as a last resort.
-      const imageCandidates = [
-        { url: TL.img.champIcon ? TL.img.champIcon(c.id) : null, className: 'is-icon' },
-        { url: TL.img.champ ? TL.img.champ(c.id) : null, className: 'is-icon' },
-        { url: TL.img.champSplash ? TL.img.champSplash(c.id) : null, className: 'is-splash' }
-      ].filter((candidate, index, all) =>
-        candidate.url && all.findIndex(other => other.url === candidate.url) === index
-      );
-      if (imageCandidates.length) {
-        const image = document.createElement('img');
-        let imageIndex = 0;
-        image.alt = TL.data.name(c);
-        image.draggable = false;
-        image.decoding = 'async';
-        const loadCandidate = () => {
-          const candidate = imageCandidates[imageIndex];
-          image.className = candidate.className;
-          image.src = candidate.url;
-        };
-        image.onerror = () => {
-          imageIndex += 1;
-          if (imageIndex < imageCandidates.length) {
-            loadCandidate();
-          } else {
-            image.remove();
-            art.classList.add('no-art');
-          }
-        };
-        loadCandidate();
-        art.appendChild(image);
-      } else {
-        art.classList.add('no-art');
-      }
-
-      const plaque = document.createElement('div');
-      plaque.className = 'tft-unlock-plaque';
-      const divider = document.createElement('span');
-      divider.className = 'tft-unlock-divider';
-      divider.setAttribute('aria-hidden', 'true');
-      const name = document.createElement('div');
-      name.className = 'tft-unlock-name';
-      name.textContent = TL.data.name(c);
-      const unlocked = document.createElement('div');
-      unlocked.className = 'tft-unlock-label';
-      unlocked.textContent = 'Unlocked!';
-      plaque.append(divider, name, unlocked);
-
-      const scrollwork = '<svg viewBox="0 0 64 76" aria-hidden="true" focusable="false">' +
-        '<path d="M55 68 C35 77 13 66 14 47 C15 31 33 22 45 33 C55 42 48 58 37 57 C28 56 25 46 31 41 C35 38 40 39 42 43 M15 48 C1 36 2 17 15 9 C27 2 43 10 43 23 C43 33 33 38 25 32 M18 61 L5 72 M47 14 L59 4" fill="none" stroke="#f2d27d" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<path d="M55 68 C43 70 35 64 32 55 M15 9 C20 4 28 4 34 7" fill="none" stroke="#fff0bd" stroke-width="1.2" stroke-linecap="round"/>' +
-        '<circle cx="9" cy="17" r="2" fill="#fff1be"/><circle cx="52" cy="57" r="2" fill="#fff1be"/>' +
-      '</svg>';
-      const flourishLeft = document.createElement('span');
-      flourishLeft.className = 'tft-unlock-ornament left';
-      flourishLeft.setAttribute('aria-hidden', 'true');
-      flourishLeft.innerHTML = scrollwork;
-      const flourishRight = document.createElement('span');
-      flourishRight.className = 'tft-unlock-ornament right';
-      flourishRight.setAttribute('aria-hidden', 'true');
-      flourishRight.innerHTML = scrollwork;
-
-      const lock = document.createElement('span');
-      lock.className = 'tft-unlock-lock';
-      lock.setAttribute('aria-hidden', 'true');
-
-      card.append(art, plaque, flourishLeft, flourishRight, lock);
-      overlay.appendChild(card);
-      document.body.appendChild(overlay);
-      window.setTimeout(() => {
-        overlay.classList.add('is-out');
-        window.setTimeout(() => {
-          overlay.remove();
-          showNext();
-        }, 800);
-      }, 2800);
-    };
-    showNext();
-  }
+  const showChampionUnlock = c => TL.unlockCard.show(c);
 
   function checkUnlocks() {
     const s = S(); if (!s || s.phase === 'over') return; const B = s.board;
@@ -2778,11 +2671,7 @@
           const c = TL.data.champ(id);
           const own = ownedCopies(id);
           const upgradeStar = shopUpgradePreview(id);
-          const upgradeIndicator = upgradeStar === 2
-            ? `<span class="shop-upgrade-preview" title="구매하면 2성 완성" aria-label="구매 시 2성 완성"><img src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-tft/global/default/tft-piece-star-2.png" alt="" draggable="false"></span>`
-            : upgradeStar === 3
-              ? '<span class="shop-upgrade-glow" title="구매하면 3성 완성" aria-label="구매 시 3성 완성"></span>'
-              : '';
+          const upgradeIndicator = upgradeStar ? `<span class="up-beam"></span><span class="up-stars" role="img" aria-label="구매하면 ${upgradeStar}성 완성" title="구매하면 ${upgradeStar}성 완성">${'<svg viewBox="0 0 24 24"><path d="M12 1.5l3.1 6.9 7.4.8-5.5 5 1.5 7.4L12 17.9l-6.5 3.7L7 14.2l-5.5-5 7.4-.8z"/></svg>'.repeat(upgradeStar)}</span>` : '';
           const inTarget = targetParty().includes(id);
           const cls = [own ? 'owned' : '', upgradeStar ? `upgrade-ready upgrade-${upgradeStar}` : '', inTarget ? 'in-target-party' : ''].filter(Boolean).join(' ');
           return shopCard(c, {
@@ -2828,7 +2717,7 @@
     const artHTML = art
       ? `<span class="cd-art-frame"><img class="cd-art" src="${art}" data-fallback="${TL.esc(fallback || '')}" alt="" draggable="false" loading="eager" decoding="async" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback;this.classList.add('cd-art-fallback')}else{this.remove();}"></span>`
       : fallback ? `<span class="cd-art-frame"><img class="cd-art cd-art-fallback" src="${fallback}" alt="" draggable="false" loading="eager" decoding="async"></span>` : '<span class="cd-art-frame cd-art-missing"></span>';
-    return `<button class="card tft-unit-card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${artHTML}<span class="cd-traits" aria-label="시너지">${(c.traits || []).map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}<span class="trait-name">${TL.esc(TL.data.tn(t))}</span></span>`).join('')}</span>${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span><span class="cd-cost-frame" aria-hidden="true"></span></button>`;
+    return `<button class="card tft-unit-card cost-${c.cost} ${o.cls || ''}" ${o.attr || ''}>${artHTML}<span class="cd-traits" aria-label="시너지">${(c.traits || []).map(t => `<span class="tl">${TL.ui.trait(t, 'none', 'xs')}<span class="trait-name">${TL.esc(TL.data.tn(t))}</span></span>`).join('')}</span>${TL.unlockCard.gemSVG(c.cost)}${o.extra || ''}<span class="cd-bot"><span class="nm">${TL.esc(TL.data.name(c))}</span>${o.noCoin ? '' : TL.ui.coin(c.cost)}</span><span class="cd-cost-frame" aria-hidden="true"></span></button>`;
   }
   function calcHTML() {
     const s = S(); const opts = TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && (!c.unlock || s.unlocked[c.id]));

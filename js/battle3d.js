@@ -28,7 +28,7 @@
         if (s) { if (s.node) { s.node.classList.add('is3d'); s.node.style.setProperty('--head', view.headAt(s.at, h).toFixed(1) + '%'); } return; }
         const n = nodes[id]; if (!n) return; n.classList.add('is3d');
         // draw() rewrites the node's own style, so --head goes on the bars; the middle row is close enough for all of them
-        n.querySelectorAll('.ar-hp,.ar-mp,.ar-st,.ar-it').forEach(x => x.style.setProperty('--head', view.head(4, 3, h).toFixed(1) + '%'));
+        n.querySelector('.ub').style.setProperty('--head', view.head(4, 3, h).toFixed(1) + '%');
       };
       async function open() {
         const t = ++token; opening = true;

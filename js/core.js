@@ -107,6 +107,17 @@ window.TL = window.TL || {};
       return `<span class="ti t-${style} ${cls}" title="${TL.esc(kn)}">${src ? `<img src="${src}" alt="" draggable="false">` : `<b>${TL.esc(kn.slice(0, 2))}</b>`}</span>`;
     },
     stars(n) { return `<span class="stars s${n}">${'★'.repeat(n || 1)}</span>`; },
+    /* Unit bar of the client: star badge, health with a mark every 250, mana, items underneath. Sizes are in --p (css/ingame.css). */
+    unitBar({ star = 1, maxHp = 0, hp = 1, mana = 0, hasMana = true, items = [] }) {
+      const D = '#00111f', B = { // [body x, body y, width, height, drawing] in atlas pixels
+        1: [13, 0, 17, 13, `<path d="M0 6.5L6 0H17V13H6Z" fill="${D}"/><path d="M1.2 6.5L6 1.8H9L5.4 6.5L9 11.2H6Z" fill="url(#ub1)"/><path d="M10.6 2H12.6V11H10.6Z" fill="url(#ub1)"/>`],
+        2: [19, 5, 23, 23, `<path d="M0 11.5L10.5 0H13.5L19 5H23V18H19L13.5 23H10.5Z" fill="${D}"/><path d="M8.5 4.6L15 11.5L8.5 18.4L1.6 11.5ZM8.5 8.4L5.4 11.5L8.5 14.6L11.6 11.5Z" fill="url(#ub2)" fill-rule="evenodd"/><path d="M12 1.6L16.4 6.2L13.8 8.6L9.8 4.2ZM12 21.4L16.4 16.8L13.8 14.4L9.8 18.8Z" fill="url(#ub2)"/><path d="M17 7.2H19V15.8H17Z" fill="url(#ub2)"/>`],
+        3: [22, 4, 35, 21, `<path d="M0 10.5L8 1H16L18 0H32L35 4V17L32 21H18L16 20H8Z" fill="${D}"/><path d="M1.4 10.5L8.4 2.6H11.2L4.8 10.5L11.2 18.4H8.4ZM7.4 10.5L15.4 1.6H31.4L33 3.6H16.8L10.6 10.5L16.8 17.4H33L31.4 19.4H15.4Z" fill="url(#ub3)"/><path d="M13.4 10.5L18.4 6.4V14.6ZM20 6.2H22V14.8H20Z" fill="url(#ub3)"/>`],
+        4: [28, 8, 42, 29, `<path d="M0 14.5L7 7H13L17 4H22L26.5 0L31 4H37L42 8V21L37 25H31L26.5 29L22 25H17L13 22H7Z" fill="${D}"/><path d="M1.4 14.5L7.4 8.4H10L4.8 14.5L10 20.6H7.4ZM7 14.5L14 6.6H17L10.4 14.5L17 22.4H14ZM12.6 14.5L21.6 5.4H23.6L26.5 1.8L31.4 6H37L39 7.6H29.4L26.5 5.6L16 14.5L26.5 23.4L29.4 21.4H39L37 23H31.4L26.5 27.2L23.6 23.6H21.6Z" fill="url(#ub4)"/><path d="M19.4 14.5L24.4 10.4V18.6ZM26 10.2H28V18.8H26Z" fill="url(#ub4)"/>`],
+      }[star];
+      const step = maxHp > 6000 ? 1000 : 250, marks = maxHp > step ? `<u style="background-size:${step / maxHp * 100}% 100%"></u>` : '';
+      return `<span class="ub">${B ? `<svg class="ub-star" viewBox="0 0 ${B[2]} ${B[3]}" style="--x:${B[0]};--y:${B[1]};--w:${B[2]};--h:${B[3]}" aria-hidden="true">${B[4]}</svg>` : ''}<span class="ar-hp"><i style="width:${hp * 100}%"></i><b></b>${marks}</span><span class="ar-mp"${hasMana ? '' : ' style="visibility:hidden"'}><i style="width:${mana * 100}%"></i></span>${items.length ? `<span class="ub-it">${items.slice(0, 3).map(i => TL.ui.item(i)).join('')}</span>` : ''}</span>`;
+    },
     coin(n) { return `<span class="coin"><i></i>${n}</span>`; },
   };
 

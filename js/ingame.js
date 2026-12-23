@@ -12,11 +12,10 @@
   }
   addEventListener('resize', fit);
 
-  const HP = '<span class="ig-hp"><i></i></span>';
   function body(u) {
-    const ch = TL.data.champ(u.champ), art = TL.img.champ(u.champ), items = (u.items || []).slice(0, 3).map(i => TL.ui.item(i)).join('');
+    const ch = TL.data.champ(u.champ), art = TL.img.champ(u.champ), star = u.star || 1;
     return `<span class="ig-hit"></span><span class="ig-tall"></span><span class="ig-face">${art ? `<img src="${art}" alt="" draggable="false">` : TL.esc(TL.data.name(ch).slice(0, 2))}</span>
-      <span class="ig-plate"><span class="ig-stars s${u.star || 1}">${'★'.repeat(u.star || 1)}</span>${HP}${items ? `<span class="ig-items">${items}</span>` : ''}</span><span class="ig-name">${TL.esc(TL.data.name(ch))}</span>`;
+      ${TL.ui.unitBar({ star, maxHp: (ch.stats?.hp || 0) * (TL.battle.STAR_HP[star] || 1), mana: ch.ability?.manaCost ? (ch.ability.manaStart || 0) / ch.ability.manaCost : 0, items: u.items })}<span class="ig-name">${TL.esc(TL.data.name(ch))}</span>`;
   }
   const tip = u => { const ch = TL.data.champ(u.champ); return TL.esc(TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')); };
   const attrs = (u, o) => u ? `data-uid="${u.id}" draggable="${!o.readOnly}" title="${tip(u)}"` : '';
