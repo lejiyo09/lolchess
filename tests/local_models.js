@@ -27,9 +27,13 @@ function glb() {
     await p.waitForFunction(() => document.querySelector('#modalTitle').textContent === 'GLB 불러오기 결과');
     ok(await p.evaluate(() => TL.localModels.count) === 5, '5 files matched and saved');
     ok(await p.evaluate(() => ['ahri', 'dr-mundo', 'akali-true-damage'].every(i => TL.localModels.has('champions', i)) && TL.localModels.has('tacticians', '1') && TL.localModels.has('monsters', 'elder-dragon') && !TL.localModels.has('tacticians', '135001')), 'names mapped to ids');
+    ok(await p.evaluate(async () => { const h = new Uint8Array(20), v = new DataView(h.buffer); v.setUint32(0, 0x46546C67, true); v.setUint32(4, 2, true); v.setUint32(8, 20, true); // Set 19 forms by their Drive names
+      const had = TL.localModels.has('champions', 'sona-pentakill'), names = ['sona_펜타킬(tft_set_19) (4).glb'.normalize('NFD'), 'sona_KDA(tft_set_19) (3).glb', 'sona_트루데미지(tft_set_19) (5).glb', 'sona_아이오닉스파크(tft_set_19) (2).glb', 'sona_하트스틸(tft_set_19) (1).glb', 'seraphine_떠오르는 샛별(tft_set_19) (1).glb', 'seraphine_슈퍼스타(tft_set_19) (2).glb', 'seraphine_인디(tft_set_19).glb'];
+      const r = await TL.localModels.add(names.map(n => new File([h], n)));
+      return !had && r.saved === 8 && ['sona-pentakill', 'sona-k-da', 'sona-true-damage', 'sona-ionic-spark', 'sona-heartsteel', 'seraphine', 'seraphine-rising-star', 'seraphine-superstar'].every(i => TL.localModels.has('champions', i)); }), 'files of Sona bands and Seraphine stages map to their forms');
     const txt = await p.textContent('#modalBody'); ok(/voidspawn/.test(txt) && !/elder_dragon/.test(txt) && /zoe/.test(txt), 'unmatched and broken files reported');
     await p.reload(); await go();
-    ok(await p.evaluate(() => TL.localModels.count) === 5, 'kept after reload');
+    ok(await p.evaluate(() => TL.localModels.count) === 13, 'kept after reload');
     await p.evaluate(() => { TL.closeModal(); document.querySelector('[data-tc-tab=champions]').click(); document.querySelector('[data-tc-id="ahri"]').click(); });
     await p.click('#tcModelLoad'); await p.waitForSelector('.tc-stage canvas', { timeout: 20000 }); ok(true, 'viewer opens saved model');
     await p.evaluate(() => TL.closeModal()); await p.click('#tcGlbClear'); await p.click('#modalFoot .danger');

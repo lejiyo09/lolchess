@@ -50,7 +50,16 @@ async function loadPicture(desc) {
 }
 
 /* src: GLB url, or a description of a CommunityDragon mesh / picture (js/cdragon-models.js) */
-export const loadModel = src => typeof src === 'string' ? new GLTFLoader().loadAsync(src) : src.picture ? loadPicture(src) : loadSkn(src);
+export const loadModel = src => typeof src === 'string' ? loadGlb(src) : src.picture ? loadPicture(src) : loadSkn(src);
+
+// A see-through part whose texture and colour are missing from the file would show as a white sheet (Lulu's "Hair"): dropped
+async function loadGlb(url) {
+  const gltf = await new GLTFLoader().loadAsync(url), all = [];
+  gltf.scene.traverse(o => { if (o.isMesh) all.push(o); });
+  const blank = o => { const m = o.material; return m.transparent && !m.map && !m.vertexColors && m.opacity === 1 && m.color?.getHex() === 0xffffff; };
+  if (all.some(o => o.material.map)) all.filter(blank).forEach(o => { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); });
+  return gltf;
+}
 
 /* desc: { base, skn, map: default texture, parts: { submesh: texture | { map, add, opacity } | null }, back }. Submesh names in lower case; null hides a part;
    textures are relative to base; back: the mesh was modelled facing away. */

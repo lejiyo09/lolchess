@@ -3960,9 +3960,11 @@ window.TL = window.TL || {};
       : '소모품 버튼을 선택한 뒤 적용할 챔피언을 클릭하세요.';
     return `<div class="cons-detail"><div class="cons-detail-head">${consIcon(key,'cons-icon-large')}<div><b>${TL.esc(CONS_KO[key])}</b><small>${TL.esc(qty)}</small></div></div><p>${TL.esc(CONS_DESC[key] || '효과 설명이 준비되지 않았습니다.')}</p><div class="cons-detail-hint">${TL.esc(hint)}</div></div>`;
   }
+  // The client's armory popup (tftarmory): anvils, artifact and scroll choices, Sona's band. Its own textures and coordinates, css .hud-arm
+  const armoryHTML = (cards, id, label) => `<div class="hud-arm" id="${id}" role="dialog" aria-label="${label}"><h3>하나 선택</h3>${timerOn() ? '<div class="arm-bar"><i class="t-bar"></i><b class="t-sec"></b></div>' : ''}<div class="arm-row" style="zoom:${Math.min(1, 5 / cards.length).toFixed(3)}">${cards.map(c => `<button class="hb arm-card ${c.radiant ? 'radiant' : ''} ${c.on ? 'on' : ''}" ${c.attr} title="${c.tip || c.name}"><span class="arm-art">${c.art}</span><b>${c.name}</b></button>`).join('')}</div></div>`;
   function choiceHTML() {
-    const s = S(); const ch = (s.choices || [])[0]; if (!ch) return '';
-    return `<div class="panel" id="sChoicePanel" style="border-color:var(--gold)"><h3>${TL.esc(ch.title)} <span class="tiny">${s.choices.length > 1 ? `대기 ${s.choices.length - 1}개 더` : ''}</span></h3><div class="row" style="gap:6px;flex-wrap:wrap">${ch.options.map(id => { const it = TL.data.item(id); return `<button class="sm" data-pickc="${id}" title="${TL.esc(TL.data.desc(it))}" style="display:flex;align-items:center;gap:4px">${TL.ui.item(id)}${TL.esc(TL.data.itn(id))}</button>`; }).join('')}</div>${ch.note ? `<div class="tiny dim" style="margin-top:4px">${TL.esc(ch.note)}</div>` : ''}</div>`;
+    const s = S(); const ch = (s.choices || [])[0]; if (!ch) return s.scrollOffer && s.phase === 'planning' ? armoryHTML([['scrollPrayer', '천상의 기도 두루마리', '매 라운드 추천 아이템 1개 장착'], ['scrollBeast', '짐승의 두루마리', '즉시 XP(체력의 20%) · 2연패 시 탈락 · 승리 시 XP 4(10레벨 200) · 999 XP로 11레벨']].map(([k, name, tip]) => ({ attr: `data-scroll="${k}"`, art: consIcon(k), name, tip })), 'sScrollPick', '고풍 두루마리') : '';
+    return armoryHTML(ch.options.map(id => { const it = TL.data.item(id); return { attr: `data-pickc="${id}"`, art: TL.ui.item(id), name: TL.esc(TL.data.itn(id)), tip: TL.esc(TL.data.desc(it)), radiant: it?.type === 'radiant' }; }), 'sChoicePanel', TL.esc(ch.title));
   }
   /* ---------- augment immediate rewards (parsed from the official description) ---------- */
   function itemPool(kind, opt = {}) {
@@ -4748,8 +4750,9 @@ window.TL = window.TL || {};
   function bandHTML() {
     const s = S(), u = s.phase === 'planning' && s.bandPick && s.board.find(x => x.id === s.bandPick && baseId(x.champ) === 'sona'); if (!u) return '';
     const now = Object.fromEntries(TRS(s.board.filter(x => x !== u)).map(t => [t.name, t.count]));
-    return pickOne(BANDS.map(([id, tr]) => { const n = (now[tr] || 0) + (TL.data.trait(tr)?.countMode === 'stars' ? u.star : 1), hit = (TL.data.trait(tr)?.tiers || []).some(t => t.min === n);
-      return { cls: `band ${u.champ === id ? 'on' : ''}`, attr: `data-band="${id}" aria-pressed="${u.champ === id}"`, art: `<img class="aug-art" src="${TL.img.traitByName(tr)}" alt="" draggable="false">`, name: TL.esc(TL.data.tn(tr)), text: `배치 시 ${n}${hit ? ' · 단계 달성' : ''}` }; }), { cls: 'five', id: 'sBandPick', hide: 'sBandLater' });
+    const order = ['sona-k-da', 'sona-pentakill', 'sona-true-damage', 'sona-ionic-spark', 'sona-heartsteel']; // left to right in the client
+    return `<div class="hud-arm band" id="sBandPick" role="dialog" aria-label="특성 선택"><h3>특성 선택</h3>${timerOn() ? '<i class="t-bar"></i><b class="t-sec"></b>' : ''}<div class="arm-row">${order.map(id => { const tr = BANDS.find(b => b[0] === id)[1], n = (now[tr] || 0) + (TL.data.trait(tr)?.countMode === 'stars' ? u.star : 1), hit = (TL.data.trait(tr)?.tiers || []).some(t => t.min === n);
+      return `<button class="hb band-card ${u.champ === id ? 'on' : ''}" data-band="${id}" aria-pressed="${u.champ === id}" title="배치 시 ${n}${hit ? ' · 단계 달성' : ''}"><img src="${TL.img.traitByName(tr)}" alt="" draggable="false"><b>${TL.esc(TL.data.tn(tr))}</b></button>`; }).join('')}</div></div>`;
   }
   function grant8(list) { // 8-Bit prize table (LoL Wiki)
     const s = S(); const got = [];
@@ -4820,7 +4823,6 @@ window.TL = window.TL || {};
     const ib = tr.find(x => x.name === 'Illbeats' && x.active >= 0) || tr.find(x => x.name === 'ILLBEATS' && x.active >= 0);
     if (ib) { const dec = +((ib.trait.tiers[ib.active].effect || '').match(/(\d+) Decibels/) || [0, 0])[1]; const mix = s.mix || {}; const used = Object.values(mix).reduce((a, b) => a + b, 0); const KO = { adap: '공격력·주문력', as: '공격 속도', hp: '체력', res: '방어·마저' };
       out.push(`<div class="tiny">일비츠 믹서: ${used}/${dec} 데시벨 ${Object.keys(KO).map(k => `<span class="row nw" style="display:inline-flex;gap:2px">${KO[k]} <b>${mix[k] || 0}</b><button class="xs" data-mix="${k}:-1">−</button><button class="xs" data-mix="${k}:1" ${used >= dec ? 'disabled' : ''}>+</button></span>`).join(' ')} ${mdl(R.illbeats?.note)}</div>`); }
-    if (s.scrollOffer) out.push(`<div class="tiny">고풍 두루마리 선택: <button class="xs" data-scroll="scrollPrayer" title="매 라운드 추천 아이템 1개 장착">천상의 기도</button><button class="xs" data-scroll="scrollBeast" title="즉시 XP(체력의 20%) · 2연패 시 탈락 · 승리 시 XP 4(10레벨 200) · 999 XP로 11레벨">짐승 (위험)</button></div>`);
     if (T.beast) out.push(`<div class="tiny red-t">짐승의 두루마리: 플레이어 전투 연패 ${T.beast.lossRow}/2 · 11레벨 경로 ${s.level >= 10 ? `(XP ${s.xp}/999)` : ''}</div>`);
     if (T.tdOffer) out.push(`<div class="tiny">True Damage 블링 ${T.bling}: <button class="xs" id="sTdConv">보상으로 전환 (${Math.floor(T.bling / ((R.trueDamageConvert || {}).blingPerGold || 5))}G)</button><button class="xs" id="sTdKeep">Keep Rising</button> ${mdl(R.trueDamageConvert?.note)}</div>`);
     return out.length ? `<div class="divider"></div>${out.join('')}` : '';
@@ -4829,8 +4831,7 @@ window.TL = window.TL || {};
     const s = S(); const T = trk();
     TL.$$('[data-mix]').forEach(b => b.onclick = () => { const [k, d] = b.dataset.mix.split(':'); s.mix = s.mix || {}; s.mix[k] = Math.max(0, (s.mix[k] || 0) + +d); TL.save(); render(); });
     TL.$$('[data-scroll]').forEach(b => b.onclick = () => { s.scrollOffer = false; addCons(b.dataset.scroll, 1); log(`고풍: ${b.dataset.scroll === 'scrollBeast' ? '짐승의 두루마리' : '천상의 기도 두루마리'} 선택 → 고풍 챔피언에게 사용`, 'item'); TL.save(); render(); });
-    TL.$$('[data-band]').forEach(b => b.onclick = () => { const u = s.board.find(x => x.id === s.bandPick); s.bandPick = null; if (u && s.phase === 'planning' && u.champ !== b.dataset.band) { u.champ = b.dataset.band; log(`프로듀서: 소나 → ${TL.data.name(TL.data.champ(u.champ))}`, 'sys'); } TL.save(); render(); });
-    const later = TL.$('#sBandLater'); if (later) later.onclick = () => { s.bandPick = null; TL.save(); render(); };
+    TL.$$('[data-band]').forEach(b => b.onclick = () => { const u = s.board.find(x => x.id === s.bandPick); s.bandPick = null; if (u && s.phase === 'planning' && u.champ !== b.dataset.band) { u.champ = b.dataset.band; log(`프로듀서: 소나 → ${TL.data.name(TL.data.champ(u.champ))}`, 'sys'); } TL.save(); b.classList.add('taken'); setTimeout(render, 260); });
     const again = TL.$('#sBand'); if (again) again.onclick = () => { s.bandPick = sel; TL.save(); render(); };
     const cv = TL.$('#sTdConv'); if (cv) cv.onclick = () => { const g = Math.floor(T.bling / ((M19().trueDamageConvert || {}).blingPerGold || 5)); s.gold += g; log(`True Damage: 블링 ${T.bling} → ${g}G 전환 (모델)`, 'gold'); T.bling = 0; T.tdOffer = false; TL.save(); render(); };
     const kp = TL.$('#sTdKeep'); if (kp) kp.onclick = () => { T.tdOffer = false; log('True Damage: Keep Rising', 'sys'); TL.save(); render(); };
@@ -5965,7 +5966,7 @@ window.TL = window.TL || {};
     if (!s.timer || s.timer.key !== d.key) s.timer = { key: d.key, at: Date.now() + d.sec * 1000, sec: d.sec };
     if (mpOn() && s.mp.clock && s.mp.clock.key === d.key && s.timer.at !== s.mp.clock.at && !s.timer.fired) { s.timer.at = s.mp.clock.at; s.timer.sec = Math.round((s.mp.clock.at - Date.now()) / 1000); }
     const left = Math.max(0, (s.timer.at - Date.now()) / 1000);
-    if (el) { el.textContent = Math.ceil(left); el.classList.toggle('red-t', left <= 5); el.parentNode.classList.toggle('low', left <= 5); const bar = document.getElementById('rBar'); if (bar) bar.style.transform = `scaleX(${Math.min(1, left / (s.timer.sec || 1))})`; }
+    if (el) { el.textContent = Math.ceil(left); el.classList.toggle('red-t', left <= 5); el.parentNode.classList.toggle('low', left <= 5); TL.$$('.t-sec').forEach(x => x.textContent = Math.ceil(left)); TL.$$('.t-bar').forEach(x => x.style.transform = `scaleX(${Math.min(1, left / (s.timer.sec || 1))})`); const bar = document.getElementById('rBar'); if (bar) bar.style.transform = `scaleX(${Math.min(1, left / (s.timer.sec || 1))})`; }
     if (left > 0 || s.timer.fired) return;
     s.timer.fired = true; try { timeUp(); } catch (e) { console.error(e); }
   }
@@ -6003,7 +6004,7 @@ window.TL = window.TL || {};
   // "Choose One": laid out from Set 19 footage (title, tall framed cards, a reroll under each card, show/hide button below)
   const ICON_RE = '<svg viewBox="0 0 24 24"><path d="M18.5 8.5A7.5 7.5 0 1 0 19.5 13M19.5 4v5.5H14" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
   const ICON_CARDS = '<svg viewBox="0 0 24 24"><path d="M4 7l8-3 3 12-8 3zM14 6l6 1-2 12-6-1" fill="currentColor"/></svg>';
-  const pickOne = (cards, o = {}) => `<div class="choose ${o.cls || ''}" ${o.id ? `id="${o.id}"` : ''}><h2>하나 선택</h2><div class="ch-row">${cards.map((c, i) => `<div class="ch-col"><button class="ch-card ${c.cls || ''}" ${c.attr}>${c.art}<b>${c.name}</b><span>${c.text}</span></button>${c.reroll == null ? '' : `<button class="ch-re" data-augre="${i}" ${c.reroll ? '' : 'disabled'} title="새로고침 ${c.reroll}회 남음" aria-label="이 카드 새로고침">${ICON_RE}</button>`}</div>`).join('')}</div><button class="ch-hide" id="${o.hide || 'sChooseHide'}" title="${o.hide ? '나중에 고르기' : '선택 창 숨기기 · 보기'}" aria-label="${o.hide ? '나중에 고르기' : '선택 창 숨기기 · 보기'}">${ICON_CARDS}</button></div>`;
+  const pickOne = cards => `<div class="choose"><h2>하나 선택</h2><div class="ch-row">${cards.map((c, i) => `<div class="ch-col"><button class="ch-card ${c.cls || ''}" ${c.attr}>${c.art}<b>${c.name}</b><span>${c.text}</span></button>${c.reroll == null ? '' : `<button class="ch-re" data-augre="${i}" ${c.reroll ? '' : 'disabled'} title="새로고침 ${c.reroll}회 남음" aria-label="이 카드 새로고침">${ICON_RE}</button>`}</div>`).join('')}</div><button class="ch-hide" id="sChooseHide" title="선택 창 숨기기 · 보기" aria-label="선택 창 숨기기 · 보기">${ICON_CARDS}</button></div>`;
   function pickAug(id, reason) {
     const s = S(); const a = TL.data.aug(id); if (!a) return;
     if (a.status === 'disabled' || a.tier !== s.augTier || !Array.isArray(a.rounds) || !a.rounds.includes(rid())) {
@@ -6079,12 +6080,12 @@ window.TL = window.TL || {};
 
     ${scoutBot ? `<div class="scout-boardbar"><b>${TL.esc(scoutBot.name || '상대 플레이어')}</b><span>Lv${scoutBot.level || 1} · ${scoutBoard.length}명 배치</span><small>${scoutBoardRound === rid() ? '현재 라운드 배치' : '최근 배치 ' + TL.esc(scoutBoardRound)}</small><button class="igb" id="sScoutBack">내 전장</button></div>` : ''}
     <div class="ig-overlay tft-center">
-      ${overlay}${choiceHTML()}${bandHTML()}
+      ${overlay}
       ${s.pendingCheckpoint ? `<div class="panel"><h3>판단 포인트 ${s.pendingCheckpoint.r}</h3>${TL.esc(s.pendingCheckpoint.q)}<textarea id="sCpNote" rows="2" style="margin-top:6px" placeholder="내 계획과 이유 (복기 화면에 기록돼)"></textarea><div class="row" style="margin-top:4px"><button class="xs" id="sCpSave">기록</button><button class="xs ghost" id="sCpSkip">건너뛰기</button></div></div>` : ''}
     </div>
     <div class="ig-sel" id="sSel"></div>
     ${auto ? '' : `<button class="ig-go" id="sFight" ${s.phase !== 'planning' ? 'hidden' : ''} title="Space">${type === 'pve' ? 'PvE 전투' : '전투 시작'}</button>`}
-    ${shopOK() ? `<div class="hud-dock">${shopHTML()}</div>` : ''}
+    ${shopOK() ? `<div class="hud-dock">${shopHTML()}</div>` : ''}${choiceHTML() || bandHTML()}
     <details class="tft-tools" id="sTools" ${toolsOpen ? 'open' : ''}><summary>도구 · 기록 · 규칙 <span class="tiny">롤다운 계산 · 해금 · 증강 수동 보정 · 로그 · 단축키</span><b>닫기</b></summary>
       ${toolsOpen ? `<div class="tools-grid">
         <div class="panel"><h3>규칙 · 단축키</h3><div class="tiny">단축키: <span class="kbd">D</span> 새로고침 · <span class="kbd">F</span> XP 구매 · <span class="kbd">E</span> 선택 유닛 판매 · <span class="kbd">Space</span> 전투/다음 · 우클릭 = 판매 · 드래그로 배치 · 상점으로 드래그 = 판매</div>
@@ -7760,6 +7761,9 @@ window.TL = window.TL || {};
   };
   // Set 19 monsters and summons: no catalogue entry, used by the battle view only
   const MONSTERS = new Set(['infernal-idol', 'the-iron-maiden', 'pentakill-ghoul', 'scuttle-crab', 'razorbeak', 'dragon', 'elder-dragon']);
+  // Sona's bands and Seraphine's stages, by the names their files carry
+  const FORMS = { 'sona-트루데미지': 'sona-true-damage', 'sona-트루-데미지': 'sona-true-damage', 'sona-펜타킬': 'sona-pentakill', 'sona-kda': 'sona-k-da', 'sona-아이오닉스파크': 'sona-ionic-spark', 'sona-아이오닉-스파크': 'sona-ionic-spark',
+    'sona-하트스틸': 'sona-heartsteel', 'seraphine-인디': 'seraphine', 'seraphine-떠오르는-샛별': 'seraphine-rising-star', 'seraphine-떠오르는-별': 'seraphine-rising-star', 'seraphine-슈퍼스타': 'seraphine-superstar' };
   // Same rules as tools/import_models.py
   const slug = s => String(s).normalize('NFC').toLowerCase().replace(/&/g, ' and ').replace(/\(?tft[ _]set[ _]\d+\)?/g, '')
     .replace(/[^0-9a-z가-힣]+/g, '-').replace(/^-+|-+$/g, '');
@@ -7769,6 +7773,7 @@ window.TL = window.TL || {};
       const s = k && slug(k); if (s && !ids.has(s)) ids.set(s, kind + '/' + r.id);
     }));
     add('champions', TL.data.champs()); add('tacticians', TL.data.tacticians()); add('arenas', TL.data.arenas().filter(x => !x.hidden));
+    Object.entries(FORMS).forEach(([k, id]) => ids.set(k, 'champions/' + id));
     return ids;
   }
   async function valid(file) {
