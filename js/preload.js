@@ -36,6 +36,7 @@
     champs.forEach(c => picture(TL.img.champ(c.id), true)); (TL.data.items?.() || []).forEach(i => picture(TL.img.item(i.id), true));
     model(url('tacticians', 1));
     if (!thrifty()) {
+      champs.forEach(c => picture(TL.img.champIcon(c.id)));
       champs.forEach(c => { picture(TL.img.champSplash(c.id)); if (!TL.localModels.has('champions', c.id)) model(url('champions', c.id)); });
       Object.values(packed && M.monsters || {}).forEach(model);
       (TL.data.augs?.() || []).forEach(a => picture(TL.img.aug(a.id)));

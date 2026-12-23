@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.54.0';
+  const APP_VERSION = '2.55.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -34,9 +34,10 @@ window.TL = window.TL || {};
   const ASSET_SETS = {};
   const TFT_DDRAGON_VERSION = '16.24.1';
   const assetHas = (kind, id) => { const A = window.TFT_ASSETS || {}; if (!ASSET_SETS[kind]) ASSET_SETS[kind] = new Set(A[kind] || []); return ASSET_SETS[kind].has(id); };
+  const own = (kind, id) => { const f = (window.TFT_ART || {})[kind]?.[id]; return f ? `assets/${kind}/${f}.webp` : null; }; // the game's pictures that come with the app (tools/import_art.py)
   TL.img = {
     champSplash(id) {
-      if (assetHas('splashes', id)) return `assets/splashes/${id}.webp`;
+      if (own('splashes', id)) return own('splashes', id);
       const c = TL.data && TL.data.champ && TL.data.champ(id);
       const base = c && c.formOf ? TL.data.champByName(c.formOf) : c;
       const file = (window.TFT_ASSETS || {}).championSplashes?.[id] || (base?.apiName ? base.apiName + '_Splash.png' : null);
@@ -44,7 +45,7 @@ window.TL = window.TL || {};
     },
     // Augment icons: Data Dragon, by the augment's own api name; the exceptions are listed in assets/index.js ('' = no published icon)
     aug(id) {
-      const a = TL.data?.aug?.(id); if (!a) return null;
+      const a = TL.data?.aug?.(id); if (!a) return null; if (own('augments', id)) return own('augments', id);
       const file = (window.TFT_ASSETS || {}).augmentIcons?.[id] ?? a.apiName; if (!file) return null;
       return file.startsWith('cd:') ? `https://raw.communitydragon.org/16.24/game/assets/maps/tft/icons/augments/hexcore/${file.slice(3)}.png`
         : `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-augment/${encodeURIComponent(file)}.png`;
@@ -53,6 +54,7 @@ window.TL = window.TL || {};
       if (TL.data && TL.data.champ && TL.data.champ(id)?.formOf && assetHas('champions', id)) return `assets/champions/${id}.webp`;
       const c = TL.data && TL.data.champ && TL.data.champ(id);
       const base = c && c.formOf ? TL.data.champByName(c.formOf) : c;
+      if (own('faces', id)) return own('faces', id);
       const indexed = (window.TFT_ASSETS || {}).championIcons?.[id];
       const file = indexed || (base?.apiName ? base.apiName + '.png' : null);
       return file ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-champion/${encodeURIComponent(file)}` : TL.img.champ(id);

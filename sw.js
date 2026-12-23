@@ -1,13 +1,13 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
    Strategy: precache everything on install; code and data are cache-first (their address carries the version), pages network-first
    so updates arrive when online, cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.54.0';
+const VERSION = '2.55.0';
 const CACHE = 'tft-lab-' + VERSION;
 const ART = 'tft-art-1'; // the game's pictures from Riot and CommunityDragon: kept for all later versions
 const ASSETS = [
-  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.54.0', './css/ingame.css?v=2.54.0', './data/bundle.js?v=2.54.0', './data/cosmetics.js?v=2.54.0',
-  './assets/index.js?v=2.54.0', './assets/models/index.js?v=2.54.0', './assets/consumables.js?v=2.54.0', './js/core.js?v=2.54.0', './js/dashboard.js?v=2.54.0', './js/meta.js?v=2.54.0', './js/builder.js?v=2.54.0', './js/abilities.js?v=2.54.0', './js/battle.js?v=2.54.0', './js/vendor/peerjs.min.js?v=2.54.0', './js/mp.js?v=2.54.0', './js/sim.js?v=2.54.0', './js/ranked.js?v=2.54.0', './js/augments.js?v=2.54.0', './js/scout.js?v=2.54.0',
-  './js/drill.js?v=2.54.0', './js/records.js?v=2.54.0', './js/settings.js?v=2.54.0', './js/local-models.js?v=2.54.0', './js/arena.js?v=2.54.0', './js/cdragon-models.js?v=2.54.0', './js/battle3d.js?v=2.54.0', './js/preload.js?v=2.54.0', './js/trait-fx.js?v=2.54.0', './js/ability-fx.js?v=2.54.0', './js/ingame.js?v=2.54.0', './js/concert.js?v=2.54.0', './js/hud.js?v=2.54.0', './js/unlock.js?v=2.54.0', './js/collection.js?v=2.54.0', './js/vendor/model-viewer.min.js?v=2.54.0', './js/app.js?v=2.54.0',
+  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.55.0', './css/ingame.css?v=2.55.0', './data/bundle.js?v=2.55.0', './data/cosmetics.js?v=2.55.0',
+  './assets/index.js?v=2.55.0', './assets/models/index.js?v=2.55.0', './assets/consumables.js?v=2.55.0', './js/core.js?v=2.55.0', './js/dashboard.js?v=2.55.0', './js/meta.js?v=2.55.0', './js/builder.js?v=2.55.0', './js/abilities.js?v=2.55.0', './js/battle.js?v=2.55.0', './js/vendor/peerjs.min.js?v=2.55.0', './js/mp.js?v=2.55.0', './js/sim.js?v=2.55.0', './js/ranked.js?v=2.55.0', './js/augments.js?v=2.55.0', './js/scout.js?v=2.55.0',
+  './js/drill.js?v=2.55.0', './js/records.js?v=2.55.0', './js/settings.js?v=2.55.0', './js/local-models.js?v=2.55.0', './js/arena.js?v=2.55.0', './js/cdragon-models.js?v=2.55.0', './js/battle3d.js?v=2.55.0', './js/preload.js?v=2.55.0', './js/trait-fx.js?v=2.55.0', './js/ability-fx.js?v=2.55.0', './js/ingame.js?v=2.55.0', './js/concert.js?v=2.55.0', './js/hud.js?v=2.55.0', './js/unlock.js?v=2.55.0', './js/collection.js?v=2.55.0', './js/vendor/model-viewer.min.js?v=2.55.0', './js/app.js?v=2.55.0',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
@@ -49,6 +49,10 @@ self.addEventListener('fetch', e => {
   if (path.includes('/assets/models/') && path.endsWith('.glb')) return; // the page keeps these itself (TL.models.bytes)
   if (url.searchParams.has('v')) { // code and data carry the version in their address, so what is kept is never out of date
     e.respondWith(caches.open(CACHE).then(async c => (await c.match(req)) || fetch(req).then(r => { if (r && r.ok && r.type === 'basic' && url.searchParams.get('v') === VERSION) c.put(req, r.clone()).catch(() => {}); return r; }).catch(() => c.match(req, { ignoreSearch: true }).then(m => m || Response.error()))));
+    return;
+  }
+  if (/\/assets\/(splashes|faces|augments)\//.test(path)) { // the same in every version, so kept with the game's pictures
+    e.respondWith(caches.open(ART).then(async c => (await c.match(req)) || fetch(req).then(r => { if (r && r.ok) c.put(req, r.clone()).catch(() => {}); return r; })));
     return;
   }
   if (new URL(req.url).pathname.includes('/assets/')) { // art: cache-first

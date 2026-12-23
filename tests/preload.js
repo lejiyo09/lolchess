@@ -19,7 +19,8 @@ const kept = () => p.evaluate(async () => (await (await caches.open('tft-models-
     await p.waitForFunction(() => document.querySelectorAll('.is3d').length >= 1, null, { timeout: 15000 }); await p.waitForTimeout(2500);
     ok(!asked.some(u => /\.glb$|\.js$/.test(u) && u !== '/sw.js'), 'second visit: no model or script asked from the server ' + asked.filter(u => /\.glb$|\.js$/.test(u)).slice(0, 3));
     const ms = await p.evaluate(async () => { const s = TL.state.sim, n = () => document.querySelectorAll('.is3d').length, was = n(), t = performance.now(); s.board.push({ id: 'b', champ: 'ahri', star: 1, items: [], pos: 5 }); TL.views.sim.render(); while (n() <= was && performance.now() - t < 5000) await new Promise(r => setTimeout(r, 0)); return performance.now() - t; });
-    ok(ms < 300, 'a champion from the shop stands at once (' + Math.round(ms) + ' ms)'); ok(!errs.length, 'no page errors ' + errs[0]);
+    ok(ms < 300, 'a champion from the shop stands at once (' + Math.round(ms) + ' ms)'); const far = await p.evaluate(() => { const a = [...TL.data.champs().flatMap(c => [TL.img.champSplash(c.id), TL.img.champIcon(c.id)]), ...TL.data.augs().map(x => TL.img.aug(x.id))].filter(Boolean); return a.filter(u => /^https?:/.test(u)); });
+    ok(!far.length, 'shop, face and augment pictures come with the app ' + far.slice(0, 3)); ok(!errs.length, 'no page errors ' + errs[0]);
   } catch (e) { ok(false, e.message.slice(0, 300)); }
   await b.close(); srv.close(); process.exit(fail ? 1 : 0);
 })();
