@@ -27,8 +27,11 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  �
   ok(s.augs === 1 && (s.ph === 'combat' || s.ph === 'planning'), 'time up in augment round → random augment taken + combat');
   // carousel
   let g = 0; while ((await st()).ph !== 'carousel' && g++ < 30) { await expire(); await p.waitForTimeout(350); }
-  await p.waitForTimeout(400); s = await st(); ok(s.ph === 'carousel' && s.timer >= 6 && s.timer <= 27, 'carousel timer = 6 s × my pick pair (+3 final) → ' + s.timer + ' s');
-  await expire(); await p.waitForTimeout(500); s = await st();
+  await p.waitForTimeout(400); s = await st(); ok(s.ph === 'carousel' && s.timer >= 1 && s.timer <= 6, 'carousel timer counts down to the next player → ' + s.timer + ' s');
+  const car = sec => p.evaluate(v => { TL.state.sim.car.at = Date.now() - v * 1000; }, sec), taken = () => p.evaluate(() => { const s = TL.state.sim; return { n: s.carousel.filter(o => o.takenBy).length, first: s.carouselOrder[0], hp: s.carouselOrder.map(w => w === 'me' ? s.hp : s.bots[w].hp) }; });
+  const T0 = await taken(); ok(T0.n === 0 && T0.hp.every((h, i) => !i || h >= T0.hp[i - 1]), 'nobody chosen yet; order by HP, lowest first (' + T0.hp + ')');
+  await p.evaluate(() => { const s = TL.state.sim; s.carouselOrder = [...s.carouselOrder.filter(w => w !== 'me'), 'me']; }); await car(8.9); await p.waitForTimeout(400); const g1 = await p.evaluate(() => Object.keys(TL.state.sim.car.go).length); ok(g1 >= 1 && g1 <= 2, 'released one at a time (' + g1 + ')');
+  await car(100); await p.waitForTimeout(3500); s = await st();
   ok(s.ph !== 'carousel', 'time up in carousel → auto pick (' + s.r + ')');
   // shopping during combat (real game: shop / reroll / XP / bench usable, board locked, playback keeps running)
   const cb = await p.evaluate(() => { const A = TL.views.sim._api; TL.state.sim = null; A.newGame({ combatMode: 'battle', scenario: { stage: 3, round: 3, hp: 80, gold: 60, level: 6, xp: 0, streak: 0 }, encounter: 'random' }); const s = TL.state.sim; s.phase = 'planning'; TL.views.sim.render(); A.fight(); TL.views.sim.render();

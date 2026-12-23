@@ -71,7 +71,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const catalogUI = await p.evaluate(() => ({ tabs: document.querySelectorAll('[data-tc-tab]').length, entries: document.querySelectorAll('.tc-entry').length, count: document.querySelector('#tcCount')?.textContent }));
   ok('콘텐츠 도감 초기 렌더 (3개 분류 · 페이지 단위)', catalogUI.tabs === 3 && catalogUI.entries === 60 && catalogUI.count.includes('139'), JSON.stringify(catalogUI));
   await p.click('[data-tc-tab="tacticians"]'); await p.fill('#tcSearch', '강도깨비'); await p.waitForTimeout(80);
-  const tacticianRows = await p.$eval('.tc-entry', els => els.map(x => x.dataset.tcId));
+  const tacticianRows = await p.$$eval('.tc-entry', els => els.map(x => x.dataset.tcId));
   ok('전략가 한글 검색', tacticianRows.length >= 1, tacticianRows.slice(0,5).join(','));
   await p.click('.tc-entry'); await p.waitForTimeout(80);
   ok('전략가 상세에서 Khada 모델 검색 버튼 표시', await p.isVisible('#tcKhadaSearch'));
@@ -113,7 +113,7 @@ const { chromium } = require('playwright'); const path = require('path');
   });
   ok('실제 5경기 배치 시뮬레이션·중복 결과 방지', JSON.stringify(placementResults.map(x => x.rankIndex)) === JSON.stringify([12,10,6,4,3,2,1,0]) && placementResults.every(x => x.duplicateGuard && x.lp === 0 && (x.place <= 4 ? x.lpDelta > 0 : x.lpDelta === 0)), JSON.stringify(placementResults));
   await p.evaluate(() => TL.go('builder'));
-  const ids = await p.$eval('#bRoster [data-champ]', e => e.slice(0, 6).map(x => x.dataset.champ));
+  const ids = await p.$$eval('#bRoster [data-champ]', e => e.slice(0, 6).map(x => x.dataset.champ));
   await p.click('#bRoster [data-champ="jax"]');
   const champInfoAudit = await p.evaluate(() => {
     const box = document.querySelector('#modal.show .champion-info');
@@ -219,10 +219,10 @@ const { chromium } = require('playwright'); const path = require('path');
     return { count: rows.length, missingStats: rows.filter(i => !String(i.stats || '').trim()).map(i => i.id), missingDescriptions: rows.filter(i => !String(TL.data.desc(i) || '').trim()).map(i => i.id) };
   });
   ok('33개 유물 모두 기본 능력치 스펙과 효과 설명 표시 데이터 보유', artifactSpecs.count === 33 && !artifactSpecs.missingStats.length && !artifactSpecs.missingDescriptions.length, JSON.stringify(artifactSpecs));
-  await p.evaluate(() => TL.go('sim')); await p.uncheck('#ngTimer'); await p.click('#ngStart');
+  await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
   for (let i = 0; i < 80; i++) {
     const ph = await p.evaluate(() => TL.state.sim.phase); if (ph === 'over') break;
-    if (ph === 'carousel') { await p.evaluate(() => document.querySelector('.cc-u:not(:disabled)').click()); await p.waitForFunction(() => TL.state.sim.phase !== 'carousel'); }
+    if (ph === 'carousel') { await p.evaluate(() => TL.views.sim._api.pickCarousel(TL.state.sim.carousel.findIndex(o => !o.takenBy))); }
     else if (ph === 'encounter') await p.click('#sEncGo');
     else if (ph === 'augment') { if (!(await p.$('[data-aug]'))) await p.click('[data-augt=""]'); await p.click('[data-aug]'); }
     else { await p.evaluate(() => { const s = TL.state.sim; s.shop.forEach((c, k) => { if (c && s.gold >= 10) TL.views.sim._api.buy(k); }); }); await p.click('#sFight'); if (await p.$('#sBattleDone')) await p.click('#sBattleDone'); }
@@ -584,20 +584,20 @@ const { chromium } = require('playwright'); const path = require('path');
     const expectedMatchups = await p.evaluate(() => TL.views.sim._api.possibleOpponents().length);
     ok('플레이어 목록 (8명 + 다음 상대 검 표시)', (await p.$$('.hud-score .hp')).length === 8 && matchupRows.length === expectedMatchups && expectedMatchups >= 2);
     await p.click('.hud-score .hp.possible'); await p.waitForTimeout(150);
-    ok('원작형 정찰: 중앙 보드 전환 + 9칸 대기석', await p.isVisible('.gf-board.is-scouting') && (await p.$$('#sBoard .hex.occ')).length >= 3 && (await p.$$('#sBench .slot')).length === 9 && await p.isVisible('#sScoutBack'));
-    const scoutBefore = await p.innerText('.scout-boardbar');
+    ok('원작형 정찰: 중앙 보드 전환 + 9칸 대기석', await p.isVisible('.gf-board.is-scouting') && (await p.$$('#sBoard .hex.occ')).length >= 3 && (await p.$$('#sBench .slot')).length === 9 && await p.isVisible('#sGoField') && !(await p.$('#sShopPanel')) && !(await p.$('.scout-boardbar')));
+    const scoutBefore = await p.$eval('.hud-score .hp.scouted', e => e.dataset.scout);
     await p.click('#sBoard .hex.occ'); await p.waitForTimeout(100);
     ok('상대 보드 챔피언 클릭 상세', await p.isVisible('.scout-unit-detail') && /기본 능력치/.test(await p.innerText('.scout-unit-detail')) && /스킬/.test(await p.innerText('.scout-unit-detail')));
     await p.click('#modalClose'); await p.waitForTimeout(100);
     const nextCandidate = await p.$$('.hud-score .hp.possible');
     if (nextCandidate.length > 1) { await nextCandidate[1].click(); await p.waitForTimeout(100); }
-    const scoutAfter = await p.innerText('.scout-boardbar');
+    const scoutAfter = await p.$eval('.hud-score .hp.scouted', e => e.dataset.scout);
     ok('오른쪽 플레이어 클릭으로 정찰 대상 전환', nextCandidate.length > 1 ? scoutBefore !== scoutAfter : scoutBefore.length > 0);
     await p.click('[data-scout-self]'); await p.waitForTimeout(100);
     ok('내 플레이어 행 클릭 → 원래 전장 복귀', !(await p.$('.gf-board.is-scouting')));
     await p.click('#sFight'); await p.waitForTimeout(400);
     ok('실전 전투 화면 (아레나 + 유닛 + 시간)', (await p.$$('#sArena .ar-u')).length >= 4 && /s/.test(await p.innerText('.ar-time')));
-    await p.click('[data-sp="skip"]'); await p.waitForTimeout(150);
+    await p.$eval('[data-sp="skip"]', e => e.click()); await p.waitForTimeout(150);
     ok('전투 종료 → 결과 + 피해량 미터', !(await p.$eval('#sBattleRes', e => e.hidden)) && (await p.evaluate(() => { document.querySelector('#sRecap').click(); return document.querySelectorAll('#sMeter .dm-row').length; })) >= 1);
     await p.click('#sBattleDone'); await p.waitForTimeout(150);
     const h = await p.evaluate(() => TL.state.sim.history.at(-1));

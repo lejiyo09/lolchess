@@ -78,7 +78,7 @@
   const numCache = {};
   function numsOf(ch) { // every x/y/z number of the ability text with its scaling words, in text order (used by js/abilities.js)
     if (numCache[ch.id]) return numCache[ch.id]; const d = (ch.ability && ch.ability.desc) || '';
-    return (numCache[ch.id] = [...d.matchAll(/((?:(?:AD|AP|Health|Armor|MR)\s+)*)([\d.]+%?\/[\d.]+%?\/[\d.]+%?)/g)].map(m => ({ lab: m[1].trim(), v: m[2].split('/').map(parseFloat) })));
+    return (numCache[ch.id] = [...d.matchAll(/((?:(?:AD|AP|Health|Armor|MR)\s+)*)([\d.]+%?\/[\d.]+%?\/[\d.]+%?)/g)].map((m, i) => ({ lab: m[1].trim(), v: m[2].split('/').map(parseFloat), terms: ch.ability?.terms?.[i] })));
   }
 
   /* ---------- items: stat line + passive from the item text ---------- */
@@ -189,7 +189,7 @@
     const x = {
       id: side[0] + k, champ: ch.id, name: TL.data.name(ch), side, star, cost: ch.cost, role,
       r: side === 'P' ? 4 + r0 : 3 - r0, c: side === 'P' ? c0 : 6 - c0,
-      hp: isBaron ? ([0, 2500, 4500, 8100][star] || 2500) : (st.hp || 500) * STAR_HP[star], baseAd: isBaron ? ([0, 140, 210, 315][star] || 140) : (st.ad || 40) * STAR_AD[star], ap: 100, baseAs: st.as || 0.7, armor: st.armor || 20, mr: st.mr || 20,
+      hp: isBaron ? ([0, 2500, 4500, 8100][star] || 2500) : (st.hp || 500) * STAR_HP[star], baseAd: isBaron ? ([0, 140, 210, 315][star] || 140) : (st.ad || 40) * STAR_AD[star], ad0: 0, ap: 100, baseAs: st.as || 0.7, armor: st.armor || 20, mr: st.mr || 20,
       range: Math.max(1, st.range || 1), mana: (ch.ability && ch.ability.manaStart) || 0, maxMana: (ch.ability && ch.ability.manaCost) || 0,
       crit: 25, critDmg: 140, amp: 0, dr: 0, vamp: 0, shields: [], shield0: 0, stun: 0, atkCd: 0.2 + Math.random() * 0.3, moveCd: role === 'Tank' || st.range <= 1 ? 0 : 0.15, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: MANA_ATK[role] || 10, manaRegen: 0, precision: false,
       items, ab: script ? { parts: [], parsed: true } : TL.clone(ability(ch)), script, nums: TL.clone(numsOf(ch)), defType: /^Attack/.test(ch.role || '') ? 'physical' : 'magic',
@@ -232,7 +232,7 @@
     if (hasIt(x, 'blue-buff')) x.mana += 10;
     if (hasIt(x, 'protectors-vow')) x.mana += 20;
     if (nIt(x, 'infinity-edge') + nIt(x, 'jeweled-gauntlet') > 1) x.critDmg += 10 * (nIt(x, 'infinity-edge') + nIt(x, 'jeweled-gauntlet') - 1);
-    x.hp *= 1 + acc.hpPct / 100; x.adp = acc.adp; x.ad = x.baseAd * (1 + x.adp / 100); x.asB = acc.as; x.as = x.baseAs * (1 + x.asB / 100); x.maxHp = x.hp;
+    x.hp *= 1 + acc.hpPct / 100; x.adp = acc.adp; x.ad0 = x.baseAd; x.ad = x.baseAd * (1 + x.adp / 100); x.asB = acc.as; x.as = x.baseAs * (1 + x.asB / 100); x.maxHp = x.hp;
     if (x.crit > 100) { x.critDmg += x.crit - 100; x.crit = 100; }
     x.drBase0 = x.dr;
     if (x.shield0) x.shields.push({ v: x.shield0, v0: x.shield0, until: 99, decay: 0 });
@@ -595,13 +595,15 @@
       return null; };
 
     /* ---------- scripted abilities (js/abilities.js; numbers read from the ability text) ---------- */
+    const adMult = u => u.ad0 ? u.ad / u.ad0 : 1; // 1 = the champion's own Attack Damage at its star level
     function NV(u, n, raw) {
       const e = u.nums && u.nums[n]; if (!e) return 0; const v = e.v[u.star - 1] ?? e.v[e.v.length - 1]; if (raw) return v; const L = e.lab;
-      if (/Armor/.test(L) && /MR/.test(L)) return (u.armor + u.mr) * v / 100;
-      if (u.champ === 'yone') return Math.max(u.ad, u.baseAd * u.ap / 100) * v / 100; // "scales Attack Damage or Ability Power, whichever is higher"
-      if (/AD/.test(L) && /AP/.test(L)) return u.ad * v / 100 * u.ap / 100;
-      if (/AD/.test(L)) return u.ad * v / 100;
-      if (/AP/.test(L)) return v * u.ap / 100;
+      // Set 19 numbers are damage at 100 % Attack Damage / 100 Ability Power ("180/270/450 × AD + 60/90/135 × AP"), not a percentage of the champion's own AD
+      const ad = adMult(u), ap = u.ap / 100;
+      if (u.champ === 'yone') return Math.max(ad, ap) * v; // "scales Attack Damage or Ability Power, whichever is higher"
+      if (e.terms) return e.terms.reduce((sum, [k, ...x]) => { const y = x[u.star - 1] ?? x[x.length - 1]; return sum + (k === 'AD' ? y * ad : k === 'AP' ? y * ap : k === 'HP' ? u.maxHp * y / 100 : k === 'ARMOR' ? u.armor * y / 100 : k === 'MR' ? u.mr * y / 100 : y); }, 0);
+      if (/AD/.test(L)) return v * ad;
+      if (/AP/.test(L)) return v * ap;
       return v;
     }
     function pick(u, tgt, s) {
@@ -821,7 +823,7 @@
       if (p.start) exec(u, p.start, pickTarget(u));
     }
 
-    function partVal(u, p) { const s = u.star - 1, v = p.v[s] ?? p.v[0]; return p.scale === 'AD' ? u.ad * v / 100 : p.scale === 'ADAP' ? u.ad * v / 100 * u.ap / 100 : v * u.ap / 100; }
+    function partVal(u, p) { const s = u.star - 1, v = p.v[s] ?? p.v[0]; return p.scale === 'AP' ? v * u.ap / 100 : v * adMult(u); }
     function castBaronEnsemble(u) {
       const targets = foes(u).filter(v => v.alive); if (!targets.length) return;
       const star = Math.min(3, Math.max(1, u.star || 1)) - 1;
@@ -1096,7 +1098,9 @@
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
     function finish() { if (done) return; done = true; clearInterval(timer); vfx?.clear(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
-    function start() { clearInterval(timer); timer = setInterval(step, 100 / speed); }
+    function start() { // ten frames a second by the clock: a slow device catches up instead of falling behind the round timer
+      clearInterval(timer); const from = i, t0 = performance.now(); timer = setInterval(() => { const due = from + (performance.now() - t0) / 100 * speed; for (let n = 0; n < 8 && i < due && !done; n++) step(); }, 50 / speed);
+    }
     el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; start(); });
     draw(res.frames[0]); start();
     return { stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p) };

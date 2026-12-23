@@ -1,50 +1,74 @@
 /* TFT Lab — the round stage of Set 19: opening encounter (1-1) and carousel. Layout, camera, colours and pace measured in a Set 19 game
-   (video supplied by the owner); positions are ground coordinates like the board's. The stage picture is that video's, cleaned and enlarged. */
+   (video supplied by the owner); positions are ground coordinates like the board's. The stage picture is that video's, cleaned and enlarged.
+   Everyone walks here: the player with a right-click, the others by themselves. In a carousel a player stays on their petal until their ring has run down. */
 'use strict';
 (function (TL) {
-  const PIC = 'assets/arenas/concert-stage.webp', C = 2000, ORBIT = 400, TURN = 19, WALK = 900, U = 212;
+  const PIC = 'assets/arenas/concert-stage.webp', C = 2000, ORBIT = 400, TURN = 19, WALK = 900, PETAL = 190, EDGE = 1290, TOUCH = 95;
   // Eight petals, clockwise from the player's own
   const PETALS = [[55, -1024], [-593, -738], [-1022, -65], [-730, 683], [-53, 988], [666, 791], [1008, 127], [737, -640]].map(([x, z]) => [C + x, C + z]);
   const EYE = '<i class="cc-eye"></i>';
-  let now = null; // { key, el, view, d3, units, me, t0, raf }
+  let now = null; // { key, el, view, d3, units, players, me, t0, raf, o }
 
   const pct = (el, p, c) => { el.style.left = (p.x / c.w * 100).toFixed(3) + '%'; el.style.top = (p.y / c.h * 100).toFixed(3) + '%'; };
   const seat = (s, n, at) => { const p = s.view.at(at[0], 0, at[1]); pct(n, p, s.view.crop); n.style.setProperty('--k', (p.scale / s.k).toFixed(3)); n.style.zIndex = 100 + Math.round(p.y); };
   // Units turn clockwise on the disc and look where they are going
   const orbit = (s, u, t) => { const a = u.a - (t - s.t0) / 1000 * 2 * Math.PI / TURN; return { at: [C + Math.cos(a) * ORBIT, C + Math.sin(a) * ORBIT], angle: Math.atan2(Math.sin(a), Math.cos(a)) }; };
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const within = (p, c, r) => { const d = far(p, c); return d <= r ? p : [c[0] + (p[0] - c[0]) * r / d, c[1] + (p[1] - c[1]) * r / d]; };
+  const free = (s, p, L) => !L || L.t >= p.release;
+  const reach = (s, p, L, at) => free(s, p, L) ? within(at, [C, C], EDGE) : within(at, p.home, PETAL);
+  const step = (u, to, d) => { const dx = to[0] - u.at[0], dz = to[1] - u.at[1], left = Math.hypot(dx, dz); if (left > 1) u.angle = Math.atan2(dx, -dz); u.at = left <= d ? to.slice() : [u.at[0] + dx / left * d, u.at[1] + dz / left * d]; return left <= d; };
 
   function frame(t) {
-    const s = now; if (!s) return; s.raf = requestAnimationFrame(frame);
+    const s = now; if (!s) return; s.raf = requestAnimationFrame(frame); const dt = Math.min(.1, (t - s.last) / 1000); s.last = t;
     if (!s.el.isConnected || document.hidden) return;
-    for (const u of s.units) if (!u.by) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, angle: o.angle }); }
-    const w = s.walk; if (!w) return;
-    const me = s.me, dt = Math.min(.1, (t - w.t) / 1000), dx = w.u.at[0] - me.at[0], dz = w.u.at[1] - me.at[1], left = Math.hypot(dx, dz), step = WALK * dt; w.t = t;
-    if (left < 70 + step) { s.walk = null; return w.done(); }
-    me.at = [me.at[0] + dx / left * step, me.at[1] + dz / left * step]; seat(s, me.node, me.at); s.d3.put('me', { at: me.at, run: true, angle: Math.atan2(dx, -dz) });
+    const L = s.o.live?.();
+    for (const u of s.units) {
+      const by = L ? L.by[u.i] : null;
+      if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, angle: o.angle }); continue; }
+      const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.node.disabled = true; if (s.me?.chase === u) { s.me.chase = null; s.me.to = null; } /* somebody was faster */ if (p) { p.carry = u; p.chase = null; p.to = p.home.slice(); } } // taken: it follows its new owner home
+      if (!p) { u.node.hidden = true; continue; }
+      const d = far(u.at, p.at), go = d > 150; if (go) step(u, p.at, Math.min(d - 140, WALK * 1.15 * dt)); seat(s, u.node, u.at); s.d3.put(u.id, { at: u.at, run: go, angle: u.angle });
+    }
+    for (const p of s.players) {
+      const out = free(s, p, L), g = L && !p.me && !p.carry && L.go[p.id];
+      if (p.gate) {
+        const left = L ? (p.release - L.t) / L.step : 0; p.gate.hidden = left <= 0; p.gate.classList.toggle('on', left <= 1); p.gate.style.setProperty('--p', TL.clamp(left, 0, 1).toFixed(4));
+      }
+      let speed = WALK;
+      if (g && out) { const o = orbit(s, s.units[g.k], t + Math.max(0, g.at - L.t) * 1000), dist = far(p.at, o.at); p.to = o.at; speed = TL.clamp(dist / Math.max(.15, g.at - L.t), 300, 1500); }
+      else if (!p.me && !p.to && t > p.idle) { p.idle = t + 1500 + Math.random() * 5000; const a = Math.random() * 7, r = Math.random() * PETAL * .75; p.to = [p.home[0] + Math.cos(a) * r, p.home[1] + Math.sin(a) * r]; speed = 420; }
+      if (p.chase) p.to = p.chase.at.slice();
+      const to = p.to && reach(s, p, L, p.to), run = !!to && far(p.at, to) > 2;
+      if (to) { if (step(p, to, speed * dt) && !p.chase) p.to = null; seat(s, p.node, p.at); s.d3.put(p.uid, { at: p.at, run, angle: p.angle }); }
+      if (p.me && L && out && !p.carry && !s.asked) { const u = s.units.filter(x => L.by[x.i] == null && far(x.at, p.at) < TOUCH).sort((a, b) => far(a.at, p.at) - far(b.at, p.at))[0]; if (u) { s.asked = true; p.chase = null; s.onPick?.(u.i); s.asked = false; } }
+    }
   }
   function close() { if (!now) return; cancelAnimationFrame(now.raf); now.d3.stop(); now.el.remove(); now = null; }
 
   function build(o) {
-    const el = document.createElement('div'), view = TL.arena.stage(), s = { key: o.key, el, view, k: view.at(C, 0, C).scale, t0: performance.now(), units: [], walk: null }; el.className = 'cc ig-stage';
-    const field = document.createElement('div'); field.className = 'ar-field cc-field'; field.innerHTML = `<img class="cc-bg" src="${PIC}" alt="" draggable="false" onerror="this.remove()">`; el.append(field);
-    const layer = document.createElement('div'); layer.className = 'cc-top'; field.append(layer);
+    const el = document.createElement('div'), view = TL.arena.stage(), t = performance.now(), s = { key: o.key, el, view, o, k: view.at(C, 0, C).scale, t0: t, last: t, units: [], players: [] }; el.className = 'cc ig-stage';
+    const field = s.field = document.createElement('div'); field.className = 'ar-field cc-field'; field.innerHTML = `<img class="cc-bg" src="${PIC}" alt="" draggable="false" onerror="this.remove()">`; el.append(field);
+    const layer = s.layer = document.createElement('div'); layer.className = 'cc-top'; field.append(layer);
     const add = (html, at) => { layer.insertAdjacentHTML('beforeend', html); const n = layer.lastElementChild; seat(s, n, at); return n; };
     const list = [];
     o.players.forEach((p, i) => {
-      const at = PETALS[i]; if (p.waiting) add('<i class="cc-gate"><b></b></i>', at).style.zIndex = 1;
-      if (p.me && o.units) { add('<i class="cc-mine"></i>', at).style.zIndex = 1; add('<i class="cc-arrow"></i>', [C - 20, C - 560]); }
-      const n = add(TL.ingame.plate(p), at), u = { id: p.me ? 'me' : 'p' + i, tactician: true, star: 1, side: i === 0 || i === 1 || i === 7 ? 'P' : 'E', at: at.slice(), node: n }; n.classList.add('cc-p'); if (p.me) s.me = u; list.push(u);
+      const home = PETALS[i], L = o.live?.(), wait = o.units && L && p.release > L.t; let gate = null;
+      if (wait) { gate = add(`<i class="cc-gate ${p.me ? 'cc-mine' : ''}"><b></b></i>`, home); gate.style.zIndex = 1; }
+      const n = add(TL.ingame.plate(p), home); n.classList.add('cc-p'); if (p.me) n.insertAdjacentHTML('beforeend', '<i class="cc-arrow"></i>');
+      const q = { id: p.id, uid: p.me ? 'me' : 'p' + i, me: p.me, node: n, home, at: home.slice(), release: p.release || 0, gate, idle: t + Math.random() * 4000 }; s.players.push(q); if (p.me) s.me = q;
+      list.push({ id: q.uid, tactician: true, star: 1, side: i === 0 || i === 1 || i === 7 ? 'P' : 'E', at: home.slice(), node: n });
     });
     (o.units || []).forEach((x, i, all) => {
-      const c = TL.data.champ(x.champ), owner = x.by ? o.players.findIndex(p => p.name === x.by) : -1, at = owner >= 0 ? [PETALS[owner][0] - 130, PETALS[owner][1] - 40] : [C, C];
-      if (x.by && owner < 0) return;
-      const n = add(`<button type="button" class="cc-u cost-${c.cost}" ${x.by ? 'disabled' : `data-car="${i}"`} data-tip="champ:${c.id}" aria-label="${TL.esc(TL.data.name(c) + ' · ' + TL.data.itn(x.item))}"><i class="cc-ring"></i><span class="cc-pic"><img src="${TL.img.champ(c.id) || ''}" alt="" draggable="false"></span><span class="cc-tag">${EYE}${TL.ui.item(x.item)}</span></button>`, at);
-      const u = { id: 'c' + i, champ: c.id, star: 1, side: 'E', at, node: n, a: Math.PI / 2 - i / all.length * 2 * Math.PI, by: x.by }; s.units.push(u); list.push(u);
+      const c = TL.data.champ(x.champ), n = add(`<button type="button" class="cc-u cost-${c.cost}" data-car="${i}" aria-label="${TL.esc(TL.data.name(c) + ' · ' + TL.data.itn(x.item))}"><i class="cc-ring"></i><span class="cc-pic"><img src="${TL.img.champ(c.id) || ''}" alt="" draggable="false"></span><span class="cc-tag">${EYE}${TL.ui.item(x.item)}</span></button>`, [C, C]);
+      const u = { i, id: 'c' + i, node: n, a: Math.PI / 2 - i / all.length * 2 * Math.PI, at: [C, C] }; u.at = orbit(s, u, t).at; s.units.push(u); list.push({ id: u.id, champ: c.id, star: 1, side: 'E', at: u.at, node: n });
+      const who = o.live?.().by[i], q = who != null && s.players.find(p => p.id === who); if (q) u.at = [q.home[0] - 120, q.home[1] - 60]; // already taken when the stage is drawn again
+      n.onclick = () => { if (!u.by && s.me && !s.me.carry) { s.me.chase = u; s.me.to = u.at.slice(); } };
     });
     if (o.host) {
       const at = [C, C - 40], n = add(`<div class="cc-host">${o.host.champ ? `<span class="cc-pic"><img src="${TL.img.champ(o.host.champ) || ''}" alt="" draggable="false"></span>` : ''}</div>`, at);
       if (o.host.champ) list.push({ id: 'host', champ: o.host.champ, star: 1, side: 'E', at, node: n, tall: 2.55 });
-      el.insertAdjacentHTML('beforeend', `<div class="cc-say" title="${TL.esc(o.host.title)}">${TL.esc(o.host.text)}</div>`);
+      el.insertAdjacentHTML('beforeend', `<div class="cc-say" data-host="${TL.esc(o.host.title)}">${TL.esc(o.host.text)}</div>`);
     }
     s.d3 = TL.battle3d.attach(field, view, null, {}, null); s.list = list; s.raf = requestAnimationFrame(frame);
     return s;
@@ -52,14 +76,19 @@
 
   TL.concert = {
     close,
-    /* host element · { key, players: [{ me, name, level, hp, color, waiting }], units: [{ champ, item, by }], host: { champ, title, text } } · onPick(i) */
+    /* Off the screen for a moment (the player looks at a field), everything stays where it is */
+    hide() { if (now) { now.d3.stop(); now.el.remove(); } },
+    /* host element · { key, players: [{ id, me, name, level, hp, color, release }], units: [{ champ, item }], host: { champ, title, text },
+       live(): { t: seconds into the round, step: seconds between two releases, by: [player id | null per unit], go: { player id: { k: unit, at: second } } } } · onPick(i): the player touched unit i */
     show(into, o, onPick) {
       if (!now || now.key !== o.key) { close(); now = build(o); }
-      const s = now; into.append(s.el); s.d3.statics(s.list);
-      s.el.querySelectorAll('[data-car]').forEach(b => b.onclick = () => {
-        const i = +b.dataset.car, u = s.units.find(x => x.id === 'c' + i); if (!onPick || !u || !u.at) return;
-        s.walk = { u, t: performance.now(), done: () => now === s && s.el.isConnected && onPick(i) };
-      });
+      const s = now; s.o = o; s.onPick = onPick; into.append(s.el); s.d3.statics(s.list);
     },
+    /* The player's tactician walks to a point of the screen */
+    go(x, y) {
+      const s = now; if (!s?.me || !s.el.isConnected) return; const b = s.field.getBoundingClientRect(), k = b.width / s.view.crop.w, L = s.o.live?.();
+      s.me.chase = null; s.me.to = reach(s, s.me, L, s.view.ground((x - b.left) / k, (y - b.top) / k)); TL.ingame.mark(s.layer, m => seat(s, m, s.me.to));
+    },
+    get me() { return now?.me; },
   };
 })(window.TL);

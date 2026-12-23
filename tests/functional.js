@@ -29,7 +29,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
   // Units on the carousel never stand still: take one as a click would, then wait for my tactician to reach it.
-  const takeCar = async () => { await page.evaluate(() => document.querySelector('.cc-u:not(:disabled)').click()); await page.waitForFunction(() => TL.state.sim.phase !== 'carousel'); };
+  const takeCar = () => page.evaluate(() => TL.views.sim._api.pickCarousel(TL.state.sim.carousel.findIndex(o => !o.takenBy)));
 
   /* ---------- 0. legacy v0.1.0 migration ---------- */
   await page.goto(URL); await page.waitForTimeout(400);
