@@ -47,6 +47,10 @@ function glb() {
     await p.evaluate(() => { const s = TL.state.sim; s.phase = 'planning'; s.choices = []; TL.views.sim.render(); });
     const planned = await p.waitForSelector('.gf-board .hex.is3d', { timeout: 10000 }).then(() => true, () => false);
     ok(planned && await p.locator('.ig-home canvas.ar-3d').count() === 1, 'planning board shows the model on the same arena');
+    { // three copies of a five-cost champion at two stars: the celebration picture of its trait lies under it, then goes; a cheaper one has none
+      const r = await p.evaluate(async () => { const A = TL.views.sim._api, s = TL.state.sim, set = (c, at) => [0, 1, 2].map(i => ({ id: 'z' + c + i, champ: c, star: 2, items: [], pos: at + i })); s.timerOn = false; s.phase = 'planning'; s.board = [...set('vi', 7), ...set('olaf', 14)]; A.merge(); TL.views.sim.render(); const n = document.querySelectorAll('.fx-star').length; TL.views.sim.render(); const again = document.querySelectorAll('.fx-star').length; await new Promise(q => setTimeout(q, TL.traitFx.STAR_MS + 300)); return { stars: s.board.map(u => u.star).join(), n, again, left: document.querySelectorAll('.fx-star').length }; });
+      ok(r.stars === '3,3' && r.n === 1 && r.again === 1 && r.left === 0, 'a five-cost champion celebrates its third star once ' + JSON.stringify(r));
+    }
     ok(!errs.length, 'no JS errors ' + errs.join(' | '));
   } catch (e) { ok(false, e.message); }
   await b.close(); console.log('battle3d: ' + (fail ? fail + ' failed' : 'all passed')); process.exit(fail ? 1 : 0);

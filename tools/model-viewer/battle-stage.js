@@ -93,9 +93,39 @@ const rimMaterial = () => {
   m.customProgramCacheKey = () => 'rim'; return m;
 };
 
+/* Packed models come without normals; light around a figure needs them. Points at the same place share one, so the line has no gaps at texture seams. */
+const smooth = g => {
+  if (g.attributes.normal) return; const p = g.attributes.position, n = p.count, ids = new Int32Array(n), seen = new Map(), sum = []; let k = 0;
+  for (let i = 0; i < n; i++) { const key = p.getX(i).toFixed(4) + ',' + p.getY(i).toFixed(4) + ',' + p.getZ(i).toFixed(4); let id = seen.get(key); if (id == null) { seen.set(key, id = k++); sum.push(0, 0, 0); } ids[i] = id; }
+  const ix = g.index, m = ix ? ix.count : n, at = i => (ix ? ix.getX(i) : i), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i + 2 < m; i += 3) {
+    const t = [at(i), at(i + 1), at(i + 2)]; a.fromBufferAttribute(p, t[0]); b.fromBufferAttribute(p, t[1]).sub(a); c.fromBufferAttribute(p, t[2]).sub(a); b.cross(c);
+    t.forEach(v => { const q = ids[v] * 3; sum[q] += b.x; sum[q + 1] += b.y; sum[q + 2] += b.z; });
+  }
+  const out = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const q = ids[i] * 3, l = Math.hypot(sum[q], sum[q + 1], sum[q + 2]) || 1; for (let j = 0; j < 3; j++) out[i * 3 + j] = sum[q + j] / l; }
+  g.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+};
+// The parts of a figure that get the light: the solid ones, or all of them when none is
+const solid = model => { const l = []; model.traverse(o => { if (o.isMesh && o.visible && !o.userData.light) l.push(o); }); const s = l.filter(o => !o.material.transparent); (s.length ? s : l).forEach(o => smooth(o.geometry)); return s.length ? s : l; };
+/* Gold over the whole figure, strongest along its edges: a five-cost champion that reached three stars */
+const gildMaterial = () => {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffb400, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  m.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 gN; varying vec3 gV;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      #ifdef USE_SKINNING
+        gN = normalMatrix * objectNormal;
+      #else
+        gN = normalMatrix * normal;
+      #endif
+      gV = -mvPosition.xyz;`);
+    s.fragmentShader = 'varying vec3 gN; varying vec3 gV;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= .22 + pow(1. - abs(dot(normalize(gN), normalize(gV))), 1.6);\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'gild'; return m;
+};
+
 class Actor {
   constructor(proto, unit) {
-    this.unit = unit; this.clips = proto.clips; this.named = proto.named; this.fit = proto.fit;
+    this.unit = unit; this.proto = proto; this.clips = proto.clips; this.named = proto.named; this.fit = proto.fit;
     this.group = new THREE.Group();
     this.model = cloneSkinned(proto.root); this.model.position.set(-proto.cx, -proto.floor, -proto.cz);
     this.body = new THREE.Group(); this.body.add(this.model); this.group.add(this.body);
@@ -171,15 +201,21 @@ class Actor {
     if (this.gait) { this.gait.t.value += dt * speed; const k = this.state === 'run' ? 1 : this.air > 0 || this.state === 'cast' ? 0.6 : 0; this.gait.k.value += (k - this.gait.k.value) * Math.min(1, dt * 10); }
   }
   glow(ms) {
-    this.until = performance.now() + ms; if (this.rim) return; const l = []; this.model.traverse(o => { if (o.isMesh && o.visible && !o.material.transparent && o.geometry.attributes.normal) l.push(o); });
-    this.rim = rimMaterial(); this.rims = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.rim) : new THREE.Mesh(o.geometry, this.rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 5; o.add(n); return n; });
+    this.until = performance.now() + ms; if (this.rim) return; const l = solid(this.model);
+    this.rim = rimMaterial(); this.rims = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.rim) : new THREE.Mesh(o.geometry, this.rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 5; n.userData.light = true; o.add(n); return n; });
   }
   glowing(w, h) {
     if (!this.rim) return; const left = this.until - performance.now(), px = Math.max(1.5, h / 330); if (left <= 0) return this.dark();
     this.rim.opacity = Math.min(1, left / 450); this.rim.rim.value.set(2 * px / w, 2 * px / h);
   }
+  gild(ms) {
+    this.gildEnd = performance.now() + ms; this.gildFor = ms; if (this.gold) return; const l = solid(this.model);
+    this.gold = gildMaterial(); this.golds = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.gold) : new THREE.Mesh(o.geometry, this.gold); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 4; n.userData.light = true; o.add(n); return n; });
+  }
+  gilded() { if (!this.gold) return; const left = this.gildEnd - performance.now(); if (left <= 0) return this.ungild(); this.gold.opacity = Math.min(1, (this.gildFor - left) / 200, left / (this.gildFor * .6)); }
+  ungild() { this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.golds = this.gold = null; this.dancing = false; this.loop(); }
   dark() { this.rims?.forEach(n => n.removeFromParent()); this.rim?.dispose(); this.rims = this.rim = null; }
-  dispose() { this.dark(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); }
+  dispose() { this.dark(); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); }
 }
 
 const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30));
@@ -217,7 +253,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
   sun.position.set(-4.4, 9, -5.6); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 1 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; scene.add(sun, ground);
-  const actors = new Map(); let wanted = new Map(), W = 0, H = 0, hidden = false, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map();
+  const actors = new Map(); let wanted = new Map(), W = 0, H = 0, hidden = false, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map(), stars = new Map();
   const disc = new THREE.CircleGeometry(0.24, 28).rotateX(-Math.PI / 2);
   const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.24, depthWrite: false });
 
@@ -258,7 +294,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
     gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
-    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); place(a); a.glowing(W, H); });
+    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); place(a); a.glowing(W, H); a.gilded(); });
     gl.render(scene, camera);
   };
   const stage = {
@@ -278,6 +314,8 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     put(id, p) { if (p) held.set(id, p); else held.delete(id); const a = actors.get(id); if (a && p) a.put(p); },
     size(id, k) { const a = actors.get(id); if (a) a.grow = k; }, // times its usual size
     glow(id, ms) { actors.get(id)?.glow(ms); },
+    // A five-cost champion became three stars: it turns gold and dances for so long. Waits for a model that is not open yet.
+    star(id, ms) { stars.set(id, performance.now() + ms); const a = actors.get(id); if (a) shine(id, a); },
     act(id, name, o) { actors.get(id)?.act(name, o); },
     fail() { stage.stop(); onFail?.(); },
     stop() {
@@ -289,6 +327,10 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   active = stage; gl.clear(); gl.setAnimationLoop(tick);
   if (protos.size > CACHE_MAX) trimCache(new Set(units.map(u => u.key)));
   const ready = (u, a) => onReady?.(u.id, a.tall * starSize(u)); // height in hex widths
+  function shine(id, a) {
+    const left = (stars.get(id) || 0) - performance.now(); stars.delete(id); if (left < 300) return;
+    a.gild(left); a.dancing = true; a.loop(); Promise.resolve(loadDance(a.proto)).then(() => { if (!stopped && a.dancing) a.loop(); });
+  }
   async function add(u, still) {
     let proto; try { proto = await getProto(u.key, u.load, u.scale, u.height); } catch (e) { return; } // portrait stays
     if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
@@ -297,7 +339,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
-    ready(u, a);
+    ready(u, a); if (stars.has(u.id)) shine(u.id, a);
     if (u.tactician && proto.more) { const m = proto.more; proto.more = null; idle().then(m); }
     if (!still && proto.dance) setTimeout(() => { if (!stopped) Promise.resolve(loadDance(proto)).then(() => { if (a.dancing) a.loop(); }); }, 1500);
   }

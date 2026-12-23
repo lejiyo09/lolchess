@@ -1,13 +1,13 @@
 /* PWA service worker — offline app shell for GitHub Pages / any http(s) host (not used on file://).
    Strategy: precache everything on install; code and data are cache-first (their address carries the version), pages network-first
    so updates arrive when online, cache fallback when offline. Bump VERSION on every release so clients pick up the new shell. */
-const VERSION = '2.58.3';
+const VERSION = '2.58.4';
 const CACHE = 'tft-lab-' + VERSION;
 const ART = 'tft-art-1'; // the game's pictures from Riot and CommunityDragon: kept for all later versions
 const ASSETS = [
-  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.58.3', './css/ingame.css?v=2.58.3', './data/bundle.js?v=2.58.3', './data/cosmetics.js?v=2.58.3',
-  './assets/index.js?v=2.58.3', './assets/models/index.js?v=2.58.3', './assets/consumables.js?v=2.58.3', './js/core.js?v=2.58.3', './js/dashboard.js?v=2.58.3', './js/meta.js?v=2.58.3', './js/builder.js?v=2.58.3', './js/abilities.js?v=2.58.3', './js/battle.js?v=2.58.3', './js/vendor/peerjs.min.js?v=2.58.3', './js/mp.js?v=2.58.3', './js/tactician.js?v=2.58.3', './js/orbs.js?v=2.58.3', './js/sim.js?v=2.58.3', './js/ranked.js?v=2.58.3', './js/augments.js?v=2.58.3', './js/scout.js?v=2.58.3',
-  './js/drill.js?v=2.58.3', './js/records.js?v=2.58.3', './js/settings.js?v=2.58.3', './js/local-models.js?v=2.58.3', './js/arena.js?v=2.58.3', './js/cdragon-models.js?v=2.58.3', './js/battle3d.js?v=2.58.3', './js/preload.js?v=2.58.3', './js/trait-fx.js?v=2.58.3', './js/ability-fx.js?v=2.58.3', './js/mixer.js?v=2.58.3', './js/ingame.js?v=2.58.3', './js/concert.js?v=2.58.3', './js/hud.js?v=2.58.3', './js/unlock.js?v=2.58.3', './js/collection.js?v=2.58.3', './js/vendor/model-viewer.min.js?v=2.58.3', './js/app.js?v=2.58.3',
+  './', './index.html', './manifest.webmanifest', './css/app.css?v=2.58.4', './css/ingame.css?v=2.58.4', './data/bundle.js?v=2.58.4', './data/cosmetics.js?v=2.58.4',
+  './assets/index.js?v=2.58.4', './assets/models/index.js?v=2.58.4', './assets/consumables.js?v=2.58.4', './js/core.js?v=2.58.4', './js/dashboard.js?v=2.58.4', './js/meta.js?v=2.58.4', './js/builder.js?v=2.58.4', './js/abilities.js?v=2.58.4', './js/battle.js?v=2.58.4', './js/vendor/peerjs.min.js?v=2.58.4', './js/mp.js?v=2.58.4', './js/tactician.js?v=2.58.4', './js/orbs.js?v=2.58.4', './js/sim.js?v=2.58.4', './js/ranked.js?v=2.58.4', './js/augments.js?v=2.58.4', './js/scout.js?v=2.58.4',
+  './js/drill.js?v=2.58.4', './js/records.js?v=2.58.4', './js/settings.js?v=2.58.4', './js/local-models.js?v=2.58.4', './js/arena.js?v=2.58.4', './js/cdragon-models.js?v=2.58.4', './js/battle3d.js?v=2.58.4', './js/preload.js?v=2.58.4', './js/trait-fx.js?v=2.58.4', './js/ability-fx.js?v=2.58.4', './js/mixer.js?v=2.58.4', './js/ingame.js?v=2.58.4', './js/concert.js?v=2.58.4', './js/hud.js?v=2.58.4', './js/unlock.js?v=2.58.4', './js/collection.js?v=2.58.4', './js/vendor/model-viewer.min.js?v=2.58.4', './js/app.js?v=2.58.4',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];

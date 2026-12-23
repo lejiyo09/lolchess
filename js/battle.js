@@ -1188,7 +1188,7 @@
       });
       res = next; if (wait) on = null; return true;
     }
-    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearTimeout(wait); clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
+    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearTimeout(wait); clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), star: (id, ms) => view3d?.star(id, ms), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];

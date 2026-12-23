@@ -640,3 +640,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ib-pre{top:972px;width:313px;height:72px;background:var(--d) 0 0/313px 72px no-repeat}.ib-pre:hover{background-image:var(--h)}.ib-pre.on{background-image:var(--s)}.ib-pre:active{background-image:var(--a)}
 .hud-traits:has(.ib-mixer){z-index:31}.ht:has(.ib-nub) p{padding-right:58px}
 .ig-port .ib-mixer{position:fixed;left:50%;top:auto!important;bottom:300px;margin-left:-320px}
+
+/* A five-cost champion reaches three stars: its trait's celebration picture on the floor */
+.ar-star{position:absolute;inset:0;pointer-events:none}.fx-star{position:absolute;animation:fxStar var(--t) ease-out both}.fx-star b{position:absolute;inset:0}.fx-star b.turn{animation:fxTurn 9s linear infinite}
+@keyframes fxStar{0%{opacity:0;scale:.3}8%{opacity:1;scale:1.08}14%{scale:1}75%{opacity:1}100%{opacity:0;scale:1}}@keyframes fxTurn{to{rotate:360deg}}

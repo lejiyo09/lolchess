@@ -110,6 +110,7 @@
     if (!sim || !sim.rankedSession) return;
     const p = P();
     const center = p.placementsPlayed < 5 ? 2 : p.rankIndex;
+    const names = NAMES.slice().sort(() => Math.random() - 0.5); // everybody has their own
     sim.bots.forEach((b, i) => {
       // Rank labels and actual decision accuracy must stay in sync.
       const roll = Math.random();
@@ -120,7 +121,7 @@
       b.rankedBot = true;
       b.rankIndex = botRank;
       b.rankLabel = rankLabel(botRank);
-      b.name = NAMES[(i + Math.floor(Math.random() * NAMES.length)) % NAMES.length] + ' · AI (' + b.rankLabel + ')';
+      b.name = names[i % names.length] + ' · AI (' + b.rankLabel + ')';
       b.style = skill < 0.32 ? 'flex' : skill < 0.58 ? (Math.random() < 0.5 ? 'econ' : 'tempo') : (Math.random() < 0.72 ? 'econ' : 'tempo');
     });
     sim.rankedSession.matchRankIndex = center;

@@ -52,7 +52,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   const walk = orbs => S(async orbs => {
     const s = TL.state.sim, T = TL.ingame.TAC.me; s.phase = 'planning'; s.choices = []; s.orbs = orbs; TL.views.sim.render(); T.at = [1300, 1500]; T.to = null; T.fly = false; await new Promise(r => setTimeout(r, 100));
     const f = document.querySelector('.ig-home .ar-field').getBoundingClientRect(); document.querySelector('.ig').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: f.x + f.width * .66, clientY: f.y + f.height * .48 })); if (!T.to) return null;
-    await new Promise(r => setTimeout(r, 100)); const a = T.at.slice(), t = performance.now(); await new Promise(r => setTimeout(r, 450)); return Math.hypot(T.at[0] - a[0], T.at[1] - a[1]) / (performance.now() - t) * 1000;
+    for (let i = 0, o = T.at.join(); i < 60 && T.at.join() === o; i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 60)); const a = T.at.slice(), t = performance.now(); await new Promise(r => setTimeout(r, 450)); return Math.hypot(T.at[0] - a[0], T.at[1] - a[1]) / (performance.now() - t) * 1000;
   }, orbs);
   const slow = await walk([]), fast = await walk([{ id: 'o1', k: 'b', at: [2800, 2900], stage: 2, in: [['gold', 1]] }]); ok(Math.abs(slow - 360) < 70, 'walks at 360: ' + slow?.toFixed(0)); ok(Math.abs(fast - 1200) < 230, 'loot on the ground: 1200: ' + fast?.toFixed(0));
   ok(!errs.length, 'no page errors ' + errs.join()); await b.close(); console.log(`equip: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);

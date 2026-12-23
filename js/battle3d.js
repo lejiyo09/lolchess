@@ -44,7 +44,7 @@
       const off = n => n && n.classList.remove('is3d');
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
       const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...view.spot(r, c), al]);
-      const lit = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
+      const lit = new Map(), stars = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
         const left = (lit.get(id) || 0) - performance.now(); if (left > 0) stage?.glow(id, left); else lit.delete(id);
         const s = still.find(u => u.id === id);
@@ -59,7 +59,7 @@
           await TL.loadModelViewer(); if (t !== token) return;
           field.classList.add('has3d');
           stage = window.TFT_BATTLE_STAGE(field, view, units, { onReady, onFail: () => { stage = null; clear(); } });
-          stage.statics(still);
+          stage.statics(still); stars.forEach((end, id) => stage.star(id, end - performance.now())); stars.clear();
           if (last) over ? stage.end(conv(last)) : stage.frame(conv(last), [], speed);
         } catch (e) { stage = null; clear(); } // no WebGL or no viewer script → portraits
         finally { if (t === token) opening = false; }
@@ -79,6 +79,7 @@
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
+        star(id, ms) { stage ? stage.star('s:' + id, ms) : stars.set('s:' + id, performance.now() + ms); }, // reached three stars
         glow(id, fighter) { const k = fighter ? id : 's:' + id; lit.set(k, performance.now() + GLOW); stage?.glow(k, GLOW); },
         act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name
         stop: close,

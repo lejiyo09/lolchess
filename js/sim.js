@@ -608,6 +608,7 @@
     }
     cheatStep('b'); TL.save(); render();
   }
+  let starFx = []; // champions of five gold or more that have just reached three stars; the next drawing of the own field shows it
   function merge() {
     const s = S(); let changed = true; syncSeraphine();
     while (changed) {
@@ -621,7 +622,7 @@
           three.slice(1).forEach(u => { const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null; });
           host.star = star + 1; host.items = []; ['takedowns', 'permAp', 'fame', 'fameGold'].forEach(k => { const n = Math.max(...three.map(u => u[k] || 0)); if (n) host[k] = n; });
           items.forEach(i => { const r = TL.itemsUI.equip(host, i, 3); if (r.ok) host.items = r.items; else s.items.push(i); });
-          if (host.star === 3) onThreeStar(cid);
+          if (host.star === 3) { onThreeStar(cid); if (TL.data.champ(cid).cost >= 5) starFx.push(host.id); }
           log(`★ ${TL.data.name(TL.data.champ(cid))} ${host.star}성 완성!`, 'star'); changed = true;
         }
       }
@@ -1464,7 +1465,7 @@
     return { step, at, last: (T.carouselLead ?? 6) + (turns - 1) * step, end: (T.carouselLead ?? 6) + (turns - 1) * step + (T.carouselPick || 6) + (T.carouselFinalBonus || 3) };
   }
   const carClock = () => { const s = S(); if (!s.car) s.car = { at: Date.now(), go: {} }; return (Date.now() - s.car.at) / 1000; };
-  const carOwner = o => !o.takenBy ? null : o.takenBy === 'me' ? 'me' : S().bots.findIndex(b => b.name === o.takenBy); // player id on the stage
+  const carOwner = o => !o.takenBy ? null : o.takenBy === 'me' ? 'me' : +o.takenBy.slice(1); // player id on the stage: 'me' or the seat of another one, never the name (two players can share it)
   const carDone = who => S().carousel.some(o => carOwner(o) === who);
   const carLeft = () => S().carousel.map((o, k) => (o.takenBy ? -1 : k)).filter(k => k >= 0);
   function carouselTick() { // bots go when released: choose, walk, take
@@ -1490,8 +1491,8 @@
     const sc = Object.fromEntries(left.map(k => { const o = s.carousel[k]; return [k, (wantItems.includes(o.item) ? 3 : 0) + (TL.data.item(o.item)?.type === 'completed' ? 1.5 : 0) + (b.units && botWants(b, o.champ) > 1 ? 1 : 0) + Math.random()]; }));
     return left.sort((x, y) => sc[y] - sc[x])[0];
   }
-  function botCarouselPick(b, k = botCarouselChoice(b)) {
-    const s = S(), o = s.carousel[k]; if (!b || !b.alive || !o || o.takenBy) return; o.takenBy = b.name;
+  function botCarouselPick(b, k = botCarouselChoice(b)) { // one unit each
+    const s = S(), o = s.carousel[k]; if (!b || !b.alive || !o || o.takenBy || carDone(s.bots.indexOf(b))) return; o.takenBy = '#' + s.bots.indexOf(b);
     if (b.units && !b.mirror) { b.units.push({ id: TL.uid('b'), champ: o.champ, star: 1, items: [] }); s.pool[o.champ] = Math.max(0, (s.pool[o.champ] || 0) - 1); b.items.push(o.item); botMerge(b); }
   }
   /* A carousel champion with a full bench stands on the field: bottom row, furthest left free place, also above the team size (count in red).
@@ -3180,6 +3181,10 @@
         const h = hypeFx; hypeFx = null;
         if (o.hype != null) TL.traitFx.gather(field, v, h.from.map(f => { const u = s.board.find(b => b.champ === f.champ && b.pos != null); return u && { at: spot(u), n: f.n }; }).filter(Boolean), { was: h.was, hype: T.hype, levels });
       }
+    }
+    if (starFx.length && !viewBot && !stage) {
+      const d3 = live ? livePlayer : homeStage.d3, field = live ? TL.$('#sArena .ar-field') : homeStage.field, v = live && livePlayer ? livePlayer.view : view;
+      starFx.splice(0).forEach(id => { const u = units3d.find(x => x.id === id); if (u && field) { d3?.star(id, TL.traitFx.STAR_MS); TL.traitFx.star(field, v, u.champ, u.at); } });
     }
     TL.hud.refreshTip(); TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
     TL.$$('[data-cons]').forEach(b => { b.ondragstart = e => { TL.ingame.onItemDrag(e, b); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'cons', cons: b.dataset.cons })); }; });

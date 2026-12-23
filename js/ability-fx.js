@@ -24,8 +24,24 @@
     'twisted-fate': ['#ff4a3a', '#ffd86a', 'card'], vi: ['#ffc04a', '#5ad8ff', 'orb'], vladimir: ['#5a7aff', '#ff4a5a', 'blood'], zeri: ['#a08aff', '#ffcf5a', 'bolt'], 'baron-nashor': ['#ffa83a', '#c05aff', 'note'], rakan: ['#ff6a9a', '#ffd0a0', 'feather'], smeech: ['#ffc03a', '#ff6a6a', 'orb'], sona: ['#4affe8', '#ff4ac0', 'note'], 'sona-k-da': ['#ff4ae8', '#ffb0f0', 'note'], 'sona-heartsteel': ['#5ab8ff', '#ff5ab0', 'note'], 'sona-pentakill': ['#ff7a2e', '#ffd35a', 'note'], 'sona-ionic-spark': ['#4affe8', '#ffd35a', 'note'], 'sona-true-damage': ['#ff8a3a', '#4affc8', 'note'],
   };
   // champion: p projectile [picture, way it points: r l u d q(up left) s(spins) 0(upright)], a the same for basic attacks, h hit, r ring on the ground, m pieces [picture, columns, rows]; a final 1 = white picture that takes the champion's colour
+  // A picture whose path starts with / belongs to the champion's model instead of its Set 19 ability; w = a strip that is bent into a ring
   const SRC = 'https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/set_19/content/champions/';
   const ART = {
+    'ziggs': {'h':['/character_tft10_ziggs_base/content/vfx/textures/t_common_ball32_02',1],'r':['/character_tft10_ziggs_base/content/vfx/textures/t_orbglow',1],'m':['/character_tft10_ziggs_base/content/vfx/textures/t_annie_skin22_flowers_01',2,2,1]},
+    'camille': {'h':['camille_/vfx/textures/t_camille_eye',1]},
+    'illaoi': {'h':['/character_illaoi_base/content/vfx/textures/t_illaoi_base_tentacle_flare-sun_15'],'m':['/character_illaoi_base/content/vfx/textures/t_illaoi_base_e_missbubbles',2,2]},
+    'karthus': {'h':['/character_karthus_pentakill/content/vfx/textures/t_karthus_base_aa_core'],'r':['/character_karthus_pentakill/content/vfx/textures/t_karthus_base_r_nova_ground'],'m':['/character_karthus_pentakill/content/vfx/textures/t_karthus_base_q_wisps_add_4x4',4,4]},
+    'samira': {'h':['/character_samira_masqueoftheblackrose/content/vfx/textures/t_katarina_skin60_q_lensflare01',1],'r':['/character_samira_masqueoftheblackrose/content/vfx/textures/t_samira_skin33_ring_glow',1],'m':['/character_samira_masqueoftheblackrose/content/vfx/textures/t_samira_base_q_embers',1,1,1]},
+    'bard': {'h':['/character_tft10_bard_base/content/vfx/textures/t_goldmine_lunarnewyear_sparker01',1],'r':['/character_bard_base/content/vfx/textures/t_bard_base_r_ring_flare'],'m':['/character_tft10_bard_base/content/vfx/textures/t_base_notes_01',4,2,1]},
+    'braum': {'r':['braum/vfx/textures/t_braum19_aoe_ring00','w'],'m':['braum/vfx/textures/t_braum19_visualizer_chip_roundedrectangle',1,1,1]},
+    'galio': {'r':['/character_galio_debonair/content/vfx/textures/t_galio_sru_bluebuff_ba_nova_ground'],'m':['/character_galio_debonair/content/vfx/textures/t_galio_base_temp_r_pantheon_skin06_z_flecks',2,2,1]},
+    'syndra': {'p':['/character_syndra_poolparty/content/vfx/textures/t_syndra_skin07_w_bubble_alpha','0'],'h':['/character_syndra_poolparty/content/vfx/textures/t_syndra_skin07_flash'],'m':['/character_syndra_poolparty/content/vfx/textures/t_reksai_skin07_splash_2x2',2,2]},
+    'garen': {'p':['garen/vfx/textures/tft19_garenhead3','u',1],'m':['garen/vfx/textures/t_kennen_skin08_embers',2,2,1]},
+    'thresh': {'h':['/character_thresh_base/content/vfx/textures/t_thresh_base_ba_flash',1],'m':['/character_thresh_base/content/vfx/textures/t_thresh_base_embers',2,2]},
+    'akali-true-damage': {'m':['akali_truedamage/vfx/textures/t_ziggs_base_r_smoke02',2,2,1]},
+    'rell': {'m':['rell/vfx/textures/rell_speaker',1,1,1]},
+    'taliyah': {'p':['/character_taliyah_poolparty/content/vfx/textures/t_taliyah_skin03_q_bubble_alpha','0'],'r':['/character_taliyah_poolparty/content/vfx/textures/t_taliyah_skin03_splash_ring','w'],'m':['/character_taliyah_poolparty/content/vfx/textures/t_taliyah_skin03_splash_2x2',2,2]},
+    'smeech': {'m':['smeech/vfx/textures/t_smeech_notes',4,1,1]},
     'ahri': {'p':['ahri/vfx/textures/t_ahri_skin97_e_heart_icon001','0'],'r':['ahri/vfx/textures/t_ahri_skin88_r_ring_01',1],'m':['ahri/vfx/textures/t_musicnotes',2,2,1],'h':['ahri/vfx/textures/t_ahri_skin97_vfx_orb_12_skins_ahri_skin97',1]},
     'akali-k-da': {'p':['akali_kda/vfx/textures/p_hit_01_skins_akali_skin102','u'],'h':['akali_kda/vfx/textures/t_drmundo_skin21_streetdemonexploration_dripwipe_v03',1],'m':['akali_kda/vfx/textures/akali_decals02',2,2]},
     'alune': {'p':['alune/vfx/textures/t_alune_skin41_ba_mis5','r'],'h':['alune/vfx/textures/t_alune_heartsteel_hit',1],'r':['alune/vfx/textures/t_alune_base_glow3',1],'m':['alune/vfx/textures/t_alune_base_start_002',2,2]},
@@ -109,13 +125,24 @@
     'sona-true-damage': {'p':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_missile_front','q'],'a':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_mis_head','u',1],'h':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_tar_logo',1],'m':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_motes',2,2,1]},
   };
   const art = id => ART[id] || ART[Object.keys(ART).find(k => String(id).startsWith(k + '-'))];
+  const link = p => (p[0] === '/' ? SRC.replace('/set_19/content/champions/', '') : SRC) + p + '.png';
   const pics = {}, HEAD = { r: 0, u: Math.PI / 2, d: -Math.PI / 2, l: Math.PI, q: Math.PI * 0.75 };
   // One picture in one colour, at most 192 px: drawn many times in a frame
-  function pic(src, c) {
+  // A strip of light bent into a ring: its top edge becomes the outside
+  const bend = im => {
+    const w = 256, h = Math.round(im.height * w / im.width), a = document.createElement('canvas'), k = document.createElement('canvas'), n = 128, R = 96; a.width = w; a.height = h; k.width = k.height = R * 2;
+    const q = a.getContext('2d', { willReadFrequently: true }), g = k.getContext('2d'); q.drawImage(im, 0, 0, w, h); let y0 = 0, y1 = h;
+    try { const d = q.getImageData(0, 0, w, h).data, full = y => { for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) return true; }; while (y0 < h && !full(y0)) y0++; while (y1 > y0 + 1 && !full(y1 - 1)) y1--; } catch (e) { /* the whole strip */ }
+    const len = Math.min(R * .6, (y1 - y0) / w * 2 * Math.PI * R); g.translate(R, R);
+    for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * Math.PI * 2); g.drawImage(a, i / n * w, y0, w / n, y1 - y0, -Math.PI * R / n - .4, -R, 2 * Math.PI * R / n + .8, len); g.restore(); }
+    return k;
+  };
+  function pic(src, c, ring) {
     const key = src + (c || ''); if (key in pics) return pics[key]; pics[key] = null;
     if (typeof Image === 'undefined') return null;
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => {
+      if (ring) { pics[key] = bend(im); return; }
       const s = Math.min(1, 192 / Math.max(im.width, im.height)), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.max(1, im.width * s); k.height = Math.max(1, im.height * s);
       g.drawImage(im, 0, 0, k.width, k.height);
       // Pictures on black are meant to be added to the scene: here black becomes clear
@@ -124,9 +151,9 @@
       pics[key] = k;
     };
     im.onerror = () => { setTimeout(() => delete pics[key], 30000); };
-    im.src = SRC + src + '.png'; return null;
+    im.src = link(src); return null;
   }
-  const painted = (champ, part) => { const a = art(champ)?.[part]; if (!a) return null; const c = a[a.length - 1] === 1 && (part !== 'm' || a.length === 4) ? look(champ)[part === 'h' ? 1 : 0] : null; return pic(a[0], c); };
+  const painted = (champ, part) => { const a = art(champ)?.[part]; if (!a) return null; const c = a[a.length - 1] === 1 && (part !== 'm' || a.length === 4) ? look(champ)[part === 'h' ? 1 : 0] : null; return pic(a[0], c, part === 'r' && a[1] === 'w'); };
   const look = id => LOOK[id] || LOOK[Object.keys(LOOK).find(k => String(id).startsWith(k + '-'))] || ['#cfe0ff', '#ffffff', 'orb'];
   const TAU = Math.PI * 2, sprites = {};
   const rgba = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
@@ -292,5 +319,5 @@
     };
   };
   TL.abilityFx.look = look; TL.abilityFx.LOOK = LOOK;
-  TL.abilityFx.ART = [...new Set(Object.values(ART).flatMap(o => Object.values(o).map(a => SRC + a[0] + '.png')))];
+  TL.abilityFx.ART = [...new Set(Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))))];
 })(window.TL);
