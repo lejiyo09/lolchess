@@ -996,9 +996,26 @@
     ['P', 'E'].forEach(S => { traitStart(S); kdaSongs(S, true); });
     all.forEach(u => { if (u.augSpecials?.challengerGrace) refreshChallengerGrace(u, false); });
     if (rec) snap(0);
+    /* Items put on during the fight: opts.equips = [{ t, pos, was, items }]. The fight is run again with the same seed, so everything up to t is what
+       the player saw; from then on the fighter has the stats and effects of the new items (an Emblem's trait counts from the next round). */
+    const equips = (opts.equips || []).slice();
+    function wear(q) {
+      const u = P.find(x => x.startPos === q.pos && !x.clone && x.champ), src = playerBoard.find(x => x.pos === q.pos); if (!u || !u.alive || !src) return;
+      const a = makeUnit({ ...src, items: q.was }, 'P', 0, pT, CL), b = makeUnit({ ...src, items: q.items }, 'P', 0, pT, CL), old = u.items;
+      ['armor', 'mr', 'amp', 'ap', 'adp', 'asB', 'critDmg', 'vamp', 'manaRegen', 'manaOnAtk', 'asRamp', 'drBase0'].forEach(k => { u[k] = (u[k] || 0) + (b[k] || 0) - (a[k] || 0); });
+      u.armor0 += b.armor - a.armor; u.mr0 += b.mr - a.mr; u.crit = Math.min(100, u.crit + b.crit - a.crit);
+      const hp = b.maxHp - a.maxHp; u.maxHp += hp; u.hp = Math.max(1, u.hp + hp); if (u.maxMana) u.mana = Math.min(u.maxMana, u.mana + Math.max(0, b.mana - a.mana));
+      u.precision = u.precision || b.precision; if (b.manaMult) u.manaMult = b.manaMult; u.items = b.items; Object.assign(u.flags, b.flags);
+      const fresh = id => b.items.includes(id) && !old.includes(id);
+      if (fresh('crownguard')) addShield(u, u.maxHp * 0.2, 8);
+      if (fresh('evenshroud') && t < 15) { u.armor += 15; u.mr += 15; }
+      if (fresh('quicksilver')) u.unstop = t + 18;
+      if (fresh('hand-of-justice')) { const hi = hpPct(u) >= 0.5, d = hi ? 36 : 18; u.adp += d; u.ap += d; u.st.hojHi = hi; }
+      setAd(u); setAs(u);
+    }
     let lastSec = 0;
     while (t < MAX_T) {
-      t += DT;
+      t += DT; while (equips.length && t >= equips[0].t) wear(equips.shift());
       const sec = Math.floor(t + 1e-6); if (sec > lastSec) { lastSec = sec; second(sec); traitSecond('P', sec); traitSecond('E', sec); }
       all.forEach(u => { // Nunu & Willump: the disco ball slowly rolls into enemies, hitting every enemy it passes through (speed/size: model)
         if (!u.alive || !u.ball) return; const b = u.ball; b.cd -= DT; if (b.cd > 0) return; b.cd = b.spd;
@@ -1098,6 +1115,7 @@
       });
       el.querySelector('.ar-time').textContent = f.t.toFixed(1) + 's' + (f.t > OT ? ' 연장전' : '');
       if (f.n) o.onMeter && o.onMeter(f.n);
+      o.onFrame && o.onFrame(f);
       if (!done) view3d?.frame(f, speed);
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
@@ -1106,8 +1124,18 @@
       clearInterval(timer); const from = i, t0 = performance.now(); timer = setInterval(() => { const due = from + (performance.now() - t0) / 100 * speed; for (let n = 0; n < 8 && i < due && !done; n++) step(); }, 50 / speed);
     }
     el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; start(); });
-    draw(res.frames[0]); start();
-    return { stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p) };
+    draw(res.frames[0]); start(); if (o.from) { i = Math.min(o.from, res.frames.length - 1); draw(res.frames[i]); start(); }
+    /* The same fight with another ending (an item was put on): goes on from the frame on screen. False when units appear that are not drawn yet. */
+    function swap(next) {
+      if (done || next.units.some(u => !nodes[u.id] || U[u.id].champ !== u.champ)) return false;
+      next.units.forEach(u => {
+        const was = U[u.id], n = nodes[u.id]; U[u.id] = u; if (u.maxHp === was.maxHp && String(u.items) === String(was.items)) return;
+        const bar = n.querySelector('.ub'), head = bar.style.getPropertyValue('--head'); bar.insertAdjacentHTML('afterend', TL.ui.unitBar({ star: u.monster ? 0 : u.star, maxHp: u.maxHp, hasMana: !!u.maxMana, items: u.items })); bar.remove();
+        if (head) n.querySelector('.ub').style.setProperty('--head', head); Object.assign(parts[u.id], { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), was: {} });
+      });
+      res = next; return true;
+    }
+    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];

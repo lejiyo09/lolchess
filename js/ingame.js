@@ -71,22 +71,34 @@
     if (left) t.at = end ? t.to : [t.at[0] + dx / left * step, t.at[1] + dz / left * step];
     if (left > 1) t.angle = Math.atan2(dx, -dz); if (end) t.to = null;
     if (el && cur) { seat(el, t.at); cur.d3?.put('tac:me', { at: t.at, run: !end, angle: t.angle }); }
-    if (!end) walking = requestAnimationFrame(n => walk(n, now));
+    touch(); if (!end) walking = requestAnimationFrame(n => walk(n, now));
   }
+  /* Loot orbs on the player's field: a click sends the tactician there, reaching one opens it */
+  let orbs = [], openOrb = null;
+  const orbNode = id => root?.querySelector(`[data-orb="${id}"]`);
+  function touch() { orbs.slice().forEach(o => { if (o.air > performance.now() || Math.hypot(o.at[0] - TAC.me.at[0], o.at[1] - TAC.me.at[1]) > 115 || o.stuck) return; const n = orbNode(o.id), got = openOrb?.(o.id); if (!got) { o.stuck = true; setTimeout(() => { o.stuck = false; }, 2500); return; } orbs = orbs.filter(x => x !== o); if (n) burst(n, o.at, got); }); }
+  function burst(n, at, got) { // it pops into light; items float up, gold jumps out as coins
+    n.remove(); const b = document.createElement('div'); b.className = 'orb-pop'; b.innerHTML = '<i></i>' + '<s></s>'.repeat(7) + got.map(([k, v], i) => k === 'gold' ? Array.from({ length: Math.min(12, v + 2) }, (_, j) => `<u style="--a:${(j * 137 % 360)}deg;--d:${(j % 4) * 40}ms"></u>`).join('') : k === 'item' ? `<b style="--i:${i}">${TL.ui.item(v)}</b>` : `<b style="--i:${i}"><img src="${(window.TFT_CONSUMABLE_ASSETS || {})[v] || ''}" alt=""></b>`).join('');
+    const l = fxLayer(); if (!l) return; l.append(b); seat(b, at); setTimeout(() => b.remove(), 1300);
+  }
+  function fxLayer() { const host = cur?.field; if (!host) return null; let l = host.querySelector('.ar-orbfx'); if (!l) { l = document.createElement('div'); l.className = 'ar-orbfx'; host.append(l); } return l; } // on the field itself, so a redraw does not cut it short
+  function goTo(at) { TAC.me.to = [TL.clamp(at[0], 1010, 2990), TL.clamp(at[1], 1000, 3000)]; mark(root.querySelector('.ig-tacs'), m => seat(m, TAC.me.to)); if (!walking) walk(performance.now()); }
   function mark(into, place) { const m = document.createElement('i'); m.className = 'ig-go2'; m.innerHTML = '<b></b><b></b><b></b>'; into.append(m); place(m); setTimeout(() => m.remove(), 450); } // where the player was sent
   function onRightClick(e) {
     const el = e.target.closest?.('.ig'); if (!el || el !== root || e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.hud-top,.ig-sel,.modal,.tft-tools,.ig-overlay>*,[class*=choice]')) return;
     if (root.querySelector('.cc')) { e.preventDefault(); e.stopPropagation(); return TL.concert.go(e.clientX, e.clientY); }
     if (!cur?.field.isConnected || !root.querySelector('[data-tac=me]')) return;
-    e.preventDefault(); e.stopPropagation(); const [x, z] = toGround(e.clientX, e.clientY); TAC.me.to = [TL.clamp(x, 1010, 2990), TL.clamp(z, 1000, 3000)];
-    mark(root.querySelector('.ig-tacs'), m => seat(m, TAC.me.to));
-    if (!walking) walk(performance.now());
+    e.preventDefault(); e.stopPropagation(); const [x, z] = toGround(e.clientX, e.clientY); goTo([x, z]);
   }
   document.addEventListener('contextmenu', onRightClick, true);
   // The browser's own little tooltips do not belong on the field; what they said stays readable for screen readers
   document.addEventListener('pointerover', e => { for (let n = e.target.closest?.('.ig [title]'); n; n = n.parentElement?.closest('.ig [title]')) { if (!n.getAttribute('aria-label')) n.setAttribute('aria-label', n.title); n.removeAttribute('title'); } }, true);
 
-  const POD = [[[367.5, 496.5], [385, 436], [401.5, 378.5], [417.5, 324], [432.5, 272]], [[1355.5, 209], [1366, 257], [1377, 308], [1389, 362], [1401.5, 419]]];
+  function fly(n, o, now) { // out of the monster in an arc; the light beam a second after it has landed
+    const age = o.air ? now - (o.air - 550) : 9999; if (age > 1900) return; const a = cur.view.at(o.from[0], 60, o.from[1]), b = cur.view.at(o.at[0], 60, o.at[1]), k = cur.field.clientWidth / cur.view.crop.w;
+    n.classList.add('new'); n.style.setProperty('--age', -age + 'ms'); n.style.setProperty('--fx', (a.x - b.x) * k + 'px'); n.style.setProperty('--fy', (a.y - b.y) * k + 'px');
+  }
+
   TL.ingame = {
     portrait,
     /* Adopt the freshly rendered .ig element. flipped() runs when the window switches between landscape and portrait. */
@@ -125,6 +137,20 @@
       return list.map((m, i) => ({ id: 'mon' + i, monster: true, name: m.monster.name, star: 1, side: 'E', at: view.centre(3 - Math.floor(m.pos / 7), 6 - m.pos % 7), node: el.querySelector(`[data-mon="${i}"]`) }));
     },
     onItemDrag,
+    orbs(list, open) {
+      openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
+      el.innerHTML = orbs.map(TL.orbs.html).join(''); orbs.forEach(o => { const n = orbNode(o.id); seat(n, o.at); fly(n, o, now); }); if (orbs.length && !walking) touch();
+      el.onclick = e => { const o = orbs.find(x => x.id === e.target.closest('[data-orb]')?.dataset.orb); if (o) goTo(o.at); };
+    },
+    orbDrop(o, from) { const now = performance.now(), x = { ...o, from, air: now + 550 }; orbs.push(x); const el = root?.querySelector('.ig-orbs'); if (!el || !cur || !document.querySelector('.ig:not(.ig-scout)')) return; el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); const n = orbNode(o.id); seat(n, o.at); fly(n, x, now); setTimeout(() => { if (!walking) touch(); }, 600); },
+    /* The player's own fighters take items: dropped on them, or clicked after picking an item. Closest one under the pointer. */
+    fighters(nodes, units, onClick, onDrop) {
+      const el = root, near = e => { let best = null, bd = 70 * (parseFloat(getComputedStyle(el).getPropertyValue('--u')) || 1) * 1.2; units.forEach(u => { const n = nodes?.[u.id]; if (u.side !== 'P' || !u.champ || u.clone || !n || n.classList.contains('dead')) return; const b = n.getBoundingClientRect(), d = Math.hypot(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height * .1); if (d < bd) { bd = d; best = u; } }); return best; };
+      const skip = e => e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.ig-sel,.modal,.tft-tools,.slot.occ,.orb');
+      el.ondragover = e => { if (!skip(e)) e.preventDefault(); };
+      el.ondrop = e => { if (skip(e) || e.defaultPrevented) return; let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } const u = near(e); if (u) { e.preventDefault(); onDrop(d, u); } };
+      el.onclick = e => { if (skip(e)) return; const u = near(e); if (u) onClick(u); };
+    },
     /* d3: whatever draws the units outside the fight. me / op: { name, level, hp, color } */
     tacticians(d3, view, field, me, op) {
       cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); el.innerHTML = list.map(plate).join('');
@@ -136,7 +162,8 @@
     /* One treasure over its stone cup per 10 gold (at most 5): the client's own model, drawn for each cup with the game camera.
        Corner of each picture on the 1920×1080 screen: mine from the bottom up, the opponent's from the top down. */
     gold(view, mine, theirs) {
-      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = POD[away ? 1 : 0][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${8100 / c.w}%;height:${5800 / c.h}%;background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');
+      const G = view.arena.gold;
+      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = G[away ? 'theirs' : 'mine'][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${G.w * 100 / c.w}%;height:${G.h * 100 / c.h}%;background-image:url(${G.sheet});background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');
       return row(mine, false) + (theirs == null ? '' : row(theirs, true));
     },
   };

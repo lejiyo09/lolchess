@@ -51,7 +51,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ub-it .ii{display:block;width:calc(24 * var(--p));height:calc(24 * var(--p));border:0;border-radius:0;box-shadow:none}
 .ub-it .ii img{width:100%;height:100%}
 .ig-name{display:none}
-.ig-gold{position:absolute;background:url(../assets/ui/gold-pods.webp) 0 0/500% 200% no-repeat;animation:goldin .35s ease-out}@keyframes goldin{from{opacity:0;translate:0 -18%}}
+.ig-gold{position:absolute;background:0 0/500% 200% no-repeat;animation:goldin .35s ease-out}@keyframes goldin{from{opacity:0;translate:0 -18%}}
 .ig-count{position:absolute;left:50.3%;top:25.6%;transform:translate(-50%,-50%) scaleY(.82);display:flex;align-items:center;gap:.16em;font-size:calc(104px * var(--u));font-weight:900;letter-spacing:-.02em;color:#1b1c0ea6;pointer-events:none}
 .ig-count i{width:calc(112px * var(--u));height:calc(112px * var(--u));background:currentColor;clip-path:path('M0 0');display:none}
 .ig-count.over{color:#8c1f12c9}
@@ -523,3 +523,24 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .modal .pl .pl-tog:not(.on){border-color:#a8863f;background:#05090d}.modal .pl .pl-tog:not(.on) i{background:var(--t-plan) -363px -569px no-repeat,#14181d}
 /* Until the shop's large picture is there, the small one shows through, out of focus */
 .sc-soon{position:absolute;inset:-12px;background:70% 30%/70% auto;filter:blur(9px)}.sc-art img{position:relative}.sc-art img.fb{background:#0b1215}
+
+/* ==== 2.57.0: loot orbs (js/orbs.js). Shape, colours and timing from recorded games; the question marks are the client's pictures ==== */
+.ig-orbs,.ar-orbfx{position:absolute;inset:0;pointer-events:none;z-index:28}.ar-orbfx{z-index:12}
+.ig button.orb{all:unset;position:absolute;width:0;height:0;pointer-events:none}
+.orb i,.orb::before{content:"";position:absolute;left:calc(-28.5px*var(--u));top:calc(-52px*var(--u));width:calc(57px*var(--u));height:calc(57px*var(--u));box-sizing:border-box;border-radius:50%;cursor:pointer;pointer-events:auto}
+.orb::before{top:calc(-4px*var(--u));height:calc(16px*var(--u));background:radial-gradient(closest-side,#000a,#0000);pointer-events:none}
+.orb i{background:url(https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/tft_item_lootorb_icon.png) 50% 52%/62% no-repeat,radial-gradient(circle at 36% 24%,#ffffffd9 0 6%,#fff0 17%),radial-gradient(circle at 62% 86%,#ffffffb0,#fff0 22%),radial-gradient(circle,var(--in) 30%,var(--mid) 72%);border:calc(3.5px*var(--u)) solid var(--rim);box-shadow:0 0 calc(9px*var(--u)) var(--glow),inset 0 0 calc(9px*var(--u)) var(--glow);animation:orbFloat 2.4s ease-in-out infinite alternate}
+.orb-silver{--in:#3d4a5480;--mid:#66768299;--rim:#fff;--glow:#e8f6ff}.orb-blue{--in:#0a1f8ad9;--mid:#0a7de6;--rim:#27d3ff;--glow:#19b8ff}.orb-gold{--in:#7a4300d9;--mid:#e09a12;--rim:#ffe07a;--glow:#ffc22e}
+.orb-prismatic{--in:#4b2aa0d0;--mid:#c477ff;--rim:#fff;--glow:#ff9df5}.orb-prismatic i{background-image:url(https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/tft_item_lootorb_prismatic_icon.png),radial-gradient(circle at 36% 24%,#ffffffd9 0 6%,#fff0 17%),radial-gradient(circle at 62% 86%,#ffffffb0,#fff0 22%),conic-gradient(#ff8fb0cc,#ffe08acc,#8dffc4cc,#7ad0ffcc,#c79bffcc,#ff8fb0cc)}
+@keyframes orbFloat{to{translate:0 calc(-5px*var(--u))}}
+.orb b{position:absolute;left:calc(-17px*var(--u));bottom:calc(-6px*var(--u));width:calc(34px*var(--u));height:calc(300px*var(--u));background:linear-gradient(#ffe93b00,#ffee2f 30%,#fff35a);clip-path:polygon(50% 0,100% 97%,50% 100%,0 97%);transform-origin:50% 100%;opacity:0;pointer-events:none}
+.orb.new{animation:orbX .55s var(--age) cubic-bezier(.3,.6,.5,1) both}.orb.new i{animation:orbUp .55s var(--age) both,orbFloat 2.4s 1s ease-in-out infinite alternate}.orb.new b{animation:orbBeam .42s calc(1.15s + var(--age)) both}
+@keyframes orbX{from{translate:var(--fx) var(--fy)}}@keyframes orbUp{from{transform:scale(.35)}45%{transform:translateY(calc(-62px*var(--u)))}to{transform:none}}
+@keyframes orbBeam{0%{opacity:.9;transform:scaleY(.25)}25%{opacity:1;transform:none}60%{opacity:1;transform:scaleX(.55)}100%{opacity:0;transform:scaleX(.08)}}
+.orb-pop{position:absolute;width:0;height:0}.orb-pop>*{position:absolute}
+.orb-pop i{left:calc(-46px*var(--u));top:calc(-70px*var(--u));width:calc(92px*var(--u));height:calc(92px*var(--u));border-radius:50%;background:radial-gradient(closest-side,#eaffff,#7fe9f5a0 45%,#7fe9f500);animation:orbPop .5s ease-out both}@keyframes orbPop{from{transform:scale(.6)}30%{transform:scale(1.15)}to{transform:scale(1.35);opacity:0}}
+.orb-pop s{width:calc(5px*var(--u));height:calc(5px*var(--u));border-radius:50%;background:#c9fbff;box-shadow:0 0 calc(5px*var(--u)) #7fe9f5;top:calc(-26px*var(--u));animation:orbBit .9s ease-out both}
+.orb-pop s:nth-of-type(1){--x:-60px;--y:-46px}.orb-pop s:nth-of-type(2){--x:-34px;--y:-78px}.orb-pop s:nth-of-type(3){--x:4px;--y:-92px}.orb-pop s:nth-of-type(4){--x:40px;--y:-70px}.orb-pop s:nth-of-type(5){--x:64px;--y:-30px}.orb-pop s:nth-of-type(6){--x:-48px;--y:16px}.orb-pop s:nth-of-type(7){--x:46px;--y:20px}
+@keyframes orbBit{to{transform:translate(calc(var(--x)*var(--u)),calc(var(--y)*var(--u)));opacity:0}}
+.orb-pop b{left:calc((-21px + var(--i)*48px)*var(--u));top:calc(18px*var(--u));width:calc(42px*var(--u));height:calc(42px*var(--u));border:calc(2px*var(--u)) solid #8c7a4a;background:#000;animation:orbItem 1.2s ease-out both}.orb-pop b img{width:100%;height:100%;display:block}@keyframes orbItem{0%{opacity:0;transform:translateY(calc(-30px*var(--u))) scale(.6)}18%,70%{opacity:1;transform:none}to{opacity:0;transform:translateY(calc(16px*var(--u)))}}
+.orb-pop u{left:0;top:calc(-14px*var(--u));width:calc(14px*var(--u));height:calc(10px*var(--u));border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6b0,#ffd21f 45%,#c98a00);animation:orbCoin .95s var(--d) ease-out both}@keyframes orbCoin{45%{transform:rotate(var(--a)) translateX(calc(34px*var(--u))) rotate(calc(-1*var(--a))) translateY(calc(-46px*var(--u)));opacity:1}to{transform:rotate(var(--a)) translateX(calc(50px*var(--u))) rotate(calc(-1*var(--a)));opacity:0}}

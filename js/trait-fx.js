@@ -5,7 +5,7 @@
    Set 19's own models are not published, so the props are pictures; everything is placed with the arena camera. */
 'use strict';
 (function (TL) {
-  const DEVICE = [2905, 1600], TABLE = [1150, 1380], PAD = [800, 1930], ORB = 'assets/ui/fx-orb.webp';
+  const ORB = 'assets/ui/fx-orb.webp';
   const pct = (v, of) => (v / of * 100).toFixed(3) + '%';
   const pts = a => a.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
   // A picture that stands on the ground at x,z; w and h in game units
@@ -18,7 +18,7 @@
   // Cheering fans on their stage: the outline is a long octagon with a notch at both ends; more members, more fans
   const FANS = [[-20, 215], [45, 165], [-75, 130], [70, 40], [-5, 60], [-90, 10], [30, -45], [-60, -80], [80, -110], [0, -150], [-85, -190], [50, -225]];
   function pad(view, n) {
-    const [cx, cz] = PAD, on = a => a.map(([x, z]) => view.at(cx + x, 0, cz + z)), half = [[14, 300], [40, 288], [150, 225], [160, 90], [185, 60], [168, -170], [40, -292], [14, -304]];
+    const [cx, cz] = view.arena.props.fans, on = a => a.map(([x, z]) => view.at(cx + x, 0, cz + z)), half = [[14, 300], [40, 288], [150, 225], [160, 90], [185, 60], [168, -170], [40, -292], [14, -304]];
     const star = r => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2 + 0.25, q = i % 2 ? r * 0.47 : r; return [q * Math.sin(a), q * 1.25 * Math.cos(a)]; });
     const fans = FANS.slice(0, n).sort((a, b) => b[1] - a[1]).map(([x, z], i) => stand(view, [cx + x, cz + z], 66, 66, `fx-fan f${i % 2 + 1}`, `<i style="animation-delay:${-i * 0.17}s"></i>`)).join('');
     return svg(view, 'fx-pad', `<polygon class="p0" points="${pts(on([...half, ...half.map(([x, z]) => [-x, z]).reverse()]))}"/><polyline class="ln" points="${pts(on(half))}"/><polyline class="ln" points="${pts(on(half.map(([x, z]) => [-x, z])))}"/><polygon class="s0" points="${pts(on(star(122)))}"/><polygon class="s1" points="${pts(on(star(88)))}"/><polygon class="s2" points="${pts(on(star(44)))}"/>`) + fans;
@@ -28,6 +28,7 @@
   TL.traitFx = {
     /* Props of the player's active traits. o: { hype, next, bling } with null for "not active", ionic: number of fans; ground: [[x, z]] under Pentakill units */
     props(field, view, o, ground = []) {
+      const { hype: DEVICE, table: TABLE } = view.arena.props;
       const l = layer(field, 'ar-props'), key = [o.hype != null, o.bling != null, o.ionic, view.near].join();
       if (l.dataset.key !== key) { l.dataset.key = key;
         l.innerHTML = (o.ionic ? pad(view, o.ionic) : '')
@@ -40,6 +41,7 @@
 
     /* Hype gathered in the last combat: from = [{ at: [x, z], n }] flies into the device while the counter climbs from o.was to o.hype */
     gather(field, view, from, o) {
+      const DEVICE = view.arena.props.hype;
       const my = ++run, W = view.crop.w, H = view.crop.h, c = document.createElement('canvas'), k = Math.min(2, devicePixelRatio || 1); c.className = 'ar-gather'; c.width = W * k; c.height = H * k;
       field.querySelectorAll(':scope > .ar-gather').forEach(x => x.remove()); field.append(c); const g = c.getContext('2d'); g.scale(k, k);
       const img = new Image(); img.src = ORB; const end = view.at(DEVICE[0], 95, DEVICE[1]), S = end.scale, orbs = [], bits = [], hits = []; let t0 = 0;

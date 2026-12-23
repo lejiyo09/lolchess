@@ -7,21 +7,32 @@
 'use strict';
 (function (TL) {
   const CD = 'https://raw.communitydragon.org/latest/game/assets/';
-  const SHARP = 'assets/arenas/default-arena.webp'; // the same render enlarged four times (Real-ESRGAN); only 512×512 is published
-  const OUTER = 'assets/arenas/default-outer.webp'; // what lies around the board: sky, waterfalls, forest, from game footage; already in the player's view
-  const SCENE = CD + 'loadouts/tftmapskins/square_battlefield_lg_base.png', FLOOR = CD + 'maps/kitpieces/tft/textures/base/battlefield_a.png';
   const HEX = 212, ROW = HEX * Math.sqrt(3) / 2, MID = 2000;
   // Player camera: solved by matching the floor texture with a Set 19 game screenshot; units there stand in the centre of these hexes.
   const GAME = { pitch: 44.6, fov: 28.24, dist: 3840, x: 2057.6, z: 1666.5, w: 1920, h: 1080 };
-  // Camera of the 512×512 render, and the ground area covered by the floor texture: solved by matching the two images.
-  const RENDER = { pitch: 42.076, fov: 32.839, dist: 4285.6, x: 2012.8, z: 1420.2, w: 512, h: 512 };
   // Camera over the concert stage of the opening encounter and the carousel: solved from the round disc in the footage (radius 656).
   const STAGE = { ...GAME, pitch: 44.72, x: 1997.2, z: 1716.4 };
-  const GROUND = { x0: 1044.6, x1: 2955.3, z0: 1088.8, z1: 2848.2 };
   // The whole 1920×1080 game view; phones get the part with the board and benches.
   const WIDE = { x: 0, y: 0, w: 1920, h: 1080 }, NEAR = { x: 325, y: 60, w: 1170, h: 800 };
-  const FIRES = [[1036, 175, 999], [2892, 175, 995], [2971, 172, 3057], [1120, 170, 3055]];
 
+  /* One entry per arena. The hexes, benches and the player's camera are the same in all of them; everything else belongs to the arena:
+       scene   the published 512×512 render (scene: sharper copy in the app, sceneCD: original) and the camera it was made with
+       floor   the texture lying on the board and the ground it covers; outer: what lies around the board, already in the player's view
+       fires   where light flickers [x, height, z]
+       gold    the treasures over the cups for every 10 gold: one sheet, a column per cup (mine in the first row, the opponent's in the second), and where each goes on the 1920×1080 view
+       props   where the objects of the traits stand (js/trait-fx.js) */
+  const ARENAS = {
+    default: {
+      scene: 'assets/arenas/default-arena.webp', // enlarged four times (Real-ESRGAN)
+      sceneCD: CD + 'loadouts/tftmapskins/square_battlefield_lg_base.png', render: { pitch: 42.076, fov: 32.839, dist: 4285.6, x: 2012.8, z: 1420.2, w: 512, h: 512 },
+      floor: CD + 'maps/kitpieces/tft/textures/base/battlefield_a.png', ground: { x0: 1044.6, x1: 2955.3, z0: 1088.8, z1: 2848.2 }, light: 1.33,
+      outer: 'assets/arenas/default-outer.webp',
+      fires: [[1036, 175, 999], [2892, 175, 995], [2971, 172, 3057], [1120, 170, 3055]],
+      gold: { sheet: 'assets/ui/gold-pods.webp', w: 81, h: 58, mine: [[367.5, 496.5], [385, 436], [401.5, 378.5], [417.5, 324], [432.5, 272]], theirs: [[1355.5, 209], [1366, 257], [1377, 308], [1389, 362], [1401.5, 419]] },
+      props: { hype: [2905, 1600], table: [1150, 1380], fans: [800, 1930] },
+    },
+  };
+  let worn = 'default'; // the player's own arena
   function project(cam, x, y, z) {
     const a = cam.pitch * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), k = cam.h / 2 / Math.tan(cam.fov * Math.PI / 360);
     const dy = y - cam.dist * s, dz = z - cam.z + cam.dist * c, depth = dz * c - dy * s;
@@ -35,14 +46,17 @@
   }
   const centre = (r, c) => [MID + (c + (r & 1 ? 0.5 : 0) - 3.25) * HEX, MID + (3.5 - r) * ROW]; // row 0 is the enemy's back row
   // Homography through four point pairs, as a CSS matrix3d (transform-origin 0 0)
-  function matrix(from, to) {
+  function solve(from, to) {
     const m = []; from.forEach(([x, y], i) => { const [u, v] = to[i]; m.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]); });
     for (let i = 0; i < 8; i++) {
       let p = i; for (let j = i; j < 8; j++) if (Math.abs(m[j][i]) > Math.abs(m[p][i])) p = j;
       [m[i], m[p]] = [m[p], m[i]];
       for (let j = 0; j < 8; j++) if (j !== i) { const f = m[j][i] / m[i][i]; for (let k = i; k < 9; k++) m[j][k] -= f * m[i][k]; }
     }
-    const [a, b, c, d, e, f, g, h] = m.map((row, i) => row[8] / row[i]);
+    return m.map((row, i) => row[8] / row[i]);
+  }
+  function matrix(from, to) {
+    const [a, b, c, d, e, f, g, h] = solve(from, to);
     return `matrix3d(${[a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, c, f, 0, 1].map(n => +n.toPrecision(9)).join(',')})`;
   }
   // Bench slots and gold columns, from the same map data (BenchHomeLocator, GoldMineLocator and their Away twins)
@@ -50,26 +64,52 @@
   const goldXZ = (i, away) => away ? [2916, 2462 - i * 160] : [1104, 1615 + i * 160];
   const image = src => new Promise((ok, no) => { const i = new Image(); if (/^https?:/.test(src)) i.crossOrigin = 'anonymous'; i.alt = ''; i.draggable = false; i.onload = () => ok(i); i.onerror = () => no(new Error('arena image')); i.src = src; });
 
-  // The finished scenery. The page redraws the board often and this canvas is large, so one that has left the page is used again.
-  const P = 170, SKY = 110, W = 512 + 2 * P, made = [];
-  async function scenery() {
-    const free = () => made.find(c => !c.isConnected); if (free()) return free();
-    const scene = await image(SHARP).catch(() => image(SCENE)); if (free()) return free();
-    // The render is square and the game view is wide: its sides are mirrored outwards (darker), so forest and water run on to the
-    // edges, and the sky goes on upwards for tall phone screens.
-    const wide = document.createElement('canvas'), g = wide.getContext('2d'), k = scene.naturalWidth / 512; wide.width = W * k; wide.height = (512 + SKY) * k; g.scale(k, k); g.imageSmoothingQuality = 'high';
+  // The render is square and the game view is wide: its sides are mirrored outwards (darker), so forest and water run on to the
+  // edges, and the sky goes on upwards for tall phone screens.
+  const P = 170, SKY = 110, W = 512 + 2 * P;
+  function widen(scene) {
+    const wide = document.createElement('canvas'), g = wide.getContext('2d'), k = Math.min(4, scene.naturalWidth / 512); wide.width = W * k; wide.height = (512 + SKY) * k; g.scale(k, k); g.imageSmoothingQuality = 'high';
     g.drawImage(scene, P, SKY, 512, 512); g.save(); g.scale(-1, 1); g.drawImage(scene, -P, SKY, 512, 512); g.drawImage(scene, -P - 1024, SKY, 512, 512); g.restore();
     const sky = document.createElement('canvas'); sky.width = 6; sky.height = 1; sky.getContext('2d').drawImage(wide, 0, SKY * k, W * k, 4 * k, 0, 0, 6, 1); g.drawImage(sky, 0, 0, W, SKY + 1);
     const shade = (x0, y0, x1, y1, a) => { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, `rgba(6,14,12,${a})`); l.addColorStop(1, 'rgba(6,14,12,0)'); g.fillStyle = l; g.fillRect(0, 0, W, SKY + 512); };
     shade(0, 0, P + 30, 0, 0.75); shade(W, 0, W - P - 30, 0, 0.75); shade(0, 0, 0, SKY, 0.95);
-    made.push(wide); return wide;
+    return wide;
+  }
+  /* The whole backdrop as one picture of the size it is shown at. Stacking the scenery, the floor and the surroundings as tilted page layers made the graphics
+     chip blend several full-screen pictures (up to 3400×2500) again for every frame: nine tenths of the work of putting a frame together. The graphics
+     chip now does that once, with proper filtering, and the result is a plain picture. */
+  const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
+  const FS = 'precision highp float;varying vec2 v;uniform sampler2D t;uniform mat3 m;uniform vec2 view;uniform float light,mask;void main(){vec3 p=m*vec3(v*view,1.);vec2 u=p.xy/p.z;if(p.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)discard;vec4 c=texture2D(t,u,-.7);c.rgb=min(c.rgb*light,vec3(c.a));if(mask>0.)c*=1.-smoothstep(0.,1.,clamp((length(u*2.-1.)-.74)/.04,0.,1.));gl_FragColor=c;}';
+  function bake(w, h, V, layers) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const gl = c.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!gl) throw new Error('no WebGL');
+    const pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([k, src]) => { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('shader');
+    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); const U = n => gl.getUniformLocation(pr, n), fine = gl.getExtension('EXT_texture_filter_anisotropic');
+    gl.uniform2f(U('view'), V.w, V.h);
+    layers.forEach(l => {
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, l.img); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (fine) gl.texParameterf(gl.TEXTURE_2D, fine.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+      const [a, b, c2, d, e, f, g, i] = solve(l.to, l.from.map(([x, y]) => [x / l.w, y / l.h])); gl.uniformMatrix3fv(U('m'), false, [a, d, g, b, e, i, c2, f, 1]); gl.uniform1f(U('light'), l.light || 1); gl.uniform1f(U('mask'), l.mask ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    });
+    if (gl.getError()) throw new Error('drawing'); const flat = document.createElement('canvas'); flat.width = w; flat.height = h; flat.getContext('2d').drawImage(c, 0, 0); gl.getExtension('WEBGL_lose_context')?.loseContext(); return flat;
+  }
+  const kept = {}; // finished backdrops: the page redraws the board often
+  async function backdrop(skin, crop, cam, w) {
+    const h = Math.round(w * crop.h / crop.w), key = [skin, crop.w, cam.x, cam.z, w].join(), K = kept[key]; if (K && (K.full || Date.now() - K.at < 60000)) return K;
+    const A = ARENAS[skin], [scene, floor, outer] = await Promise.all([image(A.scene || A.sceneCD).catch(() => image(A.sceneCD)), A.floor ? image(A.floor).catch(() => null) : null, A.outer ? image(A.outer).catch(() => null) : null]);
+    const wide = widen(scene), k = wide.width / W, { x0, x1, z0, z1 } = A.ground, corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], to = corners.map(([x, z]) => { const p = project(cam, x, 0, z); return [p.x - crop.x, p.y - crop.y]; });
+    const box = (W2, H2) => [[0, 0], [W2, 0], [W2, H2], [0, H2]], layers = [{ img: wide, w: wide.width, h: wide.height, to, from: corners.map(([x, z]) => { const p = project(A.render, x, 0, z); return [(p.x + P) * k, (p.y + SKY) * k]; }), cls: 'ar-scene' }];
+    if (floor) layers.push({ img: floor, w: floor.naturalWidth, h: floor.naturalHeight, to, from: box(floor.naturalWidth, floor.naturalHeight), light: A.light, mask: true, cls: 'ar-ground' });
+    if (outer) layers.push({ img: outer, w: outer.naturalWidth, h: outer.naturalHeight, to: box(cam.w, cam.h).map(([x, y]) => [x - crop.x, y - crop.y]), from: box(outer.naturalWidth, outer.naturalHeight), cls: 'ar-outer' });
+    const out = { at: Date.now(), full: !A.floor || !!floor }; try { out.flat = bake(w, h, crop, layers); } catch (e) { out.layers = layers; } // no WebGL: the page puts the layers together itself
+    for (const x of Object.keys(kept)) if (Object.keys(kept).length > 3) delete kept[x]; kept[key] = out; return out;
   }
 
-  function view(near, cam = GAME) {
+  function view(near, cam = GAME, skin = worn) {
     const crop = near ? NEAR : WIDE, at = (x, y, z) => { const p = project(cam, x, y, z); return { x: p.x - crop.x, y: p.y - crop.y, scale: p.scale }; };
     const pc = (v, of) => (v / of * 100).toFixed(3) + '%';
     return {
-      near, crop, camera: cam, unit: HEX, at,
+      near, crop, camera: cam, unit: HEX, at, arena: ARENAS[skin],
       ground: (x, y) => unproject(cam, x + crop.x, y + crop.y), // pixels of the cropped view → [x, z]
       // Box of one hex on screen; its centre is where a unit's feet are.
       style(r, c) { return this.box(centre(r, c)); },
@@ -91,26 +131,24 @@
           return `<polygon class="ar-hex ${r < 4 ? 'en' : 'me'}" points="${[0, 1, 2, 3, 4, 5].map(i => { const t = i * Math.PI / 3, p = at(x + R * Math.sin(t), 0, z + R * Math.cos(t)); return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ')}"/>`;
         }).join('')}</svg>`;
       },
-      // Puts the arena under the hexes once its images are here.
+      // Puts the arena under the hexes. Drawn for the size on screen, and again when that has clearly changed.
       paint(field) {
-        Promise.all([scenery(), image(FLOOR).catch(() => null), image(OUTER).catch(() => null)]).then(([wide, floor, outer]) => {
-          if (wide.isConnected) return this.paint(field); const k = wide.width / W;
-          const d = document.createElement('div'); d.className = 'ar-floor'; const { x0, x1, z0, z1 } = GROUND;
-          const corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], xy = p => [p.x, p.y], onView = corners.map(([x, z]) => xy(at(x, 0, z)));
-          const add = (img, w, h, from, cls) => { img.className = cls; img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.transform = matrix(from, onView); d.append(img); };
-          // Elements keep the full pixel size and the matrix shrinks them: browsers draw a tilted element at its own size first.
-          add(wide, W * k, (512 + SKY) * k, corners.map(([x, z]) => { const p = project(RENDER, x, 0, z); return [(p.x + P) * k, (p.y + SKY) * k]; }), 'ar-scene');
-          if (outer) { outer.className = 'ar-outer'; outer.style.cssText = `position:absolute;left:${-crop.x}px;top:${-crop.y}px;width:${cam.w}px;height:${cam.h}px;max-width:none`; }
-          if (floor) { const F = floor.naturalWidth; add(floor, F, F, [[0, 0], [F, 0], [F, F], [0, F]], 'ar-ground'); }
-          if (outer) d.append(outer);
-          FIRES.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); });
-          d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d);
-          const fit = () => { const w = field.clientWidth; if (w) TL.arena.wide[innerWidth + 'x' + innerHeight + crop.w] = w; d.style.transform = `scale(${w / crop.w})`; }; fit();
-          if (window.ResizeObserver) new ResizeObserver(fit).observe(field);
-          field.classList.add('hasfloor');
-        }).catch(() => {});
+        const d = document.createElement('div'); d.className = 'ar-floor'; d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d); let drawn = 0, busy = false;
+        const show = b => {
+          d.querySelectorAll(':scope>canvas,:scope>img').forEach(x => x.remove());
+          if (b.flat) { const c = document.createElement('canvas'); c.width = b.flat.width; c.height = b.flat.height; c.getContext('2d').drawImage(b.flat, 0, 0); c.className = 'ar-flat' + (b.full ? ' ar-full' : ''); d.prepend(c); }
+          else d.prepend(...b.layers.map(l => { const i = document.createElement('canvas'); i.width = l.w; i.height = l.h; i.getContext('2d').drawImage(l.img, 0, 0, l.w, l.h); i.className = l.cls; i.style.transform = matrix(l.from, l.to); return i; }));
+          if (!field.classList.contains('hasfloor')) { ARENAS[skin].fires?.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); }); field.classList.add('hasfloor'); }
+        };
+        const fit = () => {
+          const w = field.clientWidth; if (!w) return; TL.arena.wide[innerWidth + 'x' + innerHeight + crop.w] = w; d.style.transform = `scale(${w / crop.w})`;
+          const px = Math.min(3840, Math.round(field.getBoundingClientRect().width * (devicePixelRatio || 1))); if (!px || busy || Math.abs(px - drawn) < Math.max(2, drawn * 0.04)) return;
+          const now = kept[[skin, crop.w, cam.x, cam.z, px].join()]; drawn = px; if (now?.full) return show(now); // at once, without an empty moment
+          busy = true; backdrop(skin, crop, cam, px).then(show).catch(() => {}).finally(() => { busy = false; if (d.isConnected) fit(); });
+        }; fit();
+        if (window.ResizeObserver) new ResizeObserver(fit).observe(field);
       },
     };
   }
-  TL.arena = { wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE) };
+  TL.arena = { ARENAS, get worn() { return worn; }, wear(id) { if (ARENAS[id]) worn = id; }, /* takes effect when the field is built again */ wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE) };
 })(window.TL);
