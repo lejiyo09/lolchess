@@ -37,11 +37,32 @@ const CLIPS = [
   ['Death', 1.3, [[0, 0, 0, 0, 0], [.3, .05, .1, 0, .05], [1, .1, -1.45, .2, .1]]],
   ['Dance', 1.6, [[0, 0, 0, -.3, -.06], [.25, .12, 0, 0, 0], [.5, 0, 0, .3, .06], [.75, .12, 0, 0, 0], [1, 0, 0, -.3, -.06]]],
 ];
-const clips = () => CLIPS.map(([name, sec, keys]) => new THREE.AnimationClip(name, sec, [
+// On four legs: a stretched leap instead of the spin, and no upright swaying
+const CAT = [
+  ['Idle', 3.2, [[0, 0, 0, 0, 0], [.5, -.02, .01, .03, 0], [1, 0, 0, 0, 0]]],
+  ['Run', .5, [[0, 0, -.05, 0, 0], [.5, .1, .06, 0, 0], [1, 0, -.05, 0, 0]]],
+  ['Attack', .6, [[0, 0, 0, 0, 0], [.3, .12, -.3, 0, 0], [.55, .02, .14, 0, 0], [1, 0, 0, 0, 0]]],
+  ['Spell', .5, [[0, 0, 0, 0, 0], [.2, -.06, .06, 0, 0], [.5, .5, -.3, 0, 0], [.85, .02, .28, 0, 0], [1, 0, 0, 0, 0]]],
+  ['Death', 1.1, [[0, 0, 0, 0, 0], [1, .1, 0, .2, 1.45]]],
+  ['Dance', 1.2, [[0, 0, 0, -.2, 0], [.5, .1, -.1, .2, 0], [1, 0, 0, -.2, 0]]],
+];
+/* A four-legged mesh without a skeleton: the legs swing from the body line down, front and hind pairs in turn, and the tail sways.
+   gait.t: running time, gait.k: how far (0 standing) */
+function walkOn(mat, gait) {
+  mat.onBeforeCompile = s => {
+    s.uniforms.gaitT = gait.t; s.uniforms.gaitK = gait.k;
+    s.vertexShader = 'uniform float gaitT, gaitK;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float low = clamp((.8 - position.y) / .8, 0., 1.) * step(-1., position.z), hind = step(position.z, 0.), ph = gaitT * 12. + hind * 2.6 + step(0., position.x) * .7;
+      transformed.z += sin(ph) * .42 * low * gaitK; transformed.y += max(0., cos(ph)) * .2 * low * gaitK;
+      transformed.x += sin(gaitT * 2. + position.z * 1.6) * .16 * clamp(-position.z - 1., 0., 1.5);`);
+  };
+  mat.customProgramCacheKey = () => 'gait';
+}
+const clips = (list = CLIPS) => list.map(([name, sec, keys]) => new THREE.AnimationClip(name, sec, [
   new THREE.VectorKeyframeTrack('Pose.position', keys.map(k => k[0] * sec), keys.flatMap(k => [0, k[1], 0]), THREE.InterpolateSmooth),
   new THREE.QuaternionKeyframeTrack('Pose.quaternion', keys.map(k => k[0] * sec), keys.flatMap(k => new THREE.Quaternion().setFromEuler(new THREE.Euler(k[2], k[3], k[4], 'YXZ')).toArray())),
 ]));
-const posed = inner => { const scene = new THREE.Group(), pose = new THREE.Group(); pose.name = 'Pose'; pose.add(inner); scene.add(pose); return { scene, animations: clips() }; };
+const posed = (inner, list) => { const scene = new THREE.Group(), pose = new THREE.Group(); pose.name = 'Pose'; pose.add(inner); scene.add(pose); return { scene, animations: clips(list) }; };
 
 /* A standing picture that always faces the camera, for a figure nobody publishes a mesh of. desc: { picture: url, height } */
 async function loadPicture(desc) {
@@ -91,7 +112,7 @@ async function loadSkn(desc) {
     }));
     return cache.get(file);
   };
-  const scene = new THREE.Group();
+  const scene = new THREE.Group(), gait = desc.cat ? { t: { value: 0 }, k: { value: 0 } } : null;
   await Promise.all(parts.map(async p => {
     let m = desc.parts?.[p.name.toLowerCase()]; if (m === null) return;
     if (m === undefined || typeof m === 'string') m = { map: m || desc.map };
@@ -103,9 +124,9 @@ async function loadSkn(desc) {
     const glow = !!(m.add || m.opacity);
     const mat = new THREE.MeshBasicMaterial({ map: m.map ? await texture(m.map) : null, color: m.color ?? 0xffffff, side: THREE.DoubleSide,
       transparent: glow, opacity: m.opacity || 1, depthWrite: !glow, blending: m.add ? THREE.AdditiveBlending : THREE.NormalBlending, alphaTest: glow ? 0 : 0.5 });
-    mat.name = p.name;
+    mat.name = p.name; if (gait) walkOn(mat, gait);
     const mesh = new THREE.Mesh(g, mat); mesh.name = p.name; scene.add(mesh);
   }));
   if (desc.back) scene.rotation.y = Math.PI;
-  return posed(scene);
+  return desc.still ? { scene, animations: [] } : { ...posed(scene, desc.cat ? CAT : CLIPS), gait };
 }

@@ -33,11 +33,11 @@ const { chromium } = require('playwright'); const path = require('path');
     // Seraphine
     await set([{ champ: 'seraphine', pos: 24, star: 1 }], [], { cons: { lesser: 0 } }); await st(() => { TL.state.sim.trk.threeStars = 0; });
     const list = ['garen', 'ashe', 'jinx', 'jax']; const seen = [];
-    for (const id of list) { const r = await p.evaluate(id => { const s = TL.state.sim; const g = s.gold, c = TL.data.champ(id).cost; s.bench = s.bench.map((_, k) => k < 4 ? { id: 'x' + k + id, champ: id, star: k < 2 ? 2 : 1, items: [] } : null); s.shop[0] = id; TL.views.sim._api.buy(0); return { form: s.board[0].champ, n: s.trk.threeStars, lesser: s.cons.lesser, gain: s.gold - g + c, choice: s.choices.length }; }, id); seen.push(r); }
+    for (const id of list) { const r = await p.evaluate(id => { const s = TL.state.sim; const g = s.gold, c = TL.data.champ(id).cost; s.bench = s.bench.map((_, k) => k < 4 ? { id: 'x' + k + id, champ: id, star: k < 2 ? 2 : 1, items: [] } : null); s.shop[0] = id; TL.views.sim._api.buy(0); return { form: s.board[0].champ, n: s.trk.threeStars, lesser: s.cons.lesser, gain: s.gold - g + c, choice: (s.anvils || []).length }; }, id); seen.push(r); }
     ok(seen.map(x => x.form).join() === 'seraphine-rising-star,seraphine-rising-star,seraphine-rising-star,seraphine-superstar', 'Indie → Rising Star at the 1st 3-star, Superstar at the 4th: ' + JSON.stringify(seen));
     ok(seen[0].lesser === 1 && seen[2].lesser === 1 && seen[3].gain === 5 && seen[3].choice === 1 && seen[2].choice === 0, 'rewards: duplicator, then anvil and 5 gold');
     for (let i = 0; shots && i < 40 && !(await p.locator('.tft-unlock-label', { hasText: '변신' }).count()); i++) await p.waitForTimeout(400); await p.waitForTimeout(shots ? 900 : 0); await shot('transform');
-    await st(() => { const s = TL.state.sim; s.choices = []; s.bench = s.bench.map((_, k) => k ? null : { id: 'n1', champ: 'seraphine', star: 1, items: [] }); s.unlocked.seraphine = true; s.shop[0] = 'seraphine'; TL.views.sim._api.buy(0); });
+    await st(() => { const s = TL.state.sim; s.anvils = []; s.bench = s.bench.map((_, k) => k ? null : { id: 'n1', champ: 'seraphine', star: 1, items: [] }); s.unlocked.seraphine = true; s.shop[0] = 'seraphine'; TL.views.sim._api.buy(0); });
     ok(await st(() => TL.state.sim.board[0].champ === 'seraphine-superstar' && TL.state.sim.board[0].star === 2), 'copies bought later merge with the transformed Seraphine');
     // 3D
     if (process.argv[3] !== 'offline') {

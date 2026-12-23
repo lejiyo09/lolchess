@@ -41,7 +41,8 @@
       const m = TL.cdragonModel?.(c.id); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); });
     { const m = TL.cdragonModel('meep'); add(m.base + m.skn, m.base + m.map, TL.img.item(TL.HORN), TL.img.INSTRUMENT); }
     (TL.data.items() || []).forEach(i => add(TL.img.item(i.id))); (TL.data.augs?.() || []).forEach(a => add(TL.img.aug(a.id)));
-    add(TL.img.TACICON, TL.img.tactician('1'), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art());
+    { const m = TL.cdragonModel('nidalee-cougar'); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); }
+    add(TL.img.TACICON, TL.img.tactician('1'), ...(TL.abilityFx?.ART || []), ...(TL.mixer?.ART || []), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art());
     for (const st of ['current', 'upcoming', 'defeat', 'victory']) { ['minions', 'krugs', 'wolves', 'raptors', 'dragon', 'elder', 'herald', 'swords'].forEach(n => add(`${UX}stageicons/${n}${st}.png`));
       add(`${UX}stageicons/augment_${st === 'upcoming' ? 'up_coming' : st}.png`); if (st !== 'victory') add(`${UX}stageicons/draft${st}.png`); if (st !== 'defeat') add(`${UX}stageicons/encounter_${st}.png`); }
     add(FONT + 'statbaseattack.png', ...(TL.ranked?.ART || [])); if (all) (TL.data.arenas?.() || []).forEach(a => add(TL.img.arena(a.id)));

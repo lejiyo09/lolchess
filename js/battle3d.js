@@ -3,9 +3,9 @@
 (function (TL) {
   const MONSTER = { '지옥의 우상': 'infernal-idol', '강철의 여인': 'the-iron-maiden', '구울': 'pentakill-ghoul', '바위 게': 'scuttle-crab', '미니언': 'minion-b', '마법사 미니언': 'minion', '돌거북': 'krug', '어스름 늑대': 'murkwolf',
     '칼날부리': 'razorbeak', '큰 칼날부리': 'razorbeak-big', '협곡의 전령': 'riff-herald', '드래곤': 'dragon', '장로 드래곤': 'elder-dragon',
-    '북': 'beach-drum', '마라카스': 'beach-maracas', '드럼': 'drum', '트럼펫': 'trumpet', '오르간': 'accordion', '첼로': 'cello', '열혈 팬': 'ionic-spark-fan', '정령': 'meep' };
+    '북': 'beach-drum', '마라카스': 'beach-maracas', '드럼': 'drum', '트럼펫': 'trumpet', '오르간': 'accordion', '첼로': 'cello', '열혈 팬': 'ionic-spark-fan', '정령': 'meep', '조합 아이템 모루': 'anvil-component', '완성 아이템 모루': 'anvil-completed', '유물 아이템 모루': 'anvil-artifact' };
   // Heights in hexes, measured in a Set 19 game (PvE rounds of the video the owner supplied)
-  const TALL = { minion: .38, 'minion-b': .4, krug: .58, murkwolf: .44, razorbeak: .4, 'razorbeak-big': .65, 'riff-herald': .85, dragon: .78, 'elder-dragon': .95, 'beach-drum': .86, 'beach-maracas': 1.05, drum: .8, trumpet: .8, accordion: .95, cello: .8, 'ionic-spark-fan': .3, meep: .42 };
+  const TALL = { minion: .38, 'minion-b': .4, krug: .58, murkwolf: .44, razorbeak: .4, 'razorbeak-big': .65, 'riff-herald': .85, dragon: .78, 'elder-dragon': .95, 'beach-drum': .86, 'beach-maracas': 1.05, drum: .8, trumpet: .8, accordion: .95, cello: .8, 'ionic-spark-fan': .3, meep: .42, 'anvil-component': .56, 'anvil-completed': .6, 'anvil-artifact': .6 };
   function monsterKey(name) {
     return MONSTER[name] || null;
   }
@@ -19,13 +19,18 @@
     if (TL.localModels.has(kind, id)) return { key: 'local:' + kind + '/' + id, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? .62 : u.monster ? TALL[id] : 0, load: async () => { const url = URL.createObjectURL(await TL.localModels.get(kind, id)); return { url, release: () => URL.revokeObjectURL(url) }; } };
     const url = id.startsWith('beach-') ? 'builtin:' + id.slice(6) : TL.models.file(kind, id); // packed model that comes with the app
     if (url) return { key: url, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? .62 : u.monster ? TALL[id] : 0, load: async () => ({ url }) };
-    const cd = (kind === 'champions' || id === 'meep') && TL.cdragonModel(id);
+    const cd = (kind === 'champions' || id === 'meep' || id.startsWith('anvil-')) && TL.cdragonModel(id);
     return cd ? { key: 'cd:' + id, scale: u.monster ? 1 : scaleOf(id), height: u.monster ? TALL[id] : 0, load: async () => ({ url: cd }) } : null;
   }
+  // Champions whose own kit gives them maximum Health grow with it (the ability texts: Kobuko, Renekton "grow larger", Swain's and Shyvana's forms …).
+  // How much is not published: the 0.35th power of the gain, at most 1.4 times
+  const GROWS = new Set(['kobuko', 'renekton', 'swain', 'tibbers', 'shyvana', 'thresh', 'dr-mundo']);
+  const growth = (champ, star, maxHp) => { const b = GROWS.has(champ) && TL.data.champ(champ)?.stats?.hp, base = (Array.isArray(b) ? b[0] : b) * Math.pow(1.8, (star || 1) - 1); return b && maxHp > base ? Math.min(1.4, Math.pow(maxHp / base, 0.35)) : 1; };
   const enabled = () => TL.state.settings.battle3d !== false;
   let fresh = true; // switching the models off holds until the app is opened again
 
   TL.battle3d = {
+    grows: id => GROWS.has(id), growth,
     // Opens the models of these units ahead of time ([{ champ } | { name, monster } | { tactician }], most urgent first)
     async warm(units) {
       const list = [...new Map(units.map(source).filter(s => s && s.key).map(s => [s.key, s])).values()]; if (!list.length || !enabled()) return;
@@ -34,11 +39,14 @@
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
       let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];
-      const units = res ? res.units.map(u => { const s = source(u); return s && { id: u.id, side: u.side, star: u.star, ...s }; }).filter(Boolean) : [];
+      const units = res ? res.units.map(u => { const s = source(u); if (!s) return null; const form = u.champ === 'nidalee' ? source({ champ: 'nidalee-cougar' }) : null; return { id: u.id, side: u.side, star: u.star, grow: growth(u.champ, u.star, u.maxHp), form, ...s }; }).filter(Boolean) : [];
+      const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
       const off = n => n && n.classList.remove('is3d');
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
       const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...view.spot(r, c), al]);
+      const lit = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
+        const left = (lit.get(id) || 0) - performance.now(); if (left > 0) stage?.glow(id, left); else lit.delete(id);
         const s = still.find(u => u.id === id);
         if (s) { if (s.node) { s.node.classList.add('is3d'); s.node.style.setProperty('--head', view.headAt(s.at, h).toFixed(1) + '%'); } return; }
         const n = nodes[id]; if (!n) return; n.classList.add('is3d');
@@ -63,14 +71,15 @@
       }
       if (units.length && enabled()) open();
       return {
-        frame(f, sp) { last = f; speed = sp; stage?.frame(conv(f), f.e, sp); },
+        frame(f, sp) { last = f; speed = sp; stage?.frame(conv(f), f.e, sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) stage?.size(id, growth(u.champ, u.star, hp)); }); },
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
-          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, x, z, at: u.at, node: u.node }; }).filter(Boolean);
+          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, grow: u.grow, x, z, at: u.at, node: u.node }; }).filter(Boolean);
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
+        glow(id, fighter) { const k = fighter ? id : 's:' + id; lit.set(k, performance.now() + GLOW); stage?.glow(k, GLOW); },
         act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name
         stop: close,
       };

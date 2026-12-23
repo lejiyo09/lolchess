@@ -201,7 +201,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   ok('소모품 19종 아이콘·효과 버튼 표시 (편향은 하트스틸이 있을 때만)', consUI.items === 19 && consUI.details === 19 && consUI.icons === 19 && consUI.missing === 0, JSON.stringify(consUI));
   await S(() => document.querySelector('[data-cons-info="remover"]').click());
   const removerInfo = await page.innerText('#modalBody');
-  ok('소모품 효과 정보 창 (자석 제거기)', removerInfo.includes('아이템을 모두 해제') && removerInfo.includes('보유'));
+  ok('소모품 효과 정보 창 (자석 제거기)', removerInfo.includes('모든 아이템 장착을 해제') && removerInfo.includes('보유'));
   await closeModal();
   await S(saved => { TL.state.sim.cons = saved; TL.views.sim.render(); }, consOriginal);
   // round progression through stage 1 (PvE)

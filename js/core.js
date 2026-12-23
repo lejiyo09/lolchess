@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.58.2';
+  const APP_VERSION = '2.58.3';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -148,7 +148,7 @@ window.TL = window.TL || {};
         4: [28, 8, 42, 29, `<path d="M0 14.5L7 7H13L17 4H22L26.5 0L31 4H37L42 8V21L37 25H31L26.5 29L22 25H17L13 22H7Z" fill="${D}"/><path d="M1.4 14.5L7.4 8.4H10L4.8 14.5L10 20.6H7.4ZM7 14.5L14 6.6H17L10.4 14.5L17 22.4H14ZM12.6 14.5L21.6 5.4H23.6L26.5 1.8L31.4 6H37L39 7.6H29.4L26.5 5.6L16 14.5L26.5 23.4L29.4 21.4H39L37 23H31.4L26.5 27.2L23.6 23.6H21.6Z" fill="url(#ub4)"/><path d="M19.4 14.5L24.4 10.4V18.6ZM26 10.2H28V18.8H26Z" fill="url(#ub4)"/>`],
       }[star];
       const step = maxHp > 6000 ? 1000 : 250, marks = maxHp > step ? `<u style="background-size:${step / maxHp * 100}% 100%"></u>` : '';
-      return `<span class="ub">${B ? `<svg class="ub-star" viewBox="0 0 ${B[2]} ${B[3]}" style="--x:${B[0]};--y:${B[1]};--w:${B[2]};--h:${B[3]}" aria-hidden="true">${B[4]}</svg>` : ''}<span class="ar-hp"><i style="width:${hp * 100}%"></i><b></b>${marks}</span><span class="ar-mp"${hasMana ? '' : ' style="visibility:hidden"'}><i style="width:${mana * 100}%"></i></span>${items.length ? `<span class="ub-it">${items.slice(0, 3).map(i => TL.ui.item(i)).join('')}</span>` : ''}</span>`;
+      return `<span class="ub">${B ? `<svg class="ub-star" viewBox="0 0 ${B[2]} ${B[3]}" style="--x:${B[0]};--y:${B[1]};--w:${B[2]};--h:${B[3]}" aria-hidden="true">${B[4]}</svg>` : ''}<span class="ar-hp"><i style="width:${hp * 100}%"></i><b></b>${marks}</span><span class="ar-mp"${hasMana ? '' : ' style="visibility:hidden"'}><i style="width:${mana * 100}%"></i></span>${items.length ? `<span class="ub-it">${items.slice(0, 3).map(i => TL.ui.item(i) + (TL.battle.counts(i) ? '<em class="ub-n">0</em>' : '')).map(h => `<span>${h}</span>`).join('')}</span>` : ''}</span>`;
     },
     coin(n) { return `<span class="coin"><i></i>${n}</span>`; },
   };
@@ -344,6 +344,8 @@ window.TL = window.TL || {};
     meta: () => (D.bundle && D.bundle['meta-comps']) || (D.base && D.base['meta-comps']) || null,
     tierDecks: () => (D.bundle && D.bundle['tier-decks']) || (D.base && D.base['tier-decks']) || null,
     encounters: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || { encounters: [] }).encounters,
+    /* Seconds between the end of planning and the first blow: the players travel through their portals (measured: 5) */
+    get shift() { const T = TL.data.rules().timers || {}; return (T.combatShift ?? 5) * Math.min(1, T.combatScale ?? 1); },
     encountersMeta: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || {}).meta || null,
     arenas: () => ((D.bundle && D.bundle.arenas) || (D.base && D.base.arenas) || { arenas: [] }).arenas || [],
     arena: id => D.idx.arena[String(id)],
@@ -1428,11 +1430,11 @@ window.TL = window.TL || {};
      Works on anything carrying data-iid (TL.ui.item icons) or data-item (palette / item rail chips).
      Right-click on a unit's own item icons is left alone (it still removes the unit). */
   TL.itemTip = (() => {
-    const SEL = '[data-iid],[data-item]';
+    const SEL = '[data-iid],[data-item],.hud-inv [data-cons]';
     const TYPE_KO = { component: '재료', completed: '완성 아이템', emblem: '상징', radiant: '찬란한 아이템', artifact: '유물', support: '서포트 아이템', special: '특수 아이템', unique: '바드 전용' };
     const NOTE = /^(파열|파쇄|화상|상처|정밀|둔화|진귀|고유|Sunder|Shred|Burn|Wound|Precision|Slow|Elusive|Unique)/;
     let tip = null, ctx = null, cur = null, held = [];
-    const idOf = el => el.dataset.iid || el.dataset.item;
+    const idOf = el => el.dataset.iid || el.dataset.item || 'cons:' + el.dataset.cons;
     const ico = (id, cls = '') => TL.ui.item(id, cls);
 
     function statRows(s) {
@@ -1463,10 +1465,10 @@ window.TL = window.TL || {};
       const m = p.match(/^(.*?)\s*([+-]?\d[\d.,]*%?)$/), k = m && STAT[m[1]]?.split(' ');
       return k ? `<span title="${TL.esc(m[1])}"><i style="--x:${k[0]};--y:${k[1]}"></i>${TL.esc(m[2])}</span>` : `<span>${TL.esc(p)}</span>`;
     }).join('');
-    function tipHTML(id, el) { // icon, name and stats · text · who wears it and the two components
-      const it = TL.data.item(id); if (!it) return '';
-      const w = el?.closest?.('[data-wear]'), c = w && TL.data.champ(w.dataset.wear), rc = it.recipe && it.recipe.length === 2;
-      return `<div class="it-h">${ico(id, 'lg')}<div><div class="it-n">${TL.esc(TL.data.name(it))}</div><div class="it-ic">${statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${descHTML(it)}`
+    function tipHTML(id, el, wear) { // icon, name and stats · text · who wears it and the two components
+      const use = id.startsWith('cons:') && TL.consumable?.(id.slice(5)), it = use || TL.data.item(id); if (!it) return '';
+      const w = wear ? { dataset: wear } : el?.closest?.('[data-wear]'), c = w && TL.data.champ(w.dataset.wear), rc = it.recipe && it.recipe.length === 2;
+      return `<div class="it-h">${use ? use.icon : ico(id, 'lg')}<div><div class="it-n">${TL.esc(use ? use.ko : TL.data.name(it))}</div><div class="it-ic">${use ? '' : statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${use ? use.text : descHTML(it)}`
         + (c || rc ? `<div class="it-ft">${c ? `<span class="it-w">${TL.ui.champ(c)}<u>${'★'.repeat(+w.dataset.star || 1)}</u></span><b>${TL.esc(TL.data.name(c))}</b>` : ''}${rc ? `<span class="it-rc">${ico(it.recipe[0])}<span>+</span>${ico(it.recipe[1])}</span>` : ''}</div>` : it.type === 'component' ? '<div class="it-ft hint">오른쪽 클릭으로 조합표 확인</div>' : '');
     }
     function place(box, x, y, dx = 16, dy = 16) {
@@ -1482,7 +1484,13 @@ window.TL = window.TL || {};
     function showTip(el, e) {
       const id = idOf(el); const html = tipHTML(id, el); if (!html) return;
       if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip hide'; document.body.appendChild(tip); }
-      cur = el; holdTitles(el); tip.innerHTML = html; tip.classList.remove('hide'); place(tip, e.clientX, e.clientY);
+      cur = el; holdTitles(el); tip.innerHTML = html; tip.dataset.k = ''; tip.classList.remove('hide'); place(tip, e.clientX, e.clientY);
+    }
+
+    /* The same window while an item is held over a champion: what that champion would have */
+    function wear(id, champ, star, x, y) {
+      const html = tipHTML(id, null, { wear: champ, star }); if (!html) return; if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip hide'; document.body.appendChild(tip); }
+      const k = [id, champ, star].join(); if (tip.dataset.k !== k || tip.classList.contains('hide')) { cur = null; tip.innerHTML = html; tip.dataset.k = k; tip.classList.remove('hide'); } place(tip, x, y, 10, 10);
     }
 
     /* ----- right-click combine table ----- */
@@ -1534,13 +1542,13 @@ window.TL = window.TL || {};
     document.addEventListener('contextmenu', e => {
       const el = e.target.closest && e.target.closest(SEL); if (!el) return;
       if (el.closest('.hex, .slot') && !(ctx && ctx.contains(el))) return;      // unit cells keep right-click = remove unit
-      e.preventDefault(); e.stopPropagation(); openCtx(idOf(el), e.clientX, e.clientY);
+      e.preventDefault(); e.stopPropagation(); if (!idOf(el).startsWith('cons:')) openCtx(idOf(el), e.clientX, e.clientY);
     }, true);
     document.addEventListener('click', e => {
       if (e.target.closest && e.target.closest('[data-ctxclose]')) return closeCtx();
       const go = ctx && e.target.closest && e.target.closest('[data-ctxgo]'); if (go && ctx.contains(go)) openCtx(go.dataset.ctxgo, 0, 0, true);
     });
-    return { show: openCtx, close: closeCtx };
+    return { show: openCtx, close: closeCtx, wear, hide: hideTip };
   })();
 
   /* ---------------- trait (synergy) panel, as in the client: a click on a trait pins it; pointing at a champion in it opens a second box
@@ -1585,7 +1593,7 @@ window.TL = window.TL || {};
     }
     const hide = () => { name = null; tip?.classList.add('hide'); sub?.classList.add('hide'); };
     document.addEventListener('pointerdown', e => { if (name && !e.target.closest?.('.tr-tip')) { api.was = e.target.closest?.(SEL)?.dataset.trait === name; hide(); } else api.was = false; }, true);
-    document.addEventListener('click', e => { const el = e.target.closest?.(SEL); if (el && !api.was) open(el); });
+    document.addEventListener('click', e => { const el = e.target.closest?.(SEL); if (el && !api.was && !e.target.closest('.ib-nub')) open(el); });
     document.addEventListener('mouseover', e => {
       const ch = e.target.closest?.('.tr-tip [data-cid]'); if (!ch) return sub?.classList.add('hide');
       sub ||= make('cs-tip'); sub.innerHTML = champHTML(TL.data.champ(ch.dataset.cid)); sub.style.setProperty('--tu', tip.style.getPropertyValue('--tu')); sub.classList.remove('hide');

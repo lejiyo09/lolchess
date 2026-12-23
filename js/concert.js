@@ -4,7 +4,7 @@
    a unit goes to whoever touches it first, and follows them wherever they walk from then on. */
 'use strict';
 (function (TL) {
-  const PIC = 'assets/arenas/concert-stage.webp', C = 2000, ORBIT = 400, TURN = 19, WALK = 900, PETAL = 190, EDGE = 1290, TOUCH = 95;
+  const PIC = 'assets/arenas/concert-stage.webp', C = 2000, ORBIT = 400, TURN = 19, WALK = 395, PETAL = 190, EDGE = 1290, TOUCH = 95;
   // Eight petals, clockwise from the player's own
   const PETALS = [[55, -1024], [-593, -738], [-1022, -65], [-730, 683], [-53, 988], [666, 791], [1008, 127], [737, -640]].map(([x, z]) => [C + x, C + z]);
   const EYE = '<i class="cc-eye" role="button" title="기물 정보"></i>';
@@ -26,7 +26,7 @@
     if (s.gone) return; const L = s.o.live?.();
     for (const u of s.units) {
       const by = L ? L.by[u.i] : null;
-      if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, angle: o.angle }); continue; }
+      if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, run: true, angle: o.angle }); continue; }
       const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.node.classList.add('gone'); if (p) { p.carry = u; if (!p.me) { p.to = null; p.idle = t + 1000 + Math.random() * 3000; } } } // taken: it follows its owner, who stays free to walk
       if (!p) { u.node.hidden = true; continue; }
       const d = far(u.at, p.at), go = d > 150; if (go) step(u, p.at, Math.min(d - 140, WALK * 1.15 * dt)); seat(s, u.node, u.at); s.d3.put(u.id, { at: u.at, run: go, angle: u.angle });
@@ -37,8 +37,8 @@
         const left = L ? (p.release - L.t) / L.step : 0; p.gate.hidden = left <= 0; p.gate.classList.toggle('on', left <= 1); p.gate.style.setProperty('--p', TL.clamp(left, 0, 1).toFixed(4));
       }
       let speed = WALK;
-      if (g && out) { const o = orbit(s, s.units[g.k], t + Math.max(0, g.at - L.t) * 1000), dist = far(p.at, o.at); p.to = o.at; speed = TL.clamp(dist / Math.max(.15, g.at - L.t), 300, 1500); }
-      else if (!p.me && !p.to && t > p.idle) { p.idle = t + 1500 + Math.random() * 5000; const a = Math.random() * 7, r = Math.random() * PETAL * .75, c = p.carry ? p.at : p.home; p.to = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; speed = 420; }
+      if (g && out) { const o = orbit(s, s.units[g.k], t + Math.max(0, g.at - L.t) * 1000), dist = far(p.at, o.at); p.to = o.at; speed = TL.clamp(dist / Math.max(.15, g.at - L.t), 200, WALK * 1.25); }
+      else if (!p.me && !p.to && t > p.idle) { p.idle = t + 1500 + Math.random() * 5000; const a = Math.random() * 7, r = Math.random() * PETAL * .75, c = p.carry ? p.at : p.home; p.to = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; }
       const to = p.to && reach(s, p, L, p.to), run = !!to && far(p.at, to) > 2;
       if (to) { if (step(p, to, speed * dt)) p.to = null; seat(s, p.node, p.at); s.d3.put(p.uid, { at: p.at, run, angle: p.angle }); }
       if (p.me && L && out && !p.carry && !s.asked) { const u = s.units.filter(x => L.by[x.i] == null && far(x.at, p.at) < TOUCH).sort((a, b) => far(a.at, p.at) - far(b.at, p.at))[0]; if (u) { s.asked = true; s.onPick?.(u.i); s.asked = false; } }
@@ -78,7 +78,8 @@
     });
     if (o.host) {
       const at = [C, C - 40], n = add(`<div class="cc-host">${o.host.champ ? `<span class="cc-pic"><img src="${TL.img.champ(o.host.champ) || ''}" alt="" draggable="false"></span>` : ''}</div>`, at);
-      if (o.host.champ) list.push({ id: 'host', champ: o.host.champ, star: 1, side: 'E', at, node: n, tall: 2.55 });
+      if (o.host.monster) list.push({ id: 'host', monster: true, name: o.host.monster, star: 1, side: 'E', at, node: n, tall: 1.9 });
+      if (o.host.champ) list.push({ id: 'host', champ: o.host.champ, star: 1, side: 'E', at, node: n, tall: 3.3 });
       el.insertAdjacentHTML('beforeend', `<div class="cc-say" data-host="${TL.esc(o.host.title)}">${TL.esc(o.host.text)}</div>`);
     }
     s.d3 = TL.battle3d.attach(field, view, null, {}, null); s.list = list; s.raf = requestAnimationFrame(frame);
@@ -101,5 +102,10 @@
       s.me.to = reach(s, s.me, L, s.view.ground((x - b.left) / k, (y - b.top) / k)); TL.ingame.mark(s.layer, m => seat(s, m, s.me.to));
     },
     get me() { return now?.me; },
+    /* Seconds a player needs to walk to unit k, which goes on turning */
+    eta(id, k) {
+      const s = now, p = s?.players.find(x => x.id === id), u = s?.units[k]; if (!p || !u) return 1.8; const t = performance.now();
+      for (let sec = .3; sec < 5; sec += .1) if (far(p.at, orbit(s, u, t + sec * 1000).at) <= WALK * sec) return sec; return 5;
+    },
   };
 })(window.TL);

@@ -17,7 +17,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  �
   await p.evaluate(() => { const s = TL.state.sim; s.timer.at = Date.now() - 1; }); await p.waitForTimeout(700); s = await st(); ok(s.ph === 'planning' && s.timer === 30 && /\d/.test(s.txt || ''), `planning timer 30 s shown (${s.r}, "${s.txt}")`);
   await expire(); await p.waitForTimeout(500); s = await st();
   ok(s.ph === 'combat', 'time up in planning → combat starts');
-  await expire(); await p.waitForTimeout(500); s = await st();
+  await expire(); for (let i = 0; i < 16 && (await st()).ph === 'combat'; i++) { await p.waitForTimeout(500); await expire(); } s = await st(); // the travel has its own clock, and monsters' loot is picked up for 5 s first
   ok(s.r !== '1-2' && s.ph !== 'combat', 'time up in combat → next round (' + s.r + ')');
   // jump to 2-1 augment round via scenario
   await p.evaluate(() => { TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', scenario: { stage: 2, round: 1, hp: 80, gold: 10, level: 4, xp: 0, streak: 0 }, encounter: 'random' }); TL.state.sim.timerOn = true; TL.views.sim.render(); });
@@ -26,7 +26,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  �
   await expire(); await p.waitForTimeout(600); s = await st();
   ok(s.augs === 1 && (s.ph === 'combat' || s.ph === 'planning'), 'time up in augment round → random augment taken + combat');
   // carousel
-  let g = 0; while ((await st()).ph !== 'carousel' && g++ < 30) { await expire(); await p.waitForTimeout(350); }
+  await p.evaluate(() => { TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', scenario: { stage: 2, round: 3, hp: 80, gold: 10, level: 4, xp: 0, streak: 0 }, encounter: 'random' }); TL.state.sim.timerOn = true; TL.views.sim.render(); });
+  let g = 0; while ((await st()).ph !== 'carousel' && g++ < 40) { await expire(); await p.waitForTimeout(500); }
   await p.waitForTimeout(400); s = await st(); ok(s.ph === 'carousel' && s.timer >= 1 && s.timer <= 6, 'carousel timer counts down to the next player → ' + s.timer + ' s');
   const car = sec => p.evaluate(v => { TL.state.sim.car.at = Date.now() - v * 1000; }, sec), taken = () => p.evaluate(() => { const s = TL.state.sim; return { n: s.carousel.filter(o => o.takenBy).length, first: s.carouselOrder[0], hp: s.carouselOrder.map(w => w === 'me' ? s.hp : s.bots[w].hp) }; });
   const T0 = await taken(); ok(T0.n === 0 && T0.hp.every((h, i) => !i || h >= T0.hp[i - 1]), 'nobody chosen yet; order by HP, lowest first (' + T0.hp + ')');

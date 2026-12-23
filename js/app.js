@@ -73,7 +73,10 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
     let first = !navigator.serviceWorker.controller; // a first visit already runs this version: no reload
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (first) { first = false; return; } if (reloading) return; reloading = true; location.reload(); });
     navigator.serviceWorker.register('sw.js?v=2.45.7').then(reg => {
-      const offer = w => TL.modal && TL.modal('새 버전이 준비됐어', '<p class="small">앱(또는 데이터) 새 버전을 받았어. 지금 새로고침하면 적용돼. 기록은 그대로 유지돼.</p>', { buttons: [{ label: '나중에' }, { label: '지금 적용', cls: 'primary', onClick: () => w.postMessage('SKIP_WAITING') }] });
+      // A new version goes in by itself: at once while nothing is being played or the page has only just opened, else as soon as the app is put aside
+      const born = Date.now(); let next = null; const game = () => { const s = TL.current === 'sim' && TL.state?.sim; return s && s.phase !== 'over' ? s : null; };
+      const offer = w => { next = w; if (!game() || Date.now() - born < 30000) w.postMessage('SKIP_WAITING'); };
+      document.addEventListener('visibilitychange', () => { const s = game(); if (next && document.hidden && !(s && (s.mp && !s.mp.ended || s.phase === 'combat'))) next.postMessage('SKIP_WAITING'); });
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
       reg.addEventListener('updatefound', () => { const w = reg.installing; if (!w) return; w.addEventListener('statechange', () => { if (w.state === 'installed') { if (navigator.serviceWorker.controller) offer(w); else w.postMessage('SKIP_WAITING'); } }); });
       setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000); // hourly check while open

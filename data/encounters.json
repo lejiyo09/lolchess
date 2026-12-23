@@ -6,7 +6,8 @@
    "tftflow.com Set 19 encounter odds + Riot 19.1 패치 노트(조우자 목록·효과 확인)",
    "https://tftflow.com/tables/set19",
    "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/",
-   "Riot Teamfight Tactics patch 19.2 (2026-12-15): Gold Subscription every Stage; Superstar every 3 combats"
+   "Riot Teamfight Tactics patch 19.2 (2026-12-15): Gold Subscription every Stage; Superstar every 3 combats",
+   "https://tftips.app/en/encounters"
   ],
   "updated": "2026-12-21",
   "status": "live",
@@ -83,8 +84,8 @@
    "name": "Scouting Party",
    "odds": 5.93,
    "description": "Gain +1 Augment rerolls this game.",
-   "host": null,
-   "hostChamp": null,
+   "host": "Yuumi",
+   "hostChamp": "yuumi",
    "effect": {
     "type": "augment-rerolls",
     "extra": 1
@@ -93,7 +94,8 @@
    "nameKo": "정찰대",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
    "descriptionKo": "이번 게임에서 증강 새로고침 +1회를 얻습니다.",
-   "descriptionKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)"
+   "descriptionKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "hostKo": "유미"
   },
   {
    "id": "completed-item-anvil",
@@ -209,8 +211,8 @@
    "name": "Gwen's Gifts",
    "odds": 4.44,
    "description": "After the first 2 carousels, Gwen gifts players a component and a special pair of scissors.",
-   "host": null,
-   "hostChamp": null,
+   "host": "Gwen",
+   "hostChamp": "gwen",
    "effect": {
     "type": "after-carousels",
     "count": 2,
@@ -226,15 +228,16 @@
    "nameKo": "그웬의 선물",
    "nameKoSource": "Riot 19.1 한국어 패치 노트",
    "descriptionKo": "첫 공동 선택 2회 후 그웬이 플레이어에게 조합 아이템 1개와 특별한 가위 1개를 선물합니다.",
-   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트",
+   "hostKo": "그웬"
   },
   {
    "id": "item-forge",
    "name": "Item Forge",
    "odds": 4.44,
    "description": "On Stage 3-3, all players gain 2 random completed items and 2 Reforgers.",
-   "host": null,
-   "hostChamp": null,
+   "host": "Alune",
+   "hostChamp": "alune",
    "effect": {
     "type": "grant",
     "at": "3-3",
@@ -250,7 +253,8 @@
    "nameKo": "아이템 대장간",
    "nameKoSource": "Riot 19.1 한국어 패치 노트",
    "descriptionKo": "스테이지 3-3에서 무작위 완성 아이템 2개와 재조합기 2개를 제공합니다.",
-   "descriptionKoSource": "Riot 19.1 한국어 패치 노트 (변경 안내 문구의 \"이제\" 제외)"
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트 (변경 안내 문구의 \"이제\" 제외)",
+   "hostKo": "알룬"
   },
   {
    "id": "reroll-subscription",
@@ -286,15 +290,16 @@
    "nameKo": "바위 게 파티",
    "nameKoSource": "Riot 19.1 한국어 패치 노트",
    "descriptionKo": "플레이어 대상 전투가 아닌 라운드가 추가 전리품을 떨어뜨리는 바위 게로 대체됩니다.",
-   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트",
+   "hostMonster": "바위 게"
   },
   {
    "id": "2-cost-start",
    "name": "2 Cost Start",
    "odds": 3.7,
    "description": "Start with a random 2-cost champion this game.",
-   "host": null,
-   "hostChamp": null,
+   "host": "Qiyana",
+   "hostChamp": "qiyana",
    "effect": {
     "type": "starting-champion",
     "cost": 2
@@ -303,15 +308,16 @@
    "nameKo": "2단계 시작",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
    "descriptionKo": "무작위 2단계 챔피언 1명을 보유한 상태로 게임을 시작합니다.",
-   "descriptionKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)"
+   "descriptionKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "hostKo": "키아나"
   },
   {
    "id": "3-cost-start",
    "name": "3 Cost Start",
    "odds": 3.7,
    "description": "Start with a random 3-cost champion this game.",
-   "host": null,
-   "hostChamp": null,
+   "host": "Seraphine",
+   "hostChamp": "seraphine",
    "effect": {
     "type": "starting-champion",
     "cost": 3
@@ -320,7 +326,8 @@
    "nameKo": "3단계 시작",
    "nameKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
    "descriptionKo": "무작위 3단계 챔피언 1명을 보유한 상태로 게임을 시작합니다.",
-   "descriptionKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)"
+   "descriptionKoSource": "게임 문자열 표(CommunityDragon 16.24 ko_kr)",
+   "hostKo": "세라핀"
   },
   {
    "id": "upgraded-start",
@@ -410,7 +417,7 @@
    "odds": 2.96,
    "description": "Akali changes the first augment to prismatic this game.",
    "host": "Akali",
-   "hostChamp": null,
+   "hostChamp": "akali-k-da",
    "effect": {
     "type": "augment-tiers",
     "tiers": [
@@ -453,8 +460,8 @@
    "name": "Star Attraction",
    "odds": 2.96,
    "description": "Gain a 5-cost champion holding a recommended item that cannot be fielded until Stage 4-6.",
-   "host": null,
-   "hostChamp": null,
+   "host": "Lee Sin",
+   "hostChamp": "lee-sin",
    "effect": {
     "type": "star-attraction",
     "cost": 5,
@@ -464,15 +471,16 @@
    "nameKo": "시선 집중",
    "nameKoSource": "Riot 19.1 한국어 패치 노트",
    "descriptionKo": "추천 아이템을 장착한 5단계 챔피언을 획득합니다. 이 유닛은 스테이지 4-6부터 배치할 수 있습니다.",
-   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트",
+   "hostKo": "리 신"
   },
   {
    "id": "superstar",
    "name": "Superstar",
    "odds": 2.96,
    "description": "Gain another copy of your starting champion every 3 combats.",
-   "host": null,
-   "hostChamp": null,
+   "host": "Xayah",
+   "hostChamp": "xayah",
    "effect": {
     "type": "superstar",
     "every": 3
@@ -481,15 +489,16 @@
    "nameKo": "슈퍼스타",
    "nameKoSource": "Riot 19.2 공식 패치 노트",
    "descriptionKo": "전투 3회마다 시작 챔피언의 복사본을 하나 획득합니다.",
-   "descriptionKoSource": "Riot 19.2 공식 패치 노트 (2026-12-15): 지급 간격 2회 → 3회, 모든 전투 횟수 포함"
+   "descriptionKoSource": "Riot 19.2 공식 패치 노트 (2026-12-15): 지급 간격 2회 → 3회, 모든 전투 횟수 포함",
+   "hostKo": "자야"
   },
   {
    "id": "lucky-treasure",
    "name": "Lucky Treasure",
    "odds": 2.22,
    "description": "On Stage 3-5, all players gain a Radiant Lucky Item Chest.",
-   "host": null,
-   "hostChamp": null,
+   "host": "Dr. Mundo",
+   "hostChamp": "dr-mundo",
    "effect": {
     "type": "grant",
     "at": "3-5",
@@ -505,15 +514,16 @@
    "nameKo": "행운의 보물",
    "nameKoSource": "Riot 19.1 한국어 패치 노트",
    "descriptionKo": "스테이지 3-5에 모든 플레이어가 찬란한 행운의 아이템 상자 1개를 획득합니다.",
-   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트",
+   "hostKo": "문도 박사"
   },
   {
    "id": "prismatic-tour",
    "name": "Prismatic Tour",
    "odds": 2.22,
    "description": "All augments offered this game will be prismatic tier. Gain 3 different 1-cost Prismatic Tour members.",
-   "host": null,
-   "hostChamp": null,
+   "host": "Sona",
+   "hostChamp": "sona",
    "effect": {
     "type": "prismatic-tour",
     "tiers": [
@@ -534,7 +544,8 @@
    "nameKo": "프리즘 투어",
    "nameKoSource": "Riot 19.1 한국어 패치 노트",
    "descriptionKo": "이번 게임에서 얻는 모든 증강이 프리즘 등급이 됩니다. 1단계 프리즘 투어 멤버 3명을 획득합니다.",
-   "descriptionKoSource": "Riot 19.1 한국어 패치 노트"
+   "descriptionKoSource": "Riot 19.1 한국어 패치 노트",
+   "hostKo": "소나"
   }
  ]
 }

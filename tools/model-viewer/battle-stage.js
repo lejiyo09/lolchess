@@ -50,7 +50,7 @@ async function loadProto(url, scale = 1, height = 0) {
   const dance = typeof url === 'string' && gltf.asset?.extras?.also?.includes('.dance') ? () => loadClips(url, '.dance').then(c => { clips.dance = pickClips(c).dance; }) : null; // a file of its own: only the end of a fight needs it
   const also = typeof url === 'string' && gltf.asset?.extras?.also || [], named = Object.fromEntries(gltf.animations.map(c => [c.name, c])); // every clip by its name, for tacticians
   const more = () => Promise.all(['.more', '.dance'].filter(x => also.includes(x)).map(x => loadClips(url, x).then(l => l.forEach(c => { named[c.name] = c; })).catch(() => {})));
-  return { root, clips, dance, named, more, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
+  return { root, clips, dance, named, more, gait: gltf.gait, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
 }
 function getProto(key, load, scale, height) {
   let p = protos.get(key);
@@ -77,6 +77,22 @@ function trimCache(used) {
   }
 }
 
+/* A line of light around a figure: the same meshes once more, inside out, pushed outward on the screen and set behind the figure */
+const rimMaterial = () => {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffd21c, side: THREE.BackSide, transparent: true, depthWrite: false }); m.rim = { value: new THREE.Vector2(0.003, 0.005) };
+  m.onBeforeCompile = s => {
+    s.uniforms.rim = m.rim; s.vertexShader = 'uniform vec2 rim;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      #ifdef USE_SKINNING
+        vec3 rn = objectNormal;
+      #else
+        vec3 rn = normal;
+      #endif
+      vec4 rc = projectionMatrix * vec4(normalMatrix * rn, 0.), rb = projectionMatrix * (mvPosition - vec4(0., 0., .6, 0.));
+      gl_Position.xy += rc.xy / max(length(rc.xy), 1e-5) * rim * gl_Position.w; gl_Position.z = rb.z / rb.w * gl_Position.w;`);
+  };
+  m.customProgramCacheKey = () => 'rim'; return m;
+};
+
 class Actor {
   constructor(proto, unit) {
     this.unit = unit; this.clips = proto.clips; this.named = proto.named; this.fit = proto.fit;
@@ -85,6 +101,7 @@ class Actor {
     this.body = new THREE.Group(); this.body.add(this.model); this.group.add(this.body);
     this.mixer = new THREE.AnimationMixer(this.model);
     this.mixer.addEventListener('finished', () => { if (this.state !== 'death') this.loop(); });
+    this.gait = proto.gait; this.grow = this.grown = 1;
     this.home = unit.side === 'P' ? Math.PI : 0; // toward the opposing half
     this.angle = this.want = this.home; this.body.rotation.y = this.angle;
     this.pos = null; this.alive = true; this.swing = 0; this.busy = 0; this.moving = 0; this.gone = 0; this.dancing = false;
@@ -102,13 +119,24 @@ class Actor {
     const state = this.dancing && this.clips.dance ? 'dance' : (this.moving > 0 || this.walking) && this.clips.run ? 'run' : 'idle';
     if (this.state !== state) this.play(state, this.clips[state], true);
   }
+  // A second shape (Nidalee's cougar): both stay on the body, one is seen
+  setForm(proto) {
+    const model = cloneSkinned(proto.root), mixer = new THREE.AnimationMixer(model); model.position.set(-proto.cx, -proto.floor, -proto.cz); model.visible = false; this.body.add(model);
+    mixer.addEventListener('finished', () => { if (this.state !== 'death') this.loop(); });
+    this.other = { model, mixer, clips: proto.clips, fit: proto.fit, gait: proto.gait, action: null, state: null }; this.formed = false; if (this.wantForm) this.shift(true);
+  }
+  shift(on) {
+    this.wantForm = on; if (!this.other || this.formed === on) return; this.formed = on; this.dark();
+    const o = this.other; this.other = { model: this.model, mixer: this.mixer, clips: this.clips, fit: this.fit, gait: this.gait, action: null, state: null };
+    this.mixer.stopAllAction(); this.model.visible = false; Object.assign(this, o); this.model.visible = true; this.loop();
+  }
   // Held by the pointer or walking on its own: { x, z, y: height, run, angle }
   put(p) {
     this.pos = { x: p.x, y: p.z }; this.to = { ...this.pos }; this.from = { ...this.pos }; this.lift = p.y || 0; if (p.angle != null) this.want = p.angle;
     const was = this.moving; this.moving = 0; this.walking = !!p.run; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
   /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
-  act(name, o = {}) { const c = this.named[name]; if (c) this.play('act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); }
+  act(name, o = {}) { const c = this.named[name]; if (o.stay) { this.alive = false; this.gone = -1e9; } if (c) this.play(o.stay ? 'death' : 'act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); }
   attack() {
     if (!this.alive || this.busy > 0 || !this.clips.attack.length) return;
     const clip = this.clips.attack[this.swing++ % this.clips.attack.length];
@@ -139,8 +167,19 @@ class Actor {
     this.angle += d * Math.min(1, dt * 12); this.body.rotation.y = this.angle;
     if (!this.alive && (this.gone += dt * speed) > (this.clips.death ? 1.8 : 0.2)) this.group.visible = false;
     this.mixer.update(dt * speed);
+    if (this.grown !== this.grow) { const d2 = this.grow - this.grown; this.grown = Math.abs(d2) < 0.002 ? this.grow : this.grown + d2 * Math.min(1, dt * 5); }
+    if (this.gait) { this.gait.t.value += dt * speed; const k = this.state === 'run' ? 1 : this.air > 0 || this.state === 'cast' ? 0.6 : 0; this.gait.k.value += (k - this.gait.k.value) * Math.min(1, dt * 10); }
   }
-  dispose() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); }
+  glow(ms) {
+    this.until = performance.now() + ms; if (this.rim) return; const l = []; this.model.traverse(o => { if (o.isMesh && o.visible && !o.material.transparent && o.geometry.attributes.normal) l.push(o); });
+    this.rim = rimMaterial(); this.rims = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.rim) : new THREE.Mesh(o.geometry, this.rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 5; o.add(n); return n; });
+  }
+  glowing(w, h) {
+    if (!this.rim) return; const left = this.until - performance.now(), px = Math.max(1.5, h / 330); if (left <= 0) return this.dark();
+    this.rim.opacity = Math.min(1, left / 450); this.rim.rim.value.set(2 * px / w, 2 * px / h);
+  }
+  dark() { this.rims?.forEach(n => n.removeFromParent()); this.rim?.dispose(); this.rims = this.rim = null; }
+  dispose() { this.dark(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); }
 }
 
 const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30));
@@ -175,7 +214,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   const aim = new THREE.Vector3((cam.x - 2000) / unit, 0, (2000 - cam.z) / unit);
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
   // Units throw a long shadow toward the lower right, as in the game
-  const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 }));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
   sun.position.set(-4.4, 9, -5.6); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 1 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; scene.add(sun, ground);
   const actors = new Map(); let wanted = new Map(), W = 0, H = 0, hidden = false, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map();
@@ -186,7 +225,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     const w = field.clientWidth, h = field.clientHeight; hidden = !w; if (!w || !h || (w === W && h === H)) return;
     W = w; H = h; gl.setSize(W, H, false);
   };
-  const place = a => { a.group.position.set(a.pos.x, (a.lift || 0) + (a.air > 0 ? Math.sin(Math.PI * a.air / a.airTime) * 0.7 : 0), a.pos.y); a.body.scale.setScalar(a.fit * starSize(a.unit)); };
+  const place = a => { a.group.position.set(a.pos.x, (a.lift || 0) + (a.air > 0 ? Math.sin(Math.PI * a.air / a.airTime) * 0.7 : 0), a.pos.y); a.body.scale.setScalar(a.fit * starSize(a.unit) * a.grown); };
   const apply = (positions, events, instant) => {
     const at = new Map(positions.map(p => [p[0], p]));
     for (const [id, a] of actors) {
@@ -197,6 +236,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
       a.setAlive(!!p[3]); a.moveTo(p[1], p[2], instant);
     }
     for (const [type, id, target, up] of events) {
+      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'c')) continue;
       const t = target && at.get(target); if (t) a.face(t[1], t[2]);
@@ -218,7 +258,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
     gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
-    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); place(a); });
+    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); place(a); a.glowing(W, H); });
     gl.render(scene, camera);
   };
   const stage = {
@@ -232,10 +272,12 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
         const u = a.still && wanted.get(id); if (!a.still || (u && u.key === a.unit.key && u.side === a.unit.side)) continue;
         a.dispose(); scene.remove(a.group); actors.delete(id);
       }
-      list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; a.lift = 0; a.walking = false; a.moveTo(u.x, u.z, true); a.want = a.home; a.loop(); ready(u, a); });
+      list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; a.grow = u.grow || 1; a.lift = 0; a.walking = false; a.moveTo(u.x, u.z, true); a.want = a.home; a.loop(); ready(u, a); });
       held.forEach((p, id) => actors.get(id)?.put(p));
     },
     put(id, p) { if (p) held.set(id, p); else held.delete(id); const a = actors.get(id); if (a && p) a.put(p); },
+    size(id, k) { const a = actors.get(id); if (a) a.grow = k; }, // times its usual size
+    glow(id, ms) { actors.get(id)?.glow(ms); },
     act(id, name, o) { actors.get(id)?.act(name, o); },
     fail() { stage.stop(); onFail?.(); },
     stop() {
@@ -250,7 +292,8 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   async function add(u, still) {
     let proto; try { proto = await getProto(u.key, u.load, u.scale, u.height); } catch (e) { return; } // portrait stays
     if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
-    const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still;
+    const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still; a.grow = a.grown = u.grow || 1;
+    if (u.form && !still) getProto(u.form.key, u.form.load, u.form.scale, u.form.height).then(p => { if (!stopped && actors.get(u.id) === a) a.setForm(p); }, () => {});
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }

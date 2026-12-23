@@ -100,6 +100,9 @@
   }
   const hasIt = (u, id) => u.items.includes(id);
   const nIt = (u, id) => u.items.filter(i => i === id).length;
+  /* The yellow number under an item on the unit bar: attack speed gained by Guinsoo's Rageblade in %, stacks of Titan's Resolve and Kraken's Fury */
+  const COUNT = { 'guinsoos-rageblade': u => 7 * (u.st.sec || 0), 'radiant-guinsoos-rageblade': u => 16 * (u.st.sec || 0), 'titans-resolve': u => u.st.titan, 'krakens-fury': u => u.st.kraken };
+  const countsOf = u => (u.st ? u.items.slice(0, 3).filter(i => COUNT[i]).map(i => COUNT[i](u)) : []);
 
   /* ---------- traits ---------- */
   function traitFx(effect) { // plain stat words of a trait tier → stat bonus
@@ -301,12 +304,9 @@
     const R = (TL.data.rules().set19Model || {}); const T = id => tf.find(x => x.id === id);
     const comp = T('composer'); const n = Math.min(5, tr.instruments || 0);
     if (comp && n) U.forEach(u => { if (!u.monster) u.ap += 3 * n * (u.champ === 'malzahar' ? 2 : 1); }); // "For each one you have, your team gains 3% Ability Power. Malzahar gains double."
-    const ib = T('illbeats'); if (ib) { const M = R.illbeats || {}; const per = M.perDecibel || { adap: 1.5, as: 1.5, hp: 15, res: 1.5 };
-      const dec = +((ib.eff.match(/(\d+) Decibels/) || [0, 0])[1]); const mult = /50% stronger/.test(ib.eff) ? 1.5 : 1;
-      const mix = tr.mix && Object.keys(tr.mix).length ? tr.mix : (M.defaultMix || { adap: 0.5, as: 0.25, hp: 0.25 });
-      const tot = Object.values(mix).reduce((a, b) => a + b, 0) || 1;
-      U.forEach(u => { if (u.monster) return; const k = (u.isT(ib.name) ? 1 : 0.5) * mult * dec / tot; // "Your team gains 50% of the mix."
-        const a = (mix.adap || 0) * k * per.adap; u.adp += a; u.ap += a; u.asB += (mix.as || 0) * k * per.as; const h = (mix.hp || 0) * k * per.hp; u.maxHp += h; u.hp += h; const r = (mix.res || 0) * k * per.res; u.armor += r; u.mr += r; }); }
+    const ib = T('illbeats'); if (ib) { const dec = TL.mixer.cap(ib.eff), mult = /50% stronger/.test(ib.eff) ? 1.5 : 1, mix = TL.mixer.fit(tr.mix, dec), v = k => TL.mixer.value(k, mix[k], mult);
+      U.forEach(u => { if (u.monster) return; const k = u.isT(ib.name) ? 1 : 0.5; // "Your team gains 50% of the mix."
+        u.adp += v('ad') * k; u.ap += v('ap') * k; const h = u.maxHp * v('hp') * k / 100; u.maxHp += h; u.hp += h; u.goldKill = v('gold') * k; }); }
     const hs = T('heartsteel'); if (hs && hs.tier >= 1) { // Bias Selector #1 (3 Heartsteel) / #2 (5): "make them your Bias and improve their Ability"
       const mem = U.filter(u => !u.monster && u.isT(hs.name)); const want = hs.tier >= 2 ? 2 : 1;
       let bias = mem.filter(u => u.fx.bias).slice(0, want);
@@ -344,7 +344,7 @@
     // Bard's Horn: 130 more Mana, 2/7/20 Mana on attack, a cast sends a meep to the bench. Broken against monsters, and after a cast in overtime.
     const horn = (u, foe) => { if (u.champ !== 'bard' || u.clone || u.horn || !hasIt(u, TL.HORN) || foe.every(v => v.monster)) return; u.horn = true; u.maxMana += 130; };
     P.forEach(u => horn(u, Eb)); Eb.forEach(u => horn(u, P));
-    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, augGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0, physicalDamage: 0, manaSpent: 0, swiftstrikerAttacks: 0 });
+    const mkStats = () => ({ casts: 0, hyperCasts: 0, kills: 0, hyperKills: 0, captSec: 0, cheers: 0, tdKills: 0, mgrGold: 0, augGold: 0, mixGold: 0, beachCosts: [], captJoin: [], inspire: 0, mogulHp: 0, ghouls: 0, physicalDamage: 0, manaSpent: 0, swiftstrikerAttacks: 0 });
     const M19 = TL.data.rules().set19Model || {};
     let zc = 0; // summoned units (Infernal Idol, ghouls, Rakan's clones)
     function freeNear(r0, c0, S) { const oc = occ(); const rows = S === 'P' ? [4, 5, 6, 7] : [0, 1, 2, 3]; let best = null, bd = 99;
@@ -371,6 +371,7 @@
       if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) stats[src.side].mogulHp += 25; // contracted kills grant Dr. Mundo 25 permanent Health
       if (src && src !== u && src.side !== u.side) {
         const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++;
+        if (src.goldKill && !u.monster && !u.clone && Math.random() * 100 < src.goldKill) st.mixGold += TL.mixer.goldAt(opts.stage || 4);
         if (src.itsMeBaby) { src.itsMeKills++; if (src.itsMeKills % 5 === 0) st.augGold++; }
         SIDE[src.side].units.filter(a => a.alive && a.augSpecials?.challengerGrace).forEach(a => refreshChallengerGrace(a, true));
         const orb = SIDE[src.side].units.find(a => a.augSpecials?.healingOrbs);
@@ -432,8 +433,8 @@
       const rk = T('rock'); if (rk) { // Infernal Idol: grows with the star levels of Rock champions (stats: labelled model in data/game-rules.json)
         const I = M19.rockIdol || {}; const stars = mem(rk.name).reduce((a, u) => a + u.star, 0); const at = best(rk.name) || U[0];
         X.rock = { name: rk.name, tier: rk.tier, dmg: 0, win: 0, boltPct: +((rk.trait?.tiers?.[3]?.effect || '').match(/(\d+)%/) || [0, 18])[1] };
-        const idol = at && summon(S, { name: '지옥의 우상', hp: (I.hpBase ?? 700) + (I.hpPerStar ?? 110) * stars, ad: (I.adBase ?? 40) + (I.adPerStar ?? 7) * stars, as: I.as ?? 0.7, armor: I.armor ?? 40, mr: I.mr ?? 40, range: 1, cost: 3 }, put('idol')[0] || at, { idol: true, stars });
-        if (idol) { X.rock.idol = idol; if (rk.tier >= 2) { idol.maxMana = I.mana ?? 80; idol.manaAtk = 10; } } }
+        const idol = at && summon(S, { name: '지옥의 우상', hp: (I.hpBase ?? 1000) * ((I.hpByStage || [])[rk.tier]?.[TL.clamp(opts.stage || 4, 1, 6) - 1] ?? 1) + (I.hpPerStar ?? 35) * stars, ad: (I.ad || [])[rk.tier] ?? 60, as: I.as ?? 0.7, armor: I.armor ?? 40, mr: I.mr ?? 40, range: 1, cost: 3 }, put('idol')[0] || at, { idol: true, stars });
+        if (idol) { X.rock.idol = idol; if (rk.tier >= 2) { idol.maxMana = I.mana ?? 60; idol.manaAtk = 10; idol.lane = { dmg: (I.blast?.damage || [])[rk.tier] || 450, heal: (I.blast?.heal || [])[rk.tier] || 200, less: I.blast?.lessPerHit ?? 40 }; } } }
       const pk = T('pentakill'); if (pk && X.penta) X.penta.maiden = pk.tier >= 2 && /Iron Maiden/.test(pk.eff);
       U.forEach(u => { if (!u.bias) return; // Heartsteel Bias upgrades (ability text "Heartsteel Upgrade: …")
         if (u.champ === 'aphelios' && u.chakram) u.chakram.have = Math.max(u.chakram.have, 5);
@@ -475,7 +476,8 @@
     const shieldOf = u => u.shields.reduce((a, s) => a + s.v, 0);
     let snaps = 0; const tally = () => all.filter(u => !u.monster).map(u => [u.id, ...(u.by || [0, 0, 0]).map(Math.round), Math.round(u.taken || 0), Math.round(u.recv || 0)]);
     const by = (u, type, v) => { (u.by = u.by || [0, 0, 0])[type === 'physical' ? 0 : type === 'magic' ? 1 : 2] += v; };
-    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally() }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0]), e: ev.splice(0), ...(all.some(u => u.ball && u.alive) ? { b: all.filter(u => u.ball && u.alive).map(u => [u.id, u.ball.r, u.ball.c]) } : {}) }); // b: disco balls
+    const now = u => [u.id, Math.round(u.maxHp), Math.round(u.ad), Math.round(u.adp || 0), Math.round(u.ap - 100), Math.round(armorOf(u)), Math.round(mrOf(u)), +u.as.toFixed(2), Math.round(u.crit), Math.round(u.vamp + (u.slayerVamp || 0) + (u.flags?.hoj ? (hpPct(u) < 0.5 ? 24 : 12) : 0)), Math.round(u.amp), Math.round(drOf(u)), +(u.manaRegen || 0).toFixed(1), u.range]; // STAT below
+    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally(), s: all.filter(u => u.alive).map(now) }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0, ...(countsOf(u).length ? [countsOf(u)] : [])]), e: ev.splice(0), ...(all.some(u => u.ball && u.alive) ? { b: all.filter(u => u.ball && u.alive).map(u => [u.id, u.ball.r, u.ball.c]) } : {}) }); // b: disco balls
     const setAd = u => { u.ad = u.baseAd * (1 + u.adp / 100); }, setAs = u => { if (u.champ === 'jhin') { const e = u.asB * 0.8 - (u.asConv || 0); u.asConv = (u.asConv || 0) + e; u.adp += e; setAd(u); u.as = u.baseAs; return; } u.as = u.baseAs * (1 + u.asB / 100); }; // Jhin: 1% bonus Attack Speed → 0.8% Attack Damage
     const hpPct = u => u.hp / u.maxHp;
     const armorOf = u => u.armor * (u.deb.sunder > t ? 0.7 : 1), mrOf = u => u.mr * (u.deb.shred > t ? 0.7 : 1);
@@ -537,6 +539,7 @@
       if (SIDE[src.side].paint && isPainted(dst)) raw *= 1.08; // Akali K/DA: painted enemies are 8% Vulnerable
       const res = (type === 'true' ? 0 : type === 'physical' ? armorOf(dst) : mrOf(dst)) * (1 - ((src.penNow || 0) + (isAbility && src.castPen ? src.castPen : 0)) / 100);
       let post = raw * 100 / (100 + Math.max(-50, res)) * (1 - drOf(dst) / 100);
+      if (dst.role === 'Assassin' && !dst.monster && dst.target && dst.target !== src) post *= 0.85;
       if (isAbility && dst.abilityDr) post *= 1 - dst.abilityDr / 100;
       if (!isAbility && hasIt(dst, 'bramble-vest')) post *= 0.95;
       if (dst.flatRedN != null) post = Math.max(0, post - NV(dst, dst.flatRedN));
@@ -788,7 +791,7 @@
           case 'first': exec(u, u.st.casts === 1 ? o.a : o.b, T); break;
           case 'alt': exec(u, o.list[(u.st.casts - 1) % o.list.length], T); break;
           case 'every': { const hitK = u.st.casts % o.k === 0 && !(o.once && u.st['once' + o.k]); if (hitK && o.once) u.st['once' + o.k] = true; exec(u, hitK ? o.a : o.b, T); break; }
-          case 'hpCheck': exec(u, hpPct(u) * 100 > o.above ? o.a : o.b, T); break;
+          case 'hpCheck': { const up = hpPct(u) * 100 > o.above; if (rec && u.champ === 'nidalee') ev.push(['v', 'form', u.id, { k: up ? 1 : 0 }]); exec(u, up ? o.a : o.b, T); break; }
           case 'delay': plan(o.dur, u, o.ops, T, o.free); u.st.kayle0 = u.st.atk; break;
           case 'times': for (let i = 0, n = hitsOf(u, o); i < n; i++) { const ops = o.ops.map(q => ({ ...q, ...(o.ramp ? { mult: (q.mult || 1) * Math.pow(1 + o.ramp, i) } : {}), ...(i ? { noEnc: true } : {}) })); if (i || o.wait) plan((o.wait || 0) + i * o.gap, u, ops, T); else exec(u, ops, T, ctx); } break; // strikes one after another
           case 'combo': { const len = Math.min(99, NV(u, o.n0, true) + (u.st.casts - 1)); for (let i = 0; i < Math.min(len, 40); i++) plan(i * Math.max(0.1, 0.4 - len * 0.01), u, o.moves[i % o.moves.length], T); u.castExtra = Math.min(len, 40) * Math.max(0.1, 0.4 - len * 0.01); break; } // every cast starts from Dragon Slam
@@ -886,8 +889,12 @@
       if (u.bias && u.champ === 'alune') exec(u, [{ op: 'dmg', n: 2, sel: 'tgt', hits: 5 }], T); // "Fire 5 blasts at target"
       if (u.bias && u.champ === 'ezreal' && u.st.casts % 3 === 0) exec(u, [{ op: 'dmg', n: 1, sel: 'others2' }], T); // "Every 3rd cast hits enemies in a 2 hex radius"
       if (u.bias && u.champ === 'yone') exec(u, [{ op: 'dmg', n: 1, sel: 'tgt', t: 'p', hits: 2 }], T); // "Casts strike 2 more times"
-      if (u.idol) { const F = foes(u); if (F.length) { let bestL = null, bn = 0; for (let r = 0; r < 8; r++) { const L = F.filter(v => v.r === r); if (L.length > bn) { bn = L.length; bestL = L; } } for (let c = 0; c < 7; c++) { const L = F.filter(v => v.c === c); if (L.length > bn) { bn = L.length; bestL = L; } }
-        const B = (M19.rockIdol || {}).blast || {}; (bestL || []).forEach(v => hit(u, v, (B.base ?? 150) + (B.perStar ?? 25) * (u.stars || 0), 'magic', true)); } } // "fires a massive blast through the most enemies" (damage: model)
+      if (u.lane) { // Rock (5): "On cast, he fires a massive blast through the most enemies!": down the line with the most of them, 40% less for each one it has passed
+        const F = foes(u), way = F.map(v => ({ a: aimAt(u, v), L: inLine(u, v, 9, LINE_W, aimAt(u, v)) })).sort((x, y) => y.L.length - x.L.length)[0];
+        if (way) { const { o, t: q } = way.a, d = Math.hypot(q.x - o.x, q.y - o.y) || 1; fx('line', u, { p: [o.x, o.y], q: [o.x + (q.x - o.x) / d * 9, o.y + (q.y - o.y) / d * 9], w: LINE_W });
+          way.L.forEach((v, i) => hit(u, v, u.lane.dmg * Math.pow(1 - u.lane.less / 100, i), 'magic', true)); }
+        heal(u, u.lane.heal);
+      }
     }
     function attack(u) {
       const tg = u.target; u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
@@ -980,7 +987,7 @@
         if (u.augGraceActive && t >= u.augGraceUntil) { u.asB -= u.augSpecials.challengerGrace.as || 30; setAs(u); u.augGraceActive = false; }
         if (u.deb.burn && u.deb.burn.until > t) direct(u.deb.burn.src, u, u.maxHp * u.deb.burn.pct / 100);
         if (!u.alive) return;
-        if (u.asRamp) { u.asB += u.asRamp; setAs(u); }
+        if (u.asRamp) { u.asB += u.asRamp; setAs(u); if (u.st && u.items.some(i => i.endsWith('guinsoos-rageblade'))) u.st.sec = (u.st.sec || 0) + 1; }
         if (sec % 5 === 0) { const n = nIt(u, 'archangels-staff'); if (n) u.ap += 20 * n; }
         if (sec % 2 === 0 && hasIt(u, 'dragons-claw')) heal(u, u.maxHp * 0.025);
         if (hasIt(u, 'spirit-visage')) heal(u, (u.maxHp - u.hp) * 0.02);
@@ -1009,6 +1016,8 @@
       });
     }
     // combat start effects (item text, champion passives)
+    /* What a role gives by itself (the client's role texts): Caster 2 Mana Regen, Fighter 5 to 30% Attack Speed from stage 1 to 6, Assassin 15% less damage from everyone but its target */
+    const roleAs = TL.clamp(opts.stage || 4, 1, 6) * 5; all.forEach(u => { if (u.monster || u.clone || !u.champ) return; if (u.role === 'Caster') u.manaRegen += 2; if (u.role === 'Fighter') { u.asB += roleAs; setAs(u); } });
     all.forEach(u => {
       if (u.monster) return;
       if (hasIt(u, 'crownguard')) addShield(u, u.maxHp * 0.2, 8);
@@ -1129,12 +1138,12 @@
     const tfx = TL.traitFx?.battle(el.querySelector('.ar-field'), view, res), vfx = TL.abilityFx?.(el.querySelector('.ar-field'), view, res);
     const pos = (r, c) => view.style(r, c) + ';z-index:' + (2 + r); // nearer rows in front
     // Only what changed is written, and nothing asks for the layout while the models are drawn: ten times a second this adds up
-    const parts = Object.fromEntries(Object.entries(nodes).map(([id, n]) => [id, { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), was: {} }]));
+    const parts = Object.fromEntries(Object.entries(nodes).map(([id, n]) => [id, { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), ct: n.querySelectorAll('.ub-n'), was: {} }]));
     const put = (p, k, el, w) => { if (el && p.was[k] !== w) { p.was[k] = w; el.style.width = w + '%'; } };
     const swing = (id, cls) => { const n = nodes[id]; if (n && !n.classList.contains('is3d')) { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); } };
     function draw(f) {
       const seen = new Set(f.u.map(x => x[0])); Object.keys(nodes).forEach(id => { const v = seen.has(id) ? '' : 'hidden', p = parts[id]; if (p.was.v !== v) { p.was.v = v; nodes[id].style.visibility = v; } }); // summons appear mid-combat
-      f.u.forEach(([id, r, c, hp, sh, mp, al]) => { const n = nodes[id]; if (!n) return; const u = U[id], p = parts[id], at = r * 99 + c; if (p.was.at !== at) { p.was.at = at; n.style.cssText = pos(r, c); } if (p.was.al !== !!al) { p.was.al = !!al; n.classList.toggle('dead', !al); }
+      f.u.forEach(([id, r, c, hp, sh, mp, al, ct]) => { const n = nodes[id]; if (!n) return; const u = U[id], p = parts[id], at = r * 99 + c; if (ct) { const k = ct.join(); if (p.was.ct !== k) { p.was.ct = k; ct.forEach((v, i) => { if (p.ct[i]) p.ct[i].textContent = v; }); } } if (p.was.at !== at) { p.was.at = at; n.style.cssText = pos(r, c); } if (p.was.al !== !!al) { p.was.al = !!al; n.classList.toggle('dead', !al); }
         put(p, 'hp', p.hp, +(hp / u.maxHp * 100).toFixed(2)); put(p, 'sh', p.sh, +Math.min(100, sh / u.maxHp * 100).toFixed(2));
         put(p, 'mp', p.mp, u.maxMana ? +Math.min(100, mp / u.maxMana * 100).toFixed(2) : 0); });
       tfx?.frame(f); if (!done) vfx?.frame(f, speed);
@@ -1150,23 +1159,36 @@
       if (!done) view3d?.frame(f, speed);
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
-    function finish() { if (done) return; done = true; clearInterval(timer); vfx?.clear(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
+    function finish() { if (done) return; done = true; clearTimeout(wait); clearInterval(timer); vfx?.clear(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
     function start() { // ten frames a second by the clock: a slow device catches up instead of falling behind the round timer
       clearInterval(timer); const from = i, t0 = performance.now(); timer = setInterval(() => { const due = from + (performance.now() - t0) / 100 * speed; for (let n = 0; n < 8 && i < due && !done; n++) step(); }, 50 / speed);
     }
-    el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; start(); });
-    draw(res.frames[0]); start(); if (o.from) { i = Math.min(o.from, res.frames.length - 1); draw(res.frames[i]); start(); }
+    el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; if (!wait) start(); });
+    /* Before the fight: { go: when it begins, kind: 'home' | 'away' | 'pve' }. At home the opponent's units come 2.3 s after the end of planning; away from home
+       the player's own vanish at once and stand on the other field at 2.45 s (measured in a Set 19 game) */
+    let wait = null, on = null;
+    const seen = ms => o.hold.kind === 'home' ? ms < 2300 ? 'P' : 'PE' : o.hold.kind === 'away' ? ms < 130 ? 'P' : ms < 1900 ? '' : ms < 2450 ? 'E' : 'PE' : 'PE';
+    function hold() {
+      const left = o.hold.go - Date.now(); if (left <= 0) { wait = null; draw(res.frames[0]); return start(); }
+      const v = seen(TL.data.shift * 1000 - left), f = res.frames[0];
+      if (v !== on) {
+        const was = on; on = v; draw({ ...f, e: [], u: f.u.filter(x => v.includes(U[x[0]].side)) });
+        if (was != null) f.u.forEach(x => { const s = U[x[0]].side, a = was.includes(s), b = v.includes(s); if (a === b || left < 200) return; const w = document.createElement('i'); w.className = 'ar-warp ' + (b ? 'in' : 'out'); w.style.cssText = nodes[x[0]].style.cssText + ';visibility:visible'; w.innerHTML = '<b></b><b></b><b></b>'; fx.append(w); setTimeout(() => w.remove(), 700); });
+      }
+      wait = setTimeout(hold, 30);
+    }
+    if (o.hold && o.hold.go > Date.now() && !o.from) { hold(); } else { draw(res.frames[0]); start(); } if (o.from) { i = Math.min(o.from, res.frames.length - 1); draw(res.frames[i]); start(); }
     /* The same fight with another ending (an item was put on): goes on from the frame on screen. False when units appear that are not drawn yet. */
     function swap(next) {
       if (done || next.units.some(u => !nodes[u.id] || U[u.id].champ !== u.champ)) return false;
       next.units.forEach(u => {
         const was = U[u.id], n = nodes[u.id]; U[u.id] = u; if (u.maxHp === was.maxHp && String(u.items) === String(was.items)) return;
         const bar = n.querySelector('.ub'), head = bar.style.getPropertyValue('--head'); bar.insertAdjacentHTML('afterend', TL.ui.unitBar({ star: u.monster ? 0 : u.star, maxHp: u.maxHp, hasMana: !!u.maxMana, items: u.items })); bar.remove();
-        if (head) n.querySelector('.ub').style.setProperty('--head', head); Object.assign(parts[u.id], { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), was: {} });
+        if (head) n.querySelector('.ub').style.setProperty('--head', head); Object.assign(parts[u.id], { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), ct: n.querySelectorAll('.ub-n'), was: {} });
       });
-      res = next; return true;
+      res = next; if (wait) on = null; return true;
     }
-    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o) };
+    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearTimeout(wait); clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];
@@ -1176,5 +1198,6 @@
     return rows.map(r => { const u = U[r[0]], v = val(r), art = TL.img.champ(u.champ), part = kind ? `<i class="k${kind}" style="width:${v / mx * 100}%"></i>` : ['p', 'm', 't'].map((c, i) => `<i class="${c}" style="width:${r[i + 1] / mx * 100}%"></i>`).join('');
       return `<div class="dm-row" title="${TL.esc(u.name)}"><span class="dm-ic cost-${u.cost || 1}">${art ? `<img src="${art}" alt="">` : ''}<em class="s${u.star}">${'★'.repeat(u.star || 1)}</em></span><b>${v.toLocaleString()}</b><span class="dm-bar">${part}</span></div>`; }).join('');
   }
-  TL.battle = { STAR_HP, STAR_AD, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
+  const STAT = ['id', 'maxHp', 'ad', 'adp', 'ap', 'armor', 'mr', 'as', 'crit', 'vamp', 'amp', 'dr', 'regen', 'range'], stat = l => Object.fromEntries((l || []).map((v, i) => [STAT[i], v]).slice(1));
+  TL.battle = { stat, counts: id => !!COUNT[id], STAR_HP, STAR_AD, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
 })(window.TL);

@@ -31,8 +31,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('증강 선택 → 구인수의 격노검 실제 지급', after.items.includes('guinsoos-rageblade') && after.aug.includes('speedy-double-kill'), after.items.join(','));
   // remover: equip then remove
   const rm = await p.evaluate(() => { const s = TL.state.sim; const id = TL.data.champs().find(c => c.cost === 1 && !c.formOf && !c.unlock).id; s.board.push({ id: 'tu1', champ: id, star: 1, items: ['b-f-sword', 'chain-vest'], pos: 3 }); s.items = []; TL.save(); TL.go('dashboard'); TL.go('sim'); return s.cons.remover; });
-  await p.waitForTimeout(150); await p.click('[data-cons="remover"]'); await p.waitForTimeout(100);
-  await p.click('#sBoard [data-uid="tu1"]').catch(async () => { await p.evaluate(() => document.querySelector('#sBoard .hex [data-uid], #sBoard [data-uid]')?.click()); });
+  await p.waitForTimeout(150); await p.evaluate(() => { const drag = (a, b) => { const A = document.querySelector(a), B = document.querySelector(b); if (!A || !B) return false; const d = new DataTransfer(), r = B.getBoundingClientRect(), at = { bubbles: true, cancelable: true, dataTransfer: d, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; A.dispatchEvent(new DragEvent('dragstart', at)); B.dispatchEvent(new DragEvent('dragover', at)); B.dispatchEvent(new DragEvent('drop', at)); return true; }; drag('[data-cons="remover"]', '#sBoard [data-uid="tu1"]'); });
   await p.waitForTimeout(150);
   const r2 = await p.evaluate(() => { const s = TL.state.sim; const u = s.board.find(x => x.id === 'tu1'); return { left: s.cons.remover, unit: u.items.length, bench: s.items.slice() }; });
   ok('자석 제거기 사용 → 아이템 2개 해제, 1개 소모', r2.left === rm - 1 && r2.unit === 0 && r2.bench.length === 2, JSON.stringify(r2));

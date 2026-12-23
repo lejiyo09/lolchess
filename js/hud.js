@@ -20,31 +20,58 @@
     ['as', [25, 49, 43, 67], 1383, 828, '공격 속도'], ['crit', [72, 48, 92, 68], 1426, 828, '치명타 확률'], ['vamp', [26, 25, 46, 45], 1469.5, 828, '모든 피해 흡혈'], ['amp', [26, 195, 46, 215], 1512.5, 828, '피해 증폭'], ['dr', [50, 195, 70, 215], 1555.5, 828, '내구력']];
   const FROM = { '공격력': 'adp', '주문력': 'ap', '방어력': 'armor', '마법 저항력': 'mr', '체력': 'hp', '공격 속도': 'asp', '치명타 확률': 'crit', '모든 피해 흡혈': 'vamp', '피해 증폭': 'amp', '내구력': 'dr' };
   function numbers(c, u) {
-    const st = c.stats || {}, s = { adp: 0, ap: 100, armor: st.armor || 0, mr: st.mr || 0, hp: 0, asp: 0, crit: 25, vamp: 0, amp: 0, dr: 0 };
+    const st = c.stats || {}, s = { adp: 0, ap: 0, armor: st.armor || 0, mr: st.mr || 0, hp: 0, asp: 0, crit: 25, vamp: 0, amp: 0, dr: 0 };
     (u.items || []).forEach(id => (TL.data.item(id)?.stats || '').split(/,\s*/).forEach(p => { const m = p.match(/^(.*?)\s*([+-]?[\d.]+)%?$/), k = m && FROM[m[1]]; if (k) s[k] += +m[2]; }));
     s.maxHp = Math.round((st.hp || 0) * (TL.battle.STAR_HP[u.star] || 1) + s.hp); s.ad = Math.round((st.ad || 0) * (TL.battle.STAR_AD?.[u.star] || 1) * (1 + s.adp / 100)); s.as = ((st.as || 0) * (1 + s.asp / 100)).toFixed(2);
     return s;
   }
-  const cell = (atlas, uv, x, y, inner, attrs = '') => `<span class="uc-cell" ${attrs} style="${at(x - X, y - Y, 64, 64)}">${inner}${pic(atlas, uv, 0, 0, 64, 64)}</span>`;
-  function unitCard(u, { sell = '', button = '' } = {}) {
-    const c = TL.data.champ(u.champ), n = numbers(c, u), star = u.star || 1, art = TL.img.champSplash(c.id) || TL.img.champ(c.id), range = c.stats?.range || 1, a = c.ability || {};
+  const cell = (atlas, uv, x, y, inner, attrs = '') => `<span class="uc-cell" ${attrs} style="${at(x - X, y - Y, 64, 64)}">${uv[1] === 144 ? pic(atlas, uv, 0, 0, 64, 64) + inner : inner + pic(atlas, uv, 0, 0, 64, 64)}</span>`;
+  const shown = (k, n) => /adp|ap$|crit|vamp|amp|dr/.test(k) ? Math.round(n[k]) + '%' : k === 'as' ? (+n[k]).toFixed(2) : n[k], num = v => Math.round(v).toLocaleString('en-US');
+  const BARS = n => ({ hp: `${num(n.hp)}/${num(n.maxHp)}`, mana: n.maxMana ? `${Math.floor(n.mana)}/${Math.round(n.maxMana)}` : '', regen: n.maxMana && n.regen ? `<i></i>초당 ${n.regen}` : '' });
+  const cut = (v, of) => `inset(0 ${(100 - TL.clamp(v / (of || 1), 0, 1) * 100).toFixed(1)}% 0 0)`;
+  function updateCard(el, n) { // the same panel a moment later in the fight
+    if (!el) return; const b = BARS(n), t = (k, v) => { const x = el.querySelector(`[data-k="${k}"]`); if (x && x._v !== v) { x._v = v; x.innerHTML = v; } }; Object.keys(b).forEach(k => t(k, b[k])); STATS.forEach(([k]) => { if (n[k] != null) t(k, String(shown(k, n))); });
+    const h = el.querySelector('.uc-hp'), m = el.querySelector('.uc-mp'); if (h) h.style.clipPath = cut(n.hp, n.maxHp); if (m) m.style.clipPath = cut(n.mana, n.maxMana);
+  }
+  /* The window beside the panel for the role: what it does and the eight recommended items with their components (the client's TFTCharacterRoleData; layout: Set 19 game, 60:25) */
+  const DOES = { Fighter: '기본 공격 시 마나를 10 얻습니다.\n공격 속도를 5~30% 얻습니다. (스테이지에 비례)', Caster: '기본 공격 시 마나를 7 얻습니다.\n마나 재생을 2 얻습니다.', Tank: '기본 공격 시 마나를 5 얻습니다.\n피해를 입으면 마나를 얻습니다.\n대상으로 지정될 확률이 높습니다.', Marksman: '기본 공격 시 마나를 10 얻습니다.', Assassin: '기본 공격 시 마나를 10 얻습니다.\n현재 대상을 제외한 모든 적으로부터 받는 피해량이 15% 감소합니다.', Specialist: '전문가가 특별한 방식으로 자원을 생성합니다.' };
+  const BEST = Object.fromEntries(`Attack Fighter:bloodthirster steraks-gage titans-resolve quicksilver giant-slayer hand-of-justice edge-of-night last-whisper
+Magic Fighter:hand-of-justice jeweled-gauntlet ionic-spark edge-of-night giant-slayer titans-resolve rabadons-deathcap bloodthirster
+Attack Caster:blue-buff spear-of-shojin infinity-edge deathblade hand-of-justice red-buff giant-slayer strikers-flail
+Magic Caster:blue-buff adaptive-helm jeweled-gauntlet hextech-gunblade morellonomicon rabadons-deathcap void-staff nashors-tooth
+Attack Tank:warmogs-armor gargoyle-stoneplate spirit-visage evenshroud dragons-claw bramble-vest sunfire-cape protectors-vow
+Magic Tank:warmogs-armor gargoyle-stoneplate spirit-visage ionic-spark dragons-claw bramble-vest sunfire-cape protectors-vow
+Attack Marksman:guinsoos-rageblade krakens-fury deathblade last-whisper giant-slayer infinity-edge strikers-flail red-buff
+Magic Marksman:guinsoos-rageblade nashors-tooth void-staff archangels-staff rabadons-deathcap hextech-gunblade jeweled-gauntlet giant-slayer
+Attack Assassin:infinity-edge hand-of-justice giant-slayer edge-of-night steraks-gage last-whisper strikers-flail bloodthirster
+Magic Assassin:hand-of-justice jeweled-gauntlet ionic-spark edge-of-night hextech-gunblade giant-slayer rabadons-deathcap bloodthirster
+Attack Specialist:infinity-edge last-whisper giant-slayer deathblade krakens-fury strikers-flail red-buff guinsoos-rageblade
+Magic Specialist:rabadons-deathcap archangels-staff jeweled-gauntlet giant-slayer blue-buff hextech-gunblade strikers-flail guinsoos-rageblade
+Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night quicksilver giant-slayer strikers-flail hextech-gunblade`.split('\n').map(l => l.split(':')).map(([k, v]) => [k, v.split(' ')]));
+  const roleBox = c => { const l = BEST[c.role]; return l ? `<div class="uc-rw"><h4>${TL.ui.roleIcon(c)}${esc(c.roleKo || c.role)}</h4><p>${esc(DOES[c.role.split(' ')[1]] || '')}</p><p class="q">추천 아이템:</p><div>${l.map(id => `<span>${TL.ui.item(id)}<u>${(TL.data.item(id)?.recipe || []).map(x => TL.ui.item(x)).join('')}</u></span>`).join('')}</div></div>` : ''; };
+  let roleOn = false; // opened by a click on the row; a click anywhere else closes it
+  document.addEventListener('click', e => { const row = e.target.closest?.('.uc-role'); if (!row && e.target.closest?.('.uc-rw')) return; roleOn = !!row && !roleOn; document.querySelectorAll('.uc').forEach(n => n.classList.toggle('role-on', roleOn)); }, true);
+  /* live: what the unit has right now; without it, the champion's own values and those of its items */
+  function unitCard(u, { sell = '', button = '', live = null } = {}) {
+    const c = u.monster ? { id: '', cost: 1, traits: [], stats: { range: live?.range || 1 } } : TL.data.champ(u.champ); if (!c) return '';
+    const base = numbers(c, u), n = { hp: base.maxHp, mana: c.ability?.manaStart || 0, maxMana: c.ability?.manaCost || 0, regen: / Caster$/.test(c.role || '') ? 2 : 0, ...base, ...live }, star = u.star || 1, art = c.id && (TL.img.champSplash(c.id) || TL.img.champ(c.id)), bar = BARS(n), range = live?.range || c.stats?.range || 1, a = c.ability || {};
     const flag = [144, 176, 208, 240, 272][Math.min(c.cost, 5) - 1], S = { 1: [266, 336, 306, 362], 2: [308, 336, 370, 362], 3: [372, 336, 452, 362], 4: [266, 364, 362, 390] }[star], sw = S[2] - S[0];
     const row = range >= 3 ? [337, 46, 383, 69] : [289, 46, 335, 69];
-    return `<div class="uc" data-wear="${c.id}" data-star="${star}">${pic('unit', [2, 34, 253, 44], 0, 32, 251, 716)}${pic('unit', [2, 2, 253, 34], 0, 0, 251, 32)}${pic('unit', [2, 44, 253, 76], 0, 748, 251, 32)}
+    return `<div class="uc ${roleOn ? 'role-on' : ''}" data-wear="${c.id}" data-star="${star}">${pic('unit', [2, 34, 253, 44], 0, 32, 251, 716)}${pic('unit', [2, 2, 253, 34], 0, 0, 251, 32)}${pic('unit', [2, 44, 253, 76], 0, 748, 251, 32)}
       <span class="uc-art" style="${at(11, 34, 240, 142)}">${art ? `<img src="${art}" alt="" draggable="false">` : ''}</span>${pic('unit', S, 151 - sw / 2 - 20, 8, sw, 26)}
       ${c.traits.slice(0, 4).map((t, i) => { const src = TL.img.traitByName(t); return `<span class="uc-tr" style="${at(21, 46 + i * 32, 170, 24)}">${src ? `<img src="${src}" alt="">` : '<b></b>'}${esc(TL.data.tn(t))}</span>`; }).join('')}
       ${pic('unit', [266, flag, 506, flag + 30], 11, 176, 240, 30)}
-      ${text('uc-name', 21, 175, 170, 31, esc(TL.data.name(c)))}${text('uc-cost', 214, 181, 36, 20, c.cost)}
-      ${pic('bar', [269, 163, 354, 174], 11, 208, 240, 20)}${pic('bar', [269, 175, 354, 186], 11, 208, 240, 20)}${text('uc-bar', 27, 208, 208, 20, `${n.maxHp} / ${n.maxHp}`)}
-      ${pic('bar', [269, 163, 354, 174], 11, 230, 240, 20)}${a.manaCost ? pic('bar', [269, 187, 354, 198], 11, 230, 240, 20, `;clip-path:inset(0 ${100 - (a.manaStart || 0) / a.manaCost * 100}% 0 0)`) : ''}${text('uc-bar', 27, 230, 208, 20, a.manaCost ? `${a.manaStart || 0} / ${a.manaCost}` : '')}
-      ${cell('unit', [2, 78, 66, 142], 1376, 444, `<img src="${TL.img.champIcon(c.id) || ''}" alt="" onerror="this.remove()">`, `data-tip="ability:${c.id}"`)}
-      ${cell('unit', [2, 144, 66, 208], 1448, 444, pic('unit', row, 9, 11, 46, 23) + text('uc-small', 4, 41, 56, 18, range >= 3 ? '뒷줄' : '앞줄'))}
-      ${cell('unit', [2, 144, 66, 208], 1520, 444, pic('icon', [72, 72, 96, 96], 20, 11, 24, 24) + text('uc-small', 4, 41, 56, 18, range))}
+      ${text('uc-name', 21, 175, 170, 31, esc(u.monster ? u.name : TL.data.name(c)))}${u.monster ? '' : text('uc-cost', 214, 181, 36, 20, c.cost)}
+      ${pic('bar', [269, 163, 354, 174], 11, 208, 240, 20)}${pic('bar', [269, 175, 354, 186], 11, 208, 240, 20, ';clip-path:' + cut(n.hp, n.maxHp)).replace('<i ', '<i class="uc-hp" ')}${text('uc-bar" data-k="hp', 27, 208, 208, 20, bar.hp)}
+      ${pic('bar', [269, 163, 354, 174], 11, 230, 240, 20)}${pic('bar', [269, 187, 354, 198], 11, 230, 240, 20, ';clip-path:' + cut(n.mana, n.maxMana)).replace('<i ', '<i class="uc-mp" ')}${text('uc-bar" data-k="mana', 27, 230, 208, 20, bar.mana)}${text('uc-reg" data-k="regen', 150, 230, 94, 20, bar.regen)}
+      ${u.monster ? '' : cell('unit', [2, 78, 66, 142], 1376, 444, `<img src="${TL.img.champIcon(c.id) || ''}" alt="" onerror="this.remove()">`, `data-tip="ability:${c.id}"`)}
+      ${cell('unit', [2, 144, 66, 208], 1448, 444, pic('unit', row, 9, 11, 46, 23) + text('uc-small', 4, 41, 56, 18, range >= 3 ? '후방' : '전방'))}
+      ${cell('unit', [2, 144, 66, 208], 1520, 444, pic('icon', [72, 72, 96, 96], 20, 11, 24, 24) + text('uc-small', 4, 41, 56, 18, range + '칸'))}
       ${pic('unit', [2, 400, 210, 402], 27, 346, 208, 2)}
       ${[0, 1, 2].map(k => { const it = u.items?.[k]; return cell('unit', it ? [2, 78, 66, 142] : [266, 78, 330, 142], 1376 + k * 72, 542, it ? TL.ui.item(it) : ''); }).join('')}
-      <span class="uc-role" style="${at(27, 444, 208, 36)};${skin('unit', [2, 210, 210, 246], 208, 36)}">${TL.ui.roleIcon(c)}${esc(c.roleKo || c.role || '')}</span>
+      ${u.monster ? '' : `<span class="uc-role" role="button" tabindex="0" style="${at(27, 444, 208, 36)};${skin('unit', [2, 210, 210, 246], 208, 36)}">${TL.ui.roleIcon(c)}<em></em>${esc(c.roleKo || c.role || '')}</span>${roleBox(c)}`}
       ${pic('unit', [2, 400, 210, 402], 27, 496, 208, 2)}${button ? `<button type="button" class="uc-btn" id="sBand" style="${at(27, 514, 208, 36)};${skin('unit', [2, 210, 210, 246], 208, 36)}">${button}</button>${pic('unit', [2, 400, 210, 402], 27, 566, 208, 2)}` : ''}
-      ${STATS.map(([k, uv, x, y, ko]) => `<span class="uc-st" title="${ko}" style="${at(x - X - 11, y - Y - 7, 42, 54)}">${uv ? pic('icon', uv, 11, 7, 20, 20) : `<i style="${at(11, 7, 20, 20)};background:url(${CD}plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/tft/statbaseattack.png) 0 0/100% 100%"></i>`}${text('uc-small', 0, 35, 42, 18, /adp|crit|vamp|amp|dr/.test(k) ? Math.round(n[k]) + '%' : n[k])}</span>`).join('')}
+      ${STATS.map(([k, uv, x, y, ko]) => `<span class="uc-st" title="${ko}" style="${at(x - X - 11, y - Y - 7, 42, 54)}">${uv ? pic('icon', uv, 11, 7, 20, 20) : `<i style="${at(11, 7, 20, 20)};background:url(${CD}plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/tft/statbaseattack.png) 0 0/100% 100%"></i>`}${text(`uc-small" data-k="${k}`, 0, 35, 42, 18, shown(k, n))}</span>`).join('')}
       ${sell ? `<button type="button" class="uc-sell" id="sSell" title="E" style="${at(42, 711, 180, 50)};${skin('elim', [9, 12, 336, 101], 180, 50)}">${sell}</button>` : ''}</div>`;
   }
 
@@ -72,20 +99,27 @@
   /* ---------- tooltips: data-tip="kind:id" (items and traits have their own in js/core.js) ---------- */
   const box = (icon, name, sub, body) => `<div class="it-h">${icon}<div><div class="it-n">${esc(name)}</div>${sub ? `<div class="it-t">${esc(sub)}</div>` : ''}</div></div>${body ? `<div class="it-d">${esc(body)}</div>` : ''}`;
   const KIND = {
-    aug: id => { const a = TL.data.aug(id); return a && box(TL.ui.aug(id, 'lg'), TL.data.name(a), '', TL.data.desc(a)); },
+    anvil: k => box('', { component: '조합 아이템 모루', completed: '완성 아이템 모루', artifact: '유물 아이템 모루' }[k], '', { component: '이 아이템을 상점에 끌어다 놓으면 조합 아이템이 가득한 무기고가 열립니다!', completed: '이 아이템을 상점에 끌어다 놓으면 완성 아이템이 가득한 무기고가 열립니다!', artifact: '상점에 끌어다 놓으면 유물 아이템이 가득한 무기고가 열립니다!' }[k] + '\n30초 안에 선택해야 합니다.'),
+    aug: id => {
+      const a = TL.data.aug(id), c = TL.views.sim?.cheat?.(id); if (!a) return null; // Cheat Code: the actions of this stage's code, in order
+      return box(TL.ui.aug(id, 'lg'), TL.data.name(a), '', TL.data.desc(a)) + (c ? `<ol class="cheat ${c.done ? 'ok' : ''}">${c.steps.map(x => `<li class="ck-${x.k} ${x.done ? 'done' : x.next ? 'next' : ''}">${x.name}</li>`).join('')}</ol><div class="cheat-pay">${c.done ? '완료 · 다음 스테이지에 새 코드' : '보상: ' + esc(c.pay)}</div>` : '');
+    },
     ability: id => { const a = TL.data.champ(id)?.ability; return a && box('', TL.data.ko() ? a.nameKo || a.name : a.name, a.manaCost ? `마나 ${a.manaStart || 0} / ${a.manaCost}` : '', TL.data.ko() ? a.descKo || a.desc : a.desc); },
     champ: id => { const c = TL.data.champ(id), a = c?.ability || {}; return c && box(TL.ui.champ(c, 'lg'), TL.data.name(c), c.cost + '코스트 · ' + c.traits.map(TL.data.tn).join(' · '), (TL.data.ko() ? a.descKo || a.desc : a.desc) || ''); },
   };
   let tip = null, cur = null;
   const hide = () => { cur = null; tip?.classList.add('hide'); };
+  // The description stands beside the window of augments, level with its row; the page may have been drawn again below the pointer
+  const beside = () => { const w = cur.closest('.aug-win').getBoundingClientRect(), b = cur.getBoundingClientRect(); tip.style.left = Math.min(w.right + 3, innerWidth - tip.offsetWidth - 6) + 'px'; tip.style.top = Math.max(6, Math.min(b.top, innerHeight - tip.offsetHeight - 6)) + 'px'; };
+  const again = () => { if (!cur || cur.isConnected) return; const el = document.querySelector(`.aug-win [data-tip="${cur.dataset.tip}"]`); if (!el) return hide(); const [k, id] = el.dataset.tip.split(':'); cur = el; tip.innerHTML = KIND[k](id); beside(); };
   const place = e => { const w = tip.offsetWidth, h = tip.offsetHeight; let l = e.clientX + 16, t = e.clientY + 16; if (l + w > innerWidth - 6) l = Math.max(6, e.clientX - w - 16); if (t + h > innerHeight - 6) t = Math.max(6, innerHeight - h - 6); tip.style.left = l + 'px'; tip.style.top = t + 'px'; };
   document.addEventListener('mouseover', e => {
     const el = e.target.closest?.('[data-tip]'); if (!el || e.target.closest('[data-iid],[data-item]')) return cur && hide(); if (el === cur) return;
     const [k, ...id] = el.dataset.tip.split(':'), html = KIND[k]?.(id.join(':')); if (!html) return;
-    if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip'; document.body.append(tip); } cur = el; tip.innerHTML = html; tip.classList.remove('hide'); place(e);
+    if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip'; document.body.append(tip); } cur = el; tip.innerHTML = html; tip.classList.remove('hide'); el.closest('.aug-win') ? beside() : place(e);
   });
-  document.addEventListener('mousemove', e => { if (cur) cur.isConnected ? place(e) : hide(); });
-  document.addEventListener('pointerdown', hide, true); addEventListener('blur', hide);
+  document.addEventListener('mousemove', e => { if (cur) !cur.isConnected ? hide() : cur.closest('.aug-win') || place(e); });
+  document.addEventListener('pointerdown', e => e.target.closest?.('.aug-win') || hide(), true); addEventListener('blur', hide);
 
-  TL.hud = { unitCard, elimination, top4, ART: [...Object.values(ATLAS).map(a => a[0]), `${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png`, `${UX}${TOP4}top4_evergreen_nameplate.png`] };
+  TL.hud = { refreshTip: again, unitCard, updateCard, elimination, top4, ART: [...Object.values(ATLAS).map(a => a[0]), `${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png`, `${UX}${TOP4}top4_evergreen_nameplate.png`] };
 })(window.TL);

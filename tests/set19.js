@@ -32,12 +32,11 @@ const { chromium } = require('playwright'); const path = require('path');
     s.board = [{ id: 's', champ: 'seraphine', star: 2, items: [], pos: 3 }, { id: 'a', champ: 'garen', star: 2, items: [], pos: 4 }]; s.bench = Array(9).fill(null);
     s.bench[0] = { id: 'x1', champ: 'garen', star: 2, items: [] }; s.bench[1] = { id: 'x2', champ: 'garen', star: 2, items: [] }; TL.views.sim._api.merge(); o.risingStar = s.board.some(u => u.champ === 'seraphine-rising-star');
     // bot difficulty: default 'max' (training handicap), 'normal' = no bonus
-    // Consumable regression: without Heartsteel, selecting a normal consumable must remain armed through render.
+    // Consumables are dragged onto the champion, as in the game
+    const drag = (a, b) => { const A = document.querySelector(a), B = document.querySelector(b); if (!A || !B) return false; const d = new DataTransfer(), r = B.getBoundingClientRect(), at = { bubbles: true, cancelable: true, dataTransfer: d, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; A.dispatchEvent(new DragEvent('dragstart', at)); B.dispatchEvent(new DragEvent('dragover', at)); B.dispatchEvent(new DragEvent('drop', at)); return true; };
     s.board = [{ id: 'rm', champ: 'miss-fortune', star: 2, items: ['b-f-sword'], pos: 3 }]; s.bench = Array(9).fill(null);
     s.cons.remover = 1; s.cons.bias = 0; TL.views.sim.render();
-    document.querySelector('[data-cons="remover"]')?.click();
-    const removerArmed = document.querySelector('[data-cons="remover"]')?.getAttribute('aria-pressed') === 'true';
-    document.querySelector('.hex.occ[data-uid="rm"]')?.click();
+    const removerArmed = drag('[data-cons="remover"]', '#sBoard [data-uid="rm"]');
     o.removerUse = removerArmed && s.cons.remover === 0 && s.board[0].items.length === 0 && s.items.includes('b-f-sword');
     // Heartsteel 3 must grant one bias selector, and applying it must empower the chosen unit.
     s.board = [
@@ -47,8 +46,7 @@ const { chromium } = require('playwright'); const path = require('path');
     ];
     s.cons.remover = 0; TL.views.sim.render();
     o.biasAvailable = s.cons.bias === 1 && !!document.querySelector('[data-cons="bias"]');
-    document.querySelector('[data-cons="bias"]')?.click();
-    document.querySelector('.hex.occ[data-uid="hs1"]')?.click();
+    drag('[data-cons="bias"]', '#sBoard [data-uid="hs1"]');
     o.biasUse = o.biasAvailable && s.board.find(u => u.id === 'hs1')?.bias === true;
     TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random' }); o.diffDefault = TL.state.sim.botDiff;
     TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random', botDiff: 'normal' }); o.diffNormal = TL.state.sim.botDiff;
