@@ -20,7 +20,28 @@ function pickClips(clips) {
   const dance = choose(clips, /dance_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
   return { idle, run, attack: attack.slice(0, 2), cast, death, dance };
 }
-async function loadProto(url) {
+// Size, ground height and middle of a model in its idle pose, from sampled vertices of all body parts.
+// Percentiles keep raised weapons and stray parts from counting.
+function measure(meshes) {
+  const count = o => o.geometry.attributes.position.count, most = Math.max(...meshes.map(count), 1), v = new THREE.Vector3();
+  const parts = meshes.filter(o => o.visible && count(o) > most * 0.12).map(o => {
+    const n = count(o), step = Math.max(1, Math.floor(n / 1200)), pts = [];
+    for (let i = 0; i < n; i += step) { v.fromBufferAttribute(o.geometry.attributes.position, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); pts.push([v.x, v.y, v.z]); }
+    return { n, pts, y: pts.reduce((s, p) => s + p[1], 0) / pts.length, x: pts.reduce((s, p) => s + p[0], 0) / pts.length };
+  }).sort((a, b) => b.n - a.n);
+  if (!parts.length) return { height: 1, width: 1, floor: 0, cx: 0, cz: 0 };
+  const range = (pts, k, p) => { const l = pts.map(q => q[k]).sort((a, b) => a - b); return [l[Math.floor(l.length * p)], l[Math.floor((l.length - 1) * (1 - p))]]; };
+  const main = range(parts[0].pts, 1, 0), reach = (main[1] - main[0]) * 1.6;
+  const pts = parts.filter(p => Math.abs(p.y - parts[0].y) < reach && Math.abs(p.x - parts[0].x) < reach).flatMap(p => p.pts); // parked parts sit far away
+  const [lo, hi] = range(pts, 1, 0.01), h = Math.max(hi - lo, 1e-3), mid = (l, k) => { const [a, b] = range(l, k, 0.04); return (a + b) / 2; };
+  const feet = pts.filter(p => p[1] < lo + h * 0.14), hover = lo > h * 0.12; // y = 0 is the ground; some champions float
+  const at = k => hover ? mid(pts, k) : mid(feet, k) * 0.6 + mid(pts, k) * 0.4;
+  const w = k => { const [a, b] = range(pts, k, 0.01); return b - a; };
+  const floor = hover ? lo - h * 0.12 : lo;
+  return { height: hi - floor, width: Math.max(w(0), w(2), 1e-3), floor, cx: at(0), cz: at(2) };
+}
+const starSize = u => [1, 1.2, 1.35, 1.45][(u.star || 1) - 1] || 1;
+async function loadProto(url, scale = 1) {
   const gltf = await new GLTFLoader().loadAsync(url);
   const root = gltf.scene, clips = pickClips(gltf.animations), meshes = [];
   root.traverse(o => {
@@ -30,24 +51,17 @@ async function loadProto(url) {
   });
   if (clips.idle) { const m = new THREE.AnimationMixer(root); m.clipAction(clips.idle).play(); m.update(0); }
   root.updateMatrixWorld(true);
-  // Size from the main mesh in its idle pose; held weapons and hidden parts would shrink the body.
-  meshes.sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count);
-  const box = new THREE.Box3();
-  if (meshes[0]) {
-    const o = meshes[0];
-    if (o.isSkinnedMesh) { o.computeBoundingBox(); box.copy(o.boundingBox); } else { o.geometry.computeBoundingBox(); box.copy(o.geometry.boundingBox); }
-    box.applyMatrix4(o.matrixWorld);
-  }
-  const size = box.isEmpty() ? new THREE.Vector3(1, 1, 1) : box.getSize(new THREE.Vector3());
-  // Keep the exports' own size differences, but compressed: a 2 m champion is 0.95 hexes tall, Teemo less, Baron over twice that.
-  const tall = THREE.MathUtils.clamp(0.95 * Math.sqrt(size.y / 2), 0.62, 2.1);
-  return { root, clips, height: size.y, fit: Math.min(tall / size.y, 1.35 * tall / Math.max(size.x, size.z)), floor: box.isEmpty() ? 0 : box.min.y };
+  const m = measure(meshes);
+  // Height in hexes. scale: the champion's skinScale in League, which the exports leave out. Fitted to units measured in a Set 19
+  // screenshot (Gnar, Yone, Yorick at 1 and 2 stars), so tall and small champions keep the game's own differences.
+  const tall = THREE.MathUtils.clamp(0.47 * Math.pow(m.height * scale, 0.85), 0.45, 2.1);
+  return { root, clips, ...m, fit: Math.min(tall / m.height, 1.7 * tall / m.width) };
 }
-function getProto(key, load) {
+function getProto(key, load, scale) {
   let p = protos.get(key);
   if (p) protos.delete(key);
   else {
-    p = (async () => { const { url, release } = await load(); try { return await loadProto(url); } finally { release?.(); } })();
+    p = (async () => { const { url, release } = await load(); try { return await loadProto(url, scale); } finally { release?.(); } })();
     p.catch(() => protos.delete(key));
   }
   protos.set(key, p);
@@ -70,7 +84,7 @@ class Actor {
   constructor(proto, unit) {
     this.unit = unit; this.clips = proto.clips; this.fit = proto.fit;
     this.group = new THREE.Group();
-    this.model = cloneSkinned(proto.root); this.model.position.y = -proto.floor;
+    this.model = cloneSkinned(proto.root); this.model.position.set(-proto.cx, -proto.floor, -proto.cz);
     this.body = new THREE.Group(); this.body.add(this.model); this.group.add(this.body);
     this.mixer = new THREE.AnimationMixer(this.model);
     this.mixer.addEventListener('finished', () => { if (this.state !== 'death') this.loop(); });
@@ -142,18 +156,19 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   camera.setViewOffset(cam.w, cam.h, crop.x, crop.y, crop.w, crop.h);
   const aim = new THREE.Vector3((cam.x - 2000) / unit, 0, (2000 - cam.z) / unit);
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
-  const actors = new Map(); let W = 0, H = 0, last = null, speed = 1, stopped = false, ended = false, lost = 0;
-  const disc = new THREE.CircleGeometry(0.34, 28).rotateX(-Math.PI / 2);
-  const discMat = { P: 0x4fd18a, E: 0xe5555f }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.32, depthWrite: false });
+  const actors = new Map(); let wanted = new Map(), W = 0, H = 0, last = null, speed = 1, stopped = false, ended = false, lost = 0;
+  const disc = new THREE.CircleGeometry(0.24, 28).rotateX(-Math.PI / 2);
+  const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.24, depthWrite: false });
 
   const resize = () => {
     const w = field.clientWidth, h = field.clientHeight; if (!w || !h || (w === W && h === H)) return;
     W = w; H = h; gl.setSize(W, H, false);
   };
-  const place = a => { a.group.position.set(a.pos.x, 0, a.pos.y); a.body.scale.setScalar(a.fit * (1 + 0.1 * ((a.unit.star || 1) - 1))); };
+  const place = a => { a.group.position.set(a.pos.x, 0, a.pos.y); a.body.scale.setScalar(a.fit * starSize(a.unit)); };
   const apply = (positions, events, instant) => {
     const at = new Map(positions.map(p => [p[0], p]));
     for (const [id, a] of actors) {
+      if (a.still) continue;
       const p = at.get(id); a.group.visible = !!p && (a.alive || a.gone < 1.8);
       if (!p) continue;
       if (instant && !p[3]) { a.alive = false; a.gone = 9; a.group.visible = false; a.moveTo(p[1], p[2], true); continue; }
@@ -165,19 +180,29 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
       if (type === 'a') a.attack(); else a.cast();
     }
   };
-  const party = () => actors.forEach(a => { if (a.alive && !a.dancing) { a.dancing = true; a.moving = 0; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
+  const party = () => actors.forEach(a => { if (a.alive && !a.still && !a.dancing) { a.dancing = true; a.moving = 0; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
   let then = performance.now();
   const tick = now => {
     const dt = Math.min(0.1, Math.max(0, (now - then) / 1000)); then = now;
     // The combat panel is briefly detached when the simulator re-renders around it.
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
-    lost = 0; resize(); if (!W) return;
+    lost = 0; if (!field.clientWidth) return; // hidden
+    resize(); if (!W) return;
     actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); place(a); });
     gl.render(scene, camera);
   };
   const stage = {
     frame(positions, events, sp) { const jump = last && ended; speed = Math.min(sp, 4); last = positions; apply(positions, events, jump); },
     end(positions) { ended = true; last = positions; apply(positions, [], true); party(); },
+    // Units outside the fight: [{ id, side, star, key, load, x, z }]. Call again with the full list after every change.
+    statics(list) {
+      wanted = new Map(list.map(u => [u.id, u]));
+      for (const [id, a] of actors) {
+        const u = a.still && wanted.get(id); if (!a.still || (u && u.key === a.unit.key && u.side === a.unit.side)) continue;
+        a.dispose(); scene.remove(a.group); actors.delete(id);
+      }
+      list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; a.moveTo(u.x, u.z, true); ready(u, a); });
+    },
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
@@ -187,13 +212,16 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   };
   active = stage; gl.clear(); gl.setAnimationLoop(tick);
   trimCache(new Set(units.map(u => u.key)));
-  units.forEach(async u => {
-    let proto; try { proto = await getProto(u.key, u.load); } catch (e) { return; } // portrait stays
-    if (stopped) return;
-    const a = new Actor(proto, u); const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring);
-    a.group.visible = false; actors.set(u.id, a); scene.add(a.group);
-    if (last) apply(last, [], true); if (ended) party();
-    onReady?.(u.id, proto.height * proto.fit * (1 + 0.1 * ((u.star || 1) - 1))); // height in hex widths
-  });
+  const ready = (u, a) => onReady?.(u.id, a.tall * starSize(u)); // height in hex widths
+  async function add(u, still) {
+    let proto; try { proto = await getProto(u.key, u.load, u.scale); } catch (e) { return; } // portrait stays
+    if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
+    const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still;
+    if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
+    a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
+    if (still) a.moveTo(u.x, u.z, true); else { if (last) apply(last, [], true); if (ended) party(); }
+    ready(u, a);
+  }
+  units.forEach(u => add(u, false));
   return stage;
 };

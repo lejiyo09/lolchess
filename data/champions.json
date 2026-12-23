@@ -1035,9 +1035,9 @@
       "effects": [
         "Healing"
       ],
-      "unlock": true,
-      "unlockCondition": "Equip the required number of items to a Classical champion.",
-      "unlockConditionStatus": "preview",
+      "unlock": false,
+      "unlockCondition": null,
+      "unlockConditionStatus": null,
       "status": "live",
       "apiName": "DA_Nasus19",
       "stats": {
@@ -1107,9 +1107,9 @@
       ],
       "role": "Magic Caster",
       "effects": [],
-      "unlock": true,
-      "unlockCondition": "Equip the required number of items to a Classical or Choreographer champion.",
-      "unlockConditionStatus": "preview",
+      "unlock": false,
+      "unlockCondition": null,
+      "unlockConditionStatus": null,
       "status": "live",
       "apiName": "DA_RenataGlasc19",
       "stats": {
@@ -1625,9 +1625,9 @@
       "effects": [
         "CC"
       ],
-      "unlock": true,
-      "unlockCondition": "Have the required number of Bodyguard, Juggernaut, or Frontman traits active.",
-      "unlockConditionStatus": "preview",
+      "unlock": false,
+      "unlockCondition": null,
+      "unlockConditionStatus": null,
       "status": "live",
       "apiName": "DA_Galio19",
       "stats": {
@@ -1845,9 +1845,9 @@
       ],
       "role": "Magic Caster",
       "effects": [],
-      "unlock": true,
-      "unlockCondition": "Field the required number of unique star levels of Beach Pop or Choreographer.",
-      "unlockConditionStatus": "preview",
+      "unlock": false,
+      "unlockCondition": null,
+      "unlockConditionStatus": null,
       "status": "live",
       "apiName": "DA_Syndra19",
       "stats": {

@@ -240,7 +240,7 @@ const { chromium } = require('playwright'); const path = require('path');
     return {
       available:true, visible:!!overlay && style.display === 'flex' && style.position === 'fixed',
       centered:!!overlay && style.alignItems === 'center' && style.justifyContent === 'center',
-      card:!!card, label:!!overlay && overlay.textContent.includes('Unlocked!'),
+      card:!!card, label:!!overlay && /해금했습니다!|Unlocked!/.test(overlay.textContent),
       name:!!overlay && overlay.textContent.includes(TL.data.name(champ))
     };
   });
@@ -509,12 +509,12 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('공식 Set 19 가로 스플래시 매핑 (챔피언 전체)', splashMap.mapped === splashMap.total && splashMap.total >= 90, JSON.stringify(splashMap));
   await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 30, level: 5, xp: 0, streak: 0 } }); TL.go('sim'); });
   await p.waitForTimeout(100);
-  const shopArt = await p.evaluate(() => { const frame = document.querySelector('.tft-shop .card .cd-art-frame'); const img = frame?.querySelector('.cd-art'); const r = frame?.getBoundingClientRect(); return { frame: !!frame, splash: img?.getAttribute('src')?.includes('/img/tft-champion/'), ratio: r && r.width / r.height }; });
-  ok('상점 챔피언 카드: 공식 스플래시 + 256:152 비율', shopArt.frame && shopArt.splash && Math.abs(shopArt.ratio - 256 / 152) < 0.02, JSON.stringify(shopArt));
+  const shopArt = await p.evaluate(() => { const frame = document.querySelector('#sShopPanel .sc .sc-art'); const img = frame?.querySelector('img'); const r = frame?.getBoundingClientRect(); return { frame: !!frame, splash: img?.getAttribute('src')?.includes('/img/tft-champion/'), ratio: r && r.width / r.height }; });
+  ok('상점 챔피언 카드: 공식 스플래시 + 256:152 비율', shopArt.frame && shopArt.splash && Math.abs(shopArt.ratio - 208 / 123) < 0.02, JSON.stringify(shopArt));
   await p.evaluate(() => { const s = TL.state.sim; const c = TL.data.champs().find(x => x.cost <= 5 && !x.formOf); s.phase = 'carousel'; s.carousel = [{ champ: c.id, item: TL.data.items()[0].id }, { champ: c.id, item: TL.data.items()[1].id }, { champ: c.id, item: TL.data.items()[2].id }]; s.carouselOrder = null; TL.views.sim.render(); });
   await p.waitForTimeout(100);
-  const carouselArt = await p.evaluate(() => { const frame = document.querySelector('.tft-center .shop .card .cd-art-frame'); const img = frame?.querySelector('.cd-art'); const r = frame?.getBoundingClientRect(); return { frame: !!frame, splash: img?.getAttribute('src')?.includes('/img/tft-champion/'), ratio: r && r.width / r.height }; });
-  ok('회전초밥 챔피언 카드: 상점과 동일한 스플래시 비율', carouselArt.frame && carouselArt.splash && Math.abs(carouselArt.ratio - 256 / 152) < 0.02, JSON.stringify(carouselArt));
+  const carouselArt = await p.evaluate(() => { const frame = document.querySelector('.tft-center .carousel-shop .sc .sc-art'); const img = frame?.querySelector('img'); const r = frame?.getBoundingClientRect(); return { frame: !!frame, splash: img?.getAttribute('src')?.includes('/img/tft-champion/'), ratio: r && r.width / r.height }; });
+  ok('회전초밥 챔피언 카드: 상점과 동일한 스플래시 비율', carouselArt.frame && carouselArt.splash && Math.abs(carouselArt.ratio - 208 / 123) < 0.02, JSON.stringify(carouselArt));
   await p.evaluate(() => TL.go('augments')); await p.click('#aRoll'); ok('증강 선택지 생성', (await p.$$('[data-pickaug]')).length === 3);
   await p.evaluate(() => TL.go('drill')); await p.click('[data-mode="gen"]'); await p.waitForTimeout(300); ok('상황 생성기 동작', (await p.$$('[data-gans]')).length >= 3);
   // meta comps (optional data file)
@@ -581,16 +581,16 @@ const { chromium } = require('playwright'); const path = require('path');
       const bb = A.botBoard(s.bots[0]); const r = TL.battle.run(bb, A.botBoard(s.bots[1]));
       return { decksOk, units: bb.length, items: bb.reduce((a, u) => a + u.items.length, 0), winner: r.winner, frames: r.frames.length, dealt: r.units.reduce((a, u) => a + u.dealt, 0) }; });
     await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 20, level: 5, xp: 0, streak: 0 } }); const s = TL.state.sim; s.phase = 'planning'; s.nextOpp = A.pickOpp(); TL.go('sim'); }); await p.waitForTimeout(150);
-    const matchupRows = await p.$$('.tft-scoreboard .lb-row.possible');
+    const matchupRows = await p.$$('.hud-score .hp.possible');
     const expectedMatchups = await p.evaluate(() => TL.views.sim._api.possibleOpponents().length);
-    ok('플레이어 목록 (8명 + 다음 상대 검 표시)', (await p.$$('.tft-scoreboard .lb-row')).length === 8 && matchupRows.length === expectedMatchups && expectedMatchups >= 2);
-    await p.click('.tft-scoreboard .lb-row.possible'); await p.waitForTimeout(150);
+    ok('플레이어 목록 (8명 + 다음 상대 검 표시)', (await p.$$('.hud-score .hp')).length === 8 && matchupRows.length === expectedMatchups && expectedMatchups >= 2);
+    await p.click('.hud-score .hp.possible'); await p.waitForTimeout(150);
     ok('원작형 정찰: 중앙 보드 전환 + 9칸 대기석', await p.isVisible('.gf-board.is-scouting') && (await p.$$('#sBoard .hex.occ')).length >= 3 && (await p.$$('#sBench .slot')).length === 9 && await p.isVisible('#sScoutBack'));
     const scoutBefore = await p.innerText('.scout-boardbar');
     await p.click('#sBoard .hex.occ'); await p.waitForTimeout(100);
     ok('상대 보드 챔피언 클릭 상세', await p.isVisible('.scout-unit-detail') && /기본 능력치/.test(await p.innerText('.scout-unit-detail')) && /스킬/.test(await p.innerText('.scout-unit-detail')));
     await p.click('#modalClose'); await p.waitForTimeout(100);
-    const nextCandidate = await p.$$('.tft-scoreboard .lb-row.possible');
+    const nextCandidate = await p.$$('.hud-score .hp.possible');
     if (nextCandidate.length > 1) { await nextCandidate[1].click(); await p.waitForTimeout(100); }
     const scoutAfter = await p.innerText('.scout-boardbar');
     ok('오른쪽 플레이어 클릭으로 정찰 대상 전환', nextCandidate.length > 1 ? scoutBefore !== scoutAfter : scoutBefore.length > 0);
