@@ -16,8 +16,9 @@
    From LoL Wiki (TFT:Mana, TFT:Champion, TFT:Critical strike):
    • mana per attack by role: Assassin / Marksman / Fighter 10, Caster 7, Tank 5; only Tanks gain mana from damage
      taken (1 % pre + 3 % post mitigation, max 42.5); 1 s mana lock after a cast; overflow mana carries over
-   • Tanks are the priority target of every unit that has them in range; a target that leaves range is chased 1 hex,
-     then the closest enemy is targeted
+   • target: the enemy reached with the fewest steps around the units in the way; at equal distance Tanks come first and Assassins last. It is looked up
+     again after every hex walked until the first one is in range, then kept: crowd control does not change it (patch 18.1). When it leaves range, another
+     enemy in range is taken, else it is followed for 1 hex (patch 17.1)
    • 25 % base crit, +40 % bonus crit damage; crit chance above 100 % turns into crit damage
    Model (not data): 1 hex per 0.5 s, 0.5 s cast time, star scaling HP ×1.8 / AD ×1.5, Specialist mana per attack 10,
    "briefly" untargetable = 1 s, 30 s combat + 15 s overtime (damage +25 %/s stacking), then draw.
@@ -26,7 +27,7 @@
    Player pos p (row r = p/7, col c) → (4 + r, c). Enemy pos → (3 - r, 6 - c) (the opponent's board is rotated). */
 'use strict';
 (function (TL) {
-  const DT = 0.1, MOVE_T = 0.5, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1;
+  const DT = 0.1, MOVE_T = 212 / 550 /* a hex at 550 units a second (LoL Wiki) */, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1;
   const STAR_HP = [1, 1, 1.8, 3.24, 5.83], STAR_AD = [1, 1, 1.5, 2.25, 3.375];
   const MANA_ATK = { Assassin: 10, Marksman: 10, Fighter: 10, Caster: 7, Tank: 5, Specialist: 10 };
   const cube = (r, c) => { const x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; };
@@ -147,7 +148,7 @@
       else if (id === 'pentakill') { const m = eff.match(/(\d+)% AD AP/); o.member = { adap: m ? +m[1] : 0 }; }
       else if (id === 'hitmaker') { const m = eff.match(/(\d+) Big Shots?, AD (\d+)%/); o.member = { adp: 12 }; o.special = { bigShots: m ? +m[1] : 1, ad: m ? +m[2] : 0 }; }
       else if (id === 'choreographer') { const m = eff.match(/(\d+) Shield; Damage Amp (\d+)%/); o.special = { chShield: m ? +m[1] : 0, chAmp: m ? +m[2] : 0 }; }
-      else if (id === 'trickshot') { const m = eff.match(/(\d+)% of previous damage/); o.special = { ricochet: m ? +m[1] : 0 }; }
+      else if (id === 'trickshot') { const m = eff.match(/(\d+)% of previous damage/); o.special = { ricochet: m ? +m[1] : 0, bounces: /\b2 (?:ri\w+ets|bounces|times)|twice/i.test(eff) ? 2 : 1 }; }
       else if (id === 'true-damage') { const m = eff.match(/(\d+)% (?:bonus )?true damage/); o.special = { trueDmg: m ? +m[1] : 0 }; }
       else if (id === 'r-and-b') { const m = eff.match(/(\d+)% less damage from Abilities/); o.special = { abilityDr: m ? +m[1] : 0 }; o.team = {}; }
       else if (id === 'disco') { const m = eff.match(/heals for ([\d.]+)% max Health per second/); o.special = { regen: m ? +m[1] : 0 }; o.team = {}; }
@@ -199,7 +200,7 @@
     const acc = { adp: 0, hpPct: 0, as: 0 };
     if (x.itsMeBaby) { x.amp += 15; acc.as += 15; }
     const F = x.fx; // per-unit extras carried on the board unit (simulator): Record Contract, Mundo's permanent Health, Ionic Spark gifts, Gu Feng scroll
-    if (F.permHp) x.hp += F.permHp; if (F.permAp) x.ap += F.permAp;
+    if (F.permHp) x.hp += F.permHp; if (F.platinum) x.dr += 15; if (F.permAp) x.ap += F.permAp;
     if (F.noScoutStacks) { acc.adp += F.noScoutStacks; x.ap += F.noScoutStacks; acc.hpPct += F.noScoutStacks; }
     if (F.contract) x.amp += 5; // Record Contract text: "They gain 5% Damage Amp"
     if (F.gifts) { const g = F.gifts; acc.adp += g.ad || 0; x.ap += g.ap || 0; acc.as += g.as || 0; x.crit += g.crit || 0; acc.hpPct += g.hp || 0; }
@@ -213,7 +214,7 @@
         if (mem && t.special.jazzChampionBonus) addStats(x, { hpPct: (t.team?.hpPct || 0) * t.special.jazzChampionBonus, amp: (t.team?.amp || 0) * t.special.jazzChampionBonus }, acc);
         if (t.special.abilityDr) x.abilityDr = (x.abilityDr || 0) + t.special.abilityDr;
         if (t.special.regen) x.regen = (x.regen || 0) + t.special.regen;
-        if (mem && t.special.ricochet) x.ricochet = t.special.ricochet;
+        if (mem && t.special.ricochet) { x.ricochet = t.special.ricochet; x.bounces = t.special.bounces; }
         if (mem && t.special.trueDmg) x.trueDmg = t.special.trueDmg;
         if (mem && t.special.frontInc) { x.frontInc = t.special.frontInc; x.frontBase = t.special.frontBase; }
       }
@@ -335,8 +336,8 @@
     let t = 0;
 
     /* ---------- trait mechanics written in the official trait / ability text (Set 19) ----------
-       Numbers are read from data/traits.json tier text. Model parts (no published value): Beach Pop instrument and Manager spotlight
-       placement (chosen automatically), Melodic Heart mist radius (1 hex), Nunu's disco ball speed and size, Ionic Spark 5 gift (once per combat),
+       Numbers are read from data/traits.json tier text. Model parts (no published value): where bots put Beach Pop instruments
+       (the player places them: opts.pTr.objs), Melodic Heart mist radius (1 hex), Nunu's disco ball speed and size, Ionic Spark 5 gift (once per combat),
        Disco Fever duration (rest of combat). Since v2.12 also simulated: Pentakill ghouls / Iron Maiden, Rock's Infernal Idol, Illbeats mixer,
        EDM upgrades, Heartsteel Bias, Boy Band clones, One Monster Band, Collab inspiration, Record Contract, Gu Feng scrolls. Stats without a
        published value come from data/game-rules.json set19Model (status training-model). 8-Bit prizes and Hype rewards are paid in js/sim.js. */
@@ -376,7 +377,7 @@
       if (u.discs && u.discs.length) { const n = all.filter(v => v.alive && v !== u && v.side === u.side).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (n) n.discs = (n.discs || []).concat(u.discs).slice(0, 4); u.discs = null; } // Yuumi: the discs pass to another enemy
       if (u.viral && (u.dots || []).some(d => d.src === u.viral && d.until > t)) { const m = u.viral, n = all.filter(v => v.alive && v !== u && v.side === u.side).sort((a, b) => ((a.dots || []).some(d => d.src === m && d.until > t) ? 1 : 0) - ((b.dots || []).some(d => d.src === m && d.until > t) ? 1 : 0) || dist(a, u) - dist(b, u))[0]; // Teemo: infected enemies become zombies that seek out an unaffected one and explode
         if (n) { const fly = 0.6 + dist(u, n) * 0.25; fx('zombie', m, { p: xy(u), to: n.id, d: +fly.toFixed(2) }); later.push({ at: t + fly, u: m, tgt: n, aim: aimAt(u, n), free: true, ops: [{ op: 'dmg', n: 1, sel: 'adj', sub: true, fx: 'boom' }, { op: 'dot', n: 0, sel: 'adj', dur: 15, viral: true }] }); } }
-      if (isCapt(u)) { const C = SIDE[u.capt.side].classical; if (C && C.tier >= 1) { const a = SIDE[u.capt.side].units.filter(x => x.alive && x.classicalMem).sort((x, y) => hpPct(x) - hpPct(y))[0]; if (a) heal(a, a.maxHp * 0.1); }
+      if (isCapt(u)) { const C = SIDE[u.capt.side].classical; if (C && C.tier >= 1) { const a = SIDE[u.capt.side].units.filter(x => x.alive && x.classicalMem).sort((x, y) => hpPct(x) - hpPct(y))[0]; if (a) { heal(a, a.maxHp * 0.08); if (rec) ev.push(['x', 'rose', u.id, a.id]); } }
         if (C && C.tier >= 2 && u.champ && Math.random() < 0.15) stats[u.capt.side].captJoin.push(u.champ); }
     }
     function onCast(u) {
@@ -388,7 +389,7 @@
     }
     function traitStart(S) {
       const X = SIDE[S], U = X.units.filter(u => !u.monster), mem = n => U.filter(u => u.isT(n)), best = n => mem(n).sort((a, b) => b.star - a.star || b.items.length - a.items.length)[0];
-      const T = id => trOf(S, id);
+      const T = id => trOf(S, id), objs = (S === 'P' ? opts.pTr : opts.eTr)?.objs, on = o => ({ r: S === 'P' ? 4 + Math.floor(o.pos / 7) : 3 - Math.floor(o.pos / 7), c: S === 'P' ? o.pos % 7 : 6 - o.pos % 7 }), put = k => (objs || []).filter(o => o.kind === k).map(on); // things the player has placed on their half
       if (S === 'P' ? opts.pTdSide === 'B' : opts.eTdSide === 'B') U.forEach(u => { u.trueDmg = 0; });
       const td = T('true-damage'); if (td) mem(td.name).forEach(u => { u.tdMember = true; });
       if (X.classical) mem(X.classical.name).forEach(u => { u.classical = true; u.classicalMem = true; });
@@ -402,30 +403,33 @@
       const emo = T('emo'); if (emo) { const m = emo.eff.match(/(\d+)\/(\d+)\/(\d+)/); mem(emo.name).forEach(u => { if (!allies(u).some(a => a !== u && dist(a, u) <= 1)) { const v = m ? +m[Math.min(3, u.star)] : 25; u.armor += v; u.mr += v; } }); }
       const mh = T('melodic-heart'); if (mh) { const g = best(mh.name); const m = nums(mh.eff); if (g) { g.mist = m[0] || 12; X.mist = { u: g, until: m[0] || 12, dr: m[1] || 10 }; } }
       const wb = T('windblessed'); if (wb) { const j = best(wb.name); const m = wb.eff.match(/([\d.]+)\/([\d.]+)\/([\d.]+) seconds/); if (j) foes(j).filter(v => v.c === j.c && !unstoppable(v)).forEach(v => { v.stun = Math.max(v.stun, m ? +m[Math.min(3, j.star)] : 1.25); if (rec) ev.push(['s', v.id]); }); }
-      const mg = T('manager'); if (mg) { const sp = U.slice().sort((a, b) => b.items.length - a.items.length || b.cost * b.star - a.cost * a.star)[0]; X.spot = sp; spotlight(S); }
-      const bp = T('beach-pop'); if (bp) { // instruments: placed automatically on the empty hex next to the most allies (Beach Pop first) — model
+      const mg = T('manager'); if (mg) { const h = on({ pos: 27 }); X.spotAt = h; const sp = objs ? U.find(u => u.r === h.r && u.c === h.c) :  U.slice().sort((a, b) => b.items.length - a.items.length || b.cost * b.star - a.cost * a.star)[0]; X.spot = sp; spotlight(S); }
+      const bp = T('beach-pop'); if (bp) { // instruments: a bot's stand on the empty hex next to the most allies (Beach Pop first) — model
         const n = +(bp.eff.match(/(\d+) Instrument/) || [0, 1])[1]; const oc = occ(); X.inst = [];
         for (let k = 0; k < n; k++) { let bestH = null, bs = -1;
           for (let r = S === 'P' ? 4 : 0; r < (S === 'P' ? 8 : 4); r++) for (let c = 0; c < 7; c++) { if (oc.has(r * 7 + c) || X.inst.some(h => h.r === r && h.c === c)) continue;
             const sc = U.filter(u => dist(u, { r, c }) <= 1 && !X.inst.some(h => dist(u, h) <= 1)).reduce((a, u) => a + (u.isT(bp.name) ? 3 : 1), 0); if (sc > bs) { bs = sc; bestH = { r, c }; } }
           if (bestH) X.inst.push(bestH); }
+        const own = put('inst'); if (own.length) X.inst = own;
         const m = bp.eff.match(/Attack Speed (\d+)%, Mana (\d+)/); X.bp = { name: bp.name, as: m ? +m[1] : 25, mana: m ? +m[2] : 5, breeze: bp.tier >= 2 };
         U.forEach(u => { if (X.inst.some(h => dist(u, h) <= 1)) { stats[S].beachCosts.push(u.cost); if (u.isT(bp.name)) { u.asB += X.bp.as; setAs(u); } } }); }
       const kda = T('k-da'); if (kda) X.kda = { name: kda.name, tier: kda.tier, tiers: kda.trait ? null : null, eff: (TL.data.traits().find(x => x.id === 'k-da')?.tiers || []).slice(0, kda.tier + 1).map(x => x.effect) };
       const io = T('ionic-spark'); if (io) X.ionic = { name: io.name, tier: io.tier };
       const cb = T('collab'); if (cb) { X.collab = { pct: cb.special.inspire }; mem(cb.name).forEach(u => { u.collabN = 0; }); } // inspired after taking or dealing damage 8 times
+      const rb = T('r-and-b'); if (rb && rb.tier >= 1) { const m = (rb.eff.match(/(\d+)% of damage/g) || []).map(x => parseFloat(x) / 100), pickOf = id => U.filter(u => u.champ === id).sort((a, b) => b.star - a.star || b.items.length - a.items.length)[0], mel = pickOf('mel'), rell = pickOf('rell'); if (mel && rell) X.link = { mel, rell, move: m[0] || .7, heal: m[1] || .25 }; }
+      const pg = T('prodigy'); if (pg && pg.tier >= 3) X.prodigyHeal = { name: pg.name, pct: +((pg.eff.match(/(\d+)% of (?:the )?(?:damage|Prodigy)/i) || [0, 10])[1]) / 100 };
       const edm = T('edm'); if (edm) mem(edm.name).forEach(u => { u.edm = true; });
       const nid = U.find(u => u.champ === 'nidalee'); if (nid && T('mariachi')) nid.mariachi = true;
       U.forEach(u => { if (u.champ === 'baron-nashor' && T('one-monster-band')) { u.omb = true; u.unstop = Infinity; } });
       const bb = T('boy-band'); if (bb) U.filter(u => u.champ === 'rakan').forEach(rk => { // "accompanied by 2/2/9 placeable clones that have 50% of his max Health, deal 30% damage, and copy his items" (LoL Wiki per star)
-        const n = [0, 2, 2, 9, 9][rk.star] || 2;
-        for (let k = 0; k < n; k++) { const h = freeNear(rk.r, rk.c, S); if (!h) break; const cl = makeUnit({ champ: 'rakan', star: rk.star, items: rk.items.filter(i => /completed|radiant|emblem/.test(TL.data.item(i)?.type || '')), pos: 0, fx: {} }, S, 0, SIDE[S].tf, opts.collab);
+        const n = [0, 2, 2, 9, 9][rk.star] || 2, own = put('clone');
+        for (let k = 0; k < n; k++) { const w = own[k] || rk, h = freeNear(w.r, w.c, S); if (!h) break; const cl = makeUnit({ champ: 'rakan', star: rk.star, items: rk.items.filter(i => /completed|radiant|emblem/.test(TL.data.item(i)?.type || '')), pos: 0, fx: {} }, S, 0, SIDE[S].tf, opts.collab);
           if (!cl) break; cl.id = S + 'z' + (++zc); cl.r = h.r; cl.c = h.c; cl.maxHp = rk.maxHp * 0.5; cl.hp = cl.maxHp; cl.dmgMult = 0.3; cl.clone = true; cl.name = rk.name + ' 분신'; cl.armor0 = cl.armor; cl.mr0 = cl.mr; cl.ad = cl.baseAd * (1 + cl.adp / 100); cl.as = cl.baseAs * (1 + cl.asB / 100);
           all.push(cl); SIDE[S].units.push(cl); } });
       const rk = T('rock'); if (rk) { // Infernal Idol: grows with the star levels of Rock champions (stats: labelled model in data/game-rules.json)
         const I = M19.rockIdol || {}; const stars = mem(rk.name).reduce((a, u) => a + u.star, 0); const at = best(rk.name) || U[0];
         X.rock = { name: rk.name, tier: rk.tier, dmg: 0, win: 0, boltPct: +((rk.trait?.tiers?.[3]?.effect || '').match(/(\d+)%/) || [0, 18])[1] };
-        const idol = at && summon(S, { name: '지옥의 우상', hp: (I.hpBase ?? 700) + (I.hpPerStar ?? 110) * stars, ad: (I.adBase ?? 40) + (I.adPerStar ?? 7) * stars, as: I.as ?? 0.7, armor: I.armor ?? 40, mr: I.mr ?? 40, range: 1, cost: 3 }, at, { idol: true, stars });
+        const idol = at && summon(S, { name: '지옥의 우상', hp: (I.hpBase ?? 700) + (I.hpPerStar ?? 110) * stars, ad: (I.adBase ?? 40) + (I.adPerStar ?? 7) * stars, as: I.as ?? 0.7, armor: I.armor ?? 40, mr: I.mr ?? 40, range: 1, cost: 3 }, put('idol')[0] || at, { idol: true, stars });
         if (idol) { X.rock.idol = idol; if (rk.tier >= 2) { idol.maxMana = I.mana ?? 80; idol.manaAtk = 10; } } }
       const pk = T('pentakill'); if (pk && X.penta) X.penta.maiden = pk.tier >= 2 && /Iron Maiden/.test(pk.eff);
       U.forEach(u => { if (!u.bias) return; // Heartsteel Bias upgrades (ability text "Heartsteel Upgrade: …")
@@ -456,13 +460,14 @@
       if (X.bp && X.bp.breeze && sec % 10 === 0) X.units.forEach(u => { if (u.alive && u.isT(X.bp.name)) { heal(u, u.maxHp * 0.2); gainMana(u, 30); } });
       if (X.ionic && sec % 4 === 0) X.units.forEach(u => { if (!u.alive || !u.isT(X.ionic.name)) return; st.cheers++; heal(u, u.maxHp * 0.02); u.asB += 7; setAs(u);
         if (X.ionic.tier >= 1 && !u.st.gift) { u.st.gift = true; if (/^Attack/.test(TL.data.champ(u.champ)?.role || '')) { u.adp += 25; setAd(u); } else u.ap += 25; } });
+      if (X.ionic && X.ionic.tier >= 3 && sec % 4 === 0) { const w = sec / 4; foes(X.units[0]).forEach(v => hit(X.units.find(u => u.alive && u.isT(X.ionic.name)) || X.units.find(u => u.alive), v, v.maxHp * 0.05 * w, 'magic', true, true)); if (rec) ev.push(['x', 'fans', S]); } // 10: the fans storm the stage, every wave stronger than the last (patch 19.2; the amount is a model)
       if (X.spot && sec % 5 === 0) spotlight(S);
       if (sec === 8) kdaSongs(S, false);
       X.units.forEach(u => { if (u.alive && u.bias && u.champ === 'sett' && sec % 4 === 0) heal(u, u.maxHp * 0.04 * (2 - hpPct(u))); }); // Sett Bias: every 4 s heal 4% max Health, up to +100% by missing Health
       const R = X.rock; if (R && R.idol && R.idol.alive && R.tier >= 3 && sec % 3 === 0) { const v = (R.dmg - R.win) * R.boltPct / 100 / 2; R.win = R.dmg; // 2 bolts repeating the % of Rock damage (split between them — model)
         if (v > 0) for (let k = 0; k < 2; k++) { const e = foes(R.idol).sort((a, b) => dist(a, R.idol) - dist(b, R.idol))[k % Math.max(1, foes(R.idol).length)]; if (e) hit(R.idol, e, v, 'magic', true, true); } }
     }
-    const occ = () => { const o = new Set(); all.forEach(u => { if (u.alive) o.add(u.r * 7 + u.c); }); return o; };
+    const occ = () => { const o = new Set(); ['P', 'E'].forEach(s => (SIDE[s].inst || []).forEach(h => o.add(h.r * 7 + h.c))); all.forEach(u => { if (u.alive) o.add(u.r * 7 + u.c); }); return o; };
     const foes = u => all.filter(v => v.alive && v.side !== u.side);
     const allies = u => all.filter(v => v.alive && v.side === u.side);
     const shieldOf = u => u.shields.reduce((a, s) => a + s.v, 0);
@@ -510,7 +515,7 @@
     }
     function direct(src, dst, v) { // true damage from burn / self drain: no amp / crit / resist
       if (!dst.alive) return; let post = v; for (const s of dst.shields) { const a = Math.min(s.v, post); s.v -= a; post -= a; if (post <= 0) break; }
-      dst.hp -= post; if (src !== dst) { src.dealt += v; by(src, 'true', v); dst.taken += v; if (src.champ === 'viego') (dst.hurtBy = dst.hurtBy || new Set()).add(src); } if (dst.hp <= 0) kill(dst, src);
+      dst.hp -= post; if (src !== dst) { src.dealt += v; by(src, 'true', v); dst.taken += v; if (src.champ === 'viego' || src.champ === 'akali-true-damage') (dst.hurtBy = dst.hurtBy || new Set()).add(src); } if (dst.hp <= 0) kill(dst, src);
     }
     function onHitFx(src, dst) {
       if (hasIt(src, 'morellonomicon')) { dst.deb.burn = { until: t + 10, src, pct: 1 }; dst.deb.wound = Math.max(dst.deb.wound || 0, t + 10); }
@@ -518,7 +523,7 @@
       if (hasIt(src, 'last-whisper')) dst.deb.sunder = Math.max(dst.deb.sunder || 0, t + 3);
       if (hasIt(src, 'void-staff')) dst.deb.shred = Math.max(dst.deb.shred || 0, t + 5);
     }
-    function hit(src, dst, raw, type, isAbility, sub) {
+    function hit(src, dst, raw, type, isAbility, sub, hops) {
       if (!dst || !dst.alive || !src || !(raw > 0)) return 0;
       if (dst.tumble && t - dst.tumble.cd >= 4) tumble(dst);
       let crit = false;
@@ -537,7 +542,10 @@
       if (src.augSoulTrue > 0) post *= 1 + src.augSoulTrue; // bonus true damage is evaluated after resistances and reductions, before shields
       const pre = post;
       for (const s of dst.shields) { const a = Math.min(s.v, post); s.v -= a; post -= a; if (post <= 0) break; }
-      dst.hp -= post; src.dealt += raw; by(src, type, raw); dst.taken += raw; if (src.champ === 'viego') (dst.hurtBy = dst.hurtBy || new Set()).add(src);
+      { const L = SIDE[dst.side].link; if (L && L.mel === dst && L.rell.alive && post > 0) { const part = post * L.move; post -= part; const r = L.rell; let left = part; for (const s of r.shields) { const a = Math.min(s.v, left); s.v -= a; left -= a; if (left <= 0) break; } r.hp -= left; r.taken += part; if (r.hp <= 0) kill(r, src); else thresholds(r); } // R&B: 70% of what Mel takes goes to Rell
+        const M = SIDE[src.side].link; if (M && M.mel === src) heal(M.rell, pre * M.heal); }
+      { const p = SIDE[src.side].prodigyHeal; if (p && isAbility && src.isT && src.isT(p.name)) { const lo = allies(src).sort((a, b) => hpPct(a) - hpPct(b))[0]; if (lo) heal(lo, pre * p.pct); } } // 5 Prodigy
+      dst.hp -= post; src.dealt += raw; by(src, type, raw); dst.taken += raw; if (src.champ === 'viego' || src.champ === 'akali-true-damage') (dst.hurtBy = dst.hurtBy || new Set()).add(src);
       if (type === 'physical' && src.champ && !src.clone) stats[src.side].physicalDamage += Math.max(0, pre);
       if (!sub) [src, dst].forEach(c => { if (c.collabN == null || c.inspired) return; if (++c.collabN >= 8) { c.inspired = true; const p = SIDE[c.side].collab.pct; c.adp += p; c.ap += p; setAd(c); stats[c.side].inspire++; if (rec) ev.push(['c', c.id, null]); } }); // Collab inspiration
       { const R = SIDE[src.side].rock; if (R && src.isT && src.isT(R.name)) { R.dmg += post; if (R.tier >= 1 && R.idol && R.idol.alive) heal(R.idol, post * 0.1); } } // Rock: the Idol heals for 10% of damage dealt by Rock champions
@@ -559,7 +567,7 @@
       if (!sub && src.goth && dst.alive && !dst.st.gothed) { dst.st.gothed = true; const st8 = dst.ad * 0.08; dst.baseAd *= 0.92; setAd(dst); src.baseAd += st8 / (1 + src.adp / 100); setAd(src); }
       if (crit && src.captOnCrit && dst.alive) captivate(src, dst, src.captOnCrit);
       if (!sub && src.trueDmg) hit(src, dst, raw * src.trueDmg / 100, 'true', isAbility, true);
-      if (!sub && src.ricochet) { const n = foes(src).filter(v => v !== dst).sort((a, b) => dist(a, dst) - dist(b, dst))[0]; if (n) hit(src, n, raw * src.ricochet / 100, type, isAbility, true); }
+      if (src.ricochet && (!sub || hops)) { const n = foes(src).filter(v => v !== dst).sort((a, b) => dist(a, dst) - dist(b, dst))[0], left = (hops ?? src.bounces ?? 1) - 1; if (n) { if (rec) ev.push(['x', 'ricochet', dst.id, n.id]); hit(src, n, raw * src.ricochet / 100, type, isAbility, true, left); } }
       return raw;
     }
 
@@ -913,9 +921,23 @@
     }
     function pickTarget(u) {
       const F0 = foes(u).filter(v => !(v.untarg > t)); const F = F0.filter(v => !(v.mist > t)).length ? F0.filter(v => !(v.mist > t)) : F0; if (!F.length) return null;
-      const near = L => L.reduce((b, v) => (!b || dist(u, v) < dist(u, b) ? v : b), null);
-      const inR = F.filter(v => dist(u, v) <= u.range); const tanks = inR.filter(v => v.role === 'Tank');
-      return near(tanks.length ? tanks : inR.length ? inR : F);
+      const rank = v => v.role === 'Tank' ? 0 : v.role === 'Assassin' ? 2 : 1, me = flat(u);
+      const first = (L, d) => L.map(v => [d(v), rank(v), Math.hypot(flat(v)[0] - me[0], flat(v)[1] - me[1]), v]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])[0]?.[3];
+      const inR = F.filter(v => dist(u, v) <= u.range); if (inR.length) return first(inR, v => dist(u, v));
+      const S = steps(u), far = v => S.reduce((m, d, i) => d >= 0 && d < m && dist({ r: i / 7 | 0, c: i % 7 }, v) <= u.range ? d : m, 99); // 99: walled in by others for now
+      return first(F, far);
+    }
+    const flat = v => [v.c + (v.r % 2 ? 0.5 : 0), v.r * 0.866];
+    function steps(from, seeds) { // hexes to walk to every free hex from a unit (or from the seeds), around the occupied ones; -1: cannot be reached
+      const D = Array(56).fill(-1), o = occ(), q = seeds || [from.r * 7 + from.c]; q.forEach(i => { D[i] = 0; });
+      for (let k = 0; k < q.length; k++) for (const [y, x] of nbrs(q[k] / 7 | 0, q[k] % 7)) { const i = y * 7 + x; if (D[i] < 0 && !o.has(i)) { D[i] = D[q[k]] + 1; q.push(i); } }
+      return D;
+    }
+    function nextHex(u) { // the first hex of the shortest way to a place the target can be hit from; of equal ways the straightest
+      const T = u.target, o = occ(), [x1, y1] = flat(T), goals = []; for (let i = 0; i < 56; i++) if (!o.has(i) && dist({ r: i / 7 | 0, c: i % 7 }, T) <= u.range) goals.push(i);
+      const D = steps(u, goals), way = nbrs(u.r, u.c).filter(([r, c]) => !o.has(r * 7 + c)).map(([r, c]) => { const [x, y] = flat({ r, c }); return [D[r * 7 + c], Math.hypot(x - x1, y - y1), r, c]; });
+      const open = way.filter(w => w[0] >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]; if (open) return open.slice(2);
+      const [x, y] = flat(u), d = Math.hypot(x - x1, y - y1), near = way.filter(w => w[1] < d - 0.3).sort((a, b) => a[1] - b[1])[0]; return near ? near.slice(2) : null; // no way through yet: close up, then wait
     }
     function second(sec) { // effects that tick every second
       all.forEach(u => {
@@ -996,9 +1018,26 @@
     ['P', 'E'].forEach(S => { traitStart(S); kdaSongs(S, true); });
     all.forEach(u => { if (u.augSpecials?.challengerGrace) refreshChallengerGrace(u, false); });
     if (rec) snap(0);
+    /* Items put on during the fight: opts.equips = [{ t, pos, was, items }]. The fight is run again with the same seed, so everything up to t is what
+       the player saw; from then on the fighter has the stats and effects of the new items (an Emblem's trait counts from the next round). */
+    const equips = (opts.equips || []).slice();
+    function wear(q) {
+      const u = P.find(x => x.startPos === q.pos && !x.clone && x.champ), src = playerBoard.find(x => x.pos === q.pos); if (!u || !u.alive || !src) return;
+      const a = makeUnit({ ...src, items: q.was }, 'P', 0, pT, CL), b = makeUnit({ ...src, items: q.items }, 'P', 0, pT, CL), old = u.items;
+      ['armor', 'mr', 'amp', 'ap', 'adp', 'asB', 'critDmg', 'vamp', 'manaRegen', 'manaOnAtk', 'asRamp', 'drBase0'].forEach(k => { u[k] = (u[k] || 0) + (b[k] || 0) - (a[k] || 0); });
+      u.armor0 += b.armor - a.armor; u.mr0 += b.mr - a.mr; u.crit = Math.min(100, u.crit + b.crit - a.crit);
+      const hp = b.maxHp - a.maxHp; u.maxHp += hp; u.hp = Math.max(1, u.hp + hp); if (u.maxMana) u.mana = Math.min(u.maxMana, u.mana + Math.max(0, b.mana - a.mana));
+      u.precision = u.precision || b.precision; if (b.manaMult) u.manaMult = b.manaMult; u.items = b.items; Object.assign(u.flags, b.flags);
+      const fresh = id => b.items.includes(id) && !old.includes(id);
+      if (fresh('crownguard')) addShield(u, u.maxHp * 0.2, 8);
+      if (fresh('evenshroud') && t < 15) { u.armor += 15; u.mr += 15; }
+      if (fresh('quicksilver')) u.unstop = t + 18;
+      if (fresh('hand-of-justice')) { const hi = hpPct(u) >= 0.5, d = hi ? 36 : 18; u.adp += d; u.ap += d; u.st.hojHi = hi; }
+      setAd(u); setAs(u);
+    }
     let lastSec = 0;
     while (t < MAX_T) {
-      t += DT;
+      t += DT; while (equips.length && t >= equips[0].t) wear(equips.shift());
       const sec = Math.floor(t + 1e-6); if (sec > lastSec) { lastSec = sec; second(sec); traitSecond('P', sec); traitSecond('E', sec); }
       all.forEach(u => { // Nunu & Willump: the disco ball slowly rolls into enemies, hitting every enemy it passes through (speed/size: model)
         if (!u.alive || !u.ball) return; const b = u.ball; b.cd -= DT; if (b.cd > 0) return; b.cd = b.spd;
@@ -1025,8 +1064,13 @@
         if (!foes(u).length) break;
         if (!u.target || !u.target.alive || u.target.untarg > t) { const prev = u.target; u.target = pickTarget(u); u.chase = 0; if (u.hookshot && prev && !prev.alive && u.target) { const from = xy(u); moveTo(u, u.target); fx('dash', u, { p: from, q: xy(u) }); exec(u, u.hookshot, u.target); } else if (u.dashNew && prev && u.target && dist(u, u.target) > u.range) { const from = xy(u); moveTo(u, u.target); fx('dash', u, { p: from, q: xy(u) }); } } // Camille: "When the target dies, hookshot to the next one"
         if (!u.target) continue;
-        if (dist(u, u.target) > u.range && u.st.atk > 0 && (u.chase || 0) >= 1) { u.target = pickTarget(u); u.chase = 0; if (!u.target) continue; } // chase 1 hex, then switch to the closest enemy
+        if (dist(u, u.target) > u.range) {
+          if (u.met !== u.target || u.chase >= 1) { if (u.moveCd <= DT) { u.target = pickTarget(u); u.chase = 0; if (u.met !== u.target) u.met = null; } } // on the way: whoever is closest now
+          else { const near = pickTarget(u); if (near && dist(u, near) <= u.range) { u.target = near; u.chase = 0; } }
+          if (!u.target) continue;
+        }
         if (dist(u, u.target) <= u.range) {
+          u.met = u.target; u.chase = 0; if (u.moveCd > 0) { u.moveCd -= DT; if (u.walked) continue; } u.walked = false; // it arrives before it strikes
           if (u.maxMana && u.mana >= u.maxMana) { cast(u); continue; }
           if (u.noAttack) continue;
           u.atkCd -= DT;
@@ -1034,10 +1078,8 @@
         } else {
           u.moveCd -= DT;
           if (u.moveCd <= 0) {
-            const o = occ(); const d0 = dist(u, u.target); let best = null, bd = d0;
-            nbrs(u.r, u.c).forEach(([y, x]) => { if (o.has(y * 7 + x)) return; const d = dist({ r: y, c: x }, u.target); if (d < bd) { bd = d; best = [y, x]; } });
-            if (!best) { const side = nbrs(u.r, u.c).filter(([y, x]) => !o.has(y * 7 + x) && dist({ r: y, c: x }, u.target) === d0); if (side.length) best = TL.pick(side); } // blocked: path around
-            if (best) { u.r = best[0]; u.c = best[1]; u.moveCd = MOVE_T; if (u.st.atk > 0) u.chase = (u.chase || 0) + 1; }
+            const best = nextHex(u);
+            if (best) { u.r = best[0]; u.c = best[1]; u.moveCd = Math.max(u.moveCd, -DT) + MOVE_T; u.walked = true; if (u.met === u.target) u.chase = (u.chase || 0) + 1; } else u.moveCd = 0;
           }
         }
       }
@@ -1050,7 +1092,7 @@
     const hpf = side => { const l = all.filter(u => u.side === side); return TL.sum(l.filter(u => u.alive).map(u => u.hp)) / Math.max(1, TL.sum(l.map(u => u.maxHp))); };
     const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : !pa.length && !ea.length ? (Math.random() < 0.5 ? 'P' : 'E') : hpf('P') >= hpf('E') ? 'P' : 'E';
     if (rec) snap(t);
-    return { winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
+    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).map(s => ({ side: s, ...SIDE[s].spotAt })), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
   }
 
 
@@ -1098,6 +1140,7 @@
       });
       el.querySelector('.ar-time').textContent = f.t.toFixed(1) + 's' + (f.t > OT ? ' 연장전' : '');
       if (f.n) o.onMeter && o.onMeter(f.n);
+      o.onFrame && o.onFrame(f);
       if (!done) view3d?.frame(f, speed);
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
@@ -1106,8 +1149,18 @@
       clearInterval(timer); const from = i, t0 = performance.now(); timer = setInterval(() => { const due = from + (performance.now() - t0) / 100 * speed; for (let n = 0; n < 8 && i < due && !done; n++) step(); }, 50 / speed);
     }
     el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; start(); });
-    draw(res.frames[0]); start();
-    return { stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p) };
+    draw(res.frames[0]); start(); if (o.from) { i = Math.min(o.from, res.frames.length - 1); draw(res.frames[i]); start(); }
+    /* The same fight with another ending (an item was put on): goes on from the frame on screen. False when units appear that are not drawn yet. */
+    function swap(next) {
+      if (done || next.units.some(u => !nodes[u.id] || U[u.id].champ !== u.champ)) return false;
+      next.units.forEach(u => {
+        const was = U[u.id], n = nodes[u.id]; U[u.id] = u; if (u.maxHp === was.maxHp && String(u.items) === String(was.items)) return;
+        const bar = n.querySelector('.ub'), head = bar.style.getPropertyValue('--head'); bar.insertAdjacentHTML('afterend', TL.ui.unitBar({ star: u.monster ? 0 : u.star, maxHp: u.maxHp, hasMana: !!u.maxMana, items: u.items })); bar.remove();
+        if (head) n.querySelector('.ub').style.setProperty('--head', head); Object.assign(parts[u.id], { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), was: {} });
+      });
+      res = next; return true;
+    }
+    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];

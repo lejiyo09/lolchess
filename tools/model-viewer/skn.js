@@ -2,6 +2,7 @@
    CommunityDragon has no skeletons or clips, so the whole figure moves as one piece (CLIPS below). */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadBuiltIn } from './instruments.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 async function bytes(url) { const r = await fetch(url); if (!r.ok) throw new Error('skn ' + r.status); return r.arrayBuffer(); }
@@ -51,7 +52,7 @@ async function loadPicture(desc) {
 }
 
 /* src: GLB url, or a description of a CommunityDragon mesh / picture (js/cdragon-models.js) */
-export const loadModel = src => typeof src === 'string' ? loadGlb(src) : src.picture ? loadPicture(src) : loadSkn(src);
+export const loadModel = src => typeof src === 'string' ? (src.startsWith('builtin:') ? Promise.resolve(loadBuiltIn(src.slice(8))) : loadGlb(src)) : src.picture ? loadPicture(src) : loadSkn(src);
 
 /* Bytes of a GLB, unpacked if it is one of the packed files (tools/pack_models.mjs: gzip). The app keeps its own files in the browser (js/preload.js). */
 async function glbBytes(url) {

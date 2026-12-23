@@ -599,7 +599,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('#sFight'); await p.waitForTimeout(400);
     ok('실전 전투 화면 (아레나 + 유닛 + 시간)', (await p.$$('#sArena .ar-u')).length >= 4 && /s/.test(await p.innerText('.ar-time')));
     await p.$eval('[data-sp="skip"]', e => e.click()); await p.waitForTimeout(150);
-    ok('전투 종료 → 결과 + 피해량 미터', !(await p.$eval('#sBattleRes', e => e.hidden)) && (await p.evaluate(() => { document.querySelector('#sRecap').click(); return document.querySelectorAll('#sMeter .dm-row').length; })) >= 1);
+    ok('전투 종료 → 결과 + 피해량 미터', (await p.evaluate(() => new Set([...document.querySelectorAll('#sArena .ar-u:not(.dead)')].map(n => n.classList.contains('en'))).size <= 1)) && (await p.evaluate(() => { document.querySelector('#sRecap').click(); return document.querySelectorAll('#sMeter .dm-row').length; })) >= 1);
     await p.click('#sBattleDone'); await p.waitForTimeout(150);
     const h = await p.evaluate(() => TL.state.sim.history.at(-1));
     ok('결과 적용 → PvP 기록(상대 이름·전투 엔진)', h.type === 'pvp' && h.battle && /Bot/.test(h.vs), JSON.stringify(h));

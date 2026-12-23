@@ -57,36 +57,50 @@
     if (!drag) return; const d = drag; drag = null; root?.classList.remove('is-drag'); setTimeout(() => root?.querySelectorAll('.drop').forEach(n => n.classList.remove('drop'))); d.ghost?.remove(); d.node.classList.remove('held');
     if (d.u) { d.node.style.removeProperty('--dx'); d.node.style.removeProperty('--dy'); cur?.d3?.put(d.u.id, { at: root?.querySelector(`[data-uid="${d.u.id}"]`)?.unit3d?.at || d.u.at }); cur?.d3?.put(d.u.id, null); }
   }
+  const mouse = [innerWidth / 2, innerHeight / 2]; addEventListener('pointermove', e => { mouse[0] = e.clientX; mouse[1] = e.clientY; }, { passive: true });
   document.addEventListener('dragover', follow); addEventListener('dragend', release); addEventListener('drop', release, true); // before the drop redraws the board
 
   /* Tacticians: the River Sprite for everyone. Right-click sends the player's own one walking, as in the game. */
   const TAC = { me: { at: [1195, 1890], to: null }, op: { at: [2810, 2130] } }, SPEED = 720; // game units per second
   const COLORS = ['#e07a2e', '#8f8cff', '#36c5d8', '#e6c93a', '#e45fae', '#49c26b', '#b06be8', '#dd4d43'];
   const plate = t => `<div class="ig-tac ${t.me ? 'me' : 'op'}" data-tac="${t.me ? 'me' : 'op'}"><span class="ig-tacpic"><img src="${TL.img.tactician('1') || ''}" alt="" draggable="false"></span><span class="ig-plate"><small>${TL.esc(t.name)}</small><b>${t.level}</b><i><u style="width:${TL.clamp(t.hp, 0, 100)}%;background:${COLORS[(t.color || 0) % 8]}"></u></i></span></div>`;
-  function seat(el, at) { const p = cur.view.at(at[0], 0, at[1]), c = cur.view.crop; el.style.left = p.x / c.w * 100 + '%'; el.style.top = p.y / c.h * 100 + '%'; }
+  function seat(el, at) { /* on the field */ const p = cur.view.at(at[0], 0, at[1]), c = cur.view.crop; el.style.left = p.x / c.w * 100 + '%'; el.style.top = p.y / c.h * 100 + '%'; }
   let walking = 0;
   function walk(now, last = now) {
-    const t = TAC.me, el = root?.querySelector('[data-tac=me]'); walking = 0; if (!t.to) return;
+    const t = TAC.me, el = root?.querySelector('[data-tac=me]'); walking = 0; if (!t.to || t.fly) return;
     const dx = t.to[0] - t.at[0], dz = t.to[1] - t.at[1], left = Math.hypot(dx, dz), step = Math.min(left, (now - last) / 1000 * SPEED), end = left <= step + 1;
     if (left) t.at = end ? t.to : [t.at[0] + dx / left * step, t.at[1] + dz / left * step];
     if (left > 1) t.angle = Math.atan2(dx, -dz); if (end) t.to = null;
     if (el && cur) { seat(el, t.at); cur.d3?.put('tac:me', { at: t.at, run: !end, angle: t.angle }); }
-    if (!end) walking = requestAnimationFrame(n => walk(n, now));
+    touch(); if (!end) walking = requestAnimationFrame(n => walk(n, now));
   }
+  /* Loot orbs on the player's field: a click sends the tactician there, reaching one opens it */
+  let orbs = [], openOrb = null;
+  const orbNode = id => root?.querySelector(`[data-orb="${id}"]`);
+  function touch() { orbs.slice().forEach(o => { if (o.air > performance.now() || Math.hypot(o.at[0] - TAC.me.at[0], o.at[1] - TAC.me.at[1]) > 115 || o.stuck) return; const n = orbNode(o.id), got = openOrb?.(o.id); if (!got) { o.stuck = true; setTimeout(() => { o.stuck = false; }, 2500); return; } orbs = orbs.filter(x => x !== o); if (n) burst(n, o.at, got); }); }
+  function shove(t, k, to) { const from = t.at.slice(); TL.tactician.leap(from, [TL.clamp(to[0], 1130, 2870), TL.clamp(to[1], 1000, 3000)], { ms: 320, high: .18 }, o => { t.at = o.at; const n = root?.querySelector(`[data-tac=${k}]`); if (n && cur) { seat(n, o.at); cur.d3?.put('tac:' + k, { at: o.at, y: o.y, angle: t.angle }); } }); }
+  function burst(n, at, got) { // it pops into light; items float up, gold jumps out as coins
+    n.remove(); const b = document.createElement('div'); b.className = 'orb-pop'; b.innerHTML = '<i></i>' + '<s></s>'.repeat(7) + got.map(([k, v], i) => k === 'gold' ? Array.from({ length: Math.min(12, v + 2) }, (_, j) => `<u style="--a:${(j * 137 % 360)}deg;--d:${(j % 4) * 40}ms"></u>`).join('') : k === 'item' ? `<b style="--i:${i}">${TL.ui.item(v)}</b>` : `<b style="--i:${i}"><img src="${(window.TFT_CONSUMABLE_ASSETS || {})[v] || ''}" alt=""></b>`).join('');
+    const l = fxLayer(); if (!l) return; l.append(b); seat(b, at); setTimeout(() => b.remove(), 1300);
+  }
+  function fxLayer() { const host = cur?.field; if (!host) return null; let l = host.querySelector('.ar-orbfx'); if (!l) { l = document.createElement('div'); l.className = 'ar-orbfx'; host.append(l); } return l; } // on the field itself, so a redraw does not cut it short
+  function goTo(at) { TAC.me.to = [TL.clamp(at[0], 1010, 2990), TL.clamp(at[1], 1000, 3000)]; mark(root.querySelector('.ig-tacs'), m => seat(m, TAC.me.to)); if (!walking) walk(performance.now()); }
   function mark(into, place) { const m = document.createElement('i'); m.className = 'ig-go2'; m.innerHTML = '<b></b><b></b><b></b>'; into.append(m); place(m); setTimeout(() => m.remove(), 450); } // where the player was sent
   function onRightClick(e) {
     const el = e.target.closest?.('.ig'); if (!el || el !== root || e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.hud-top,.ig-sel,.modal,.tft-tools,.ig-overlay>*,[class*=choice]')) return;
     if (root.querySelector('.cc')) { e.preventDefault(); e.stopPropagation(); return TL.concert.go(e.clientX, e.clientY); }
     if (!cur?.field.isConnected || !root.querySelector('[data-tac=me]')) return;
-    e.preventDefault(); e.stopPropagation(); const [x, z] = toGround(e.clientX, e.clientY); TAC.me.to = [TL.clamp(x, 1010, 2990), TL.clamp(z, 1000, 3000)];
-    mark(root.querySelector('.ig-tacs'), m => seat(m, TAC.me.to));
-    if (!walking) walk(performance.now());
+    e.preventDefault(); e.stopPropagation(); const [x, z] = toGround(e.clientX, e.clientY); goTo([x, z]);
   }
   document.addEventListener('contextmenu', onRightClick, true);
   // The browser's own little tooltips do not belong on the field; what they said stays readable for screen readers
   document.addEventListener('pointerover', e => { for (let n = e.target.closest?.('.ig [title]'); n; n = n.parentElement?.closest('.ig [title]')) { if (!n.getAttribute('aria-label')) n.setAttribute('aria-label', n.title); n.removeAttribute('title'); } }, true);
 
-  const POD = [[[367.5, 496.5], [385, 436], [401.5, 378.5], [417.5, 324], [432.5, 272]], [[1355.5, 209], [1366, 257], [1377, 308], [1389, 362], [1401.5, 419]]];
+  function fly(n, o, now) { // out of the monster in an arc; the light beam a second after it has landed
+    const age = o.air ? now - (o.air - 550) : 9999; if (age > 1900) return; const a = cur.view.at(o.from[0], 60, o.from[1]), b = cur.view.at(o.at[0], 60, o.at[1]), k = cur.field.clientWidth / cur.view.crop.w;
+    n.classList.add('new'); n.style.setProperty('--age', -age + 'ms'); n.style.setProperty('--fx', (a.x - b.x) * k + 'px'); n.style.setProperty('--fy', (a.y - b.y) * k + 'px');
+  }
+
   TL.ingame = {
     portrait,
     /* Adopt the freshly rendered .ig element. flipped() runs when the window switches between landscape and portrait. */
@@ -108,11 +122,12 @@
     board(el, units, view, opts = {}) {
       const at = pos => opts.flip ? [3 - Math.floor(pos / 7), 6 - pos % 7] : [4 + Math.floor(pos / 7), pos % 7];
       el.innerHTML = Array.from({ length: 28 }, (_, pos) => {
-        const u = units.find(x => x.pos === pos), [r, c] = at(pos);
+        const u = units.find(x => x.pos === pos), [r, c] = at(pos), o = !u && (opts.objects || []).find(x => x.pos === pos);
+        if (o) return `<button type="button" class="hex occ ig-obj ${o.kind}" style="${view.style(r, c)};z-index:${10 + r * 2}" data-pos="${pos}" data-uid="${o.id}" draggable="true" title="${TL.esc(o.name)}" data-sell="${TL.esc(o.name)}" aria-label="${TL.esc(o.name)}"><span class="ig-hit"></span><span class="ar-mon">${TL.esc(o.name.slice(0, 2))}</span>${o.hp ? TL.ui.unitBar({ star: o.star || 0, maxHp: o.hp, hasMana: false, items: [] }) : ''}</button>`;
         return `<button type="button" class="hex ${u ? 'occ cost-' + TL.data.champ(u.champ)?.cost : 'empty'} ${u && opts.selected === u.id ? 'sel' : ''}" style="${view.style(r, c)};z-index:${10 + r * 2}" data-pos="${pos}" ${attrs(u, opts) || `aria-label="${Math.floor(pos / 7) + 1}행 ${pos % 7 + 1}열"`}>${u ? body(u) : '<span class="ig-hit"></span>'}</button>`;
       }).join('');
       TL.board.wire(el, { ...opts, onDrag });
-      return units.map(u => hold({ id: u.id, champ: u.champ, star: u.star, side: opts.flip ? 'E' : 'P', at: view.centre(...at(u.pos)), node: el.querySelector(`[data-uid="${u.id}"]`) }));
+      return [...units, ...(opts.objects || [])].map(u => hold({ id: u.id, champ: u.champ, monster: u.kind && !u.champ, name: u.name, star: u.star || 1, side: opts.flip ? 'E' : 'P', at: view.centre(...at(u.pos)), node: el.querySelector(`[data-uid="${u.id}"]`) }));
     },
     bench(el, bench, view, opts = {}) {
       el.innerHTML = bench.map((u, i) => `<div class="slot ${u ? 'occ cost-' + TL.data.champ(u.champ)?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" style="${view.box(view.bench(i, opts.flip), 187)};z-index:${opts.flip ? 5 : 26}" data-slot="${i}" ${attrs(u, opts)} tabindex="0">${u ? body(u) : '<span class="ig-hit"></span>'}</div>`).join('');
@@ -125,18 +140,50 @@
       return list.map((m, i) => ({ id: 'mon' + i, monster: true, name: m.monster.name, star: 1, side: 'E', at: view.centre(3 - Math.floor(m.pos / 7), 6 - m.pos % 7), node: el.querySelector(`[data-mon="${i}"]`) }));
     },
     onItemDrag,
+    orbs(list, open) {
+      openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
+      el.innerHTML = orbs.map(TL.orbs.html).join(''); orbs.forEach(o => { const n = orbNode(o.id); seat(n, o.at); fly(n, o, now); }); if (orbs.length && !walking) touch();
+      el.onclick = e => { const o = orbs.find(x => x.id === e.target.closest('[data-orb]')?.dataset.orb); if (o) goTo(o.at); };
+    },
+    orbDrop(o, from) { const now = performance.now(), x = { ...o, from, air: now + 550 }; orbs.push(x); const el = root?.querySelector('.ig-orbs'); if (!el || !cur || !document.querySelector('.ig:not(.ig-scout)')) return; el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); const n = orbNode(o.id); seat(n, o.at); fly(n, x, now); setTimeout(() => { if (!walking) touch(); }, 600); },
+    /* The player's own fighters take items: dropped on them, or clicked after picking an item. Closest one under the pointer. */
+    fighters(nodes, units, onClick, onDrop) {
+      const el = root, near = e => { let best = null, bd = 70 * (parseFloat(getComputedStyle(el).getPropertyValue('--u')) || 1) * 1.2; units.forEach(u => { const n = nodes?.[u.id]; if (u.side !== 'P' || !u.champ || u.clone || !n || n.classList.contains('dead')) return; const b = n.getBoundingClientRect(), d = Math.hypot(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height * .1); if (d < bd) { bd = d; best = u; } }); return best; };
+      const skip = e => e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.ig-sel,.modal,.tft-tools,.slot.occ,.orb');
+      el.ondragover = e => { if (!skip(e)) e.preventDefault(); };
+      el.ondrop = e => { if (skip(e) || e.defaultPrevented) return; let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } const u = near(e); if (u) { e.preventDefault(); onDrop(d, u); } };
+      el.onclick = e => { if (skip(e)) return; const u = near(e); if (u) onClick(u); };
+    },
     /* d3: whatever draws the units outside the fight. me / op: { name, level, hp, color } */
     tacticians(d3, view, field, me, op) {
       cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); el.innerHTML = list.map(plate).join('');
       return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); return { id: 'tac:' + k, tactician: true, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
     },
-    plate, mark,
+    plate, mark, TAC,
+    act(who, name, o) { const t = TAC[who]; if (t?.fly || t?.to && !o?.force) { if (!o?.force) return; } cur?.d3?.act('tac:' + who, name, o); },
+    /* Back from the stage: out of black, a portal opens on the far side, the player's tactician flies out of it and lands on the stone by the bench */
+    arrive() {
+      const T = TL.tactician, me = TAC.me, G = cur?.view.arena.portal; if (!cur || !G) return; const field = cur.field, dark = document.createElement('i'); dark.className = 'tac-dark'; root.append(dark); setTimeout(() => dark.remove(), 700);
+      me.to = null; me.fly = true; me.at = G.at.slice(); const el = () => root?.querySelector('[data-tac=me]'), hide = h => { const n = el(); if (n) n.style.visibility = h ? 'hidden' : ''; }; hide(true); cur.d3?.put('tac:me', { at: me.at, y: -9 });
+      setTimeout(() => T.portal(fxLayer(), cur.view, G.at, 2650), 420);
+      root.classList.add('arriving'); setTimeout(() => root?.classList.remove('arriving'), 3200);
+      setTimeout(() => { if (cur?.field.isConnected) cur.d3?.act('tac:me', T.who().land, { fit: 1.25 }); T.leap(G.at, G.land, { ms: 1050, high: 1.5 }, o => { me.at = o.at; me.angle = o.angle; const n = el(); hide(false); if (n && cur) { seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:me', { at: o.at, y: o.y, angle: o.angle }); } if (o.done) { me.fly = false; me.angle = 2.6; cur?.d3?.put('tac:me', { at: o.at, angle: me.angle }); touch(); if (me.to && !walking) walk(performance.now()); } }); }, 720);
+    },
+    /* The winner's boom. won: by the player; units: [[x, z]] that still stand; stage: damage of the stage; onHit(total) */
+    boom(won, units, stage, onHit) {
+      if (!cur) return; const T = TL.tactician, w = T.who(), [a, b] = won ? [TAC.me, TAC.op] : [TAC.op, TAC.me], A = won ? 'me' : 'op', Z = won ? 'op' : 'me', d3 = cur.d3; if (!won) { TAC.me.to = null; TAC.me.fly = true; setTimeout(() => { TAC.me.fly = false; if (TAC.me.to && !walking) walk(performance.now()); }, 2300); } // hit: it cannot walk for a moment
+      const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a);
+      T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { d3?.act('tac:' + Z, w.hurt); if (last) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], l = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / l * 80, b.at[1] + dz / l * 80]); } onHit?.(n, last); } });
+    },
     /* The fight begins: whatever unit is still in the player's hand goes back to where it stood */
     letGo() { if (drag?.u) { release(); } },
     /* One treasure over its stone cup per 10 gold (at most 5): the client's own model, drawn for each cup with the game camera.
        Corner of each picture on the 1920×1080 screen: mine from the bottom up, the opponent's from the top down. */
+    canEmote: () => !!(cur && root?.isConnected || TL.concert.me),
+    emoteWheel() { const b = root.getBoundingClientRect(); TL.tactician.emotes(root, [TL.clamp(mouse[0] - b.left, 130, b.width - 130), TL.clamp(mouse[1] - b.top, 110, b.height - 110)], name => { if (TL.concert.me) TL.concert.act(name); else { TAC.me.to = null; TAC.me.angle = .35; cur?.d3?.put('tac:me', { at: TAC.me.at, angle: .35 }); cur?.d3?.act('tac:me', name); } }); },
     gold(view, mine, theirs) {
-      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = POD[away ? 1 : 0][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${8100 / c.w}%;height:${5800 / c.h}%;background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');
+      const G = view.arena.gold;
+      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = G[away ? 'theirs' : 'mine'][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${G.w * 100 / c.w}%;height:${G.h * 100 / c.h}%;background-image:url(${G.sheet});background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');
       return row(mine, false) + (theirs == null ? '' : row(theirs, true));
     },
   };

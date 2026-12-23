@@ -4,7 +4,7 @@ import { loadModel, loadClips } from './skn.js';
 import { pickClips } from './clips.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-const MOVE = 0.45; // same as the CSS transition of .ar-u, so health bars stay attached
+const MOVE = 0.42; // same as the CSS transition of .ar-u, so health bars stay attached. A hex takes 0.385 s: the next step starts before this one ends, so nobody stops in between
 const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept ready; about 6 MB each
 const protos = new Map(); // key → Promise<proto>, oldest first
 let renderer = null, active = null, quality = 0;
@@ -48,7 +48,9 @@ async function loadProto(url, scale = 1, height = 0) {
   // and the like, whose models come in any size. The limits catch models in other units, and Baron.
   const tall = height || THREE.MathUtils.clamp(m.height * scale / 2.12, 0.3, 2.1);
   const dance = typeof url === 'string' && gltf.asset?.extras?.also?.includes('.dance') ? () => loadClips(url, '.dance').then(c => { clips.dance = pickClips(c).dance; }) : null; // a file of its own: only the end of a fight needs it
-  return { root, clips, dance, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
+  const also = typeof url === 'string' && gltf.asset?.extras?.also || [], named = Object.fromEntries(gltf.animations.map(c => [c.name, c])); // every clip by its name, for tacticians
+  const more = () => Promise.all(['.more', '.dance'].filter(x => also.includes(x)).map(x => loadClips(url, x).then(l => l.forEach(c => { named[c.name] = c; })).catch(() => {})));
+  return { root, clips, dance, named, more, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
 }
 function getProto(key, load, scale, height) {
   let p = protos.get(key);
@@ -77,7 +79,7 @@ function trimCache(used) {
 
 class Actor {
   constructor(proto, unit) {
-    this.unit = unit; this.clips = proto.clips; this.fit = proto.fit;
+    this.unit = unit; this.clips = proto.clips; this.named = proto.named; this.fit = proto.fit;
     this.group = new THREE.Group();
     this.model = cloneSkinned(proto.root); this.model.position.set(-proto.cx, -proto.floor, -proto.cz);
     this.body = new THREE.Group(); this.body.add(this.model); this.group.add(this.body);
@@ -105,6 +107,8 @@ class Actor {
     this.pos = { x: p.x, y: p.z }; this.to = { ...this.pos }; this.from = { ...this.pos }; this.lift = p.y || 0; if (p.angle != null) this.want = p.angle;
     const was = this.moving; this.moving = 0; this.walking = !!p.run; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
+  /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
+  act(name, o = {}) { const c = this.named[name]; if (c) this.play('act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); }
   attack() {
     if (!this.alive || this.busy > 0 || !this.clips.attack.length) return;
     const clip = this.clips.attack[this.swing++ % this.clips.attack.length];
@@ -129,8 +133,8 @@ class Actor {
     if (this.moving > 0) {
       this.moving = Math.max(0, this.moving - dt); const k = 1 - this.moving / MOVE;
       this.pos.x = this.from.x + (this.to.x - this.from.x) * k; this.pos.y = this.from.y + (this.to.y - this.from.y) * k;
-      if (!this.moving && this.state === 'run') this.loop();
-    }
+      if (!this.moving && this.state === 'run') this.rest = 0.12; // a new step may follow at once
+    } else if (this.rest > 0 && (this.rest -= dt) <= 0 && this.state === 'run' && !this.walking) this.loop();
     let d = (this.want - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     this.angle += d * Math.min(1, dt * 12); this.body.rotation.y = this.angle;
     if (!this.alive && (this.gone += dt * speed) > (this.clips.death ? 1.8 : 0.2)) this.group.visible = false;
@@ -232,6 +236,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
       held.forEach((p, id) => actors.get(id)?.put(p));
     },
     put(id, p) { if (p) held.set(id, p); else held.delete(id); const a = actors.get(id); if (a && p) a.put(p); },
+    act(id, name, o) { actors.get(id)?.act(name, o); },
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
@@ -250,6 +255,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     ready(u, a);
+    if (u.tactician && proto.more) { const m = proto.more; proto.more = null; idle().then(m); }
     if (!still && proto.dance) setTimeout(() => { if (!stopped) loadDance(proto).then(() => { if (a.dancing) a.loop(); }); }, 1500);
   }
   units.forEach(u => add(u, false));

@@ -4,7 +4,7 @@
 .ig.ig-full{position:fixed;inset:0;height:auto;min-height:0;z-index:50}
 body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig button{font-family:inherit}
-.ig-vs,.ig-mp,.ig-overlay>*,.ig-sel,.ig-go,.ig-result,.ig .ar-bar{zoom:var(--z)}
+.ig-vs,.ig-mp,.ig-overlay>*,.ig-sel,.ig-go,.ig .ar-bar{zoom:var(--z)}
 
 /* ---- arena ---- */
 .ig-stage{position:absolute;left:50%;top:0;height:min(100cqh,75cqw);aspect-ratio:1920/1080;transform:translateX(-50%)}
@@ -51,7 +51,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ub-it .ii{display:block;width:calc(24 * var(--p));height:calc(24 * var(--p));border:0;border-radius:0;box-shadow:none}
 .ub-it .ii img{width:100%;height:100%}
 .ig-name{display:none}
-.ig-gold{position:absolute;background:url(../assets/ui/gold-pods.webp) 0 0/500% 200% no-repeat;animation:goldin .35s ease-out}@keyframes goldin{from{opacity:0;translate:0 -18%}}
+.ig-gold{position:absolute;background:0 0/500% 200% no-repeat;animation:goldin .35s ease-out}@keyframes goldin{from{opacity:0;translate:0 -18%}}
 .ig-count{position:absolute;left:50.3%;top:25.6%;transform:translate(-50%,-50%) scaleY(.82);display:flex;align-items:center;gap:.16em;font-size:calc(104px * var(--u));font-weight:900;letter-spacing:-.02em;color:#1b1c0ea6;pointer-events:none}
 .ig-count i{width:calc(112px * var(--u));height:calc(112px * var(--u));background:currentColor;clip-path:path('M0 0');display:none}
 .ig-count.over{color:#8c1f12c9}
@@ -60,9 +60,6 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig .combat-panel{display:contents}
 .ig .ar-bar{position:fixed;margin:0;right:14px;bottom:82px;gap:3px;z-index:4;padding:5px;background:#0b1518d9;border:1px solid var(--line);border-radius:4px}
 .ig .ar-time{min-width:36px;text-align:center}
-.ig-result{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:12;margin:0!important;padding:8px 30px!important;border:0!important;border-radius:0!important;background:linear-gradient(90deg,transparent,#08222bee 20% 80%,transparent)!important;color:#cde!important;font-size:12px;white-space:nowrap;text-align:center}
-.ig-result b{display:block;font-size:26px;letter-spacing:.12em;color:#8fe3f0}.ig-result.l{background:linear-gradient(90deg,transparent,#2c0d10ee 20% 80%,transparent)!important}.ig-result.l b{color:#ff8a7a}
-.ig-result[hidden]{display:none!important}
 .ig #sMeter[hidden]{display:none}
 
 /* ==== HUD: the client's own textures, loaded from CommunityDragon, at the client's own coordinates (tftunitshop, tftstage, tfttraittracker,
@@ -314,12 +311,12 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .fx-device{background:url(../assets/ui/fx-hype.webp) center bottom/contain no-repeat;transform-origin:50% 90%;transition:transform .12s;filter:drop-shadow(0 .3em .3em #0009)}
 .fx-table{background:url(../assets/ui/fx-turntable.webp) center bottom/contain no-repeat;filter:drop-shadow(0 .3em .3em #0009)}
 .fx-num{container-type:inline-size;display:flex;justify-content:center;align-items:flex-start;white-space:nowrap}.fx-num b{font-size:24cqw;line-height:1;color:#fff;text-shadow:0 .08em .12em #000,0 0 .2em #000}
-.fx-lava{background:url(../assets/ui/fx-lava.webp) center/100% 100% no-repeat;transition:left .45s linear,top .45s linear,opacity .4s;animation:fxLava 2.4s ease-in-out infinite alternate}@keyframes fxLava{to{filter:brightness(1.45)}}
-.fx-pad .p0{fill:#2a1450b8}.fx-pad .ln{fill:none;stroke:#ecdcae;stroke-width:2.5;stroke-linejoin:round}.fx-pad .s0{fill:#f7a08f}.fx-pad .s1{fill:#ffe59a}.fx-pad .s2{fill:#fffbe0}.fx-pad :is(.s0,.s1,.s2){stroke:inherit;filter:drop-shadow(0 0 12px #ffd98acc)}
+.fx-lava{background:url(../assets/ui/fx-lava.webp) center/100% 100% no-repeat;transition:left .42s linear,top .42s linear,opacity .4s;animation:fxLava 2.4s ease-in-out infinite alternate}@keyframes fxLava{to{filter:brightness(1.45)}}
+.fx-pad .p0{fill:#3f2d70ee}.fx-pad .ln{fill:none;stroke:#efe2b8;stroke-width:2.2;stroke-linejoin:round}.fx-pad .s0{fill:#f7a0a8}.fx-pad .s1{fill:#ffeaa6}.fx-pad .s2{fill:#fffbe0}.fx-pad :is(.s0,.s1,.s2){stroke:inherit;filter:drop-shadow(0 0 12px #ffd98acc)}
 .fx-fan i{position:absolute;inset:0;background:center bottom/contain no-repeat;animation:fxFan .62s ease-in-out infinite alternate}.fx-fan.f1 i{background-image:url(../assets/ui/fx-fan1.webp)}.fx-fan.f2 i{background-image:url(../assets/ui/fx-fan2.webp)}@keyframes fxFan{from{transform:rotate(-7deg)}to{transform:translateY(-16%) rotate(8deg)}}
 .fx-disco{animation:fxIn .5s}.fx-disco polygon{stroke-width:9;stroke-linejoin:round;animation:fxTile 1.6s ease-in-out infinite alternate}.fx-disco .base{fill:#a7629ba6;stroke:#e9a6ff66;animation:none}
 .fx-disco .v{fill:#c486c03d;stroke:#c486c03d}.fx-disco .p{fill:#c05cf0;stroke:#d58bff}.fx-disco .o{fill:#ffa890;stroke:#ffd2b8}@keyframes fxTile{from{opacity:.15}to{opacity:.72}}@keyframes fxIn{from{opacity:0}}
-.fx-ball{transition:left .45s linear,top .45s linear;border-radius:50%;filter:drop-shadow(0 0 14px #ff8bf0)}.fx-ball[hidden]{display:none}
+.fx-ball{transition:left .42s linear,top .42s linear;border-radius:50%;filter:drop-shadow(0 0 14px #ff8bf0)}.fx-ball[hidden]{display:none}
 .fx-ball i{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:repeating-linear-gradient(90deg,#fff0 0 11%,#5a2a8a88 11% 12.5%),repeating-linear-gradient(0deg,#fff0 0 11%,#5a2a8a88 11% 12.5%),conic-gradient(#ffd9f6,#c9a2ff,#fff,#ff9be6,#b7d7ff,#fff2c8,#d58bff,#ffd9f6);animation:fxRoll 2.2s linear infinite}@keyframes fxRoll{to{background-position:0 100%,0 100%,0 0;rotate:360deg}}
 .fx-ball b{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fffffff0 0 7%,#ffffff55 22%,#fff0 45%),radial-gradient(circle at 50% 50%,#fff0 52%,#5b1b86b0 100%)}
 .fx-band{animation:fxIn .35s}.fx-band .wall{fill:#5a1f96a8}.fx-band .ln{fill:none;stroke:#ffc23d;stroke-width:3;opacity:.9;filter:drop-shadow(0 0 4px #ff9d00)}.fx-band .nt{fill:#ffd65a;font-weight:700;text-anchor:middle;filter:drop-shadow(0 0 6px #ff9d00)}
@@ -523,3 +520,45 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .modal .pl .pl-tog:not(.on){border-color:#a8863f;background:#05090d}.modal .pl .pl-tog:not(.on) i{background:var(--t-plan) -363px -569px no-repeat,#14181d}
 /* Until the shop's large picture is there, the small one shows through, out of focus */
 .sc-soon{position:absolute;inset:-12px;background:70% 30%/70% auto;filter:blur(9px)}.sc-art img{position:relative}.sc-art img.fb{background:#0b1215}
+
+/* ==== 2.57.0: loot orbs (js/orbs.js). Shape, colours and timing from recorded games; the question marks are the client's pictures ==== */
+.ig-orbs,.ar-orbfx{position:absolute;inset:0;pointer-events:none;z-index:28}.ar-orbfx{z-index:12}
+.ig button.orb{all:unset;position:absolute;width:0;height:0;pointer-events:none}
+.orb i,.orb::before{content:"";position:absolute;left:calc(-28.5px*var(--u));top:calc(-52px*var(--u));width:calc(57px*var(--u));height:calc(57px*var(--u));box-sizing:border-box;border-radius:50%;cursor:pointer;pointer-events:auto}
+.orb::before{top:calc(-4px*var(--u));height:calc(16px*var(--u));background:radial-gradient(closest-side,#000a,#0000);pointer-events:none}
+.orb i{background:url(https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/tft_item_lootorb_icon.png) 50% 52%/62% no-repeat,radial-gradient(circle at 36% 24%,#ffffffd9 0 6%,#fff0 17%),radial-gradient(circle at 62% 86%,#ffffffb0,#fff0 22%),radial-gradient(circle,var(--in) 30%,var(--mid) 72%);border:calc(3.5px*var(--u)) solid var(--rim);box-shadow:0 0 calc(9px*var(--u)) var(--glow),inset 0 0 calc(9px*var(--u)) var(--glow);animation:orbFloat 2.4s ease-in-out infinite alternate}
+.orb-silver{--in:#3d4a5480;--mid:#66768299;--rim:#fff;--glow:#e8f6ff}.orb-blue{--in:#0a1f8ad9;--mid:#0a7de6;--rim:#27d3ff;--glow:#19b8ff}.orb-gold{--in:#7a4300d9;--mid:#e09a12;--rim:#ffe07a;--glow:#ffc22e}
+.orb-prismatic{--in:#4b2aa0d0;--mid:#c477ff;--rim:#fff;--glow:#ff9df5}.orb-prismatic i{background-image:url(https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/tft_item_lootorb_prismatic_icon.png),radial-gradient(circle at 36% 24%,#ffffffd9 0 6%,#fff0 17%),radial-gradient(circle at 62% 86%,#ffffffb0,#fff0 22%),conic-gradient(#ff8fb0cc,#ffe08acc,#8dffc4cc,#7ad0ffcc,#c79bffcc,#ff8fb0cc)}
+@keyframes orbFloat{to{translate:0 calc(-5px*var(--u))}}
+.orb b{position:absolute;left:calc(-17px*var(--u));bottom:calc(-6px*var(--u));width:calc(34px*var(--u));height:calc(300px*var(--u));background:linear-gradient(#ffe93b00,#ffee2f 30%,#fff35a);clip-path:polygon(50% 0,100% 97%,50% 100%,0 97%);transform-origin:50% 100%;opacity:0;pointer-events:none}
+.orb.new{animation:orbX .55s var(--age) cubic-bezier(.3,.6,.5,1) both}.orb.new i{animation:orbUp .55s var(--age) both,orbFloat 2.4s 1s ease-in-out infinite alternate}.orb.new b{animation:orbBeam .42s calc(1.15s + var(--age)) both}
+@keyframes orbX{from{translate:var(--fx) var(--fy)}}@keyframes orbUp{from{transform:scale(.35)}45%{transform:translateY(calc(-62px*var(--u)))}to{transform:none}}
+@keyframes orbBeam{0%{opacity:.9;transform:scaleY(.25)}25%{opacity:1;transform:none}60%{opacity:1;transform:scaleX(.55)}100%{opacity:0;transform:scaleX(.08)}}
+.orb-pop{position:absolute;width:0;height:0}.orb-pop>*{position:absolute}
+.orb-pop i{left:calc(-46px*var(--u));top:calc(-70px*var(--u));width:calc(92px*var(--u));height:calc(92px*var(--u));border-radius:50%;background:radial-gradient(closest-side,#eaffff,#7fe9f5a0 45%,#7fe9f500);animation:orbPop .5s ease-out both}@keyframes orbPop{from{transform:scale(.6)}30%{transform:scale(1.15)}to{transform:scale(1.35);opacity:0}}
+.orb-pop s{width:calc(5px*var(--u));height:calc(5px*var(--u));border-radius:50%;background:#c9fbff;box-shadow:0 0 calc(5px*var(--u)) #7fe9f5;top:calc(-26px*var(--u));animation:orbBit .9s ease-out both}
+.orb-pop s:nth-of-type(1){--x:-60px;--y:-46px}.orb-pop s:nth-of-type(2){--x:-34px;--y:-78px}.orb-pop s:nth-of-type(3){--x:4px;--y:-92px}.orb-pop s:nth-of-type(4){--x:40px;--y:-70px}.orb-pop s:nth-of-type(5){--x:64px;--y:-30px}.orb-pop s:nth-of-type(6){--x:-48px;--y:16px}.orb-pop s:nth-of-type(7){--x:46px;--y:20px}
+@keyframes orbBit{to{transform:translate(calc(var(--x)*var(--u)),calc(var(--y)*var(--u)));opacity:0}}
+.orb-pop b{left:calc((-21px + var(--i)*48px)*var(--u));top:calc(18px*var(--u));width:calc(42px*var(--u));height:calc(42px*var(--u));border:calc(2px*var(--u)) solid #8c7a4a;background:#000;animation:orbItem 1.2s ease-out both}.orb-pop b img{width:100%;height:100%;display:block}@keyframes orbItem{0%{opacity:0;transform:translateY(calc(-30px*var(--u))) scale(.6)}18%,70%{opacity:1;transform:none}to{opacity:0;transform:translateY(calc(16px*var(--u)))}}
+.orb-pop u{left:0;top:calc(-14px*var(--u));width:calc(14px*var(--u));height:calc(10px*var(--u));border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6b0,#ffd21f 45%,#c98a00);animation:orbCoin .95s var(--d) ease-out both}@keyframes orbCoin{45%{transform:rotate(var(--a)) translateX(calc(34px*var(--u))) rotate(calc(-1*var(--a))) translateY(calc(-46px*var(--u)));opacity:1}to{transform:rotate(var(--a)) translateX(calc(50px*var(--u))) rotate(calc(-1*var(--a)));opacity:0}}
+
+/* ==== 2.57.0: tacticians (js/tactician.js): portals, the boom, the emote wheel ==== */
+.tac-portal{position:absolute;z-index:3;pointer-events:none;border-radius:50%;box-shadow:0 0 calc(22px*var(--u)) calc(5px*var(--u)) #2a8cff8c;animation:tacOpen .17s cubic-bezier(.3,1.5,.6,1)}.tac-portal.shut{animation:tacOpen .22s ease-in reverse both}@keyframes tacOpen{from{transform:scale(.18);opacity:.3}}
+.tac-portal b{position:absolute;inset:0;border-radius:50%;background:50% 60%/118% 128% no-repeat;animation:tacSand 7s ease-in-out infinite alternate}@keyframes tacSand{from{background-position:20% 50%}to{background-position:80% 75%}}
+.tac-portal::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,#0000 66%,#2a2a9a80 78%,#1c38ff 88%,#1f52ff 94%,#2fc4ff 97.5%,#8fe9ff 99%,#2fc4ff00)}
+.tac-boom{position:absolute;inset:0;width:100%;height:100%;z-index:31;pointer-events:none}.tac-dark{position:absolute;inset:0;z-index:40;background:#000;pointer-events:none;animation:tacDark .5s .12s ease-out both}@keyframes tacDark{to{opacity:0}}
+.ig-tac .ig-tacpic,.cc-u .cc-pic{translate:0 calc(-1*var(--fly,0px))}
+.tac-wheel{position:absolute;z-index:60;width:0;height:0}.ig .tac-wheel button.hb{position:absolute;left:0;top:0;width:calc(150px*var(--u));height:calc(58px*var(--u));translate:-50% -50%;color:#f0e6d2;font:700 calc(21px*var(--u))/1 sans-serif;text-align:center;background:#0a1417eb;border:calc(2px*var(--u)) solid #785a28}.ig .tac-wheel button.hb:hover{background:#1e2d33;border-color:#f0d58c}.tac-wheel small{margin-right:.5em;color:#a09b8c;font-size:.75em}
+.ig .tac-wheel button.hb:nth-child(1){top:calc(-72px*var(--u))}.ig .tac-wheel button.hb:nth-child(2){left:calc(118px*var(--u))}.ig .tac-wheel button.hb:nth-child(3){top:calc(72px*var(--u))}.ig .tac-wheel button.hb:nth-child(4){left:calc(-118px*var(--u))}
+/* what traits put under the units: spotlight, Bias stage, reach of an instrument */
+.fx-spot,.fx-heart,.fx-reach{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.fx-hearts{position:absolute;inset:0}
+.fx-spot .fl{fill:#0b2f9ee6}.fx-spot .gr{fill:none;stroke:#2f6fe0;stroke-width:2;opacity:.6}.fx-spot .rm{fill:none;stroke:#19e6ff;stroke-width:8;stroke-linejoin:round;filter:drop-shadow(0 0 7px #19e6ff)}.fx-spot .rw{fill:none;stroke:#d9ffff;stroke-width:2.5;stroke-linejoin:round}
+.fx-spot .pp{fill:#eef0e4;animation:fxPaper 5.6s linear infinite}@keyframes fxPaper{0%{transform:translate(0,-34px) rotate(0);opacity:0}15%,80%{opacity:.95}100%{transform:translate(12px,30px) rotate(300deg);opacity:0}}
+.fx-heart .gl{fill:#ff7a2a55;stroke:#ff8a3a;stroke-width:12;stroke-linejoin:round;filter:blur(5px)}.fx-heart .fr{fill:#e2893c;stroke:#ffb070;stroke-width:3;stroke-linejoin:round}.fx-heart .in{fill:#5a4a30;stroke:#7a3f1e;stroke-width:3;stroke-linejoin:round}.fx-heart .ba{stroke:#a99a62;stroke-width:9;fill:none;opacity:.9}.fx-heart .tg{stroke-width:11;stroke-linecap:round;opacity:.95}
+.fx-reach polygon{fill:#35d6d018;stroke:#7df3ea;stroke-width:2.5;stroke-opacity:.5}.fx-reach .me{fill:#35d6d030;stroke-opacity:.85}
+.cc-eye{pointer-events:auto;cursor:pointer}.cc-eye:hover{filter:brightness(1.6)}.cc-u.gone{cursor:default}
+.ig-obj .ar-mon{pointer-events:none}.ig-obj.is3d .ar-mon{display:none}
+.ar-pad{position:absolute;inset:0;pointer-events:none}.ar-pad svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.has3d .ar-pad .fx-fan{display:none}
+.fx-ric{position:absolute;width:3.2%;height:.5%;border-radius:50%;rotate:var(--a);background:linear-gradient(90deg,#fff0,#ffd45a 55%,#fff);filter:drop-shadow(0 0 5px #ff9a2e)}
+.fx-rose{position:absolute;width:1.5%;aspect-ratio:1;border-radius:50% 50% 50% 0;background:radial-gradient(circle at 45% 40%,#ff9fb0 0 14%,#d6123a 30%,#7d0420 75%);filter:drop-shadow(0 0 6px #ff4a6a)}
+.ig.arriving .ig-count{opacity:0}.ig-count{transition:opacity .4s}

@@ -2,9 +2,10 @@
 'use strict';
 (function (TL) {
   const MONSTER = { '지옥의 우상': 'infernal-idol', '강철의 여인': 'the-iron-maiden', '구울': 'pentakill-ghoul', '바위 게': 'scuttle-crab', '미니언': 'minion-b', '마법사 미니언': 'minion', '돌거북': 'krug', '어스름 늑대': 'murkwolf',
-    '칼날부리': 'razorbeak', '큰 칼날부리': 'razorbeak-big', '협곡의 전령': 'riff-herald', '드래곤': 'dragon', '장로 드래곤': 'elder-dragon' };
+    '칼날부리': 'razorbeak', '큰 칼날부리': 'razorbeak-big', '협곡의 전령': 'riff-herald', '드래곤': 'dragon', '장로 드래곤': 'elder-dragon',
+    '북': 'beach-drum', '마라카스': 'beach-maracas', '드럼': 'drum', '트럼펫': 'trumpet', '오르간': 'accordion', '첼로': 'cello', '열혈 팬': 'ionic-spark-fan' };
   // Heights in hexes, measured in a Set 19 game (PvE rounds of the video the owner supplied)
-  const TALL = { minion: .38, 'minion-b': .4, krug: .58, murkwolf: .44, razorbeak: .4, 'razorbeak-big': .65, 'riff-herald': .85, dragon: .78, 'elder-dragon': .95 };
+  const TALL = { minion: .38, 'minion-b': .4, krug: .58, murkwolf: .44, razorbeak: .4, 'razorbeak-big': .65, 'riff-herald': .85, dragon: .78, 'elder-dragon': .95, 'beach-drum': .86, 'beach-maracas': 1.05, drum: .8, trumpet: .8, accordion: .95, cello: .8, 'ionic-spark-fan': .3 };
   function monsterKey(name) {
     return MONSTER[name] || null;
   }
@@ -16,7 +17,7 @@
     const [kind, id] = u.tactician ? ['tacticians', '1'] : u.monster ? ['monsters', monsterKey(u.name)] : ['champions', u.champ];
     if (!id) return null;
     if (TL.localModels.has(kind, id)) return { key: 'local:' + kind + '/' + id, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? .62 : u.monster ? TALL[id] : 0, load: async () => { const url = URL.createObjectURL(await TL.localModels.get(kind, id)); return { url, release: () => URL.revokeObjectURL(url) }; } };
-    const url = TL.models.file(kind, id); // packed model that comes with the app
+    const url = id.startsWith('beach-') ? 'builtin:' + id.slice(6) : TL.models.file(kind, id); // packed model that comes with the app
     if (url) return { key: url, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? .62 : u.monster ? TALL[id] : 0, load: async () => ({ url }) };
     const cd = kind === 'champions' && TL.cdragonModel(id);
     return cd ? { key: 'cd:' + id, scale: scaleOf(id), load: async () => ({ url: cd }) } : null;
@@ -66,10 +67,11 @@
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
-          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, side: u.side, star: u.star, x, z, at: u.at, node: u.node }; }).filter(Boolean);
+          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, x, z, at: u.at, node: u.node }; }).filter(Boolean);
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
+        act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name
         stop: close,
       };
     },

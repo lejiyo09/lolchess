@@ -23,13 +23,13 @@ function glb() {
     await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
     await fight(); await p.waitForTimeout(300);
     ok(await cv() === 0 && await p.locator('.ar-3dbtn').isHidden(), 'no models → portraits only, no 3D button');
-    ok(await p.locator('#sArena .ar-scene').count() === 1 && await p.locator('.ar-ground').count() === 0 && await p.locator('#sArena .ar-u').count() > 1, 'offline → bundled scenery without the floor texture');
-    arenaUp = true;
+    ok(await p.locator('#sArena :is(.ar-scene, .ar-flat)').count() === 1 && await p.locator('.ar-ground').count() === 0 && await p.locator('#sArena .ar-u').count() > 1, 'offline → bundled scenery without the floor texture');
+    arenaUp = true; await p.waitForTimeout(3100); // a backdrop without its floor is tried again after 3 s
     await p.evaluate(() => TL.views.sim._api.finishBattle());
     await p.evaluate(async b64 => { const u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); await TL.localModels.add([new File([u8], 'braum_(tft_set_19).glb')]); }, glb().toString('base64'));
     await fight(); ok(await p.evaluate(() => TL.state.sim.phase) === 'combat', 'second fight started'); await p.waitForSelector('#sArena .ar-u.is3d', { timeout: 15000 });
     ok(await cv() === 1, 'fight shows the 3D layer');
-    await p.waitForSelector('#sArena .ar-ground', { timeout: 5000 }); ok(await p.locator('#sArena .ar-scene').count() === 1 && await p.locator('#sArena .ar-ground').count() === 1, 'default arena painted');
+    await p.waitForSelector('#sArena :is(.ar-ground, .ar-flat)', { timeout: 5000 }); ok(await p.locator('#sArena :is(.ar-scene, .ar-flat)').count() === 1, 'default arena painted');
     const off = await p.evaluate(() => { // every living unit stands on a hex centre
       const hex = [...document.querySelectorAll('.ar-hex')].map(e => e.getBoundingClientRect()).map(b => [b.x + b.width / 2, b.y + b.height / 2, b.width]);
       const v = TL.arena.view(false), f = document.querySelector('.ar-field').getBoundingClientRect(); let worst = 0;
@@ -42,7 +42,7 @@ function glb() {
     ok(await cv() === 1 && await n3() >= 1, 'layer survives a shop action during combat');
     await p.$eval('.ar-3dbtn', e => e.click()); ok(await cv() === 0 && await n3() === 0, 'toggle off returns portraits');
     await p.$eval('.ar-3dbtn', e => e.click()); await p.waitForSelector('#sArena .ar-u.is3d'); ok(await cv() === 1, 'toggle on again');
-    await p.$eval('[data-sp=skip]', e => e.click()); await p.waitForTimeout(200); ok(await p.locator('#sBattleRes').isVisible(), 'skip to result works');
+    await p.$eval('[data-sp=skip]', e => e.click()); await p.waitForTimeout(200); ok(await p.evaluate(() => new Set([...document.querySelectorAll('#sArena .ar-u:not(.dead)')].map(n => n.classList.contains('en'))).size <= 1), 'skip to result works');
     await p.evaluate(() => TL.views.sim._api.finishBattle()); await p.waitForTimeout(200); ok(await p.locator('#sArena').count() === 0 && await p.locator('canvas.ar-3d').count() <= 1, 'fight layer removed after the round');
     await p.evaluate(() => { const s = TL.state.sim; s.phase = 'planning'; s.choices = []; TL.views.sim.render(); });
     const planned = await p.waitForSelector('.gf-board .hex.is3d', { timeout: 10000 }).then(() => true, () => false);
