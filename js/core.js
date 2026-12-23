@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.50.1';
+  const APP_VERSION = '2.51.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -137,6 +137,7 @@ window.TL = window.TL || {};
   /* ---------------- toast & modal ---------------- */
   TL.toast = (msg, kind = '') => {
     const host = TL.$('#toasts'); if (!host) return;
+    const game = !!document.querySelector('#view-sim .ig')?.offsetParent; host.classList.toggle('in-game', game); if (game) host.textContent = ''; // in a game: one plain line, never a stack of boxes
     const el = document.createElement('div'); el.className = 'toast ' + kind; el.textContent = msg; host.appendChild(el);
     setTimeout(() => el.remove(), 3200);
   };

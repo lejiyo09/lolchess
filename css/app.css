@@ -818,12 +818,6 @@ body.sim-imm main{padding:8px 10px 0}
 .tft-scoreboard .lb-hpval{min-width:0!important;text-align:right;font-size:10px;font-variant-numeric:tabular-nums;color:#e8e5d8}
 .matchup-placeholder{width:14px;height:14px;display:block}
 .tft-scoreboard .matchup-sword{justify-self:center;font-size:13px;color:#e4c36d;text-shadow:0 0 7px #e6bc5255}
-.scout-boardbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px;padding:5px 8px;border:1px solid #46527d;border-radius:7px;background:linear-gradient(90deg,#202847,#151c36);color:#e8e3d3}
-.scout-boardbar>div{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0}
-.scout-boardbar b{font-size:12px;color:#f2dfac}
-.scout-boardbar span{font-size:10px;color:#c4cce2}
-.scout-boardbar small{font-size:9px;color:#96a4ca}
-.scout-boardbar button{flex:none}
 .scout-ownhint{font-size:10px;color:#e5d09b;font-weight:700}
 .gf-board.is-scouting{min-width:0}
 .gf-board.is-scouting .board.enemy{background:linear-gradient(160deg,#141d45,#0c1230);border-color:var(--line2)}
@@ -838,8 +832,6 @@ body.sim-imm main{padding:8px 10px 0}
   .tft-scoreboard .scoreboard-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 5px}
   .tft-scoreboard .lb-row{grid-template-columns:23px minmax(0,1fr) 22px 12px;gap:3px;padding:4px 2px}
   .lb-avatar{width:22px;height:22px;font-size:9px}
-  .scout-boardbar{align-items:flex-start}
-  .scout-boardbar>div{flex-direction:column;gap:1px}
 }
 
 /* TFT Set 19 official champion splash cards: native 256x152 image ratio.

@@ -40,9 +40,9 @@ function glb() {
     ok(await p.locator('#sArena .ar-u.me:not(.is3d)').count() >= 1, 'unit without a model keeps its portrait');
     await p.evaluate(() => { document.querySelector('#sRoll')?.click(); }); await p.waitForTimeout(400);
     ok(await cv() === 1 && await n3() >= 1, 'layer survives a shop action during combat');
-    await p.click('.ar-3dbtn'); ok(await cv() === 0 && await n3() === 0, 'toggle off returns portraits');
-    await p.click('.ar-3dbtn'); await p.waitForSelector('#sArena .ar-u.is3d'); ok(await cv() === 1, 'toggle on again');
-    await p.click('[data-sp=skip]'); await p.waitForTimeout(200); ok(await p.locator('#sBattleRes').isVisible(), 'skip to result works');
+    await p.$eval('.ar-3dbtn', e => e.click()); ok(await cv() === 0 && await n3() === 0, 'toggle off returns portraits');
+    await p.$eval('.ar-3dbtn', e => e.click()); await p.waitForSelector('#sArena .ar-u.is3d'); ok(await cv() === 1, 'toggle on again');
+    await p.$eval('[data-sp=skip]', e => e.click()); await p.waitForTimeout(200); ok(await p.locator('#sBattleRes').isVisible(), 'skip to result works');
     await p.evaluate(() => TL.views.sim._api.finishBattle()); await p.waitForTimeout(200); ok(await p.locator('#sArena').count() === 0 && await p.locator('canvas.ar-3d').count() <= 1, 'fight layer removed after the round');
     await p.evaluate(() => { const s = TL.state.sim; s.phase = 'planning'; s.choices = []; TL.views.sim.render(); });
     const planned = await p.waitForSelector('.gf-board .hex.is3d', { timeout: 10000 }).then(() => true, () => false);

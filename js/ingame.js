@@ -34,7 +34,7 @@
     e.dataTransfer.setDragImage(BLANK, 0, 0);
     const label = root?.querySelector('.hs-sell span'); if (label) label.textContent = node.dataset.sell || '여기에 놓아 판매';
     const u = node.unit3d, from = u && cur && toScreen(u.at);
-    drag = { node, u, from, x: e.clientX, y: e.clientY }; root?.classList.add('is-drag'); setTimeout(() => drag?.node === node && node.classList.add('held'));
+    node.addEventListener('dragend', release, { once: true }); /* also when a redraw has replaced it */ drag = { node, u, from, x: e.clientX, y: e.clientY }; root?.classList.add('is-drag'); setTimeout(() => drag?.node === node && node.classList.add('held'));
   }
   function onItemDrag(e, node) {
     e.dataTransfer.setDragImage(BLANK, 0, 0);
@@ -49,8 +49,8 @@
     cur.d3?.put(drag.u.id, { at: toGround(drag.from[0] + dx, drag.from[1] + dy), y: 0.12 });
   }
   function release() {
-    if (!drag) return; const d = drag; drag = null; root?.classList.remove('is-drag'); d.ghost?.remove(); d.node.classList.remove('held');
-    if (d.u) { d.node.style.removeProperty('--dx'); d.node.style.removeProperty('--dy'); if (d.node.isConnected) cur?.d3?.put(d.u.id, { at: d.u.at }); cur?.d3?.put(d.u.id, null); }
+    if (!drag) return; const d = drag; drag = null; root?.classList.remove('is-drag'); setTimeout(() => root?.querySelectorAll('.drop').forEach(n => n.classList.remove('drop'))); d.ghost?.remove(); d.node.classList.remove('held');
+    if (d.u) { d.node.style.removeProperty('--dx'); d.node.style.removeProperty('--dy'); cur?.d3?.put(d.u.id, { at: root?.querySelector(`[data-uid="${d.u.id}"]`)?.unit3d?.at || d.u.at }); cur?.d3?.put(d.u.id, null); }
   }
   document.addEventListener('dragover', follow); addEventListener('dragend', release); addEventListener('drop', release, true); // before the drop redraws the board
 
@@ -68,13 +68,18 @@
     if (el && cur) { seat(el, t.at); cur.d3?.put('tac:me', { at: t.at, run: !end, angle: t.angle }); }
     if (!end) walking = requestAnimationFrame(n => walk(n, now));
   }
+  function mark(into, place) { const m = document.createElement('i'); m.className = 'ig-go2'; m.innerHTML = '<b></b><b></b><b></b>'; into.append(m); place(m); setTimeout(() => m.remove(), 450); } // where the player was sent
   function onRightClick(e) {
-    const el = e.target.closest?.('.ig'); if (!el || el !== root || !cur?.field.isConnected || !root.querySelector('[data-tac=me]') || root.querySelector('.cc') || e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.hud-top,.ig-sel,.modal,.tft-tools,.ig-overlay>*,[class*=choice]')) return;
+    const el = e.target.closest?.('.ig'); if (!el || el !== root || e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.hud-top,.ig-sel,.modal,.tft-tools,.ig-overlay>*,[class*=choice]')) return;
+    if (root.querySelector('.cc')) { e.preventDefault(); e.stopPropagation(); return TL.concert.go(e.clientX, e.clientY); }
+    if (!cur?.field.isConnected || !root.querySelector('[data-tac=me]')) return;
     e.preventDefault(); e.stopPropagation(); const [x, z] = toGround(e.clientX, e.clientY); TAC.me.to = [TL.clamp(x, 1010, 2990), TL.clamp(z, 1000, 3000)];
-    const m = document.createElement('i'); m.className = 'ig-go2'; m.innerHTML = '<b></b><b></b><b></b>'; seat(m, TAC.me.to); root.querySelector('.ig-tacs').append(m); setTimeout(() => m.remove(), 450);
+    mark(root.querySelector('.ig-tacs'), m => seat(m, TAC.me.to));
     if (!walking) walk(performance.now());
   }
   document.addEventListener('contextmenu', onRightClick, true);
+  // The browser's own little tooltips do not belong on the field; what they said stays readable for screen readers
+  document.addEventListener('pointerover', e => { for (let n = e.target.closest?.('.ig [title]'); n; n = n.parentElement?.closest('.ig [title]')) { if (!n.getAttribute('aria-label')) n.setAttribute('aria-label', n.title); n.removeAttribute('title'); } }, true);
 
   const POD = [[[367.5, 496.5], [385, 436], [401.5, 378.5], [417.5, 324], [432.5, 272]], [[1355.5, 209], [1366, 257], [1377, 308], [1389, 362], [1401.5, 419]]];
   TL.ingame = {
@@ -120,7 +125,9 @@
       cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); el.innerHTML = list.map(plate).join('');
       return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); return { id: 'tac:' + k, tactician: true, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
     },
-    plate,
+    plate, mark,
+    /* The fight begins: whatever unit is still in the player's hand goes back to where it stood */
+    letGo() { if (drag?.u) { release(); } },
     /* One treasure over its stone cup per 10 gold (at most 5): the client's own model, drawn for each cup with the game camera.
        Corner of each picture on the 1920×1080 screen: mine from the bottom up, the opponent's from the top down. */
     gold(view, mine, theirs) {

@@ -164,7 +164,13 @@
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "밤의 그림자",
-        "descKo": "돌진하며 휩쓸어 일직선 2칸 내 적에게 공격력 주문력 120/185/285의 물리 피해를 입힙니다. HEARTSTEEL 업그레이드: 체력이 70%일 때 그림자 암살자로 변신해 잠시 대상으로 지정할 수 없는 상태가 되며 전투가 끝날 때까지 35%의 추가 마법 피해를 입힙니다."
+        "descKo": "돌진하며 휩쓸어 일직선 2칸 내 적에게 공격력 주문력 120/185/285의 물리 피해를 입힙니다. HEARTSTEEL 업그레이드: 체력이 70%일 때 그림자 암살자로 변신해 잠시 대상으로 지정할 수 없는 상태가 되며 전투가 끝날 때까지 35%의 추가 마법 피해를 입힙니다.",
+        "terms": {
+          "0": [
+            ["AD", 105, 160, 240],
+            ["AP", 15, 25, 45]
+          ]
+        }
       },
       "roleKo": "공격력 전사",
       "plannerCode": 1038
@@ -199,7 +205,13 @@
         "manaStart": 0,
         "manaCost": 0,
         "nameKo": "감전",
-        "descKo": "기본 지속 효과: 받는 모든 피해가 주문력 13/16/21 감소합니다. 매초 인접한 적을 감전시켜 주문력 12/18/30의 마법 피해를 입힙니다."
+        "descKo": "기본 지속 효과: 받는 모든 피해가 주문력 13/16/21 감소합니다. 매초 인접한 적을 감전시켜 주문력 12/18/30의 마법 피해를 입힙니다.",
+        "terms": {
+          "0": [
+            ["FLAT", 7, 7, 7],
+            ["AP", 6, 9, 14]
+          ]
+        }
       },
       "heroVariant": {
         "role": "Magic Assassin",
@@ -246,7 +258,13 @@
         "manaStart": 40,
         "manaCost": 90,
         "nameKo": "더 신나게!",
-        "descKo": "기본 지속 효과: 가장 강한 아군 코부코가 하이퍼팝 열광의 75%만큼 추가 체력을 얻습니다. (현재 체력: 0) 사용 시: 8초 동안 고조 상태가 되어 매초 체력 주문력 42/52/67의 체력을 회복합니다."
+        "descKo": "기본 지속 효과: 가장 강한 아군 코부코가 하이퍼팝 열광의 75%만큼 추가 체력을 얻습니다. (현재 체력: 0) 사용 시: 8초 동안 고조 상태가 되어 매초 체력 주문력 42/52/67의 체력을 회복합니다.",
+        "terms": {
+          "0": [
+            ["HP", 1, 1, 1],
+            ["AP", 35, 45, 60]
+          ]
+        }
       },
       "roleKo": "주문력 탱커",
       "unlockConditionKo": "아이템 1개를 장착한 2성 직스",
@@ -368,7 +386,13 @@
         "manaStart": 0,
         "manaCost": 0,
         "nameKo": "라그나로크 앤 롤",
-        "descKo": "기본 지속 효과: 기본 공격 시 체력 주문력 18.5/22.5/31.5의 체력을 회복합니다. 사망 시, 대신 전체 체력을 회복하고 공격 속도를 100% 얻지만, 매초 최대 체력을 22% 잃습니다."
+        "descKo": "기본 지속 효과: 기본 공격 시 체력 주문력 18.5/22.5/31.5의 체력을 회복합니다. 사망 시, 대신 전체 체력을 회복하고 공격 속도를 100% 얻지만, 매초 최대 체력을 22% 잃습니다.",
+        "terms": {
+          "0": [
+            ["HP", 1, 1, 1],
+            ["AP", 12, 16, 25]
+          ]
+        }
       },
       "heroVariant": {
         "role": "Attack Marksman",
@@ -415,7 +439,13 @@
         "manaStart": 30,
         "manaCost": 90,
         "nameKo": "Live My Life",
-        "descKo": "기본 지속 효과: 모든 요소로부터 최대 체력을 30% 더 얻습니다. 사용 시: 주문력 체력 228/238/248의 체력을 회복합니다. 대상을 2회 타격해 각각 체력 49의 물리 피해를 입힙니다. HEARTSTEEL 업그레이드: 4초마다 최대 체력의 4%를 회복합니다. 체력 회복량은 잃은 체력에 따라 100%까지 증가합니다."
+        "descKo": "기본 지속 효과: 모든 요소로부터 최대 체력을 30% 더 얻습니다. 사용 시: 주문력 체력 228/238/248의 체력을 회복합니다. 대상을 2회 타격해 각각 체력 49의 물리 피해를 입힙니다. HEARTSTEEL 업그레이드: 4초마다 최대 체력의 4%를 회복합니다. 체력 회복량은 잃은 체력에 따라 100%까지 증가합니다.",
+        "terms": {
+          "0": [
+            ["HP", 4, 4, 4],
+            ["AP", 200, 210, 220]
+          ]
+        }
       },
       "heroVariant": {
         "role": "Attack Fighter",
@@ -495,9 +525,19 @@
         "name": "One Thousand Arrows",
         "desc": "Fire a hail of arrows, dealing AD AP 275/415/660 physical damage to the target and AD AP 137.5/207.5/330 damage to adjacent enemies. 20% Slow them for 4 seconds. Slow: Reduce Attack Speed",
         "manaStart": 30,
-        "manaCost": 70,
+        "manaCost": 65,
         "nameKo": "천 발의 화살",
-        "descKo": "퍼붓는 화살을 발사하여 대상에게 공격력 주문력 275/415/660의 물리 피해를 입히고 인접한 적에게 공격력 주문력 137.5/207.5/330의 피해를 입힙니다. 적중 시 4초 동안 20% 둔화를 적용합니다. 둔화: 공격 속도 감소"
+        "descKo": "퍼붓는 화살을 발사하여 대상에게 공격력 주문력 275/415/660의 물리 피해를 입히고 인접한 적에게 공격력 주문력 137.5/207.5/330의 피해를 입힙니다. 적중 시 4초 동안 20% 둔화를 적용합니다. 둔화: 공격 속도 감소",
+        "terms": {
+          "0": [
+            ["AD", 245, 370, 590],
+            ["AP", 30, 45, 70]
+          ],
+          "1": [
+            ["AD", 122.5, 185, 295],
+            ["AP", 15, 22.5, 35]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "plannerCode": 1078
@@ -532,7 +572,13 @@
         "manaStart": 50,
         "manaCost": 80,
         "nameKo": "청춘의 영혼 단련",
-        "descKo": "전투가 끝날 때까지, 기본 공격 시 추가 구체를 발사해 공격력 주문력 17/26/40의 물리 피해를 입힙니다."
+        "descKo": "전투가 끝날 때까지, 기본 공격 시 추가 구체를 발사해 공격력 주문력 17/26/40의 물리 피해를 입힙니다.",
+        "terms": {
+          "0": [
+            ["AD", 14, 21, 33],
+            ["AP", 3, 5, 7]
+          ]
+        }
       },
       "roleKo": "공격력 원거리 딜러",
       "plannerCode": 1088
@@ -721,11 +767,17 @@
       },
       "ability": {
         "name": "Hookshot Through the Heart",
-        "desc": "Passive: When the target dies, hookshot to the next one and deal AD 90/135/210 physical damage to them. Active: Do a sweeping kick, dealing AD AP 195/290/475/825 physical damage in a cone.",
+        "desc": "Passive: When the target dies, hookshot to the next one and deal AD 90/135/210 physical damage to them. Active: Do a sweeping kick, dealing AD AP 255/380/610 physical damage in a cone.",
         "manaStart": 0,
         "manaCost": 40,
         "nameKo": "심장을 꿰뚫는 갈고리 발사",
-        "descKo": "기본 지속 효과: 대상이 사망하면 다음 대상에게 갈고리를 발사해 공격력 90/135/210의 물리 피해를 입힙니다. 사용 시: 휩쓰는 발차기로 원뿔 범위에 공격력 주문력 195/290/475/825의 물리 피해를 입힙니다."
+        "descKo": "기본 지속 효과: 대상이 사망하면 다음 대상에게 갈고리를 발사해 공격력 90/135/210의 물리 피해를 입힙니다. 사용 시: 휩쓰는 발차기로 원뿔 범위에 공격력 주문력 255/380/610의 물리 피해를 입힙니다.",
+        "terms": {
+          "1": [
+            ["AD", 195, 290, 475],
+            ["AP", 60, 90, 135]
+          ]
+        }
       },
       "roleKo": "공격력 전사",
       "plannerCode": 1016
@@ -760,7 +812,17 @@
         "manaStart": 0,
         "manaCost": 35,
         "nameKo": "탄환 깨물기",
-        "descKo": "대상에게 투사체를 날려 표식을 남기고, 두 번째 타격을 날려 표식을 폭발시킵니다. 폭발은 대상에게 공격력 주문력 230/345/530의 물리 피해를 입히고, 1칸 내 적에게 공격력 주문력 75.9/113.85/174.9의 물리 피해를 입힙니다. HEARTSTEEL 업그레이드: 폭발 피해량이 25% 증가합니다. 스킬을 3회 사용할 때마다 대신 반경 2칸 내 적을 타격합니다."
+        "descKo": "대상에게 투사체를 날려 표식을 남기고, 두 번째 타격을 날려 표식을 폭발시킵니다. 폭발은 대상에게 공격력 주문력 230/345/530의 물리 피해를 입히고, 1칸 내 적에게 공격력 주문력 75.9/113.85/174.9의 물리 피해를 입힙니다. HEARTSTEEL 업그레이드: 폭발 피해량이 25% 증가합니다. 스킬을 3회 사용할 때마다 대신 반경 2칸 내 적을 타격합니다.",
+        "terms": {
+          "0": [
+            ["AD", 200, 300, 460],
+            ["AP", 30, 45, 70]
+          ],
+          "1": [
+            ["AD", 66, 99, 151.8],
+            ["AP", 9.9, 14.85, 23.1]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "plannerCode": 1023
@@ -793,11 +855,21 @@
       },
       "ability": {
         "name": "Fan Clubbing",
-        "desc": "Become boisterous for 5 seconds, restoring Health AP 55/60/65/75 Health per second and dealing Health AP 117/137/157 bonus magic damage on attack. For every 3-star K/DA ally, increase both effects by 12%. (Total Increase: ?)",
+        "desc": "Become boisterous for 5 seconds, restoring Health AP 74/79/84 Health per second and dealing Health AP 117/137/157 bonus magic damage on attack. For every 3-star K/DA ally, increase both effects by 12%. (Total Increase: ?)",
         "manaStart": 30,
         "manaCost": 80,
         "nameKo": "팬클럽 활동",
-        "descKo": "Become boisterous for 5 seconds, restoring 체력 주문력 55/60/65/75 Health per second and dealing 체력 주문력 117/137/157 bonus magic damage on attack. For every 3-star K/DA ally, increase both effects by 12%. (Total Increase: ?)"
+        "descKo": "Become boisterous for 5 seconds, restoring 체력 주문력 74/79/84 Health per second and dealing 체력 주문력 117/137/157 bonus magic damage on attack. For every 3-star K/DA ally, increase both effects by 12%. (Total Increase: ?)",
+        "terms": {
+          "0": [
+            ["HP", 2, 2, 2],
+            ["AP", 55, 60, 65]
+          ],
+          "1": [
+            ["HP", 6, 6, 6],
+            ["AP", 60, 80, 100]
+          ]
+        }
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1027,
@@ -871,11 +943,11 @@
       },
       "ability": {
         "name": "Instant Crush",
-        "desc": "Bash the current target, dealing AP 190/285/450 magic damage and healing for 20% of damage dealt. Gain 15% Attack Speed for the rest of combat. EDM Upgrade: Fire beams at the 2 nearest enemies that deal AP 42/63/100 AP 50/75/115 magic damage, reduced by ? for each enemy they pass through.",
+        "desc": "Bash the current target, dealing AP 190/285/450 magic damage and healing for 20% of damage dealt. Gain 15% Attack Speed for the rest of combat. EDM Upgrade: Fire beams at the 2 nearest enemies that deal AP 42/63/100 magic damage, reduced by ? for each enemy they pass through.",
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "즉시 분쇄",
-        "descKo": "Bash the current target, dealing 주문력 190/285/450 magic damage and healing for 20% of damage dealt. Gain 15% Attack Speed for the rest of combat. EDM Upgrade: Fire beams at the 2 nearest enemies that deal 주문력 42/63/100 주문력 50/75/115 magic damage, reduced by ? for each enemy they pass through."
+        "descKo": "Bash the current target, dealing 주문력 190/285/450 magic damage and healing for 20% of damage dealt. Gain 15% Attack Speed for the rest of combat. EDM Upgrade: Fire beams at the 2 nearest enemies that deal 주문력 42/63/100 magic damage, reduced by ? for each enemy they pass through."
       },
       "roleKo": "주문력 전사",
       "plannerCode": 1031
@@ -946,7 +1018,13 @@
         "manaStart": 0,
         "manaCost": 20,
         "nameKo": "끈질긴 추격",
-        "descKo": "주변 칸으로 돌진한 후 대상에게 2발을 발사해 각각 공격력 주문력 98/147/223의 물리 피해를 입힙니다."
+        "descKo": "주변 칸으로 돌진한 후 대상에게 2발을 발사해 각각 공격력 주문력 98/147/223의 물리 피해를 입힙니다.",
+        "terms": {
+          "0": [
+            ["AD", 90, 135, 205],
+            ["AP", 8, 12, 18]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "plannerCode": 1045
@@ -981,7 +1059,13 @@
         "manaStart": 0,
         "manaCost": 40,
         "nameKo": "하이프 요정",
-        "descKo": "두 가지 효과를 번갈아 적용합니다. 변덕쟁이!: 아군 1명에게 5초 동안 점차 감소하는 공격 속도를 주문력 80%/90%/100%, 주문력 20/30/45의 마법 피해를 입히는 적중 시 효과를 부여합니다. 급성장: 5초 동안 아군 1명의 체력을 주문력 175/260/395 증가시킵니다. 활성화된 동안 인접한 적은 매초 주문력 20/30/45의 마법 피해를 입습니다."
+        "descKo": "두 가지 효과를 번갈아 적용합니다. 변덕쟁이!: 아군 1명에게 5초 동안 점차 감소하는 공격 속도를 주문력 80%/90%/100%, 주문력 20/30/45의 마법 피해를 입히는 적중 시 효과를 부여합니다. 급성장: 5초 동안 아군 1명의 체력을 주문력 175/260/395 증가시킵니다. 활성화된 동안 인접한 적은 매초 주문력 20/30/45의 마법 피해를 입습니다.",
+        "terms": {
+          "0": [
+            ["FLAT", 35, 35, 35],
+            ["AP", 45, 55, 65]
+          ]
+        }
       },
       "roleKo": "주문력 마법사",
       "unlockConditionKo": "특성을 활성화한 상태에서 하이퍼팝 챔피언이 스킬 10회 사용",
@@ -1091,7 +1175,17 @@
         "manaStart": 0,
         "manaCost": 40,
         "nameKo": "뒤섞인 재생목록",
-        "descKo": "기본 지속 효과: 키아나의 무기 색상이 주기적으로 변하며 스킬에 추가 효과를 부여합니다. 사용 시: 돌진한 후 일직선 방향을 타격해 대상에게 공격력 주문력 240/360/545의 물리 피해를, 적중한 다른 적에게 공격력 주문력 120/180/272.5의 피해를 입힙니다. 붉은색: 20%의 추가 피해 초록색: 입힌 피해량의 20%만큼 체력 회복 푸른색: 마나 10 반환 황금색: 1골드 획득 및 무작위 다른 효과 적용 (골드 획득량: 0)"
+        "descKo": "기본 지속 효과: 키아나의 무기 색상이 주기적으로 변하며 스킬에 추가 효과를 부여합니다. 사용 시: 돌진한 후 일직선 방향을 타격해 대상에게 공격력 주문력 240/360/545의 물리 피해를, 적중한 다른 적에게 공격력 주문력 120/180/272.5의 피해를 입힙니다. 붉은색: 20%의 추가 피해 초록색: 입힌 피해량의 20%만큼 체력 회복 푸른색: 마나 10 반환 황금색: 1골드 획득 및 무작위 다른 효과 적용 (골드 획득량: 0)",
+        "terms": {
+          "0": [
+            ["AD", 210, 315, 475],
+            ["AP", 30, 45, 70]
+          ],
+          "1": [
+            ["AD", 105, 157.5, 237.5],
+            ["AP", 15, 22.5, 35]
+          ]
+        }
       },
       "roleKo": "공격력 전사",
       "plannerCode": 1057
@@ -1122,11 +1216,11 @@
       },
       "ability": {
         "name": "Hostile Measures",
-        "desc": "Fire a musical bar at the target, applying 2 stacks of Toxin. Toxin stacks deal AP 175/260/600/1000 magic damage over 15 seconds. Additionally, apply 1 stack of Toxin to 2 nearby enemies, prioritizing unpoisoned enemies. Enemies are Captivated for 3 seconds upon Toxin application, increased to 6 seconds if their star level is less than Renata's. Captivated enemies grant bonuses to Classical champions.",
+        "desc": "Fire a musical bar at the target, applying 2 stacks of Toxin. Toxin stacks deal AP 175/260/600 magic damage over 15 seconds. Additionally, apply 1 stack of Toxin to 2 nearby enemies, prioritizing unpoisoned enemies. Enemies are Captivated for 3 seconds upon Toxin application, increased to 6 seconds if their star level is less than Renata's. Captivated enemies grant bonuses to Classical champions.",
         "manaStart": 0,
         "manaCost": 45,
         "nameKo": "적대적 선율",
-        "descKo": "대상에게 음악 마디를 날려 독소 2중첩을 적용합니다. 독소 중첩은 15초 동안 주문력 175/260/600/1000의 마법 피해를 입힙니다. 또한 주변 적 2명에게 독소 1중첩을 적용합니다. 중독되지 않은 적을 우선합니다. 독소가 적용되면 적은 3초 동안 매료됨 상태가 되며, 대상 별 레벨이 레나타 별 레벨보다 낮을 경우 지속시간이 6초로 증가합니다. 매료된 적은 클래식 챔피언에게 추가 효과를 부여합니다."
+        "descKo": "대상에게 음악 마디를 날려 독소 2중첩을 적용합니다. 독소 중첩은 15초 동안 주문력 175/260/600의 마법 피해를 입힙니다. 또한 주변 적 2명에게 독소 1중첩을 적용합니다. 중독되지 않은 적을 우선합니다. 독소가 적용되면 적은 3초 동안 매료됨 상태가 되며, 대상 별 레벨이 레나타 별 레벨보다 낮을 경우 지속시간이 6초로 증가합니다. 매료된 적은 클래식 챔피언에게 추가 효과를 부여합니다."
       },
       "roleKo": "주문력 마법사",
       "plannerCode": 1059
@@ -1161,7 +1255,13 @@
         "manaStart": 60,
         "manaCost": 110,
         "nameKo": "악어 락",
-        "descKo": "전투가 끝날 때까지 크기가 커지고 최대 체력을 주문력 180/230/325 얻습니다. 이후 회전하며 인접한 적에게 체력 공격력 176/221/316의 물리 피해를 입힙니다."
+        "descKo": "전투가 끝날 때까지 크기가 커지고 최대 체력을 주문력 180/230/325 얻습니다. 이후 회전하며 인접한 적에게 체력 공격력 176/221/316의 물리 피해를 입힙니다.",
+        "terms": {
+          "1": [
+            ["HP", 8, 8, 8],
+            ["AD", 100, 145, 240]
+          ]
+        }
       },
       "heroVariant": {
         "role": "Attack Fighter",
@@ -1207,7 +1307,13 @@
         "manaStart": 0,
         "manaCost": 55,
         "nameKo": "총알과 장미",
-        "descKo": "기본 지속 효과: 사미라가 적에게 치명타를 적중시키면 대상이 7초 동안 매료됨 상태가 됩니다. 사용 시: 현재 대상에게 탄환 10발을 발사해 각각 공격력 주문력 35/53/79의 피해를 입힙니다. 매료된 적은 클래식 챔피언에게 추가 효과를 부여합니다."
+        "descKo": "기본 지속 효과: 사미라가 적에게 치명타를 적중시키면 대상이 7초 동안 매료됨 상태가 됩니다. 사용 시: 현재 대상에게 탄환 10발을 발사해 각각 공격력 주문력 35/53/79의 피해를 입힙니다. 매료된 적은 클래식 챔피언에게 추가 효과를 부여합니다.",
+        "terms": {
+          "0": [
+            ["AD", 31, 47, 70],
+            ["AP", 4, 6, 9]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "unlockConditionKo": "클래식, 무법자 또는 재주꾼 챔피언에게 아이템 2개 장착",
@@ -1273,11 +1379,11 @@
       },
       "ability": {
         "name": "Livestream of Note",
-        "desc": "Indie: Release a stream of notes at the target while posing for the fans, dealing AP 550/825/1160 magic damage over 2.5 seconds. Rising Star: While posing, release 6 bonus notes at nearby enemies, each dealing AP 20/30/45 magic damage. Superstar: Toss high notes at every enemy.",
+        "desc": "Indie: Release a stream of notes at the target while posing for the fans, dealing AP 520/780/1150 magic damage over 2.5 seconds. Rising Star: While posing, release 6 bonus notes at nearby enemies, each dealing AP 20/30/45 magic damage. Superstar: Toss high notes at every enemy.",
         "manaStart": 0,
         "manaCost": 50,
         "nameKo": "선율의 흐름",
-        "descKo": "인디: 팬들을 위해 포즈를 취하며 음파를 연속으로 발사해 2.5초 동안 주문력 550/825/1160의 마법 피해를 입힙니다. 떠오르는 스타: 포즈를 취하는 동안 주변 적에게 추가 음파 6개를 발사해 각각 주문력 20/30/45의 마법 피해를 입힙니다. 슈퍼스타: 모든 적에게 고음을 날립니다."
+        "descKo": "인디: 팬들을 위해 포즈를 취하며 음파를 연속으로 발사해 2.5초 동안 주문력 520/780/1150의 마법 피해를 입힙니다. 떠오르는 스타: 포즈를 취하는 동안 주변 적에게 추가 음파 6개를 발사해 각각 주문력 20/30/45의 마법 피해를 입힙니다. 슈퍼스타: 모든 적에게 고음을 날립니다."
       },
       "formOf": "Seraphine",
       "roleKo": "주문력 마법사",
@@ -1308,11 +1414,11 @@
       },
       "ability": {
         "name": "Livestream of Note",
-        "desc": "Indie: Release a stream of notes at the target while posing for the fans, dealing AP 550/825/1160 magic damage over 2.5 seconds. Rising Star: While posing, release 6 bonus notes at nearby enemies, each dealing AP 20/30/45 magic damage. Superstar: On cast, also toss a high note at every enemy, dealing AP 45/68/100 magic damage.",
+        "desc": "Indie: Release a stream of notes at the target while posing for the fans, dealing AP 520/780/1150 magic damage over 2.5 seconds. Rising Star: While posing, release 6 bonus notes at nearby enemies, each dealing AP 20/30/45 magic damage. Superstar: On cast, also toss a high note at every enemy, dealing AP 45/68/100 magic damage.",
         "manaStart": 0,
         "manaCost": 50,
         "nameKo": "선율의 흐름",
-        "descKo": "인디: 팬들을 위해 포즈를 취하며 음파를 연속으로 발사해 2.5초 동안 주문력 550/825/1160의 마법 피해를 입힙니다. 떠오르는 스타: 포즈를 취하는 동안 주변 적에게 추가 음파 6개를 발사해 각각 주문력 20/30/45의 마법 피해를 입힙니다. 슈퍼스타: 스킬 사용 시 추가로 모든 적에게 고음을 날려 주문력 45/68/100의 마법 피해를 입힙니다."
+        "descKo": "인디: 팬들을 위해 포즈를 취하며 음파를 연속으로 발사해 2.5초 동안 주문력 520/780/1150의 마법 피해를 입힙니다. 떠오르는 스타: 포즈를 취하는 동안 주변 적에게 추가 음파 6개를 발사해 각각 주문력 20/30/45의 마법 피해를 입힙니다. 슈퍼스타: 스킬 사용 시 추가로 모든 적에게 고음을 날려 주문력 45/68/100의 마법 피해를 입힙니다."
       },
       "formOf": "Seraphine",
       "roleKo": "주문력 마법사",
@@ -1344,11 +1450,21 @@
       },
       "ability": {
         "name": "Head Banger",
-        "desc": "Throw bombs at 3 nearby enemies and detonate them, each dealing AD AP 140/210/315 physical damage. The final blast deals AD AP 300/450/680 damage instead.",
+        "desc": "Throw bombs at 3 nearby enemies and detonate them, each dealing AD AP 155/230/345 physical damage. The final blast deals AD AP 310/460/690 damage instead.",
         "manaStart": 0,
         "manaCost": 55,
         "nameKo": "헤드뱅어",
-        "descKo": "주변 적 3명에게 폭탄을 던지고 폭발시켜 각각 공격력 주문력 150/225/340의 물리 피해를 입힙니다. 마지막 폭발은 대신 공격력 주문력 300/450/680의 피해를 입힙니다."
+        "descKo": "주변 적 3명에게 폭탄을 던지고 폭발시켜 각각 공격력 주문력 155/230/345의 물리 피해를 입힙니다. 마지막 폭발은 대신 공격력 주문력 310/460/690의 피해를 입힙니다.",
+        "terms": {
+          "0": [
+            ["AD", 140, 210, 315],
+            ["AP", 15, 20, 30]
+          ],
+          "1": [
+            ["AD", 280, 420, 630],
+            ["AP", 30, 40, 60]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "unlockConditionKo": "하이퍼팝이 활성화된 상태로 5킬 달성",
@@ -1457,11 +1573,17 @@
       },
       "ability": {
         "name": "Percussive Slam",
-        "desc": "Gain AP Health 385/435/485 Shield for 4 seconds. Then slam the ground, dealing AP 120/180/300 magic damage to adjacent enemies and Stunning them for 1.5 seconds.",
+        "desc": "Gain AP Health 385/435/485 Shield for 4 seconds. Then slam the ground, dealing AP 120/180/300 magic damage to adjacent enemies and Stunning them for 1 second.",
         "manaStart": 75,
         "manaCost": 135,
         "nameKo": "리듬 강타",
-        "descKo": "4초 동안 주문력 체력 385/435/485의 보호막을 얻습니다. 이후 지면을 강타해 인접한 적에게 주문력 120/180/300의 마법 피해를 입히고 1.5초 동안 기절시킵니다."
+        "descKo": "4초 동안 주문력 체력 385/435/485의 보호막을 얻습니다. 이후 지면을 강타해 인접한 적에게 주문력 120/180/300의 마법 피해를 입히고 1초 동안 기절시킵니다.",
+        "terms": {
+          "0": [
+            ["HP", 10, 10, 10],
+            ["AP", 275, 325, 375]
+          ]
+        }
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1014
@@ -1533,7 +1655,13 @@
         "manaStart": 0,
         "manaCost": 60,
         "nameKo": "(도끼처럼) 빙글빙글",
-        "descKo": "대상에게 회전하는 거대 레코드를 던져 공격력 155/235/370의 물리 피해를 입힙니다. 레코드는 3초 동안 유지되는 소용돌이를 남깁니다. 소용돌이는 1칸 내 적에게 매초 공격력 주문력 140/215/335의 물리 피해를 나누어 입힙니다."
+        "descKo": "대상에게 회전하는 거대 레코드를 던져 공격력 155/235/370의 물리 피해를 입힙니다. 레코드는 3초 동안 유지되는 소용돌이를 남깁니다. 소용돌이는 1칸 내 적에게 매초 공격력 주문력 140/215/335의 물리 피해를 나누어 입힙니다.",
+        "terms": {
+          "1": [
+            ["AD", 125, 190, 300],
+            ["AP", 15, 25, 35]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "plannerCode": 1018
@@ -1644,7 +1772,13 @@
         "manaStart": 50,
         "manaCost": 120,
         "nameKo": "몰아치는 폭풍",
-        "descKo": "4초 동안 체력 주문력 410/460/660의 보호막을 얻습니다. 이번 전투에서 가장 많은 피해를 입힌 적을 1초 동안 기절시키고 주문력 120/180/300의 마법 피해를 입힙니다."
+        "descKo": "4초 동안 체력 주문력 410/460/660의 보호막을 얻습니다. 이번 전투에서 가장 많은 피해를 입힌 적을 1초 동안 기절시키고 주문력 120/180/300의 마법 피해를 입힙니다.",
+        "terms": {
+          "0": [
+            ["HP", 10, 10, 10],
+            ["AP", 300, 350, 550]
+          ]
+        }
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1024
@@ -1677,11 +1811,17 @@
       },
       "ability": {
         "name": "In Your House!",
-        "desc": "Gain AP 600/700/850 Shield for 4 seconds. Charge and push the target, Stunning them and other enemies hit for 1.25 seconds. Then slam them, dealing AD 150/225/360 physical damage. After charging, Taunt nearby enemies. Heartsteel Upgrade: Gain 2525 Armor and Magic Resist and deal Armor MR 50/75/120 Armor MR 50/75/120 bonus physical damage on attack.",
+        "desc": "Gain AP 600/700/850 Shield for 4 seconds. Charge and push the target, Stunning them and other enemies hit for 1.25 seconds. Then slam them, dealing AD 150/225/360 physical damage. After charging, Taunt nearby enemies. Heartsteel Upgrade: Gain 25 Armor and Magic Resist and deal Armor MR 50/75/120 bonus physical damage on attack.",
         "manaStart": 70,
         "manaCost": 140,
         "nameKo": "안방 습격!",
-        "descKo": "4초 동안 주문력 600/700/850의 보호막을 얻습니다. 대상에게 돌진하여 밀어내고, 대상 및 대상과 충돌한 다른 적을 1.25초 동안 기절시킵니다. 이후 대상을 찍어 공격력 150/225/360의 물리 피해를 입힙니다. 돌진 후 주변 적을 도발합니다. HEARTSTEEL 업그레이드: 방어력 및 마법 저항력을 2525 얻고 기본 공격 시 방어력 마법 저항력 50/75/120 방어력 마법 저항력 50/75/120의 추가 물리 피해를 입힙니다."
+        "descKo": "4초 동안 주문력 600/700/850의 보호막을 얻습니다. 대상에게 돌진하여 밀어내고, 대상 및 대상과 충돌한 다른 적을 1.25초 동안 기절시킵니다. 이후 대상을 찍어 공격력 150/225/360의 물리 피해를 입힙니다. 돌진 후 주변 적을 도발합니다. HEARTSTEEL 업그레이드: 방어력 및 마법 저항력을 25 얻고 기본 공격 시 방어력 마법 저항력 50/75/120의 추가 물리 피해를 입힙니다.",
+        "terms": {
+          "2": [
+            ["ARMOR", 50, 75, 120],
+            ["MR", 50, 75, 120]
+          ]
+        }
       },
       "roleKo": "공격력 탱커",
       "plannerCode": 1041,
@@ -1719,7 +1859,13 @@
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "총알은 비를 타고",
-        "descKo": "기본 지속 효과: 기본 공격 3회마다 투사체 3개를 발사해 공격력 주문력 41/62/100의 물리 피해를 입힙니다. 사용 시: 전투가 끝날 때까지 공격 속도를 15% 얻습니다."
+        "descKo": "기본 지속 효과: 기본 공격 3회마다 투사체 3개를 발사해 공격력 주문력 41/62/100의 물리 피해를 입힙니다. 사용 시: 전투가 끝날 때까지 공격 속도를 15% 얻습니다.",
+        "terms": {
+          "0": [
+            ["AD", 35, 53, 85],
+            ["AP", 6, 9, 15]
+          ]
+        }
       },
       "roleKo": "공격력 원거리 딜러",
       "plannerCode": 1034
@@ -1791,7 +1937,17 @@
         "manaStart": 0,
         "manaCost": 20,
         "nameKo": "울려 퍼지는 파멸",
-        "descKo": "대상에게 폭발을 일으켜 공격력 주문력 200/300/510의 물리 피해를 입히고 표식을 남깁니다. 표식이 있다면 대신 표식을 폭발시켜 공격력 주문력 300/450/765의 피해를 입힙니다. 표식을 폭발시키거나 표식이 있는 적을 처치하면 전투가 끝날 때까지 피해 증폭을 8% 얻습니다."
+        "descKo": "대상에게 폭발을 일으켜 공격력 주문력 200/300/510의 물리 피해를 입히고 표식을 남깁니다. 표식이 있다면 대신 표식을 폭발시켜 공격력 주문력 300/450/765의 피해를 입힙니다. 표식을 폭발시키거나 표식이 있는 적을 처치하면 전투가 끝날 때까지 피해 증폭을 8% 얻습니다.",
+        "terms": {
+          "0": [
+            ["AD", 175, 265, 450],
+            ["AP", 25, 35, 60]
+          ],
+          "1": [
+            ["AD", 262.5, 397.5, 675],
+            ["AP", 37.5, 52.5, 90]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "plannerCode": 1062
@@ -1886,7 +2042,7 @@
       "status": "live",
       "apiName": "DA_Tibbers19",
       "stats": {
-        "hp": 0,
+        "hp": 1000,
         "armor": 50,
         "mr": 50,
         "ad": 50,
@@ -1936,7 +2092,13 @@
         "manaStart": 0,
         "manaCost": 40,
         "nameKo": "선발",
-        "descKo": "대상 주변에 검 10개를 소환합니다. 잠시 후 검이 대상을 꿰뚫으며 각각 공격력 주문력 29/45/70의 물리 피해를 입힙니다. 처치 관여 8회마다 영구히 검 1개를 얻습니다. (현재 처치 관여: 0)"
+        "descKo": "대상 주변에 검 10개를 소환합니다. 잠시 후 검이 대상을 꿰뚫으며 각각 공격력 주문력 29/45/70의 물리 피해를 입힙니다. 처치 관여 8회마다 영구히 검 1개를 얻습니다. (현재 처치 관여: 0)",
+        "terms": {
+          "0": [
+            ["AD", 26, 40, 63],
+            ["AP", 3, 5, 7]
+          ]
+        }
       },
       "roleKo": "공격력 전사",
       "plannerCode": 1081
@@ -2117,11 +2279,17 @@
       },
       "ability": {
         "name": "Sword of Truth",
-        "desc": "Heal Health AP 531/591/1500, then fire a wave towards the current target, dealing AD 70/105/1500 physical damage to enemies hit and 10% Weakening them for 4 seconds. Weaken: Reduce Damage Dealt",
+        "desc": "Heal Health AP 531/591/1656, then fire a wave towards the current target, dealing AD 70/105/1500 physical damage to enemies hit and 10% Weakening them for 4 seconds. Weaken: Reduce Damage Dealt",
         "manaStart": 30,
         "manaCost": 100,
         "nameKo": "진실의 검",
-        "descKo": "체력 주문력 531/591/2556의 체력을 회복한 후, 현재 대상을 향해 파동을 날려 적중한 적에게 공격력 70/105/2800의 물리 피해를 입히고 4초 동안 10% 약화를 적용합니다. 약화: 입히는 피해 감소"
+        "descKo": "체력 주문력 531/591/1656의 체력을 회복한 후, 현재 대상을 향해 파동을 날려 적중한 적에게 공격력 70/105/1500의 물리 피해를 입히고 4초 동안 10% 약화를 적용합니다. 약화: 입히는 피해 감소",
+        "terms": {
+          "0": [
+            ["HP", 12, 12, 12],
+            ["AP", 375, 435, 1500]
+          ]
+        }
       },
       "roleKo": "공격력 탱커",
       "plannerCode": 1025
@@ -2156,7 +2324,13 @@
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "자유로운 왼손",
-        "descKo": "다음 기본 공격 2회 동안 공격 속도를 125% 얻고 대상을 향해 돌진합니다. 또한 기본 공격이 원뿔 형태 탄환 5개로 대체되어 각각 공격력 주문력 47/70/360의 물리 피해를 입힙니다. 적 처치 시 기본 공격이 1회 추가로 강화됩니다."
+        "descKo": "다음 기본 공격 2회 동안 공격 속도를 125% 얻고 대상을 향해 돌진합니다. 또한 기본 공격이 원뿔 형태 탄환 5개로 대체되어 각각 공격력 주문력 47/70/360의 물리 피해를 입힙니다. 적 처치 시 기본 공격이 1회 추가로 강화됩니다.",
+        "terms": {
+          "0": [
+            ["AD", 42, 63, 325],
+            ["AP", 5, 7, 35]
+          ]
+        }
       },
       "roleKo": "공격력 전사",
       "plannerCode": 1097,
@@ -2194,7 +2368,13 @@
         "manaStart": 4,
         "manaCost": 4,
         "nameKo": "현악 사중주",
-        "descKo": "기본 지속 효과: 추가 공격 속도의 1%는 0.8%의 공격력으로 전환됩니다. 기본 공격 시 동시에 공격하는 바이올린을 소환합니다. 바이올린은 공격력 25/38/124의 물리 피해를 입히고 대상을 4초 동안 매료시킵니다. 매 4번째 기본 공격이 강화되어 공격력 주문력 94/141/848의 물리 피해를 입히고 바이올린을 초기화합니다. 4번째 시퀀스부터 모든 바이올린이 계속 유지되고 진의 사거리 제한이 없어지며, 기본 공격이 대상을 관통합니다. 피해량은 적중한 적 하나당 60% 감소합니다."
+        "descKo": "기본 지속 효과: 추가 공격 속도의 1%는 0.8%의 공격력으로 전환됩니다. 기본 공격 시 동시에 공격하는 바이올린을 소환합니다. 바이올린은 공격력 25/38/124의 물리 피해를 입히고 대상을 4초 동안 매료시킵니다. 매 4번째 기본 공격이 강화되어 공격력 주문력 94/141/848의 물리 피해를 입히고 바이올린을 초기화합니다. 4번째 시퀀스부터 모든 바이올린이 계속 유지되고 진의 사거리 제한이 없어지며, 기본 공격이 대상을 관통합니다. 피해량은 적중한 적 하나당 60% 감소합니다.",
+        "terms": {
+          "1": [
+            ["AD", 80, 120, 744],
+            ["AP", 14, 21, 104]
+          ]
+        }
       },
       "roleKo": "공격력 전문가",
       "plannerCode": 1032
@@ -2225,11 +2405,17 @@
       },
       "ability": {
         "name": "Boom Boom POW POW",
-        "desc": "Rapidly fire Attack Speed ? missiles at nearby enemies, each dealing AD AP 45/68/380 physical damage.",
+        "desc": "Rapidly fire Attack Speed ? missiles at nearby enemies, each dealing AD AP 51/77/380 physical damage.",
         "manaStart": 30,
         "manaCost": 90,
         "nameKo": "펑펑 빵야빵야",
-        "descKo": "Rapidly fire 공격 속도 ? missiles at nearby enemies, each dealing 공격력 주문력 49/74/380 physical damage."
+        "descKo": "Rapidly fire 공격 속도 ? missiles at nearby enemies, each dealing 공격력 주문력 51/77/380 physical damage.",
+        "terms": {
+          "0": [
+            ["AD", 45, 68, 350],
+            ["AP", 6, 9, 30]
+          ]
+        }
       },
       "roleKo": "공격력 원거리 딜러",
       "unlockConditionKo": "요구 레벨: 7 - Ionic Spark 또는 스타 제조기 챔피언에게 장착한 아이템 3개",
@@ -2307,7 +2493,7 @@
         "manaStart": 60,
         "manaCost": 115,
         "nameKo": "정교한 레이저 쇼",
-        "descKo": "4초 동안 주문력 625/775/2000의 보호막을 얻습니다. 주변 적에게 빛줄기 7개를 내리꽂습니다. 빛줄기는 각각 주문력 50/75/1500의 마법 피해를 입히고 대상의 마법 저항력을 4 감소시킵니다."
+        "descKo": "4초 동안 주문력 625/775/1500의 보호막을 얻습니다. 주변 적에게 빛줄기 7개를 내리꽂습니다. 빛줄기는 각각 주문력 50/75/1500의 마법 피해를 입히고 대상의 마법 저항력을 4 감소시킵니다."
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1042
@@ -2329,7 +2515,7 @@
       "status": "live",
       "apiName": "DA_Locke19",
       "stats": {
-        "hp": 0,
+        "hp": 1000,
         "armor": 65,
         "mr": 65,
         "ad": 10,
@@ -2399,7 +2585,7 @@
       "status": "live",
       "apiName": "DA_Shyvana19",
       "stats": {
-        "hp": 0,
+        "hp": 1000,
         "armor": 60,
         "mr": 60,
         "ad": 55,
@@ -2408,11 +2594,17 @@
       },
       "ability": {
         "name": "Dragon Force",
-        "desc": "Passive: At 70% Health, transform into Dragon Form. While transformed, gain 250 max Health, 150% Attack Speed, and every 3rd attacks deals AP 100/150/2000 bonus magic damage in a 1 hex area. Active: Gain Health AP 360/410/1010 Shield for 4 seconds.",
+        "desc": "Passive: At 70% Health, transform into Dragon Form. While transformed, gain 250 max Health, 150% Attack Speed, and every 3rd attacks deals AP 100/150/3000 bonus magic damage in a 1 hex area. Active: Gain Health AP 450/500/1100 Shield for 4 seconds.",
         "manaStart": 40,
         "manaCost": 100,
         "nameKo": "드래곤의 힘",
-        "descKo": "기본 지속 효과: 체력이 70%일 때, 용 형상으로 변신합니다. 변신한 동안, 최대 체력을 250, 공격 속도를 150% 얻고 기본 공격 3회마다 1칸 범위에 주문력 100/150/2000의 추가 마법 피해를 입힙니다. 사용 시: 4초 동안 체력 주문력 360/410/1010의 보호막을 얻습니다."
+        "descKo": "기본 지속 효과: 체력이 70%일 때, 용 형상으로 변신합니다. 변신한 동안, 최대 체력을 250, 공격 속도를 150% 얻고 기본 공격 3회마다 1칸 범위에 주문력 100/150/3000의 추가 마법 피해를 입힙니다. 사용 시: 4초 동안 체력 주문력 450/500/1100의 보호막을 얻습니다.",
+        "terms": {
+          "1": [
+            ["HP", 10, 10, 10],
+            ["AP", 350, 400, 1000]
+          ]
+        }
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1065,
@@ -2527,7 +2719,13 @@
         "manaStart": 40,
         "manaCost": 100,
         "nameKo": "수많은 신화 속 재주꾼의 묘수",
-        "descKo": "체력 주문력 508/608/2108의 체력을 회복하고 원형 2칸 범위에 분신 6명을 내보냅니다. 분신은 빠르게 되돌아옵니다. 분신은 관통한 적의 방어력 및 마법 저항력을 5 훔치고 공격력 30/45/2500의 물리 피해를 입힙니다. 분신이 돌아오면 오공이 훔친 방어력 및 마법 저항력을 얻습니다."
+        "descKo": "체력 주문력 508/608/2108의 체력을 회복하고 원형 2칸 범위에 분신 6명을 내보냅니다. 분신은 빠르게 되돌아옵니다. 분신은 관통한 적의 방어력 및 마법 저항력을 5 훔치고 공격력 30/45/2500의 물리 피해를 입힙니다. 분신이 돌아오면 오공이 훔친 방어력 및 마법 저항력을 얻습니다.",
+        "terms": {
+          "0": [
+            ["HP", 8, 8, 8],
+            ["AP", 400, 500, 2000]
+          ]
+        }
       },
       "roleKo": "공격력 탱커",
       "unlockConditionKo": "자야를 배치한 상태로 아군이 25000의 피해 입히기",
@@ -2565,7 +2763,13 @@
         "manaStart": 0,
         "manaCost": 60,
         "nameKo": "바람에 날리는 나뭇잎처럼 비상하는 깃털",
-        "descKo": "깃털 30개를 소환해 대상을 타격합니다. 각 깃털은 공격력 주문력 26/40/166의 물리 피해를 입히고 방어력을 1 감소시킵니다."
+        "descKo": "깃털 30개를 소환해 대상을 타격합니다. 각 깃털은 공격력 주문력 26/40/166의 물리 피해를 입히고 방어력을 1 감소시킵니다.",
+        "terms": {
+          "0": [
+            ["AD", 23, 35, 150],
+            ["AP", 3, 5, 16]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "plannerCode": 1084
@@ -2602,7 +2806,13 @@
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "최후의 숨결",
-        "descKo": "돌진하며 전방을 찔러 일직선상의 적에게 공격력 180/270/1400의 물리 피해를 입힙니다. 스킬을 3회 사용할 때마다 대상을 공중에 띄우고 공격력 400/600/2500의 물리 피해를 입힙니다. 이후 대상을 내리쳐 1칸 내 적에게 공격력 주문력 210/315/2200의 물리 피해를 입힙니다."
+        "descKo": "돌진하며 전방을 찔러 일직선상의 적에게 공격력 180/270/1400의 물리 피해를 입힙니다. 스킬을 3회 사용할 때마다 대상을 공중에 띄우고 공격력 400/600/2500의 물리 피해를 입힙니다. 이후 대상을 내리쳐 1칸 내 적에게 공격력 주문력 210/315/2200의 물리 피해를 입힙니다.",
+        "terms": {
+          "2": [
+            ["AD", 180, 270, 2000],
+            ["AP", 30, 45, 200]
+          ]
+        }
       },
       "roleKo": "공격력 전사",
       "unlockConditionKo": "요구 레벨: 7 - 서로 다른 True Damage 또는 학살자 챔피언 별 레벨 총합 6",
@@ -2672,11 +2882,17 @@
       },
       "ability": {
         "name": "Danse Macabre",
-        "desc": "Play an epic solo, restoring Health AP 579/669/1500 Health and creating a 2 Hex zone that deals AP 25/40/1250 magic damage each second to enemies. The final note deals AP 100/150/1500 damage to enemies within and 20% Slows them for 4 seconds. Slow: Reduce Attack Speed",
+        "desc": "Play an epic solo, restoring Health AP 579/669/1604 Health and creating a 2 Hex zone that deals AP 25/40/1250 magic damage each second to enemies. The final note deals AP 100/150/2400 damage to enemies within and 20% Slows them for 4 seconds. Slow: Reduce Attack Speed",
         "manaStart": 50,
         "manaCost": 100,
         "nameKo": "죽음의 춤",
-        "descKo": "장엄한 독주를 연주해 체력 주문력 579/669/2104의 체력을 회복하고, 적에게 매초 주문력 25/40/1250의 마법 피해를 입히는 2칸 구역을 생성합니다. 마지막 음은 범위 내 적에게 주문력 100/150/2400의 피해를 입히고 4초 동안 20% 둔화를 적용합니다. 둔화: 공격 속도 감소"
+        "descKo": "장엄한 독주를 연주해 체력 주문력 579/669/1604의 체력을 회복하고, 적에게 매초 주문력 25/40/1250의 마법 피해를 입히는 2칸 구역을 생성합니다. 마지막 음은 범위 내 적에게 주문력 100/150/2400의 피해를 입히고 4초 동안 20% 둔화를 적용합니다. 둔화: 공격 속도 감소",
+        "terms": {
+          "0": [
+            ["HP", 8, 8, 8],
+            ["AP", 475, 565, 1500]
+          ]
+        }
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1087
@@ -2709,11 +2925,11 @@
       },
       "ability": {
         "name": "Girl, Put Your Records On (Your Head)",
-        "desc": "Throw a spinning disc that deals AP 200/300/1500 magic damage and stacks on the target's head, reducing their Magic Resist by 1 every second. When they have 5 discs, the stack topples over, dealing 45% of the stacked discs' total damage to the target and another 40% split among 4 nearby enemies. If an enemy dies with a disc, it passes to another enemy.",
+        "desc": "Throw a spinning disc that deals AP 200/300/1500 magic damage and stacks on the target's head, reducing their Magic Resist by 1 every second. When they have 5 discs, the stack topples over, dealing 45% of the stacked discs' total damage to the target and another 45% split among 4 nearby enemies. If an enemy dies with a disc, it passes to another enemy.",
         "manaStart": 0,
         "manaCost": 20,
         "nameKo": "레코드를 올려 봐 (머리 위에)",
-        "descKo": "회전하는 디스크를 던져 주문력 200/300/1500의 마법 피해를 입히고 대상의 머리 위에 디스크가 누적되어 매초 마법 저항력을 1 감소시킵니다. 디스크가 5개 겹치면 디스크 더미가 무너지며 대상에게 누적된 디스크 총피해량의 45%만큼 피해를 입히고 주변 적 4명에게 40%의 피해를 나누어 입힙니다. 디스크를 가진 적이 사망하면 다른 적에게 디스크가 이전됩니다."
+        "descKo": "회전하는 디스크를 던져 주문력 200/300/1500의 마법 피해를 입히고 대상의 머리 위에 디스크가 누적되어 매초 마법 저항력을 1 감소시킵니다. 디스크가 5개 겹치면 디스크 더미가 무너지며 대상에게 누적된 디스크 총피해량의 45%만큼 피해를 입히고 주변 적 4명에게 45%의 피해를 나누어 입힙니다. 디스크를 가진 적이 사망하면 다른 적에게 디스크가 이전됩니다."
       },
       "roleKo": "주문력 마법사",
       "plannerCode": 1089,
@@ -2750,11 +2966,17 @@
       },
       "ability": {
         "name": "Cannonball!",
-        "desc": "Charge up for 2 seconds, gaining 15% Durability and healing for AP Health 631/681/1500. Then leap and crash on the target, dealing AP 250/375/1500 magic damage to adjacent enemies and briefly knocking them up.",
+        "desc": "Charge up for 2 seconds, gaining 15% Durability and healing for AP Health 631/681/1656. Then leap and crash on the target, dealing AP 250/375/3500 magic damage to adjacent enemies and briefly knocking them up.",
         "manaStart": 60,
         "manaCost": 110,
         "nameKo": "대포알!",
-        "descKo": "2초 동안 힘을 모아 내구력을 15% 얻고 주문력 체력 631/681/2656의 체력을 회복합니다. 이후 대상에게 도약해 충돌하며 인접한 적에게 주문력 250/375/3500의 마법 피해를 입히고 잠시 공중에 띄웁니다."
+        "descKo": "2초 동안 힘을 모아 내구력을 15% 얻고 주문력 체력 631/681/1656의 체력을 회복합니다. 이후 대상에게 도약해 충돌하며 인접한 적에게 주문력 250/375/3500의 마법 피해를 입히고 잠시 공중에 띄웁니다.",
+        "terms": {
+          "0": [
+            ["HP", 12, 12, 12],
+            ["AP", 475, 525, 1500]
+          ]
+        }
       },
       "roleKo": "주문력 탱커",
       "unlockConditionKo": "요구 레벨: 7 - 서로 다른 비치 팝 또는 전쟁기계 챔피언 5명",
@@ -2789,7 +3011,17 @@
         "manaStart": 0,
         "manaCost": 45,
         "nameKo": "스케이터 걸",
-        "descKo": "페인트칠되지 않은 적이 가장 많은 일직선 방향으로 스케이트보드를 타고 질주하며 적중한 적에게 공격력 주문력 80/120/5999의 물리 피해를 입히고 해당 적 및 경로상의 모든 칸을 페인트칠합니다. 페인트칠된 적 또는 페인트칠된 칸에 있는 적은 10% 취약이 적용됩니다. 스킬 3회 사용할 때마다 페인트에 불을 붙여 페인트칠된 적 또는 페인트칠된 칸에 있는 모든 적에게 공격력 주문력 260/390/19496.75의 물리 피해를 입힙니다. 취약: 받는 피해 증가"
+        "descKo": "페인트칠되지 않은 적이 가장 많은 일직선 방향으로 스케이트보드를 타고 질주하며 적중한 적에게 공격력 주문력 80/120/5999의 물리 피해를 입히고 해당 적 및 경로상의 모든 칸을 페인트칠합니다. 페인트칠된 적 또는 페인트칠된 칸에 있는 적은 10% 취약이 적용됩니다. 스킬 3회 사용할 때마다 페인트에 불을 붙여 페인트칠된 적 또는 페인트칠된 칸에 있는 모든 적에게 공격력 주문력 260/390/19496.75의 물리 피해를 입힙니다. 취약: 받는 피해 증가",
+        "terms": {
+          "0": [
+            ["AD", 70, 105, 5000],
+            ["AP", 10, 15, 999]
+          ],
+          "1": [
+            ["AD", 227.5, 341.25, 16250],
+            ["AP", 32.5, 48.75, 3246.75]
+          ]
+        }
       },
       "roleKo": "공격력 암살자",
       "unlockConditionKo": "True Damage 아칼리가 해금되지 않은 상태에서 서로 다른 K/DA 별 레벨 총합 12",
@@ -2856,11 +3088,21 @@
       },
       "ability": {
         "name": "BANG BANG BANGERS",
-        "desc": "Passive: Gain a Chakram every 4 attacks, up to 15. Attacks deal AD 9/14/200 bonus physical damage for every Chakram equipped. After collecting 15, gain 30% Attack Damage and infinite range. Active: Fire bolts at the 3 nearest enemies that deal AD AP 375/565/8000 physical damage, then split into 16 bolts that deal AD AP 56.25/84.75/3300 physical damage to enemies they pass through. Gain 75% Attack Speed for 4 seconds. Heartsteel Upgrade: Start combat with 5 Chakrams equipped.",
+        "desc": "Passive: Gain a Chakram every 4 attacks, up to 15. Attacks deal AD 9/14/200 bonus physical damage for every Chakram equipped. After collecting 15, gain 30% Attack Damage and infinite range. Active: Fire bolts at the 3 nearest enemies that deal AD AP 375/565/8300 physical damage, then split into 16 bolts that deal AD AP 56.25/84.75/8300 physical damage to enemies they pass through. Gain 75% Attack Speed for 4 seconds. Heartsteel Upgrade: Start combat with 5 Chakrams equipped.",
         "manaStart": 50,
         "manaCost": 180,
         "nameKo": "뱅뱅뱅 빵야",
-        "descKo": "기본 지속 효과: 기본 공격 4회마다 투척 무기 1개를 얻습니다. (최대 15개) 기본 공격 시 장착한 투척 무기 하나당 공격력 9/14/200의 추가 물리 피해를 입힙니다. 투척 무기 15개를 모으면 공격력을 30% 얻고 사거리 제한이 없어집니다. 사용 시: 가장 가까운 적 3명에게 탄환을 발사해 공격력 주문력 375/565/8000의 물리 피해를 입힙니다. 이후 탄환은 16개로 갈라져 경로상의 적을 관통하며 공격력 주문력 56.25/84.75/3300의 물리 피해를 입힙니다. 4초 동안 공격 속도를 75% 얻습니다. HEARTSTEEL 업그레이드: 투척 무기 5개를 장착한 상태로 전투를 시작합니다."
+        "descKo": "기본 지속 효과: 기본 공격 4회마다 투척 무기 1개를 얻습니다. (최대 15개) 기본 공격 시 장착한 투척 무기 하나당 공격력 9/14/200의 추가 물리 피해를 입힙니다. 투척 무기 15개를 모으면 공격력을 30% 얻고 사거리 제한이 없어집니다. 사용 시: 가장 가까운 적 3명에게 탄환을 발사해 공격력 주문력 375/565/8300의 물리 피해를 입힙니다. 이후 탄환은 16개로 갈라져 경로상의 적을 관통하며 공격력 주문력 56.25/84.75/8300의 물리 피해를 입힙니다. 4초 동안 공격 속도를 75% 얻습니다. HEARTSTEEL 업그레이드: 투척 무기 5개를 장착한 상태로 전투를 시작합니다.",
+        "terms": {
+          "1": [
+            ["AD", 315, 475, 8000],
+            ["AP", 60, 90, 300]
+          ],
+          "2": [
+            ["AD", 47.25, 71.25, 8000],
+            ["AP", 9, 13.5, 300]
+          ]
+        }
       },
       "roleKo": "공격력 원거리 딜러",
       "unlockConditionKo": "2성 알룬 또는 요네",
@@ -2897,11 +3139,25 @@
       },
       "ability": {
         "name": "Big Business",
-        "desc": "Passive: While Dr. Mundo has 3000 max Health or more, he becomes Pumped Up, gaining 25% max Health and causing attacks to deal an additional Health 89/114/2300 magic damage. Active: Restore Health 555/605/4300 Health over 5 seconds and deal Health AP 25/29/102 magic damage each second to all enemies within 2 hexes.",
+        "desc": "Passive: While Dr. Mundo has 3000 max Health or more, he becomes Pumped Up, gaining 25% max Health and causing attacks to deal an additional Health 89/114/2300 magic damage. Active: Restore Health 606/706/4300 Health over 5 seconds and deal Health AP 25/29/102 magic damage each second to all enemies within 2 hexes.",
         "manaStart": 20,
         "manaCost": 80,
         "nameKo": "대기업",
-        "descKo": "기본 지속 효과: 문도 박사의 최대 체력이 3000 이상인 동안 넘치는 기운 상태가 되어 최대 체력을 25% 얻고 기본 공격 시 체력 89/114/2300의 추가 마법 피해를 입힙니다. 사용 시: 5초 동안 체력 555/605/4300의 체력을 회복하고 2칸 내 모든 적에게 매초 체력 주문력 25/29/102의 마법 피해를 입힙니다."
+        "descKo": "기본 지속 효과: 문도 박사의 최대 체력이 3000 이상인 동안 넘치는 기운 상태가 되어 최대 체력을 25% 얻고 기본 공격 시 체력 89/114/2300의 추가 마법 피해를 입힙니다. 사용 시: 5초 동안 체력 606/706/4300의 체력을 회복하고 2칸 내 모든 적에게 매초 체력 주문력 25/29/102의 마법 피해를 입힙니다.",
+        "terms": {
+          "0": [
+            ["HP", 3, 3, 100],
+            ["FLAT", 50, 75, 1000]
+          ],
+          "1": [
+            ["HP", 12, 12, 100],
+            ["FLAT", 450, 550, 3000]
+          ],
+          "2": [
+            ["HP", 1, 1, 4],
+            ["AP", 12, 16, 50]
+          ]
+        }
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1019,
@@ -3015,7 +3271,21 @@
         "manaStart": 0,
         "manaCost": 50,
         "nameKo": "천국을 뒤흔드는 신성한 연계",
-        "descKo": "용의 강타부터 시작해 순서대로 동작을 수행하는 파멸적인 2/2/99단계 연계 공격을 가합니다. 이후 스킬 사용 시 연계 길이가 늘어납니다. 용의 강타: 대상에게 공격력 주문력 215/340/10560의 물리 피해를 입힙니다. 2칸 내 다른 적은 40%의 피해를 입습니다. 폭풍 회전: 대상에게 공격력 주문력 290.25/459/14256의 물리 피해를 입히고 1초 동안 공중에 띄웁니다. 1칸 내 다른 적은 50%의 피해를 입습니다. 천상의 주먹: 대상에게 공격력 주문력 483.75/765/23760의 물리 피해를 입히고 표식을 남깁니다. 이미 표식이 있다면 주먹이 중심을 타격해 400%의 추가 고정 피해를 입힙니다."
+        "descKo": "용의 강타부터 시작해 순서대로 동작을 수행하는 파멸적인 2/2/99단계 연계 공격을 가합니다. 이후 스킬 사용 시 연계 길이가 늘어납니다. 용의 강타: 대상에게 공격력 주문력 215/340/10560의 물리 피해를 입힙니다. 2칸 내 다른 적은 40%의 피해를 입습니다. 폭풍 회전: 대상에게 공격력 주문력 290.25/459/14256의 물리 피해를 입히고 1초 동안 공중에 띄웁니다. 1칸 내 다른 적은 50%의 피해를 입습니다. 천상의 주먹: 대상에게 공격력 주문력 483.75/765/23760의 물리 피해를 입히고 표식을 남깁니다. 이미 표식이 있다면 주먹이 중심을 타격해 400%의 추가 고정 피해를 입힙니다.",
+        "terms": {
+          "1": [
+            ["AD", 200, 320, 9900],
+            ["AP", 15, 20, 660]
+          ],
+          "2": [
+            ["AD", 270, 432, 13365],
+            ["AP", 20.25, 27, 891]
+          ],
+          "3": [
+            ["AD", 450, 720, 22275],
+            ["AP", 33.75, 45, 1485]
+          ]
+        }
       },
       "roleKo": "공격력 전사",
       "unlockConditionKo": "자야를 배치하고 플레이어 피해 40 입히기",
@@ -3051,7 +3321,13 @@
         "manaStart": 0,
         "manaCost": 50,
         "nameKo": "핀볼 마법사",
-        "descKo": "대상에게 핀볼을 발사해 공격력 주문력 165/250/2245의 물리 피해를 입힙니다. 적에게 적중한 후 적에게 12회 피해를 입힐 때까지 튕깁니다. 피해량은 적중할 때마다 30% 감소합니다. (최소 피해량: 20%)"
+        "descKo": "대상에게 핀볼을 발사해 공격력 주문력 165/250/2245의 물리 피해를 입힙니다. 적에게 적중한 후 적에게 12회 피해를 입힐 때까지 튕깁니다. 피해량은 적중할 때마다 30% 감소합니다. (최소 피해량: 20%)",
+        "terms": {
+          "0": [
+            ["AD", 150, 225, 1337],
+            ["AP", 15, 25, 908]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "plannerCode": 1050
@@ -3126,7 +3402,7 @@
         "manaStart": 20,
         "manaCost": 45,
         "nameKo": "급습 파티/생명의 춤",
-        "descKo": "급습 파티: 적을 4회 급습해 주문력 150/225/2000의 마법 피해를 입힙니다. 피해량은 급습마다 40% 증가합니다. 생명의 춤: 주문력 350/525/2000의 체력을 회복합니다. 대상에게 창을 던져 주문력 360/540/3000의 마법 피해를 입히고 주변에 꽃 3개를 흩뿌립니다. 꽃은 잠시 후 반경 1칸 내 적에게 주문력 80/120/500의 마법 피해를 입힙니다. 쿠거 형태일 때는 급습 파티를, 인간 형태일 때는 생명의 춤을 사용합니다."
+        "descKo": "급습 파티: 적을 4회 급습해 주문력 150/225/4000의 마법 피해를 입힙니다. 피해량은 급습마다 40% 증가합니다. 생명의 춤: 주문력 350/525/2000의 체력을 회복합니다. 대상에게 창을 던져 주문력 360/540/8000의 마법 피해를 입히고 주변에 꽃 3개를 흩뿌립니다. 꽃은 잠시 후 반경 1칸 내 적에게 주문력 80/120/500의 마법 피해를 입힙니다. 쿠거 형태일 때는 급습 파티를, 인간 형태일 때는 생명의 춤을 사용합니다."
       },
       "roleKo": "주문력 전사",
       "plannerCode": 1053,
@@ -3201,7 +3477,17 @@
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "처형이 뭔지 보여주지",
-        "descKo": "기본 지속 효과: 적의 체력이 최대 체력 주문력 10%/10%/93% 아래로 떨어질 때마다 즉시 해당 적에게 스킬을 사용하고 현재 대상에게 돌진해 돌아옵니다. 사용 시: 대상에게 공격력 300/470/4000의 물리 피해를 입히고 X 형태 범위 내 모든 다른 적에게 공격력 90/135/1000의 피해를 입힙니다. 체력이 주문력 10%/10%/93% 아래인 적을 모두 처형합니다."
+        "descKo": "기본 지속 효과: 적의 체력이 최대 체력 주문력 10%/10%/93% 아래로 떨어질 때마다 즉시 해당 적에게 스킬을 사용하고 현재 대상에게 돌진해 돌아옵니다. 사용 시: 대상에게 공격력 300/470/8000의 물리 피해를 입히고 X 형태 범위 내 모든 다른 적에게 공격력 90/135/1000의 피해를 입힙니다. 체력이 주문력 10%/10%/93% 아래인 적을 모두 처형합니다.",
+        "terms": {
+          "0": [
+            ["FLAT", 8, 8, 8],
+            ["AP", 2, 2, 85]
+          ],
+          "3": [
+            ["FLAT", 8, 8, 8],
+            ["AP", 2, 2, 85]
+          ]
+        }
       },
       "roleKo": "공격력 전사",
       "unlockConditionKo": "요구 레벨: 7 - 전투 종료 시 85골드 이상 소지",
@@ -3242,7 +3528,21 @@
         "manaStart": 40,
         "manaCost": 100,
         "nameKo": "리듬 폭주 / 메탈 포니 클럽",
-        "descKo": "리듬 폭주: 4초 동안 주문력 650/800/2000의 보호막을 얻고 스피커 3개를 소환합니다. 스피커는 매초 음파를 발사해 적중한 적에게 방어력 마법 저항력 104/156/1950의 마법 피해를 입힙니다. 메탈 포니 클럽: 적 무리로 돌진해 중앙에 있는 적에게 방어력 마법 저항력 124.8/187.2/39000의 마법 피해를 입히고, 2칸 이내 적에게 방어력 마법 저항력 187.2/280.8/39000의 마법 피해를 나누어 입힙니다. 말에서 내린 상태에서는 리듬 폭주를, 말에 올라탄 상태에서는 메탈 포니 클럽을 사용합니다."
+        "descKo": "리듬 폭주: 4초 동안 주문력 650/800/2000의 보호막을 얻고 스피커 3개를 소환합니다. 스피커는 매초 음파를 발사해 적중한 적에게 방어력 마법 저항력 104/156/1950의 마법 피해를 입힙니다. 메탈 포니 클럽: 적 무리로 돌진해 중앙에 있는 적에게 방어력 마법 저항력 124.8/187.2/39000의 마법 피해를 입히고, 2칸 이내 적에게 방어력 마법 저항력 187.2/280.8/39000의 마법 피해를 나누어 입힙니다. 말에서 내린 상태에서는 리듬 폭주를, 말에 올라탄 상태에서는 메탈 포니 클럽을 사용합니다.",
+        "terms": {
+          "1": [
+            ["ARMOR", 80, 120, 1500],
+            ["MR", 80, 120, 1500]
+          ],
+          "2": [
+            ["ARMOR", 96, 144, 30000],
+            ["MR", 96, 144, 30000]
+          ],
+          "3": [
+            ["ARMOR", 144, 216, 30000],
+            ["MR", 144, 216, 30000]
+          ]
+        }
       },
       "roleKo": "주문력 탱커",
       "plannerCode": 1058
@@ -3353,7 +3653,7 @@
         "manaStart": 0,
         "manaCost": 50,
         "nameKo": "와일드카드 코르타도",
-        "descKo": "기본 지속 효과: 전투 시작 시 상점에 있는 챔피언 수만큼 카드를 뽑습니다. 이번 라운드에 상점이 새로고침되었다면 뽑은 카드에 따라 전리품을 획득합니다! 같은 카드 1장 또는 2장: 1골드 같은 카드 3장: 무작위 챔피언 같은 카드 4장: 수수께끼 상자 같은 카드 5장: 로얄 수수께끼 상자! 사용 시: 다음 기본 공격 5회 동안 공격 속도를 100% 얻고 기본 공격이 카드로 대체되어 대상에게 주문력 110/165/2000의 마법 피해를, 주변 적 2명에게 주문력 30/45/1000의 마법 피해를 입힙니다."
+        "descKo": "기본 지속 효과: 전투 시작 시 상점에 있는 챔피언 수만큼 카드를 뽑습니다. 이번 라운드에 상점이 새로고침되었다면 뽑은 카드에 따라 전리품을 획득합니다! 같은 카드 1장 또는 2장: 1골드 같은 카드 3장: 무작위 챔피언 같은 카드 4장: 수수께끼 상자 같은 카드 5장: 로얄 수수께끼 상자! 사용 시: 다음 기본 공격 5회 동안 공격 속도를 100% 얻고 기본 공격이 카드로 대체되어 대상에게 주문력 125/190/2000의 마법 피해를, 주변 적 2명에게 주문력 30/45/1000의 마법 피해를 입힙니다."
       },
       "roleKo": "주문력 원거리 딜러",
       "plannerCode": 1077,
@@ -3393,7 +3693,7 @@
         "manaStart": 0,
         "manaCost": 50,
         "nameKo": "리듬타는 주먹질",
-        "descKo": "거대 홀로그램 주먹 2개를 소환합니다. 2초 동안 주문력 300/400/2500의 보호막을 얻고 주변 아군 2명에게 주문력 125/165/215의 보호막을 부여합니다. 대상을 5번 후려쳐 각각 공격력 130/200/1500의 물리 피해를 입히고, 2칸 내 다른 모든 적에게 공격력 35/55/500의 피해를 입힙니다. EDM 업그레이드: 한 번 더 후려치고 이 스킬로 입힌 피해량의 15%만큼 체력을 회복합니다."
+        "descKo": "거대 홀로그램 주먹 2개를 소환합니다. 2초 동안 주문력 300/400/2500의 보호막을 얻고 주변 아군 2명에게 주문력 125/165/215의 보호막을 부여합니다. 대상을 5번 후려쳐 각각 공격력 130/200/8000의 물리 피해를 입히고, 2칸 내 다른 모든 적에게 공격력 35/55/500의 피해를 입힙니다. EDM 업그레이드: 한 번 더 후려치고 이 스킬로 입힌 피해량의 15%만큼 체력을 회복합니다."
       },
       "roleKo": "공격력 전사",
       "plannerCode": 1080,
@@ -3433,7 +3733,7 @@
         "manaStart": 0,
         "manaCost": 40,
         "nameKo": "오페라의 유령",
-        "descKo": "기본 지속 효과: 모든 피해 흡혈을 30% 얻습니다. 해로운 효과가 적용된 적이 매료됨 상태가 됩니다. 사용 시: 가장 가까운 적 3명에게 주문력 110/165/999의 마법 피해를 입히고 3초 동안 매료시킵니다. 스킬을 5회 사용할 때마다 전장에 샹들리에를 떨어뜨립니다. 샹들리에는 모든 적에게 주문력 400/640/9999의 마법 피해를 입힙니다. 피해량은 중심으로부터 1칸 멀어질 때마다 10% 감소합니다. 해로운 효과: 화상, 상처, 파쇄, 파열, 마나 강탈, 약화, 둔화, 취약"
+        "descKo": "기본 지속 효과: 모든 피해 흡혈을 30% 얻습니다. 해로운 효과가 적용된 적이 매료됨 상태가 됩니다. 사용 시: 가장 가까운 적 3명에게 주문력 110/165/1500의 마법 피해를 입히고 3초 동안 매료시킵니다. 스킬을 5회 사용할 때마다 전장에 샹들리에를 떨어뜨립니다. 샹들리에는 모든 적에게 주문력 400/640/9999의 마법 피해를 입힙니다. 피해량은 중심으로부터 1칸 멀어질 때마다 10% 감소합니다. 해로운 효과: 화상, 상처, 파쇄, 파열, 마나 강탈, 약화, 둔화, 취약"
       },
       "roleKo": "주문력 전사",
       "unlockConditionKo": "요구 레벨: 8 - 전장 전방 가로 2열에 챔피언 1명만 배치",
@@ -3472,7 +3772,13 @@
         "manaStart": 0,
         "manaCost": 150,
         "nameKo": "한밤의 레이저",
-        "descKo": "전장을 빠르게 질주하며 현재 대상에게 레이저 6개를 조준합니다. 레이저를 빠르게 연사해 적중한 적에게 각각 공격력 주문력 155/235/1500의 물리 피해를 입히고 방어력의 35%를 무시합니다."
+        "descKo": "전장을 빠르게 질주하며 현재 대상에게 레이저 6개를 조준합니다. 레이저를 빠르게 연사해 적중한 적에게 각각 공격력 주문력 155/235/1500의 물리 피해를 입히고 방어력의 35%를 무시합니다.",
+        "terms": {
+          "0": [
+            ["AD", 125, 190, 1000],
+            ["AP", 30, 45, 500]
+          ]
+        }
       },
       "roleKo": "공격력 마법사",
       "plannerCode": 1091
@@ -3582,7 +3888,7 @@
         "manaStart": 0,
         "manaCost": 4,
         "nameKo": "상승세",
-        "descKo": "기본 지속 효과: 기본 공격마다 비트를 1~4 얻습니다. 4초마다 스킬을 사용합니다. 사용 시: 3초 동안 주문력 200/300/40000의 보호막을 얻고 2칸 내 모든 적에게 공격력 225/350/6600의 물리 피해를 입힙니다. 이후 현재 대상을 4회 타격해 각각 공격력 200/300/2600+비트당 공격력 10/15/350의 물리 피해를 입힙니다. 비트를 15개 발산하면 현재 활성화되지 않은 특성 상징 하나를 획득하고 요구 비트 수가 증가합니다. (발산한 비트: 0/15)"
+        "descKo": "기본 지속 효과: 기본 공격마다 비트를 1~4 얻습니다. 4초마다 스킬을 사용합니다. 사용 시: 3초 동안 주문력 250/325/40000의 보호막을 얻고 2칸 내 모든 적에게 공격력 225/350/6600의 물리 피해를 입힙니다. 이후 현재 대상을 4회 타격해 각각 공격력 215/330/2600+비트당 공격력 10/15/350의 물리 피해를 입힙니다. 비트를 15개 발산하면 현재 활성화되지 않은 특성 상징 하나를 획득하고 요구 비트 수가 증가합니다. (발산한 비트: 0/15)"
       },
       "roleKo": "공격력 전문가",
       "unlockConditionKo": "요구 레벨: 9 - 고유 특성이 아닌 특성 9개 이상 활성화",
@@ -3607,7 +3913,7 @@
       "status": "live",
       "apiName": "DA_Sona19",
       "stats": {
-        "hp": 0,
+        "hp": 1000,
         "armor": 50,
         "mr": 50,
         "ad": 0,
@@ -3644,7 +3950,7 @@
       "status": "live",
       "apiName": "DA_Sona19_Heartsteel",
       "stats": {
-        "hp": 0,
+        "hp": 1000,
         "armor": 50,
         "mr": 50,
         "ad": 0,
@@ -3681,7 +3987,7 @@
       "status": "live",
       "apiName": "DA_Sona19_IonicSpark",
       "stats": {
-        "hp": 0,
+        "hp": 1000,
         "armor": 50,
         "mr": 50,
         "ad": 0,
@@ -3718,7 +4024,7 @@
       "status": "live",
       "apiName": "DA_Sona19_KDA",
       "stats": {
-        "hp": 0,
+        "hp": 1000,
         "armor": 50,
         "mr": 50,
         "ad": 0,
@@ -3755,7 +4061,7 @@
       "status": "live",
       "apiName": "DA_Sona19_Pentakill",
       "stats": {
-        "hp": 0,
+        "hp": 1000,
         "armor": 50,
         "mr": 50,
         "ad": 0,
@@ -3792,7 +4098,7 @@
       "status": "live",
       "apiName": "DA_Sona19_TrueDamage",
       "stats": {
-        "hp": 0,
+        "hp": 1000,
         "armor": 50,
         "mr": 50,
         "ad": 0,

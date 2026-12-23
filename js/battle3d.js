@@ -22,9 +22,11 @@
     return cd ? { key: 'cd:' + id, scale: scaleOf(id), load: async () => ({ url: cd }) } : null;
   }
   const enabled = () => TL.state.settings.battle3d !== false;
+  let fresh = true; // switching the models off holds until the app is opened again
 
   TL.battle3d = {
     attach(field, view, res, nodes, button) {
+      if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
       let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];
       const units = res ? res.units.map(u => { const s = source(u); return s && { id: u.id, side: u.side, star: u.star, ...s }; }).filter(Boolean) : [];
       const off = n => n && n.classList.remove('is3d');

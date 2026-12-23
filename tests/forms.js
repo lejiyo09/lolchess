@@ -42,8 +42,8 @@ const { chromium } = require('playwright'); const path = require('path');
     // 3D
     if (process.argv[3] !== 'offline') {
       await set([['sona-heartsteel', 8], ['sona-ionic-spark', 9], ['sona-k-da', 10], ['sona-pentakill', 11], ['sona-true-damage', 12], ['sona', 22], ['seraphine', 23], ['seraphine-rising-star', 24], ['seraphine-superstar', 25]].map(([champ, pos]) => ({ champ, pos })), []);
-      await p.waitForFunction(() => document.querySelectorAll('#view-sim .is3d').length >= 9, null, { timeout: 45000 }).catch(() => {});
-      const n = await p.locator('#view-sim .is3d').count(); ok(n === 9, `all nine forms stand on the board in 3D (${n})`); await p.waitForTimeout(shots ? 4000 : 0); await shot('board3d');
+      await p.waitForFunction(() => document.querySelectorAll('#view-sim .is3d:not([data-tac])').length >= 9, null, { timeout: 45000 }).catch(() => {});
+      const n = await p.locator('#view-sim .is3d:not([data-tac])').count(); ok(n === 9, `all nine forms stand on the board in 3D (${n})`); await p.waitForTimeout(shots ? 4000 : 0); await shot('board3d');
       if (shots) { await st(() => { const s = TL.state.sim; s.board.forEach((u, i) => { u.pos = [3, 2, 4, 1, 5, 10, 9, 11, 8][i]; }); s.combatMode = 'battle'; TL.views.sim._api.fight(); }); await p.waitForTimeout(5000); await shot('fight'); }
     }
     ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));

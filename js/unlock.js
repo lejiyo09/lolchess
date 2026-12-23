@@ -60,5 +60,5 @@
     o.append(card(c, label)); document.body.appendChild(o);
     setTimeout(() => { o.classList.add('is-out'); setTimeout(() => { o.remove(); next(); }, 400); }, 2500);
   }
-  TL.unlockCard = { card, show(champOrId, label) { const c = TL.data.champ(typeof champOrId === 'string' ? champOrId : champOrId?.id); if (!c) return; queue.push([c, label]); if (!showing) next(); } };
+  TL.unlockCard = { card, clear() { queue.length = 0; document.querySelectorAll('.tft-unlock-overlay').forEach(o => o.remove()); }, /* a new game starts */ show(champOrId, label) { const c = TL.data.champ(typeof champOrId === 'string' ? champOrId : champOrId?.id); if (!c) return; queue.push([c, label]); if (!showing) next(); } };
 })(window.TL);
