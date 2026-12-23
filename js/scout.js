@@ -131,7 +131,7 @@
     TL.$$('[data-opp]').forEach(b => b.onclick = () => { s.activeId = b.dataset.opp; selE = null; TL.save(); render(); });
     TL.$$('[data-odel]').forEach(b => b.onclick = () => { const x = s.opponents.find(y => y.id === b.dataset.odel); TL.confirm('상대 삭제', `${TL.esc(x.name)} 정찰 기록을 삭제할까?`, () => { s.opponents = s.opponents.filter(y => y !== x); TL.save(); render(); }, '삭제', 'danger'); });
     TL.$('#eTarget').onchange = e => { editTarget = e.target.value; render(); };
-    const re = () => { rf = { q: TL.$('#sQ').value, cost: TL.$('#sCost').value, trait: TL.$('#sTrait').value }; TL.$('#sRoster').innerHTML = TL.roster.cardsHTML(TL.roster.list(rf), {}); TL.roster.bind(TL.$('#sRoster'), id => add(id)); };
+    const re = () => { if (!TL.$('#sQ')) return; rf = { q: TL.$('#sQ').value, cost: TL.$('#sCost').value, trait: TL.$('#sTrait').value }; TL.$('#sRoster').innerHTML = TL.roster.cardsHTML(TL.roster.list(rf), {}); TL.roster.bind(TL.$('#sRoster'), id => add(id)); };
     TL.$('#sQ').oninput = TL.debounce(re, 120); TL.$('#sCost').onchange = re; TL.$('#sTrait').onchange = re;
     TL.roster.bind(TL.$('#sRoster'), id => add(id));
     TL.$$('[data-sitab]').forEach(b => b.onclick = () => { itemTab = b.dataset.sitab; render(); });

@@ -123,7 +123,7 @@
       <select id="dTrait"><option value="all">관련 특성</option>${traitsWith.map(t => `<option value="${TL.esc(t)}" ${dbF.trait === t ? 'selected' : ''}>${TL.esc(TL.data.tn(t))}</option>`).join('')}</select><span class="pill">${list.length}</span></div>
       <div class="grid g3" style="max-height:640px;overflow:auto;align-content:start">${list.map(x => augCard(x, openId === x.id ? evaluate(x, A().ctx, traits) : null, { actions: true })).join('') || '<div class="empty">결과 없음</div>'}</div></div>`;
     const re = () => { dbF = { q: TL.$('#dQ').value, tier: TL.$('#dTier').value, kind: TL.$('#dKind').value, cat: TL.$('#dCat').value, trait: TL.$('#dTrait').value }; db(host, traits); };
-    TL.$('#dQ').oninput = TL.debounce(() => { re(); const i = TL.$('#dQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 200);
+    TL.$('#dQ').oninput = TL.debounce(() => { if (!TL.$('#dQ')) return; re(); const i = TL.$('#dQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 200);
     ['#dTier', '#dKind', '#dCat', '#dTrait'].forEach(s => TL.$(s).onchange = re);
     bindActions(host);
   }

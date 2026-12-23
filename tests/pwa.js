@@ -24,7 +24,7 @@ const srv = http.createServer((q, r) => {
   ok('앱 셸 사전 캐시', cached >= 20, cached + ' files');
   await p.reload(); await p.waitForTimeout(500);
   await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(800);
-  ok('오프라인 새로고침 동작', await p.evaluate(() => !!(window.TL && TL.state) && document.querySelector('#view-dashboard').innerText.includes('Dashboard')));
+  ok('오프라인 새로고침 동작', await p.evaluate(() => !!(window.TL && TL.state) && document.querySelector('#view-dashboard').innerText.includes('Overview')));
   await p.goto(url + 'index.html#sim'); await p.waitForTimeout(600);
   ok('오프라인 바로가기 URL (#sim)', await p.evaluate(() => TL.current === 'sim'));
   await ctx.setOffline(false);

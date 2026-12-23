@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.56.0';
+  const APP_VERSION = '2.56.1';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -343,6 +343,8 @@ window.TL = window.TL || {};
     tacticians: () => ((D.bundle && D.bundle.tacticians) || (D.base && D.base.tacticians) || { tacticians: [] }).tacticians || [],
     tactician: id => D.idx.tactician[String(id)],
     tacticiansMeta: () => ((D.bundle && D.bundle.tacticians) || (D.base && D.base.tacticians) || {}).meta || null,
+    // the rounds an augment is offered in, for data that does not say: as in the built-in data, else every augment round (with none it would never be offered)
+    augRounds: id => TL.clone(D.base.augments.augments.find(a => a.id === id)?.rounds || D.base['game-rules'].augmentRounds || ['2-1', '3-2', '4-2']),
     patch: () => D.bundle['patch-info'],
     statusLegend: () => (D.bundle ? D.bundle['patch-info'].statusLegend : {}) || {},
     champs: () => D.bundle.champions.champions,
@@ -623,6 +625,10 @@ window.TL = window.TL || {};
         fixed.items.items = TL.clone(base.items.items);
         log.push('유효한 아이템이 없어 내장 아이템으로 복구');
       }
+      { // a component that was broken comes back: every recipe with it needs it
+        const have = new Set(fixed.items.items.map(item => item.id)), back = base.items.items.filter(item => item.type === 'component' && !have.has(item.id));
+        if (back.length) { fixed.items.items.push(...TL.clone(back)); log.push('빠진 재료 아이템 ' + back.length + '개를 내장 값으로 복구'); }
+      }
       const itemIds = new Set(fixed.items.items.map(item => item.id));
       fixed.items.items.forEach(item => {
         if (item.recipe != null && (!Array.isArray(item.recipe) || item.recipe.length !== 2 || item.recipe.some(id => !itemIds.has(id)))) {
@@ -637,7 +643,7 @@ window.TL = window.TL || {};
       fixed.augments.augments = fixed.augments.augments.filter(a => {
         if (!isObj(a) || !a.id || !a.name || augSeen.has(a.id)) return false;
         augSeen.add(a.id);
-        if (!Array.isArray(a.rounds)) { a.rounds = []; log.push(a.name + ': rounds 배열 복구'); }
+        if (!Array.isArray(a.rounds)) { a.rounds = TL.data.augRounds(a.id); log.push(a.name + ': rounds 배열 복구'); }
         if (!Array.isArray(a.categories)) { a.categories = []; log.push(a.name + ': categories 배열 복구'); }
         if (!Array.isArray(a.relatedTraits)) { a.relatedTraits = []; log.push(a.name + ': relatedTraits 배열 복구'); }
         return true;

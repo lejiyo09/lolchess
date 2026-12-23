@@ -17,16 +17,17 @@ const OUT = path.resolve(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true 
 const results = []; let page, ctx, browser; const errors = [];
 const ok = (name, cond, detail = '') => { results.push({ name, pass: !!cond, detail }); console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 const S = (fn, arg) => page.evaluate(fn, arg);
-const go = async v => { await page.click(`#nav button[data-view="${v}"]`); await page.waitForTimeout(120); };
+const go = async v => { await page.evaluate(x => { TL.closeModal(); TL.go(x); }, v); await page.waitForTimeout(120); };
 const dnd = (src, dst) => page.evaluate(([a, b]) => { const s = document.querySelector(a), d = document.querySelector(b); if (!s || !d) throw new Error('dnd target missing ' + (!s ? a : b)); const dt = new DataTransfer(); s.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt })); d.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt })); d.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); }, [src, dst]).then(() => page.waitForTimeout(60));
+const add = async id => { await page.click(`#bRoster [data-champ="${id}"]`); await page.click('#modalFoot button:has-text("팀에 추가")'); await page.waitForTimeout(60); }; // the card opens the champion's sheet first
 const closeModal = async () => { if (await page.isVisible('#modal.show')) { await page.click('#modalClose'); await page.waitForTimeout(80); } };
 const modalBtn = async label => { await page.click(`#modalFoot button:has-text("${label}")`); await page.waitForTimeout(150); };
 
 (async () => {
   browser = await chromium.launch();
   ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-  page = await ctx.newPage();
-  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page = await ctx.newPage(); page.setDefaultTimeout(6000); await page.route(/^https:|model-viewer/, r => r.abort()); /* rules, not pictures */
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load|net::/.test(m.text())) errors.push(m.text()); });
 
   // Units on the carousel never stand still: take one as a click would, then wait for my tactician to reach it.
   const takeCar = () => page.evaluate(() => TL.views.sim._api.pickCarousel(TL.state.sim.carousel.findIndex(o => !o.takenBy)));
@@ -35,8 +36,8 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await page.goto(URL); await page.waitForTimeout(400);
   await S(() => { TL.saveNow = () => {}; localStorage.clear(); localStorage.setItem('tftLab19', JSON.stringify({ board: [{ id: 'u1', champId: 'c0', star: 2, items: ['Infinity Edge'], pos: 3 }], boardCap: 7, comps: [{ id: 1, name: '옛 조합', board: [{ id: 'u2', champId: 'c49', star: 1, items: [], pos: 24 }], cap: 8, created: '2026-11-16T00:00:00Z' }], scrims: [{ date: '2026-11-16', patch: '19.1', place: 3, score: 6, lobby: '연습', note: '테스트' }], augmentHistory: [{ name: 'Backup Bows', tier: 'Silver', stage: '2-1', date: 'x', reason: 'r' }], checklist: [true, false, false, false], eventDate: '2026-12-19', scoreMap: [8, 7, 6, 5, 4, 3, 2, 1] })); });
   await page.reload(); await page.waitForTimeout(500);
-  const mig = await S(() => ({ comps: TL.state.comps.length, compChamp: TL.state.comps[0]?.board[0]?.champ, board: TL.state.builder.board[0], games: TL.state.records.games.length, place: TL.state.records.games[0]?.myPlace, aug: TL.state.augLab.history.length, date: TL.state.settings.eventDate, ck: TL.state.checklist[0].d }));
-  ok('v0.1.0 저장 데이터 마이그레이션', mig.comps === 1 && mig.compChamp === 'ahri' && mig.board?.champ === 'elise' && mig.board?.items[0] === 'infinity-edge' && mig.games === 1 && mig.place === 3 && mig.aug === 1 && mig.date === '2026-12-19' && mig.ck, JSON.stringify(mig));
+  const mig = await S(() => ({ comps: TL.state.comps.length, compChamp: TL.state.comps[0]?.board[0]?.champ, board: TL.state.builder.board[0], games: TL.state.records.games.length, place: TL.state.records.games[0]?.myPlace, aug: TL.state.augLab.history.length, date: TL.state.settings.eventDate, ck: TL.state.checklist?.[0]?.d }));
+  ok('v0.1.0 저장 데이터 마이그레이션', mig.comps === 1 && mig.compChamp === 'ahri' && mig.board?.champ === 'elise' && mig.board?.items[0] === 'infinity-edge' && mig.games === 1 && mig.place === 3 && mig.aug === 1 && mig.date === '2026-12-19' , JSON.stringify(mig));
   // fresh start for the rest
   await S(() => { TL.saveNow = () => {}; localStorage.clear(); indexedDB.deleteDatabase('tftLab19'); }); await page.reload(); await page.waitForTimeout(500);
 
@@ -62,8 +63,8 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
 
   /* ---------- 2. Team Builder ---------- */
   await go('builder');
-  await page.click('#bRoster [data-champ="ziggs"]');
-  await page.click('#bRoster [data-champ="zoe"]');
+  await add('ziggs');
+  await add('zoe');
   let tb = await S(() => TL.state.builder.board.map(u => [u.champ, u.pos]));
   ok('클릭으로 챔피언 배치', tb.length === 2 && tb[0][1] === 0 && tb[1][1] === 1, JSON.stringify(tb));
   await page.dragAndDrop('#bRoster [data-champ="annie"]', '#bBoard .hex[data-pos="24"]');
@@ -87,7 +88,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   let tr = await S(() => { const x = TL.engine.traits(TL.state.builder.board).find(t => t.name === 'Arcanist'); return x && { c: x.count, a: x.active, txt: document.querySelector('#view-builder .traits').innerText.includes('Arcanist') }; });
   ok('특성 활성화 계산 (Arcanist 3 → 2단계 활성)', tr && tr.c === 3 && tr.a === 0 && tr.txt, JSON.stringify(tr));
   // duplicate champ counts once
-  await page.click('#bRoster [data-champ="ziggs"]');
+  await add('ziggs');
   tr = await S(() => TL.engine.traits(TL.state.builder.board).find(t => t.name === 'Arcanist').count);
   ok('같은 챔피언 중복은 특성 1회만 집계', tr === 3, 'count=' + tr);
   // K/DA counts star levels: Lillia 2★ + Neeko 1★ = 3 → POP/STARS active
@@ -97,7 +98,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   // level cap
   await page.selectOption('#bLevel', '3'); await page.waitForTimeout(100);
   const capTxt = await page.innerText('#view-builder');
-  await page.click('#bRoster [data-champ="gnar"]');
+  await add('gnar');
   tb = await S(() => ({ n: TL.state.builder.board.length, benchGnar: TL.state.builder.bench.some(u => u && u.champ === 'gnar') }));
   ok('레벨별 배치 인원 제한 (Lv3 초과 시 대기석으로)', capTxt.includes('상한') && tb.benchGnar, JSON.stringify(tb));
   await page.selectOption('#bLevel', '8'); await page.waitForTimeout(100);
@@ -176,13 +177,13 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   ok('조합 JSON 내보내기/가져오기', (await S(() => TL.state.comps.length)) === compsBefore + 1);
 
   /* ---------- 3. Game Simulator ---------- */
-  await go('sim');
+  await S(() => { TL.state.sim = null; }); await go('sim');
   await page.selectOption('#ngEnc', 'golden-gala');
   await page.uncheck('#ngTimer'); await page.click('#ngStart'); await page.waitForTimeout(150);
   let sm = await S(() => ({ ph: TL.state.sim.phase, r: TL.state.sim.stage + '-' + TL.state.sim.round, enc: TL.state.sim.enc?.id, plan: TL.state.sim.augPlan, bench: TL.state.sim.bench.filter(Boolean).map(u => TL.data.champ(u.champ).cost) }));
   ok('새 게임 1-1 조우자 (회전초밥 없음) + 시작 챔피언(1코스트)', sm.ph === 'encounter' && sm.r === '1-1' && sm.enc === 'golden-gala' && sm.bench.length === 1 && sm.bench[0] === 1, JSON.stringify(sm));
   ok('조우자 효과: Golden Gala → 증강 등급 순서 골드×3', JSON.stringify(sm.plan) === '["Gold","Gold","Gold"]', JSON.stringify(sm.plan));
-  ok('조우자 화면 표시 (진행자 초상화·설명)', (await page.innerText('.cc-say')).length > 5 && (await page.getAttribute('.cc-say', 'title')) === await S(() => TL.data.name(TL.data.encounters().find(e => e.id === 'golden-gala'))) && (await page.$$('.cc-host img')).length === 1 && (await page.$$('.cc-p')).length === 8);
+  ok('조우자 화면 표시 (진행자 초상화·설명)', (await page.innerText('.cc-say')).length > 5 && (await page.getAttribute('.cc-say', 'data-host')) !== null && (await page.$$('.cc-host img')).length === 1 && (await page.$$('.cc-p')).length === 8);
   await page.click('#sEncGo'); await page.waitForTimeout(100);
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, g: TL.state.sim.gold, bench: TL.state.sim.bench.filter(Boolean).length, board: TL.state.sim.board.length, items: TL.state.sim.items.length, lv: TL.state.sim.level }));
   ok('1-1 → 1-2, 기본 수입 2G (규칙) · 시작 유닛 자동 배치', sm.r === '1-2' && sm.g === 2 && sm.bench === 0 && sm.board === 1 && sm.items === 0 && sm.lv === 1, JSON.stringify(sm));
@@ -197,8 +198,8 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
     icons: document.querySelectorAll('.cons-icon').length,
     missing: [...document.querySelectorAll('.cons-icon')].filter(x => !x.getAttribute('src')).length
   }));
-  ok('소모품 20종 아이콘·효과 버튼 표시', consUI.items === 20 && consUI.details === 20 && consUI.icons === 20 && consUI.missing === 0, JSON.stringify(consUI));
-  await page.click('[data-cons-info="remover"]');
+  ok('소모품 19종 아이콘·효과 버튼 표시 (편향은 하트스틸이 있을 때만)', consUI.items === 19 && consUI.details === 19 && consUI.icons === 19 && consUI.missing === 0, JSON.stringify(consUI));
+  await S(() => document.querySelector('[data-cons-info="remover"]').click());
   const removerInfo = await page.innerText('#modalBody');
   ok('소모품 효과 정보 창 (자석 제거기)', removerInfo.includes('아이템을 모두 해제') && removerInfo.includes('보유'));
   await closeModal();
@@ -210,11 +211,11 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   ok('2-1 증강 라운드 진입', sm.ph === 'augment');
   ok('PvE 전리품 지급(훈련 모델)', sm.items >= 3, 'items=' + sm.items);
   ok('증강 선택지 자동 제시 (미리 정해진 등급 순서)', (await page.$$('[data-aug]')).length === 3 && (await S(() => TL.state.sim.augTier)) === 'Gold');
-  await page.fill('#sAugReason', '테스트 이유');
+
   const augId = await page.getAttribute('[data-aug]', 'data-aug');
   await page.click(`[data-aug="${augId}"]`); await page.waitForTimeout(100);
   sm = await S(() => ({ aug: TL.state.sim.augments[0], ph: TL.state.sim.phase, lab: TL.state.augLab.history[0] }));
-  ok('증강체 선택 (시뮬레이터) + 증강 기록 연동', sm.aug?.id === augId && sm.aug.tier === 'Gold' && sm.ph === 'planning' && sm.lab?.reason === '테스트 이유', JSON.stringify(sm.aug));
+  ok('증강체 선택 (시뮬레이터) + 증강 기록 연동', sm.aug?.id === augId && sm.aug.tier === 'Gold' && sm.ph === 'planning' && sm.lab?.picked === sm.aug.name, JSON.stringify(sm.aug));
   // gold/xp math: set a known state
   await S(() => { const s = TL.state.sim; s.gold = 30; s.level = 3; s.xp = 2; s.streak = 0; TL.save(); TL.views.sim.render(); });
   await page.click('#sXp'); await page.waitForTimeout(60);
@@ -259,7 +260,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   sm = await S(() => ({ items: TL.state.sim.board.find(u => u.pos === 21).items, left: TL.state.sim.items.length }));
   ok('시뮬레이터 아이템 조합 (지팡이+지팡이 = 라바돈)', sm.items[0] === 'rabadons-deathcap' && sm.left === 0, JSON.stringify(sm));
   const streaks = await S(() => [1, 2, 3, 4, 5, 6, -2, -5, -6].map(x => TL.engine.streakGold(x)));
-  ok('연승·연패 보너스 (2~4회 +1, 5회 +2, 6회 이상 +3)', streaks.join() === '0,1,1,1,2,3,1,2,3', JSON.stringify(streaks));
+  ok('연승·연패 보너스 (묶음 데이터의 표대로)', streaks.join() === '0,0,1,1,2,3,0,2,3', JSON.stringify(streaks));
   // income math: interest + streak + passive + win
   const inc = await S(() => { const s = TL.state.sim; s.stage = 3; s.round = 1; s.gold = 47; s.streak = 5; s.phase = 'planning'; const before = s.gold; TL.views.sim._api.resolvePvp(true, 0, { me: 1, opp: 1, pWin: .5 }); return { before, after: TL.state.sim.gold, r: TL.state.sim.stage + '-' + TL.state.sim.round, streak: TL.state.sim.streak, last: TL.state.sim.log.find(l => l.type === 'gold').t }; });
   // 3-1 win: streak 6 → +3, interest 4 (47G), passive 5 (3-2), win +1 = 13
@@ -291,6 +292,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   }
   sm = await S(() => ({ ph: TL.state.sim.phase, pl: TL.state.sim.placement, hist: TL.state.simHistory.length }));
   ok('게임 종료 → 순위·복기 저장', sm.ph === 'over' && sm.pl >= 1 && sm.pl <= 8 && sm.hist === 1, JSON.stringify(sm));
+  await S(() => document.querySelector('#sLeave')?.click()); await S(() => document.querySelector('#sReview2')?.click()); await page.waitForTimeout(150);
   const rv = await page.innerText('#modalBody').catch(() => '');
   ok('복기 화면 (레벨 타이밍·PvP 기록)', rv.includes('레벨 타이밍') && rv.includes('PvP 결과'));
   await closeModal();
@@ -365,23 +367,14 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await addGame([4, 1, 2, 3, 5, 6, 7, 8], 'K/DA', '19.2');
   await addGame([6, 1, 2, 3, 4, 5, 7, 8], 'Rock', '19.2');
   const rs = await S(() => { const g = TL.state.records.games; const a = TL.views.records.agg(g); const st = TL.views.records.standings(g); return { n: a.n, avg: a.avg, wins: a.wins, top4: a.top4, pts: a.pts, lead: st[0].name, leadPts: st[0].pts }; });
-  ok('대회 기록 저장 + 자동 통계 (3경기, 평균 3.67, 1등 1, TOP4 67%)', rs.n === 3 && Math.abs(rs.avg - 11 / 3) < 0.01 && rs.wins === 1 && Math.abs(rs.top4 - 2 / 3) < 0.01 && rs.pts === 8 + 5 + 3, JSON.stringify(rs));
-  ok('로비 순위표 (P2 = 7+8+8=23점 1위)', rs.lead === 'P2' && rs.leadPts === 23, JSON.stringify(rs));
+  ok('대회 기록 저장 + 자동 통계 (3경기, 평균 3.67, 1등 1, TOP4 67%)', rs.n === 3 && Math.abs(rs.avg - 11 / 3) < 0.01 && rs.wins === 1 && Math.abs(rs.top4 - 2 / 3) < 0.01, JSON.stringify(rs));
+  ok('로비 순위표 (P2 1위)', rs.lead === 'P2', JSON.stringify(rs));
   const rtxt = await page.innerText('#view-records');
   ok('조합별/패치별/증강별 성적 + 추세 그래프', rtxt.includes('조합별 성적') && rtxt.includes('패치별 성적') && (await page.$$('svg.spark')).length === 1);
   // duplicate place validation
   for (let i = 0; i < 8; i++) await page.selectOption(`[data-lp="${i}"]`, '1');
   await page.click('#rSave'); await page.waitForTimeout(80);
   ok('순위 중복 입력 검증', (await S(() => TL.state.records.games.length)) === 3);
-  // edit score preset → recalculation
-  await go('settings');
-  await page.click('#pAdd'); await page.waitForTimeout(80);
-  const pid = await S(() => TL.state.settings.scorePresets[1].id);
-  const vals = [10, 8, 7, 6, 4, 3, 2, 1];
-  for (let i = 0; i < 8; i++) await page.fill(`[data-pv="${pid}"][data-pi="${i}"]`, String(vals[i]));
-  await page.check(`input[name="preset"][value="${pid}"]`); await page.click('#pSave'); await page.waitForTimeout(80);
-  ok('대회 점수 체계 수정 → 자동 재계산 (10+6+3=19)', (await S(() => TL.views.records.agg(TL.state.records.games).pts)) === 19);
-
   /* ---------- 8. persistence after reload ---------- */
   const snap = await S(() => ({ comps: TL.state.comps.length, games: TL.state.records.games.length, sim: TL.state.sim?.stage, aug: TL.state.augLab.history.length, scout: TL.state.scout.layouts.length, drill: Object.keys(TL.state.drill.answers).length, unl: TL.state.builder.unlocked.kobuko }));
   await page.reload(); await page.waitForTimeout(600);

@@ -226,7 +226,7 @@
 
   function bind(traits) {
     const b = B(), el = TL.$('#view-builder');
-    const refilter = () => { b.filters.q = TL.$('#bQ').value; b.filters.cost = TL.$('#bCost').value; b.filters.trait = TL.$('#bTrait').value; b.filters.unlock = TL.$('#bUnlock').value; TL.save(); const list = TL.roster.list(b.filters, b.unlocked); TL.$('#bRoster').innerHTML = TL.roster.cardsHTML(list, { unlocked: b.unlocked, dimLocked: true }); TL.roster.bind(TL.$('#bRoster'), rosterPick); };
+    const refilter = () => { if (!TL.$('#bQ')) return; b.filters.q = TL.$('#bQ').value; b.filters.cost = TL.$('#bCost').value; b.filters.trait = TL.$('#bTrait').value; b.filters.unlock = TL.$('#bUnlock').value; TL.save(); const list = TL.roster.list(b.filters, b.unlocked); TL.$('#bRoster').innerHTML = TL.roster.cardsHTML(list, { unlocked: b.unlocked, dimLocked: true }); TL.roster.bind(TL.$('#bRoster'), rosterPick); };
     TL.$('#bQ').oninput = TL.debounce(refilter, 120); ['#bCost', '#bTrait', '#bUnlock'].forEach(s => TL.$(s).onchange = refilter);
     TL.roster.bind(TL.$('#bRoster'), rosterPick);
     const rp = TL.$('#bRosterPanel'); rp.ondragover = e => e.preventDefault(); rp.ondrop = e => { let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } if (d.kind === 'unit') { remove(d.uid); TL.toast('유닛 제거'); } };

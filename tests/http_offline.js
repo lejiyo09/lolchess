@@ -8,7 +8,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const sw = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
   await p.reload(); await p.waitForTimeout(500);
   await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(800);
-  const offlineOk = await p.evaluate(() => !!(window.TL && TL.state && document.querySelector('#view-dashboard').innerText.includes('Dashboard')));
+  const offlineOk = await p.evaluate(() => !!(window.TL && TL.state && document.querySelector('#view-dashboard').innerText.includes('Overview')));
   console.log(JSON.stringify({ http: true, serviceWorker: sw, offlineReload: offlineOk, errors: errs }));
   await b.close(); srv.close(); process.exit(sw && offlineOk && !errs.length ? 0 : 1);
 });

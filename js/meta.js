@@ -190,7 +190,7 @@
   }
   function bindTier(el) {
     const T = TL.data.tierDecks(); if (!T) return;
-    const q = TL.$('#tdQ'); if (q) q.oninput = TL.debounce(() => { tf.q = q.value; render(); const i = TL.$('#tdQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
+    const q = TL.$('#tdQ'); if (q) q.oninput = TL.debounce(() => { if (!TL.$('#tdQ')) return; /* left the page meanwhile */ tf.q = q.value; render(); const i = TL.$('#tdQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
     const st = TL.$('#tdStyle'); if (st) st.onchange = () => { tf.style = st.value; render(); };
     const rk = TL.$('#tdRank'); if (rk) rk.onchange = () => { tf.rank = rk.value; render(); };
     const byId = id => T.decks.find(d => d.id === id);
@@ -224,7 +224,7 @@
         <label class="row tiny" title="저픽률·하위권 조합도 함께 표시. 체크를 해제하면 저픽률을 숨김."><input type="checkbox" id="mHidden" ${f.showHidden ? 'checked' : ''}/> 저픽률·하위권 덱 포함 (${M.comps.filter(c => c.hiddenByDefault).length})</label><span class="pill">${L.length}</span></div></div>
       <div id="mList">${L.map(compHTML).join('') || '<div class="empty">조건에 맞는 조합이 없어.</div>'}</div>`;
     const re = () => { f = { ...f, q: TL.$('#mQ').value, tier: TL.$('#mTier').value, style: TL.$('#mStyle').value, sort: TL.$('#mSort').value, showHidden: TL.$('#mHidden').checked }; render(); };
-    TL.$('#mQ').oninput = TL.debounce(() => { re(); const i = TL.$('#mQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
+    TL.$('#mQ').oninput = TL.debounce(() => { if (!TL.$('#mQ')) return; re(); const i = TL.$('#mQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
     ['#mTier', '#mStyle', '#mSort', '#mHidden'].forEach(s => TL.$(s).onchange = re);
     TL.$$('[data-shape]', el).forEach(b => b.onclick = () => { const [slug, k] = b.dataset.shape.split('|'); shapeSel[slug] = k === 'full' ? 'full' : +k; render(); });
     TL.$$('[data-msboard]', el).forEach(h => { const c = M.comps.find(x => x.slug === h.dataset.msboard); if (c) TL.board.render(h, shapeBoard(c).units, { mini: true }); });
