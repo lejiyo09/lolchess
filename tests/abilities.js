@@ -1,0 +1,39 @@
+// Abilities follow the official text: shapes, order, timing and side effects. Usage: node tests/abilities.js
+const { chromium } = require('playwright'); const path = require('path');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html')); await p.waitForFunction(() => window.TL?.state && TL.battle);
+  const r = await p.evaluate(() => {
+    const o = { bad: [], cast: {} }, dummy = (pos, hp = 60000, x = {}) => ({ monster: { name: 'd', hp, ad: 1, as: 0.1, armor: 0, mr: 0, range: 1, ...x }, pos });
+    const fight = (ids, en, star = 2, opt = {}) => TL.battle.seeded(5, () => TL.battle.run(ids.map((c, i) => ({ champ: c, star, items: [], pos: [3, 4, 2, 5][i] })), en, { enemyNoTraits: true, ...opt }));
+    const ev = (res, kind) => res.frames.flatMap(f => f.e.filter(e => e[0] === 'v' && (!kind || e[1] === kind)).map(e => ({ t: f.t, id: e[2], ...e[3] })));
+    // every champion fights a pack: it must deal damage or take effect, and show something
+    TL.data.champs().forEach(c => { if (!TL.abilities[c.id]) return o.bad.push(c.id + ': no script');
+      try { const res = fight([c.id], [3, 2, 4, 9, 10, 11, 17].map(k => dummy(k, 60000, { ad: 12, as: 0.8 })), 2); const u = res.units.find(x => x.champ === c.id), n = ev(res).length; o.cast[c.id] = [Math.round(u.dealt / res.time), n]; if (!(u.dealt > 0) || !Number.isFinite(u.dealt)) o.bad.push(c.id + ': no damage'); if (!n && c.id !== 'olaf' && c.id !== 'nunu-and-willump') o.bad.push(c.id + ': nothing to see'); }
+      catch (e) { o.bad.push(c.id + ': ' + e.message); } });
+    const at = (res, id, t) => { const f = res.frames.filter(f => f.t <= t).pop().u.find(x => x[0] === id); return { r: f[1], c: f[2], hp: f[3] }; };
+    { // Mordekaiser: far enemies in the claw's path are dragged in and the 4 closest take 25% more
+      const res = fight(['mordekaiser'], [3, 9, 16, 22, 0, 6].map(k => dummy(k, 60000, { range: 9 })), 2), claw = ev(res, 'claw')[0], m = res.units[0].id; const d = (t, id) => TL.battle.dist(at(res, id, t), at(res, m, t)), E = res.units.filter(u => u.side === 'E');
+      o.morde = { claw: !!claw, before: E.map(u => d(claw.t, u.id)), after: E.map(u => d(claw.t + 0.5, u.id)), dmg: E.map(u => at(res, u.id, claw.t + 0.3).hp - at(res, u.id, claw.t + 0.5).hp), slam: ev(res, 'mace').length, slamBefore: ev(res, 'mace').filter(x => x.t < claw.t).length }; }
+    { // Gwen's snip hits the whole row and nothing else
+      const row = [7, 9, 10, 13], res = fight(['gwen'], [...row.map(k => dummy(k)), dummy(3), dummy(0)], 2), s = ev(res, 'scissors')[0]; const E = res.units.filter(u => u.side === 'E'); const y = E.map(u => at(res, u.id, s.t).r), hit = E.map(u => at(res, u.id, s.t + 0.5).hp - at(res, u.id, s.t + 0.7).hp > 90); const ty = Math.round(s.p[1] / 0.866); o.gwen = E.every((u, i) => hit[i] === (y[i] === ty)); }
+    { const res = fight(['pyke'], [3, 9, 10, 11, 17, 2, 4].map(k => dummy(k)), 2); o.pyke = ev(res, 'cross').length > 0; }
+    { const res = fight(['teemo'], [dummy(3, 700), dummy(4, 9000), dummy(10, 9000)], 2); o.teemo = ev(res, 'zombie').length > 0; }
+    { const res = fight(['ahri'], [dummy(3, 90000), dummy(4, 90000)], 2), casts = res.frames.flatMap(f => f.e.filter(e => e[0] === 'c').map(() => f.t)); o.ahri = casts.slice(0, 5).map((t, i) => ev(res, 'shot').filter(s => s.t >= t && s.t < (casts[i + 1] || 999)).length); }
+    { const res = fight(['locke'], [dummy(3), dummy(10)], 2); o.locke = ev(res).length > 0; }
+    { const res = fight(['neeko'], [dummy(3)], 2), c = res.frames.find(f => f.e.some(e => e[0] === 'c')).t, id = res.units[1].id; o.fly = at(res, id, c).hp - at(res, id, c + 0.1).hp < 100 && at(res, id, c).hp - at(res, id, c + 1).hp > 200; }
+    { const a = fight(['sett'], [dummy(3)], 1), u = a.units[0]; o.sett = u.maxHp; }
+    { const r1 = fight(['mordekaiser', 'janna'], [dummy(3), dummy(9)], 2), f = TL.battle.flip(r1), g = TL.battle.flip(f); o.flip = JSON.stringify(r1.frames.flatMap(x => x.e)) === JSON.stringify(g.frames.flatMap(x => x.e)); }
+    return o;
+  });
+  const M = r.morde, C = [
+    ['every champion has a script, deals damage and shows an effect', r.bad.length === 0],
+    ['Mordekaiser: the claw pulls enemies to him', M.claw && M.after.filter((d, i) => d < M.before[i]).length >= 2 && Math.max(...M.after.slice(0, 4)) <= 2],
+    ['Mordekaiser: 4 closest take 25% more, enemies outside the claw nothing', M.dmg.filter(x => x > 100).length === 4 && M.dmg[4] < 60 && M.dmg[5] < 60],
+    ['Mordekaiser: slams replace attacks only after the first cast', M.slam > 0 && M.slamBefore === 0],
+    ['Gwen: the snip hits exactly the target row', r.gwen], ['Pyke: X shape', r.pyke], ['Teemo: infected enemies come back as zombies', r.teemo],
+    ['Ahri: 6, 8, 10, 12, 14 fox-fires', JSON.stringify(r.ahri) === '[6,8,10,12,14]'], ['projectiles take time to arrive', r.fly], ['effects turn with the board for the other player', r.flip], ['no JS errors', !errs.length],
+  ];
+  C.forEach(([n, ok]) => console.log(`  ${ok ? '✓' : '✗'} ${n}`)); if (C.some(c => !c[1]) || process.argv[2]) console.log(JSON.stringify(process.argv[2] ? r : { ...r, cast: undefined }), errs);
+  const n = C.filter(c => c[1]).length; console.log(`abilities: ${n}/${C.length}`); await b.close(); process.exit(n === C.length ? 0 : 1);
+})();

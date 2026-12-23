@@ -1,21 +1,22 @@
 /* TFT Lab — picks which battle units have a GLB in this browser and feeds the 3D layer (js/vendor/model-viewer.min.js) */
 'use strict';
 (function (TL) {
-  const MONSTER = { '지옥의 우상': 'infernal-idol', '강철의 여인': 'the-iron-maiden', '구울': 'pentakill-ghoul', '바위 게': 'scuttle-crab' };
+  const MONSTER = { '지옥의 우상': 'infernal-idol', '강철의 여인': 'the-iron-maiden', '구울': 'pentakill-ghoul', '바위 게': 'scuttle-crab', '미니언': 'minion-b', '마법사 미니언': 'minion', '돌거북': 'krug', '어스름 늑대': 'murkwolf',
+    '칼날부리': 'razorbeak', '큰 칼날부리': 'razorbeak-big', '협곡의 전령': 'riff-herald', '드래곤': 'dragon', '장로 드래곤': 'elder-dragon' };
+  // Heights in hexes, measured in a Set 19 game (PvE rounds of the video the owner supplied)
+  const TALL = { minion: .38, 'minion-b': .4, krug: .58, murkwolf: .44, razorbeak: .4, 'razorbeak-big': .65, 'riff-herald': .85, dragon: .78, 'elder-dragon': .95 };
   function monsterKey(name) {
-    if (MONSTER[name]) return MONSTER[name];
-    const m = /^PvE 몬스터 (\d+)-/.exec(name || ''); const st = m ? +m[1] : 0;
-    return st >= 7 ? 'elder-dragon' : st >= 5 ? 'dragon' : st === 4 ? 'razorbeak' : null;
+    return MONSTER[name] || null;
   }
   // skinScale of the champions in League; the exported models come without it. Forms (sona-k-da …) use the plain champion's.
   const SCALE = { elise: 1.25, gnar: .9, katarina: 1.25, kayn: 1.1, kobuko: .75, lillia: 1.2, neeko: 1.1, olaf: 1.2, sett: 1.25, taric: .95, varus: 1.55, yunara: 1.1, ashe: 1.1, camille: 1.3, ezreal: 1.1, gragas: 1.25, illaoi: 1.3, jax: .9, karthus: .95, lucian: 1.05, lulu: 1.1, lux: 1.5, nasus: 1.23, renekton: 1.61, seraphine: 1.1, tristana: .95, amumu: 1.8, bard: .9, braum: 1.15, briar: 1.15, draven: 1.1, ekko: 1.1, evelynn: .9, galio: 1.05, 'kai-sa': 1.1, malzahar: 1.2, swain: .925, syndra: 1.25, alistar: 1.4, aurora: .95, graves: 1.2, jhin: 1.2, jinx: 1.03, kayle: 1.175, leona: 1.37, mel: .975, thresh: .95, vayne: 1.12, wukong: 1.2, xayah: 1.36, yasuo: .93, yone: .93, yorick: 1.08, zac: .95, akali: 1.05, aphelios: 1.2, 'dr-mundo': .95, janna: 1.31, 'miss-fortune': 1.2, nidalee: 1.35, rell: 1.045, taliyah: 1.3, 'twisted-fate': .95, vi: 1.07, vladimir: 1.15, zeri: 1.1, rakan: 1.28, sona: 1.3 };
   const scaleOf = id => SCALE[id] || SCALE[Object.keys(SCALE).find(k => id.startsWith(k + '-'))] || 1;
   function source(u) {
-    const [kind, id] = u.monster ? ['monsters', monsterKey(u.name)] : ['champions', u.champ];
+    const [kind, id] = u.tactician ? ['tacticians', '1'] : u.monster ? ['monsters', monsterKey(u.name)] : ['champions', u.champ];
     if (!id) return null;
-    if (TL.localModels.has(kind, id)) return { key: 'local:' + kind + '/' + id, scale: u.monster ? 1 : scaleOf(id), load: async () => { const url = URL.createObjectURL(await TL.localModels.get(kind, id)); return { url, release: () => URL.revokeObjectURL(url) }; } };
-    const cd = !u.monster && TL.cdragonModel(id); if (cd) return { key: 'cd:' + id, scale: cd.scale, load: async () => ({ url: cd }) };
-    const url = !u.monster && TL.models.champion(id);
+    if (TL.localModels.has(kind, id)) return { key: 'local:' + kind + '/' + id, scale: u.monster || u.tactician ? 1 : scaleOf(id), height: u.tactician ? .62 : u.monster ? TALL[id] : 0, load: async () => { const url = URL.createObjectURL(await TL.localModels.get(kind, id)); return { url, release: () => URL.revokeObjectURL(url) }; } };
+    const cd = !u.monster && !u.tactician && TL.cdragonModel(id); if (cd) return { key: 'cd:' + id, scale: cd.scale, load: async () => ({ url: cd }) };
+    const url = !u.monster && !u.tactician && TL.models.champion(id);
     return url ? { key: url, scale: scaleOf(id), load: async () => ({ url }) } : null;
   }
   const enabled = () => TL.state.settings.battle3d !== false;
@@ -59,6 +60,7 @@
           still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); return { ...s, id: 's:' + u.id, side: u.side, star: u.star, x, z, at: u.at, node: u.node }; }).filter(Boolean);
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
+        put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
         stop: close,
       };
     },
