@@ -3038,6 +3038,7 @@
   function lookFrame(f) { if (!looked?.id) return; const v = liveStat(f, looked.id); if (!v || v.hp <= 0) return show(null); TL.hud.updateCard(TL.$('#sSel .uc'), v); }
   // Stats of a team before the fight: what its items and traits give it from the start
   function teamStat(board, uid, opts) { const i = board.findIndex(u => u.id === uid); if (i < 0) return null; try { const r = TL.battle.run(battleBoard(board), [], opts), u = r.units[i], f = r.frames[0]; return u && { hp: f.u[i][3], mana: f.u[i][5], maxMana: u.maxMana, ...TL.battle.stat(f.s[i]) }; } catch (e) { return null; } }
+  const grownBy = u => { const s = S(), o = { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }, k = u.id + JSON.stringify([s.board, o]); if ((grownBy.m ||= {})[u.id]?.k !== k) grownBy.m[u.id] = { k, v: TL.battle3d.growth(u.champ, u.star, teamStat(s.board, u.id, o)?.maxHp || 0) }; return grownBy.m[u.id].v; }; // only counted again when the team changes
   let startTrip = false; // a fight has just been set up: the tacticians are still to travel
   let wasStage = false; // the player has just been there: they come back through a portal
   const stagePhase = () => ['encounter', 'carousel'].includes(S().phase);
@@ -3160,6 +3161,7 @@
     if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, (d, u, uid) => { const own = u ? s.board.find(x => x.pos === u.startPos) : uid && findU(uid); if (!d) return own; if (own && d.kind === 'item' && d.from === 'sim' && s.items[+d.idx] === d.item) equipFromBench(+d.idx, own.id); }, lookFight);
     if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
     { const io = !viewBot && !stage && TRS(s.board).find(x => x.name === 'Ionic Spark' && x.active >= 0), v = live && livePlayer ? livePlayer.view : view; if (io) TL.traitFx.fans(v, 5 + 2 * io.active).forEach((f, i) => units3d.push({ id: 'fan' + i, monster: true, name: '열혈 팬', star: 1, side: i % 2 ? 'P' : 'E', at: f.at, node: f.node })); }
+    if (!viewBot) units3d.forEach(u => { if (TL.battle3d.grows(u.champ) && s.board.some(b => b.id === u.id)) u.grow = grownBy(u); });
     if (live) { if (!viewBot) livePlayer?.statics(units3d); } else if (!stage) homeStage.d3.statics(units3d);
     if (stage) showStage(TL.$('.ig-home')); else if (stagePhase()) TL.concert.hide(); else TL.concert.close();
     { // what the player's own traits put on the arena

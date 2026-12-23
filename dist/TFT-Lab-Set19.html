@@ -444,6 +444,8 @@ window.TL = window.TL || {};
     meta: () => (D.bundle && D.bundle['meta-comps']) || (D.base && D.base['meta-comps']) || null,
     tierDecks: () => (D.bundle && D.bundle['tier-decks']) || (D.base && D.base['tier-decks']) || null,
     encounters: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || { encounters: [] }).encounters,
+    /* Seconds between the end of planning and the first blow: the players travel through their portals (measured: 5) */
+    get shift() { const T = TL.data.rules().timers || {}; return (T.combatShift ?? 5) * Math.min(1, T.combatScale ?? 1); },
     encountersMeta: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || {}).meta || null,
     arenas: () => ((D.bundle && D.bundle.arenas) || (D.base && D.base.arenas) || { arenas: [] }).arenas || [],
     arena: id => D.idx.arena[String(id)],
@@ -3314,7 +3316,7 @@ window.TL = window.TL || {};
           case 'first': exec(u, u.st.casts === 1 ? o.a : o.b, T); break;
           case 'alt': exec(u, o.list[(u.st.casts - 1) % o.list.length], T); break;
           case 'every': { const hitK = u.st.casts % o.k === 0 && !(o.once && u.st['once' + o.k]); if (hitK && o.once) u.st['once' + o.k] = true; exec(u, hitK ? o.a : o.b, T); break; }
-          case 'hpCheck': exec(u, hpPct(u) * 100 > o.above ? o.a : o.b, T); break;
+          case 'hpCheck': { const up = hpPct(u) * 100 > o.above; if (rec && u.champ === 'nidalee') ev.push(['v', 'form', u.id, { k: up ? 1 : 0 }]); exec(u, up ? o.a : o.b, T); break; }
           case 'delay': plan(o.dur, u, o.ops, T, o.free); u.st.kayle0 = u.st.atk; break;
           case 'times': for (let i = 0, n = hitsOf(u, o); i < n; i++) { const ops = o.ops.map(q => ({ ...q, ...(o.ramp ? { mult: (q.mult || 1) * Math.pow(1 + o.ramp, i) } : {}), ...(i ? { noEnc: true } : {}) })); if (i || o.wait) plan((o.wait || 0) + i * o.gap, u, ops, T); else exec(u, ops, T, ctx); } break; // strikes one after another
           case 'combo': { const len = Math.min(99, NV(u, o.n0, true) + (u.st.casts - 1)); for (let i = 0; i < Math.min(len, 40); i++) plan(i * Math.max(0.1, 0.4 - len * 0.01), u, o.moves[i % o.moves.length], T); u.castExtra = Math.min(len, 40) * Math.max(0.1, 0.4 - len * 0.01); break; } // every cast starts from Dragon Slam
@@ -3678,12 +3680,25 @@ window.TL = window.TL || {};
       if (!done) view3d?.frame(f, speed);
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
-    function finish() { if (done) return; done = true; clearInterval(timer); vfx?.clear(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
+    function finish() { if (done) return; done = true; clearTimeout(wait); clearInterval(timer); vfx?.clear(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
     function start() { // ten frames a second by the clock: a slow device catches up instead of falling behind the round timer
       clearInterval(timer); const from = i, t0 = performance.now(); timer = setInterval(() => { const due = from + (performance.now() - t0) / 100 * speed; for (let n = 0; n < 8 && i < due && !done; n++) step(); }, 50 / speed);
     }
-    el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; start(); });
-    draw(res.frames[0]); start(); if (o.from) { i = Math.min(o.from, res.frames.length - 1); draw(res.frames[i]); start(); }
+    el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; if (!wait) start(); });
+    /* Before the fight: { go: when it begins, kind: 'home' | 'away' | 'pve' }. At home the opponent's units come 2.3 s after the end of planning; away from home
+       the player's own vanish at once and stand on the other field at 2.45 s (measured in a Set 19 game) */
+    let wait = null, on = null;
+    const seen = ms => o.hold.kind === 'home' ? ms < 2300 ? 'P' : 'PE' : o.hold.kind === 'away' ? ms < 130 ? 'P' : ms < 1900 ? '' : ms < 2450 ? 'E' : 'PE' : 'PE';
+    function hold() {
+      const left = o.hold.go - Date.now(); if (left <= 0) { wait = null; draw(res.frames[0]); return start(); }
+      const v = seen(TL.data.shift * 1000 - left), f = res.frames[0];
+      if (v !== on) {
+        const was = on; on = v; draw({ ...f, e: [], u: f.u.filter(x => v.includes(U[x[0]].side)) });
+        if (was != null) f.u.forEach(x => { const s = U[x[0]].side, a = was.includes(s), b = v.includes(s); if (a === b || left < 200) return; const w = document.createElement('i'); w.className = 'ar-warp ' + (b ? 'in' : 'out'); w.style.cssText = nodes[x[0]].style.cssText + ';visibility:visible'; w.innerHTML = '<b></b><b></b><b></b>'; fx.append(w); setTimeout(() => w.remove(), 700); });
+      }
+      wait = setTimeout(hold, 30);
+    }
+    if (o.hold && o.hold.go > Date.now() && !o.from) { hold(); } else { draw(res.frames[0]); start(); } if (o.from) { i = Math.min(o.from, res.frames.length - 1); draw(res.frames[i]); start(); }
     /* The same fight with another ending (an item was put on): goes on from the frame on screen. False when units appear that are not drawn yet. */
     function swap(next) {
       if (done || next.units.some(u => !nodes[u.id] || U[u.id].champ !== u.champ)) return false;
@@ -3692,9 +3707,9 @@ window.TL = window.TL || {};
         const bar = n.querySelector('.ub'), head = bar.style.getPropertyValue('--head'); bar.insertAdjacentHTML('afterend', TL.ui.unitBar({ star: u.monster ? 0 : u.star, maxHp: u.maxHp, hasMana: !!u.maxMana, items: u.items })); bar.remove();
         if (head) n.querySelector('.ub').style.setProperty('--head', head); Object.assign(parts[u.id], { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), ct: n.querySelectorAll('.ub-n'), was: {} });
       });
-      res = next; return true;
+      res = next; if (wait) on = null; return true;
     }
-    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
+    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearTimeout(wait); clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];
@@ -3969,6 +3984,19 @@ window.TL = window.TL || {};
     n.style.cssText = `left:${pct(p.x - w / 2, view.crop.w)};top:${pct(a, view.crop.h)};width:${pct(w, view.crop.w)};height:${pct(b - a, view.crop.h)}`; n.innerHTML = '<b></b>'; n.firstChild.style.backgroundImage = clouds(); into.append(n);
     if (stay) setTimeout(() => { n.classList.add('shut'); setTimeout(() => n.remove(), 260); }, stay); return n;
   }
+  /* The small swirl that turns where the portal will open: seven streaks of light bent around the middle (texture of the game) */
+  const RAW = 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/', STREAK = RAW + 'tft14_summonlevel2_base_swirl.png';
+  let arms = null;
+  function drawArms() {
+    if (arms) return arms; const c = arms = document.createElement('canvas'), N = 220, i = new Image(); c.width = c.height = N; i.crossOrigin = 'anonymous';
+    i.onload = () => { const g = c.getContext('2d'), n = 96; g.globalCompositeOperation = 'lighter'; for (let a = 0; a < 7; a++) for (let k = 0; k < n; k++) { const q = k / n, r = (.06 + q * .92) * N / 2, w = a / 7 * 2 * Math.PI + q * 1.9; g.setTransform(Math.cos(w + .9), Math.sin(w + .9), -Math.sin(w + .9), Math.cos(w + .9), N / 2 + Math.cos(w) * r, N / 2 + Math.sin(w) * r); g.drawImage(i, (1 - q) * 254, 0, 2, 64, -1.6, -17, 3.2, 34); } document.querySelectorAll('.tac-swirl canvas').forEach(x => x.getContext('2d').drawImage(c, 0, 0)); };
+    i.src = STREAK; return c;
+  }
+  function swirl(into, view, [x, z], stay, r = 185) {
+    const n = document.createElement('i'), p = view.at(x, 0, z), a = view.at(x, 0, z + r).y, b = view.at(x, 0, z - r).y, w = 2 * r * p.scale, c = document.createElement('canvas'); n.className = 'tac-swirl'; c.width = c.height = 220; c.getContext('2d').drawImage(drawArms(), 0, 0);
+    n.style.cssText = `left:${pct(p.x - w / 2, view.crop.w)};top:${pct(p.y - w / 2, view.crop.h)};width:${pct(w, view.crop.w)};height:${pct(w, view.crop.h)};--flat:${((b - a) / w).toFixed(3)}`; n.append(c); into.append(n);
+    if (stay) setTimeout(() => { n.classList.add('shut'); setTimeout(() => n.remove(), 200); }, stay); return n;
+  }
   /* A jump from a to b. put({ at, y, angle, done }) is called every frame; y in hexes. */
   function leap(a, b, o, put) {
     let t0 = 0; const angle = Math.atan2(b[0] - a[0], -(b[1] - a[1])), tick = now => {
@@ -4029,7 +4057,7 @@ window.TL = window.TL || {};
     document.addEventListener('keydown', key, true); document.addEventListener('pointerdown', out, true); w.onclick = e => { const b = e.target.closest('[data-emote]'); if (b) pick(+b.dataset.emote); };
   }
 
-  TL.tactician = { WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
+  TL.tactician = { swirl, STREAK, WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
 })(window.TL);
 
 </script>
@@ -6233,7 +6261,7 @@ window.TL = window.TL || {};
     return true;
   }
   function playFight(from = 0) {
-    livePlayer = TL.battle.play(TL.$('#sArena'), liveRes, { from, near: TL.ingame.isPortrait(), speed: TL.data.rules().timers?.combatSpeed || 1, onFrame: f => { dropOrbs(f); lookFrame(f); }, onMeter: n => { meterNow = n; paintMeter(); },
+    const pb = S().pendingBattle || {}; livePlayer = TL.battle.play(TL.$('#sArena'), liveRes, { from, hold: pb.go && { go: pb.go, kind: pb.kind === 'pve' ? 'pve' : pb.away ? 'away' : 'home' }, near: TL.ingame.isPortrait(), speed: TL.data.rules().timers?.combatSpeed || 1, onFrame: f => { dropOrbs(f); lookFrame(f); }, onMeter: n => { meterNow = n; paintMeter(); },
       onEnd: skip => { meterNow = null; paintMeter(); TL.$('#sFightCard')?.remove(); if (!skip) damage(); } });
   }
   /* The fight is over: the winner's tactician and whoever still stands strike the loser's tactician; the Health on screen falls with every hit */
@@ -6283,18 +6311,22 @@ window.TL = window.TL || {};
       liveRes = res; livePlayer = null;
       s.pendingBattle = { kind: 'pve', r: rid(), winner: res.winner, surv: res.survivors.E, time: res.time, oppName: res.units.find(u => u.side === 'E')?.name || 'PvE', trk: battleTrack(res, 'P'), drops: planDrops(res) };
     } else {
+      const away = goesAway();
       if (s.nextOpp == null || !s.bots[s.nextOpp]?.alive) s.nextOpp = pickOpp();
       const oi = s.nextOpp; const ob = s.bots[oi]; const eb = botBoard(ob);
       const res = playOut(battleBoard(s.board), eb, { pBuffs: augBuffs(s.augments), pLevel: s.level, eBuffs: augBuffs(ob.augs), eLevel: ob.level, ...myBattleOpts() });
       liveRes = res; livePlayer = null;
       const me = power(s.board, TRS(s.board)), op = power(eb, TRS(eb));
-      s.pendingBattle = { kind: 'pvp', r: rid(), winner: res.winner, surv: res.survivors.E, mySurv: res.survivors.P, time: res.time, opp: oi, oppName: ob.name, deck: `Lv${ob.level} · ${(ob.board || []).length}명`, me: me.p, op: op.p, trk: battleTrack(res, 'P'), botStats: res.stats?.E || null, botUnits: res.units.filter(u => u.side === 'E' && u.champ === 'malzahar').map(u => ({ side: u.side, champ: u.champ, dealt: u.dealt })) };
+      s.pendingBattle = { kind: 'pvp', away, r: rid(), winner: res.winner, surv: res.survivors.E, mySurv: res.survivors.P, time: res.time, opp: oi, oppName: ob.name, deck: `Lv${ob.level} · ${(ob.board || []).length}명`, me: me.p, op: op.p, trk: battleTrack(res, 'P'), botStats: res.stats?.E || null, botUnits: res.units.filter(u => u.side === 'E' && u.champ === 'malzahar').map(u => ({ side: u.side, champ: u.champ, dealt: u.dealt })) };
     }
-    s.phase = 'combat'; TL.save(); render();
+    s.pendingBattle.go = Date.now() + TL.data.shift * 1000; s.phase = 'combat'; TL.save(); render();
   }
+  // One of the two players of a fight goes to the other's field; which one is a coin toss, known before planning ends
+  const goesAway = () => { const s = S(), r = rid(); if (s.awayRoll?.r !== r) s.awayRoll = { r, v: Math.random() < .5 }; return s.awayRoll.v; };
   function finishBattle() {
     const s = S(); const pb = s.pendingBattle; if (!pb || s.phase !== 'combat') return;
     if (pb.drops) { if (liveRes) dropOrbs(liveRes.frames[liveRes.frames.length - 1], true); const rest = pb.drops.filter(d => !d.done).map(d => d.k); if (pb.winner === 'P') layOrbs(rest, undefined, true); else trk().orbsLeft = rest; }
+    if (pb.away) wasStage = true; // back home through the portal
     s.pendingBattle = null; s.phase = 'planning'; liveRes = null; bout = null; if (livePlayer) { livePlayer.stop(); livePlayer = null; }
     applyTrack(pb, pb.winner === 'P', pb.kind !== 'pve');
     if (pb.kind === 'pve') {
@@ -6532,7 +6564,7 @@ window.TL = window.TL || {};
     }
     Object.values(out).forEach(x => { if (x.win == null) return; x.hp -= x.dmg; if (x.hp <= 0) x.alive = false; s.mp.recent[x.seat] = [...(s.mp.recent[x.seat] || []), x.opp].slice(-2); });
     delete mpBuf[r];
-    const cms = Math.round((Math.max(...pairs.map(q => q.time), 5) * 1000 + 4000) * ((TL.data.rules().timers || {}).combatScale ?? 1)); // combat lasts until the longest fight of the lobby ends
+    const cms = Math.round(TL.data.shift * 1000 + (Math.max(...pairs.map(q => q.time), 5) * 1000 + 4000) * ((TL.data.rules().timers || {}).combatScale ?? 1)); // combat lasts until the longest fight of the lobby ends
     if (hostSched && hostSched.r === r) { hostSched.resolved = true; hostSched.cap = Date.now() + cms + 6000; }
     TL.mp.send('all', { k: 'result', r, stage: s.stage, pairs, seats: Object.values(out), cms });
   }
@@ -6560,7 +6592,7 @@ window.TL = window.TL || {};
     liveRes = res; livePlayer = null;
     const oi = s.bots.findIndex(b => b.seat === oppSeat); const ob = s.bots[oi] || { name: '?' }; const O = side === 'P' ? B : A;
     s.mp.lastRes = { r: m.r, seats: m.seats }; s.mp.clock = { key: rid() + '|cmb|pvp', at: Date.now() + (m.cms || 30000) };
-    s.pendingBattle = { kind: 'pvp', mp: true, r: rid(), winner, surv: side === 'P' ? p.sE : p.sP, mySurv: side === 'P' ? p.sP : p.sE, time: p.time, opp: oi, oppName: ob.name + (p.ghost && side === 'P' ? ' (유령 보드)' : ''), deck: `Lv${O.level} · ${(O.board || []).length}명${O.kind === 'human' ? ' · 사람' : ' · AI'}`, me: 0, op: 0, trk: battleTrack(res, 'P') };
+    s.pendingBattle = { kind: 'pvp', mp: true, away: side === 'E', go: Date.now() + TL.data.shift * 1000, r: rid(), winner, surv: side === 'P' ? p.sE : p.sP, mySurv: side === 'P' ? p.sP : p.sE, time: p.time, opp: oi, oppName: ob.name + (p.ghost && side === 'P' ? ' (유령 보드)' : ''), deck: `Lv${O.level} · ${(O.board || []).length}명${O.kind === 'human' ? ' · 사람' : ' · AI'}`, me: 0, op: 0, trk: battleTrack(res, 'P') };
     s.phase = 'combat'; TL.save(); render();
   }
   function mpSpecStep() { // eliminated host keeps the lobby clock running: AI seats play the next round
@@ -6664,7 +6696,7 @@ window.TL = window.TL || {};
     }
     if (ph === 'encounter') return { key: rid() + '|plan', sec: T.encounter || 14, leave: true };
     // combat plays at the speed of the game: fight length + return-to-board transition (model)
-    if (ph === 'combat') { const pb = s.pendingBattle || {}; return { key: rid() + '|cmb|' + (pb.kind || ''), sec: Math.max(1, Math.ceil(((pb.time || 10) / (T.combatSpeed ?? 1) + (T.combatTransition ?? 4)) * (T.combatScale ?? 1))) }; }
+    if (ph === 'combat') { const pb = s.pendingBattle || {}; if (pb.go > Date.now()) return { key: rid() + '|shift', at: pb.go, sec: TL.data.shift, last: false }; return { key: rid() + '|cmb|' + (pb.kind || ''), sec: Math.max(1, Math.ceil(((pb.time || 10) / (T.combatSpeed ?? 1) + (T.combatTransition ?? 4)) * (T.combatScale ?? 1))) }; }
     return null;
   }
   function timeUp() {
@@ -6696,7 +6728,9 @@ window.TL = window.TL || {};
     if (!s.timer || s.timer.key !== d.key) s.timer = { key: d.key, at: d.at || Date.now() + d.sec * 1000, sec: d.sec };
     if (mpOn() && s.mp.clock && s.mp.clock.key === d.key && s.timer.at !== s.mp.clock.at && !s.timer.fired) { s.timer.at = s.mp.clock.at; s.timer.sec = Math.round((s.mp.clock.at - Date.now()) / 1000); }
     const left = Math.max(0, (s.timer.at - Date.now()) / 1000);
-    paintTimer(left); if (d.leave && left <= 1.5) TL.concert.leave(); if (drawing) return;
+    paintTimer(left); if (d.leave && left <= 1.5) TL.concert.leave();
+    if (s.phase === 'planning' && left <= 3.7 && !mpOn() && scoutTarget == null && E.roundType(s.stage, s.round) === 'pvp') TL.ingame.omen(goesAway());
+    if (s.phase === 'combat' && d.last !== false && left <= 1.5 && s.pendingBattle?.away && livePlayer?.over() && s.hp > 0) TL.ingame.goBack(left * 1000); if (drawing) return;
     if (left > 0 || s.timer.fired || d.last === false) return;
     s.timer.fired = true; try { timeUp(); } catch (e) { console.error(e); }
   }
@@ -6857,7 +6891,7 @@ window.TL = window.TL || {};
   function combatHTML() {
     return `<div class="combat-panel" data-r="${rid()}">
       ${liveRes ? '<div id="sArena" class="ig-stage"></div>' : ''}
-      ${liveRes ? '<div class="ig-fight" id="sFightCard"><i></i><b>전투</b></div>' : ''}
+      ${liveRes ? `<div class="ig-fight" id="sFightCard" style="animation-delay:${Math.round((S().pendingBattle?.go || 0) - 3150 - Date.now())}ms"><i></i><b>전투</b></div>` : ''}
       ${mpOn() || timerOn() ? '' : '<button class="ig-go" id="sBattleDone" title="Space · 재생 중에도 바로 적용 가능">다음 라운드</button>'}</div>`;
   }
   // everyone's picture is the tactician they play: the River Sprite for now
@@ -7113,6 +7147,8 @@ window.TL = window.TL || {};
   function lookFrame(f) { if (!looked?.id) return; const v = liveStat(f, looked.id); if (!v || v.hp <= 0) return show(null); TL.hud.updateCard(TL.$('#sSel .uc'), v); }
   // Stats of a team before the fight: what its items and traits give it from the start
   function teamStat(board, uid, opts) { const i = board.findIndex(u => u.id === uid); if (i < 0) return null; try { const r = TL.battle.run(battleBoard(board), [], opts), u = r.units[i], f = r.frames[0]; return u && { hp: f.u[i][3], mana: f.u[i][5], maxMana: u.maxMana, ...TL.battle.stat(f.s[i]) }; } catch (e) { return null; } }
+  const grownBy = u => { const s = S(), o = { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }, k = u.id + JSON.stringify([s.board, o]); if ((grownBy.m ||= {})[u.id]?.k !== k) grownBy.m[u.id] = { k, v: TL.battle3d.growth(u.champ, u.star, teamStat(s.board, u.id, o)?.maxHp || 0) }; return grownBy.m[u.id].v; }; // only counted again when the team changes
+  let startTrip = false; // a fight has just been set up: the tacticians are still to travel
   let wasStage = false; // the player has just been there: they come back through a portal
   const stagePhase = () => ['encounter', 'carousel'].includes(S().phase);
   const onStage = () => stagePhase() && scoutTarget == null && away !== rid();
@@ -7181,7 +7217,7 @@ window.TL = window.TL || {};
     q('#sGoField', () => scout(S().phase === 'encounter' || scoutTarget == null && away === rid() ? 'stage' : 'self')); q('#sTraitMore', () => { traitPage++; render(); });
     q('#sRecap', () => { if (!liveRes) return TL.toast('전투 중에 볼 수 있어.'); meterOpen = !meterOpen; paintMeter(); }); q('#sPeople', () => { meterOpen = false; paintMeter(); }); paintMeter();
     const arena = TL.$('#sArena');
-    if (arena && liveRes && !keptCombat) { playFight(); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
+    if (arena && liveRes && !keptCombat) { startTrip = !liveRes.shown; playFight(); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
     q('#sTarget', openPlanner); q('#sGear', openSettings); q('#sUnlockTrack', openTargetUnlockTracker); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
     q('#sLock', () => { s.locked = !s.locked; TL.save(); render(); });
     q('#sReview', review); q('#sReview2', review);
@@ -7228,11 +7264,13 @@ window.TL = window.TL || {};
       const own = live && livePlayer && !viewBot;
       units3d.push(...TL.ingame.tacticians(own ? livePlayer : homeStage.d3, own ? livePlayer.view : view, own ? TL.$('#sArena .ar-field') : homeStage.field, card({ name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', level: s.level }, s.hp, 0), bot && card(bot, bot.hp, at + 1)));
     }
+    if (startTrip && live && !viewBot && livePlayer) { const pb = s.pendingBattle; startTrip = false; if (pb?.go - Date.now() > 4000) pb.kind === 'pve' ? null : TL.ingame.travel(!!pb.away); }
     if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
     TL.ingame.orbs(viewBot ? [] : s.orbs || [], openOrb);
     if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, (d, u, uid) => { const own = u ? s.board.find(x => x.pos === u.startPos) : uid && findU(uid); if (!d) return own; if (own && d.kind === 'item' && d.from === 'sim' && s.items[+d.idx] === d.item) equipFromBench(+d.idx, own.id); }, lookFight);
     if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
     { const io = !viewBot && !stage && TRS(s.board).find(x => x.name === 'Ionic Spark' && x.active >= 0), v = live && livePlayer ? livePlayer.view : view; if (io) TL.traitFx.fans(v, 5 + 2 * io.active).forEach((f, i) => units3d.push({ id: 'fan' + i, monster: true, name: '열혈 팬', star: 1, side: i % 2 ? 'P' : 'E', at: f.at, node: f.node })); }
+    if (!viewBot) units3d.forEach(u => { if (TL.battle3d.grows(u.champ) && s.board.some(b => b.id === u.id)) u.grow = grownBy(u); });
     if (live) { if (!viewBot) livePlayer?.statics(units3d); } else if (!stage) homeStage.d3.statics(units3d);
     if (stage) showStage(TL.$('.ig-home')); else if (stagePhase()) TL.concert.hide(); else TL.concert.close();
     { // what the player's own traits put on the arena
@@ -8853,6 +8891,8 @@ window.TL = window.TL || {};
     meep: { base: 'https://raw.communitydragon.org/16.24/game/assets/characters/', skn: 'bardfollower/skins/base/bardfollower.skn', map: 'bard/skins/base/bardfollower_base_tx_cm.png' }, // Bard's meep on the bench
     seraphine: seraphine(1, { hair: 'hair' }), 'seraphine-rising-star': seraphine(2), 'seraphine-superstar': seraphine(3),
   };
+  // Nidalee's Cougar Form: the skin Set 19 dresses her in
+  MODELS['nidalee-cougar'] = { base: G + 'assets/characters/nidaleecougar/skins/skin48/', skn: 'nidaleecougar_skin48.skn', map: 'nidaleecougar_skin48_cougar_tx_cm.png', parts: hide('body_outline vfxfire'), cat: true };
   Object.entries({ component: ['component', 'a'], completed: ['completed', 'b'], artifact: ['ornn', 'c'] }).forEach(([k, [n, x]]) => { MODELS['anvil-' + k] = { base: G + 'assets/characters/', skn: `tft_armorykey${n}/skins/base/armorykey_${x}.skn`, map: 'tft_armorykeycomponent/skins/base/tft7_armorykey.png', still: true }; }); // anvils on the bench
   MODELS['sona-k-da'].parts.sona_skin77_genre2_sphere_expression_plane_dance_mat = null;
   TL.cdragonModel = id => MODELS[id] || null;
@@ -8885,10 +8925,15 @@ window.TL = window.TL || {};
     const cd = (kind === 'champions' || id === 'meep' || id.startsWith('anvil-')) && TL.cdragonModel(id);
     return cd ? { key: 'cd:' + id, scale: u.monster ? 1 : scaleOf(id), height: u.monster ? TALL[id] : 0, load: async () => ({ url: cd }) } : null;
   }
+  // Champions whose own kit gives them maximum Health grow with it (the ability texts: Kobuko, Renekton "grow larger", Swain's and Shyvana's forms …).
+  // How much is not published: the 0.35th power of the gain, at most 1.4 times
+  const GROWS = new Set(['kobuko', 'renekton', 'swain', 'tibbers', 'shyvana', 'thresh', 'dr-mundo']);
+  const growth = (champ, star, maxHp) => { const b = GROWS.has(champ) && TL.data.champ(champ)?.stats?.hp, base = (Array.isArray(b) ? b[0] : b) * Math.pow(1.8, (star || 1) - 1); return b && maxHp > base ? Math.min(1.4, Math.pow(maxHp / base, 0.35)) : 1; };
   const enabled = () => TL.state.settings.battle3d !== false;
   let fresh = true; // switching the models off holds until the app is opened again
 
   TL.battle3d = {
+    grows: id => GROWS.has(id), growth,
     // Opens the models of these units ahead of time ([{ champ } | { name, monster } | { tactician }], most urgent first)
     async warm(units) {
       const list = [...new Map(units.map(source).filter(s => s && s.key).map(s => [s.key, s])).values()]; if (!list.length || !enabled()) return;
@@ -8897,7 +8942,8 @@ window.TL = window.TL || {};
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
       let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];
-      const units = res ? res.units.map(u => { const s = source(u); return s && { id: u.id, side: u.side, star: u.star, ...s }; }).filter(Boolean) : [];
+      const units = res ? res.units.map(u => { const s = source(u); if (!s) return null; const form = u.champ === 'nidalee' ? source({ champ: 'nidalee-cougar' }) : null; return { id: u.id, side: u.side, star: u.star, grow: growth(u.champ, u.star, u.maxHp), form, ...s }; }).filter(Boolean) : [];
+      const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
       const off = n => n && n.classList.remove('is3d');
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
       const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...view.spot(r, c), al]);
@@ -8928,11 +8974,11 @@ window.TL = window.TL || {};
       }
       if (units.length && enabled()) open();
       return {
-        frame(f, sp) { last = f; speed = sp; stage?.frame(conv(f), f.e, sp); },
+        frame(f, sp) { last = f; speed = sp; stage?.frame(conv(f), f.e, sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) stage?.size(id, growth(u.champ, u.star, hp)); }); },
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
-          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, x, z, at: u.at, node: u.node }; }).filter(Boolean);
+          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, grow: u.grow, x, z, at: u.at, node: u.node }; }).filter(Boolean);
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
@@ -9185,7 +9231,9 @@ window.TL = window.TL || {};
 /* TFT Lab — draws the abilities of a running battle on the arena: projectiles, lines, cones, blasts, zones, shields, dashes.
    The engine (js/battle.js) reports what happened as ['v', kind, caster, data] with points on the board plane (1 = one hex), so what
    is drawn is exactly the area that was hit. Colours are taken from the textures of each champion's Set 19 model; the glass-like shields, glowing ground discs and
-   blue / orange damage numbers follow footage of a Set 19 game. Set 19's own particle files are not published. */
+   blue / orange damage numbers follow footage of a Set 19 game. Projectiles, hits, ground rings and the small pieces that fly off are the
+   champions' own pictures from the Set 19 game client (ART below), fetched when a battle needs them; how they move is drawn here,
+   because the client's particle definitions are not published. A champion without such a picture keeps the drawn shape. */
 'use strict';
 (function (TL) {
   // champion: [main colour, second colour, projectile]
@@ -9204,6 +9252,108 @@ window.TL = window.TL || {};
     'miss-fortune': ['#ff4ad8', '#ff9a4a', 'ball'], mordekaiser: ['#ff7a22', '#ffc64a', 'orb'], nidalee: ['#ff9a3a', '#ff4a9a', 'spear'], 'nunu-and-willump': ['#ff5ad0', '#4ae8ff', 'orb'], pyke: ['#c05aff', '#4affe8', 'blade'], rell: ['#ffc84a', '#9a8aff', 'orb'], taliyah: ['#4ac8ff', '#ffe04a', 'rock'], teemo: ['#b0ff3a', '#ff4ab0', 'mushroom'],
     'twisted-fate': ['#ff4a3a', '#ffd86a', 'card'], vi: ['#ffc04a', '#5ad8ff', 'orb'], vladimir: ['#5a7aff', '#ff4a5a', 'blood'], zeri: ['#a08aff', '#ffcf5a', 'bolt'], 'baron-nashor': ['#ffa83a', '#c05aff', 'note'], rakan: ['#ff6a9a', '#ffd0a0', 'feather'], smeech: ['#ffc03a', '#ff6a6a', 'orb'], sona: ['#4affe8', '#ff4ac0', 'note'], 'sona-k-da': ['#ff4ae8', '#ffb0f0', 'note'], 'sona-heartsteel': ['#5ab8ff', '#ff5ab0', 'note'], 'sona-pentakill': ['#ff7a2e', '#ffd35a', 'note'], 'sona-ionic-spark': ['#4affe8', '#ffd35a', 'note'], 'sona-true-damage': ['#ff8a3a', '#4affc8', 'note'],
   };
+  // champion: p projectile [picture, way it points: r l u d q(up left) s(spins) 0(upright)], a the same for basic attacks, h hit, r ring on the ground, m pieces [picture, columns, rows]; a final 1 = white picture that takes the champion's colour
+  const SRC = 'https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/set_19/content/champions/';
+  const ART = {
+    'ahri': {'p':['ahri/vfx/textures/t_ahri_skin97_e_heart_icon001','0'],'r':['ahri/vfx/textures/t_ahri_skin88_r_ring_01',1],'m':['ahri/vfx/textures/t_musicnotes',2,2,1],'h':['ahri/vfx/textures/t_ahri_skin97_vfx_orb_12_skins_ahri_skin97',1]},
+    'akali-k-da': {'p':['akali_kda/vfx/textures/p_hit_01_skins_akali_skin102','u'],'h':['akali_kda/vfx/textures/t_drmundo_skin21_streetdemonexploration_dripwipe_v03',1],'m':['akali_kda/vfx/textures/akali_decals02',2,2]},
+    'alune': {'p':['alune/vfx/textures/t_alune_skin41_ba_mis5','r'],'h':['alune/vfx/textures/t_alune_heartsteel_hit',1],'r':['alune/vfx/textures/t_alune_base_glow3',1],'m':['alune/vfx/textures/t_alune_base_start_002',2,2]},
+    'amumu': {'m':['amumu/vfx/textures/t_icon_sad',2,1]},
+    'annie': {'p':['annie/vfx/textures/t_s19_annie_lv000_other_com_a_042','d'],'m':['annie/vfx/textures/t_s19_annie_lv000_other_com_a_065',4,2]},
+    'aphelios': {'p':['aphelios/vfx/textures/t_aphelios_skin41_ass_cd_1','s'],'a':['aphelios/vfx/textures/t_aphelios_skin41_ba_mis5','r'],'h':['aphelios/vfx/textures/t_ksante_skin18_hs_impactshape_3_skins_ksante_skin18'],'r':['aphelios/vfx/textures/t_aphelios_skin41_r_explosion_4_skins_aphelios_skin41']},
+    'ashe': {'p':['ashe/vfx/textures/ashe_skin43_assets_1_465','u',1]},
+    'aurora': {'p':['aurora/vfx/textures/t_s19_aurora_lv000_other_com_002','r'],'r':['aurora/vfx/textures/t_s19_aurora_lv000_other_ord_011'],'m':['aurora/vfx/textures/t_s19_aurora_lv000_other_com_045',3,3]},
+    'baron-nashor': {'h':['baronnashor/vfx/textures/t_sett_base_crater_mesh_glow'],'r':['baronnashor/vfx/textures/t_3026_glow02_128']},
+    'briar': {'p':['briar/vfx/textures/t_trail_seq_019','r'],'h':['briar/vfx/textures/t_s19_briar_lv000_other_seq_041'],'r':['briar/vfx/textures/t_briar_lv000_ring_seq_003'],'m':['briar/vfx/textures/t_s19_briar_lv000_other_seq_045',2,2]},
+    'draven': {'p':['draven/vfx/textures/t_draven19_spell_tar_spinning01','s'],'h':['draven/vfx/textures/t_draven19_spell_tar_impact01'],'r':['draven/vfx/textures/t_draven19_spell_mis_spinning']},
+    'dr-mundo': {'r':['drmundo/vfx/textures/t_drmundo_ray4',1],'m':['drmundo/vfx/textures/t_drmundo_music1',2,2,1],'h':['drmundo/vfx/textures/t_drmundo_skin03_w_hit_flare',1]},
+    'ekko': {'h':['ekko/vfx/textures/t_ekko_skin59_glow0112_ue',1],'r':['ekko/vfx/textures/t_ekko_skin56_q_ringpop',1],'m':['ekko/vfx/textures/t_ekko_base',2,2,1]},
+    'elise': {'p':['elise/vfx/textures/t_s19_elise_lv000_other_com_066','r'],'h':['elise/vfx/textures/t_s19_elise_lv000_flare_ord_022',1],'r':['elise/vfx/textures/t_s19_elise_lv000_other_com_057']},
+    'evelynn': {'h':['evelynn/vfx/textures/t_tft19_evelynn_slash',1]},
+    'ezreal': {'p':['ezreal/vfx/textures/t_ezreal_skin78_q_mis_head_inner_05','r'],'h':['ezreal/vfx/textures/t_ezreal_skin78_q_tar_hit_02'],'r':['ezreal/vfx/textures/t_ezreal_skin78_w_head_02'],'m':['ezreal/vfx/textures/t_ezreal_skin78_stars_element_01',2,2]},
+    'gnar': {'m':['gnar/vfx/textures/t_gnar_pebbles_2x2',2,2,1]},
+    'gragas': {'h':['gragas/vfx/textures/t_gragas_tft_tar_flash1',1],'r':['gragas/vfx/textures/t_gragas_flame_ring1',1]},
+    'graves': {'p':['graves/vfx/textures/t_graves_smearwater1','d'],'h':['graves/vfx/textures/t_graves_tar_flash1',1],'m':['graves/vfx/textures/t_graves_coral',2,2]},
+    'gwen': {'h':['gwen/vfx/textures/t_s19_gwen_lv001_other_com_006'],'r':['gwen/vfx/textures/t_s19_gwen_lv001_other_com_016']},
+    'janna': {'p':['janna/vfx/textures/t_janna19_aoe_dragon','r'],'a':['janna/vfx/textures/t_janna_skin56_q_groundindicator','u'],'h':['janna/vfx/textures/t_janna_skin56_ba_flare_fire',1]},
+    'jax': {'p':['jax/vfx/textures/t_jax_attacklead','u',1],'h':['jax/vfx/textures/t_jax_skin33_11'],'m':['jax/vfx/textures/t_jax_star',2,2,1]},
+    'jhin': {'p':['jhin/vfx/textures/t_set19_jhin_base_r_bullet','u'],'a':['jhin/vfx/textures/t_set19_jhin_base_r_mis_add','u'],'r':['jhin/vfx/textures/t_set19_jhin_base_dust',1],'m':['jhin/vfx/textures/t_set19_jhin_notes_yordle',4,2,1]},
+    'jinx': {'p':['jinx/vfx/textures/t_s19_jinx_lv000_trail_seq_020','r'],'h':['jinx/vfx/textures/t_s19_jinx_lv000_flare_ord_006'],'m':['jinx/vfx/textures/t_s19_jinx_lv000_other_seq_004',2,1]},
+    'kai-sa': {'p':['kaisa/vfx/textures/t_tft19_kaisa_spark_05','u',1],'h':['kaisa/vfx/textures/t_tft19_kaisa_spark_09',1],'r':['kaisa/vfx/textures/t_tft19_kaisa_spark_015']},
+    'katarina': {'p':['katarina/vfx/textures/t_katarina_base_e_blurryblades_v5','s'],'h':['katarina/vfx/textures/t_galio_base_w_decal_blend',1]},
+    'kayle': {'p':['kayle/vfx/textures/t_kayle_skin33_ba_glow_tip','u'],'h':['kayle/vfx/textures/t_kayle_base_flame_ring'],'r':['kayle/vfx/textures/t_kayle_skin33_r_decal_explosion',1]},
+    'kayn': {'h':['kayn/vfx/textures/t_s19_kayn_tar'],'r':['kayn/vfx/textures/t_s19_kayn_kayn_tar1'],'m':['kayn/vfx/textures/t_s19_kayn_skin32_shape_1',4,2]},
+    'kennen': {'h':['kennen/vfx/textures/t_caitlyn_skin22_star01',1],'m':['kennen/vfx/textures/t_jayce_skin05_w_lightning02',3,3,1]},
+    'kobuko': {'h':['kobuko/vfx/textures/t_vayne_skin55_glow3'],'r':['kobuko/vfx/textures/t_watercircle3'],'m':['kobuko/vfx/textures/t_poppy_base_star',2,2,1]},
+    'k-sante': {'p':['ksante/vfx/textures/t_ksante_skin08_q_trail07_01','r'],'h':['ksante/vfx/textures/t_ksante_skin18_impacte_2'],'m':['ksante/vfx/textures/t_ksante_skin08_z_star02',2,2]},
+    'lee-sin': {'p':['leesin/vfx/textures/t_set19_leesin_decal_01','r'],'h':['leesin/vfx/textures/t_set19_leesin_spark_04'],'r':['leesin/vfx/textures/t_set19_leesin_decal_07'],'m':['leesin/vfx/textures/t_set19_leesin_flipbook_08',2,2,1]},
+    'leona': {'h':['leona/vfx/textures/t_leona_spark1',1],'r':['leona/vfx/textures/t_leona_weapon2',1]},
+    'lillia': {'h':['lillia/vfx/textures/t_lillia_skin102_p_sparkle_cas_skins_akali_skin103'],'r':['lillia/vfx/textures/t_lillia_weapon3']},
+    'locke': {'p':['locke/vfx/textures/t_locke_w_blades_tar_01','d',1],'h':['locke/vfx/textures/t_locke_base_r_aoe_tar_mid',1],'m':['locke/vfx/textures/t_locke_base_4x4fire',2,2,1]},
+    'lucian': {'p':['lucian/vfx/textures/t_tft19_lucian_spark_05','u'],'h':['lucian/vfx/textures/t_tft19_lucian_spark_09'],'m':['lucian/vfx/textures/t_tft19_lucian_spark_01',4,2,1]},
+    'lulu': {'h':['lulu/vfx/textures/t_set19_lulu_spark_03'],'r':['lulu/vfx/textures/t_set19_lulu_circle_01'],'m':['lulu/vfx/textures/t_set19_lulu_flipbook_07',2,2,1]},
+    'lux': {'p':['lux/vfx/textures/t_s19_lux_lv000_trail_com_001','r',1],'h':['lux/vfx/textures/t_s19_lux_lv000_object_com_045']},
+    'malzahar': {'p':['malzahar/vfx/textures/t_malzahar_kin28_ba_bolt','u',1],'h':['malzahar/vfx/textures/t_malzahar_skin28_r_symbol_01',1],'r':['malzahar/vfx/textures/t_malzahar_skin28_w_glow',1]},
+    'mel': {'h':['mel/vfx/textures/t_mel_weapon']},
+    'miss-fortune': {'p':['missfortune/vfx/textures/t_missfortune_arrow2','u'],'h':['missfortune/vfx/textures/t_missfortune_skin07_glow'],'r':['missfortune/vfx/textures/t_missfortune_poppy_base_circle',1],'m':['missfortune/vfx/textures/t_missfortune_poppy_ba_tar_hit_3',2,2]},
+    'mordekaiser': {'h':['mordekaiser/vfx/textures/t_spark_star_2',1],'r':['mordekaiser/vfx/textures/t_galio_base_p_dust_01',1],'m':['mordekaiser/vfx/textures/t_poolpart_ritobeach_base_fireshapes_00',2,2]},
+    'nasus': {'h':['nasus/vfx/textures/t_rainbowflash']},
+    'neeko': {'p':['neeko/vfx/textures/t_neeko_missile_stylized_shape01','r',1],'h':['neeko/vfx/textures/t_neeko_skin1_emote_pointstaradd_chibi_zoe_base1',1],'r':['neeko/vfx/textures/t_neeko_center_burst_ring_01',1],'m':['neeko/vfx/textures/t_neeko_skin84',3,3]},
+    'nidalee': {'h':['nidalee/vfx/textures/t_nidalee_set19_tar_08'],'r':['nidalee/vfx/textures/t_nidalee_set19_spin09'],'m':['nidalee/vfx/textures/t_nidalee_set19_petals',2,2]},
+    'nunu-and-willump': {'m':['nunu/vfx/textures/t_nunu_skin16_particles_1_1005_ue',2,2,1]},
+    'olaf': {'h':['olaf/vfx/textures/t_itemzhonya_spark']},
+    'pyke': {'h':['pyke/vfx/textures/t_pyke_set19_decal_spell'],'m':['pyke/vfx/textures/t_pyke_set19_decal_spell_eyes',2,2]},
+    'qiyana': {'p':['qiyana/vfx/textures/t_qiyana_skin51_r_decal_07','d'],'r':['qiyana/vfx/textures/t_qiyana_skin51_w_mis_earth_19']},
+    'rakan': {'h':['rakan/vfx/textures/t_rakan_flash',1],'r':['rakan/vfx/textures/t_rakan_skin38_w_indicator_ring1_linework2'],'m':['rakan/vfx/textures/t_rakan_skin38_crystal_01',2,2,1]},
+    'renekton': {'m':['renekton/vfx/textures/t_boom_merdragon_linearsplashes_03',2,2]},
+    'senna': {'p':['senna/vfx/textures/t_senna_skin81_w_head_mis_3','u'],'h':['senna/vfx/textures/t_sennap_stack_2'],'r':['senna/vfx/textures/t_senna_ringpop',1]},
+    'seraphine': {'h':['seraphine/vfx/textures/t_seraphine_star2',1],'m':['seraphine/vfx/textures/t_seraphine_music',2,2,1]},
+    'sett': {'h':['sett/vfx/textures/t_sett_skin41_batar'],'m':['sett/vfx/textures/t_sett_base_w_metalshards_02',2,2]},
+    'shyvana': {'p':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_025','l'],'h':['shyvana/vfx/textures/t_s19_shyvana_lv000_flare_seq_012'],'r':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_032',1],'m':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_seq_031',2,2]},
+    'swain': {'r':['swain/vfx/textures/t_tft19_swain_floor_outline_skinny',1]},
+    'taric': {'r':['taric/vfx/textures/t_taric_thumbsdown_radial_01',1]},
+    'teemo': {'h':['teemo/vfx/textures/t_ezreal_skin21_e_star_1_256',1],'m':['teemo/vfx/textures/t_jagged_bits3',2,2,1]},
+    'tibbers': {'p':['tibbers/vfx/textures/t_base_slash','u',1]},
+    'tristana': {'h':['tristana/vfx/textures/t_petchibitristana_skin3_emote_lux_magma_flash'],'m':['tristana/vfx/textures/t_base_ground_splashes',2,2,1]},
+    'twisted-fate': {'p':['twisted_fate/vfx/textures/t_twistedfate_base_z_cardbacktxt','s'],'h':['twisted_fate/vfx/textures/t_twistedfate_motes'],'r':['twisted_fate/vfx/textures/t_twistedfate_border_light',1]},
+    'varus': {'r':['varus/vfx/textures/t_3161_base_deflectionripples_big',1],'h':['varus/vfx/textures/t_base_stardust']},
+    'vayne': {'p':['vayne/vfx/textures/t_vayne_skin67_ba_mis_bullet','u']},
+    'vi': {'h':['vi/vfx/textures/t_diana_skin27_spark'],'r':['vi/vfx/textures/t_vi_skin11_z_ring_01'],'m':['vi/vfx/textures/t_vi_skin11_z_tri_bits',2,2]},
+    'viego': {'h':['viego/vfx/textures/t_malphite_skin16_flash_01',1],'m':['viego/vfx/textures/t_poolpart_ritobeach_base_fireshapes_00',2,2]},
+    'vladimir': {'h':['vladimir/vfx/textures/t_boom_ionicspark_maid_tx_13'],'r':['vladimir/vfx/textures/t_vlad_counter_5gem'],'m':['vladimir/vfx/textures/t_blitzcrank_base_blobbies03',2,2,1]},
+    'wukong': {'h':['wukong/vfx/texture/t_wukong_sparkle'],'r':['wukong/vfx/texture/t_wukong_flares_03',1]},
+    'xayah': {'p':['xayah/vfx/textures/t_xayah_skin26_ba_feather_01','u'],'h':['xayah/vfx/textures/t_xayah_skin26_ba_tarhitflash']},
+    'yasuo': {'p':['yasuo/vfx/textures/t_yasuo_skin97_r_head02','r'],'h':['yasuo/vfx/textures/t_yasuo_skin97_r_tar'],'r':['yasuo/vfx/textures/t_yasuo_skin97_e_decal02'],'m':['yasuo/vfx/textures/t_yasuo_skin97_spikes_01',2,2]},
+    'yone': {'h':['yone/vfx/textures/t_yone19_tar_flare_red']},
+    'yunara': {'p':['yunara/vfx/textures/t_s19_yunara_lv000_trail_com_a_005','r'],'m':['yunara/vfx/textures/t_s19_yunara_lv000_other_ord_002',2,2]},
+    'yuumi': {'r':['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8',1],'m':['yuumi/vfx/textures/yuumi_skin49_cyber_fish',2,1,1]},
+    'zac': {'p':['zac/vfx/textures/t_zac_bubble_alpha','0'],'h':['zac/vfx/textures/t_zac_cream_plane'],'m':['zac/vfx/textures/t_zac_splash_2x2',2,2]},
+    'zeri': {'p':['zeri/vfx/textures/t_lightning_03','r'],'h':['zeri/vfx/textures/textures_/t_leona_skin53_nova_ground07']},
+    'zoe': {'p':['zoe/vfx/textures/t_zoe_lightwrite02','r'],'h':['zoe/vfx/textures/t_zoe_glow_004'],'r':['zoe/vfx/textures/t_zoe_flare2']},
+    'sona': {'h':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_tar',1],'r':['sona/champion/vfx/heartsteel_textures/t_tft19_djsona_shield_ring_base',1],'m':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_motes',2,2,1]},
+    'sona-heartsteel': {'p':['sona/champion/vfx/heartsteel_textures/t_tft19_sona_heartsteel_wave_front','q'],'a':['sona/champion/vfx/heartsteel_textures/t_tft19_djsona_heartsteel_ba_head','u',1],'r':['sona/champion/vfx/heartsteel_textures/t_tft19_djsona_shield_ring_base',1],'h':['sona/champion/vfx/kda_textures/t_tft19_djsona_kda_tar_burst',1]},
+    'sona-ionic-spark': {'p':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_missile_head','0'],'a':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_missile_head_small','s'],'h':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_tar',1],'m':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_motes',2,2,1]},
+    'sona-k-da': {'p':['sona/champion/vfx/kda_textures/t_tft19_sona_kda_mis_front','q'],'a':['sona/champion/vfx/kda_textures/t_tft19_djsona_kda_ba_head','u',1],'h':['sona/champion/vfx/kda_textures/t_tft19_djsona_kda_tar_burst',1],'m':['sona/champion/vfx/kda_textures/t_tft19_djsona_kda_motes',2,2,1]},
+    'sona-pentakill': {'p':['sona/champion/vfx/pentakill_textures/t_tft19_djsona_pentakill_missile_front','q'],'h':['sona/champion/vfx/pentakill_textures/t_tft19_djsona_pentakill_tar_poof',1]},
+    'sona-true-damage': {'p':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_missile_front','q'],'a':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_mis_head','u',1],'h':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_tar_logo',1],'m':['sona/champion/vfx/truedamage_textures/t_tft19_djsona_truedamage_motes',2,2,1]},
+  };
+  const art = id => ART[id] || ART[Object.keys(ART).find(k => String(id).startsWith(k + '-'))];
+  const pics = {}, HEAD = { r: 0, u: Math.PI / 2, d: -Math.PI / 2, l: Math.PI, q: Math.PI * 0.75 };
+  // One picture in one colour, at most 192 px: drawn many times in a frame
+  function pic(src, c) {
+    const key = src + (c || ''); if (key in pics) return pics[key]; pics[key] = null;
+    if (typeof Image === 'undefined') return null;
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      const s = Math.min(1, 192 / Math.max(im.width, im.height)), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.max(1, im.width * s); k.height = Math.max(1, im.height * s);
+      g.drawImage(im, 0, 0, k.width, k.height);
+      if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0, k.width, k.height); }
+      pics[key] = k;
+    };
+    im.onerror = () => { setTimeout(() => delete pics[key], 30000); };
+    im.src = SRC + src + '.png'; return null;
+  }
+  const painted = (champ, part) => { const a = art(champ)?.[part]; if (!a) return null; const c = a[a.length - 1] === 1 && (part !== 'm' || a.length === 4) ? look(champ)[part === 'h' ? 1 : 0] : null; return pic(a[0], c); };
   const look = id => LOOK[id] || LOOK[Object.keys(LOOK).find(k => String(id).startsWith(k + '-'))] || ['#cfe0ff', '#ffffff', 'orb'];
   const TAU = Math.PI * 2, sprites = {};
   const rgba = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
@@ -9217,6 +9367,7 @@ window.TL = window.TL || {};
     const W = view.crop.w, H = view.crop.h, k = Math.min(1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, devicePixelRatio || 1)));
     // Two layers: light on the ground lies under the units, everything in the air over them
     const layers = ['ar-vlow', 'ar-vtop'].map(cls => { const c = document.createElement('canvas'); c.className = cls; c.width = Math.round(W * k); c.height = Math.round(H * k); const at = cls === 'ar-vlow' && field.querySelector(':scope > .ar-grid'); at ? at.after(c) : field.append(c); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); return g; });
+    res.units.forEach(u => 'pahrm'.split('').forEach(k => painted(u.champ, k)));
     const [low, top] = layers, U = Object.fromEntries(res.units.map(u => [u.id, u])), at = {}, list = [];
     const o0 = view.centre(0, 0), dx = view.centre(0, 1)[0] - o0[0], dz = view.centre(1, 0)[1] - o0[1];
     const G = (x, y, h = 0) => view.at(o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz); // board plane + height in hexes → screen
@@ -9232,6 +9383,14 @@ window.TL = window.TL || {};
     const band = (p, q, w, a = 0, b = 1) => { const vx = q[0] - p[0], vy = q[1] - p[1], L = Math.hypot(vx, vy) || 1, nx = -vy / L * w, ny = vx / L * w, m = s => [p[0] + vx * s, p[1] + vy * s]; const A = m(a), B = m(b); return [G(A[0] + nx, A[1] + ny), G(B[0] + nx, B[1] + ny), G(B[0] - nx, B[1] - ny), G(A[0] - nx, A[1] - ny)]; };
     const fill = (g, pts, c, a) => { path(g, pts); g.closePath(); g.fillStyle = c; g.globalAlpha = a; g.fill(); g.globalAlpha = 1; };
     const sparks = (g, x, y, c, n, q, spread, up, seed) => { for (let i = 0; i < n; i++) { const a = (i * 2.399 + seed) % TAU, s = spread * (0.4 + ((i * 37 + seed * 11) % 10) / 16) * ease(q), p = G(x + Math.cos(a) * s, y + Math.sin(a) * s, 0.35 + up * q * (0.5 + (i % 5) / 6) - 0.7 * q * q); spot(g, p, c, p.scale * dx * 0.07 * (1 - q * 0.6), 1 - q); } };
+
+    // the champion's own picture on the arena: standing in the air, or lying on the ground
+    const put = (g, im, p, w, a, rot = 0) => { const s = w / Math.max(im.width, im.height); g.save(); g.globalAlpha = clamp(a); g.translate(p.x, p.y); if (rot) g.rotate(rot); g.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); g.restore(); };
+    const lay = (im, x, y, r, a, rot = 0) => { const o = G(x, y), u = G(x + 1, y), v = G(x, y + 1); low.save(); low.globalAlpha = clamp(a); low.transform(u.x - o.x, u.y - o.y, v.x - o.x, v.y - o.y, o.x, o.y); low.rotate(rot); low.drawImage(im, -r, -r, r * 2, r * 2); low.restore(); };
+    const pieces = (champ, x, y, n, q, spread, up, seed) => { const im = painted(champ, 'm'); if (!im) return false; const [, cs, rs] = art(champ).m, w = im.width / cs, h = im.height / rs;
+      for (let i = 0; i < n; i++) { const a = (i * 2.399 + seed) % TAU, s = spread * (0.45 + ((i * 37 + seed * 11) % 10) / 16) * ease(q), p = G(x + Math.cos(a) * s, y + Math.sin(a) * s, 0.35 + up * q * (0.5 + (i % 5) / 6) - 0.5 * q * q), S = p.scale * dx * 0.24 * (1 - q * 0.4), k = i % (cs * rs); top.save(); top.globalAlpha = clamp((1 - q) * 1.6); top.translate(p.x, p.y); top.rotate((i % 3 - 1) * q * 1.6); top.drawImage(im, k % cs * w, Math.floor(k / cs) * h, w, h, -S / 2, -S * h / w / 2, S, S * h / w); top.restore(); }
+      return true; };
+    const burst = (champ, id, q, size, seed) => { const im = painted(champ, 'h'); if (!im) return false; const p = G(...xyOf(id), 0.55); top.globalCompositeOperation = 'lighter'; put(top, im, p, p.scale * dx * size * (0.55 + 0.6 * ease(q)), (1 - q) * 1.5, (seed % 1 - 0.5) * 0.6); top.globalCompositeOperation = 'source-over'; return true; };
 
     // ---- projectiles ----
     const SHAPE = {
@@ -9263,27 +9422,29 @@ window.TL = window.TL || {};
       const pts = []; for (let i = 0; i <= n; i++) { const s = q - tail * 0.5 * i / n; if (s < 0) break; pts.push(at(s)); }
       if (pts.length > 1) { if (e.shape === 'chain' || e.shape === 'bandage' || e.shape === 'web') neon(top, [at(0), p], e.c, r * 0.35, 0.8); else for (let i = pts.length - 1; i > 0; i--) { top.globalAlpha = (1 - i / n) * 0.75; top.strokeStyle = i % 2 ? e.c : e.c2; top.lineCap = 'round'; top.lineWidth = r * 1.5 * (1 - i / n); path(top, [pts[i], pts[i - 1]]); top.stroke(); } }
       spot(top, p, e.c, r * 3.4, 0.9); top.globalCompositeOperation = 'source-over';
+      const own = (e.ba && painted(U[e.u]?.champ, 'a')) || painted(U[e.u]?.champ, 'p');
+      if (own) { const A = art(U[e.u].champ), way = (e.ba && A.a || A.p)[1]; top.globalCompositeOperation = 'lighter'; put(top, own, p, S * 0.62 * Math.max(0.75, e.big || 1), 1, way === 's' ? t * 14 : way === '0' ? 0 : Math.atan2(p.y - z.y, p.x - z.x) + HEAD[way]); top.globalCompositeOperation = 'source-over'; return; }
       const d = SHAPE[e.shape]; if (d) { top.save(); top.translate(p.x, p.y); if (!/note|heart|star|ball|bomb|rock|disc|mushroom|confetti|card/.test(e.shape)) top.rotate(Math.atan2(p.y - z.y, p.x - z.x)); d(top, r, e.c, t); top.restore(); }
     }
     const slash = (g, id, c, q, n, big, seed) => { const [x, y] = xyOf(id), p = G(x, y, 0.55), S = p.scale * dx * (big ? 1.25 : 0.72); g.globalCompositeOperation = 'lighter';
       for (let i = 0; i < n; i++) { const s = clamp(q * 1.6 - i * 0.18); if (s <= 0 || s >= 1) continue; g.save(); g.translate(p.x, p.y); g.rotate(seed + i * 1.9); g.scale(1, 0.42); const a0 = -1.3 + 2.4 * ease(s); g.lineCap = 'round'; [[0.2, c, 0.5], [0.07, '#ffffff', 0.95]].forEach(([w, col, al]) => { g.globalAlpha = al * (1 - s); g.strokeStyle = col; g.lineWidth = S * w; g.beginPath(); g.arc(0, 0, S * 0.72, a0 - 1.1, a0 + 0.35); g.stroke(); }); g.restore(); }
       spot(g, p, c, S * 0.75 * (1 - q), 0.8 * (1 - q)); g.globalCompositeOperation = 'source-over'; };
-    const blast = (x, y, r, c, c2, q, seed) => { const s = ease(clamp(q * 1.5)), a = 1 - q, C = circle(x, y, r * s); low.globalCompositeOperation = 'lighter'; const p = G(x, y), R = r * p.scale * dx; low.save(); path(low, C); low.closePath(); low.clip(); spot(low, p, c, R * 1.25, 0.75 * a); low.restore();
-      neon(low, C, c, R * 0.055 + 2, a, true); neon(low, circle(x, y, r * s * 0.62), c2, R * 0.025 + 1, a * 0.7, true); low.globalCompositeOperation = 'source-over'; top.globalCompositeOperation = 'lighter'; sparks(top, x, y, c, 12, q, r * 0.9, 0.9, seed); top.globalCompositeOperation = 'source-over'; };
+    const blast = (x, y, r, c, c2, q, seed, champ) => { const s = ease(clamp(q * 1.5)), a = 1 - q, C = circle(x, y, r * s); low.globalCompositeOperation = 'lighter'; const p = G(x, y), R = r * p.scale * dx; low.save(); path(low, C); low.closePath(); low.clip(); spot(low, p, c, R * 1.25, 0.75 * a); low.restore();
+      neon(low, C, c, R * 0.055 + 2, a, true); neon(low, circle(x, y, r * s * 0.62), c2, R * 0.025 + 1, a * 0.7, true); low.globalCompositeOperation = 'source-over'; top.globalCompositeOperation = 'lighter'; const own = champ && painted(champ, 'r'); if (own && s > 0.02) { low.globalCompositeOperation = 'lighter'; lay(own, x, y, r * s, a * 1.4, seed + q * 0.5); low.globalCompositeOperation = 'source-over'; } if (!(champ && pieces(champ, x, y, 9, q, r * 0.9, 1.1, seed))) sparks(top, x, y, c, 12, q, r * 0.9, 0.9, seed); top.globalCompositeOperation = 'source-over'; };
 
     const DRAW = {
       shot: { d: e => e.d, f: projectile },
-      hit: { d: () => 0.4, f: (e, q) => { const ids = e.ids || [e.to]; ids.forEach((id, i) => /sword|blade|spear|staff|nail/.test(e.shape) || U[e.u]?.role === 'Fighter' ? slash(top, id, e.c, q, 2, false, e.s + i) : (top.globalCompositeOperation = 'lighter', spot(top, G(...xyOf(id), 0.5), e.c, G(...xyOf(id)).scale * dx * (0.3 + 0.5 * q), 0.95 * (1 - q)), sparks(top, ...xyOf(id), e.c2, 8, q, 0.6, 0.7, e.s + i), top.globalCompositeOperation = 'source-over')); } },
+      hit: { d: () => 0.4, f: (e, q) => { const ids = e.ids || [e.to], ch = U[e.u]?.champ; if (painted(ch, 'h')) { ids.forEach((id, i) => { burst(ch, id, q, e.ba ? 0.75 : 1.15, e.s + i); if (!e.ba && !pieces(ch, ...xyOf(id), 5, q, 0.6, 0.8, e.s + i)) { top.globalCompositeOperation = 'lighter'; sparks(top, ...xyOf(id), e.c2, 6, q, 0.6, 0.7, e.s + i); top.globalCompositeOperation = 'source-over'; } }); if (U[e.u]?.role !== 'Fighter') return; } ids.forEach((id, i) => /sword|blade|spear|staff|nail/.test(e.shape) || U[e.u]?.role === 'Fighter' ? slash(top, id, e.c, q, 2, false, e.s + i) : (top.globalCompositeOperation = 'lighter', spot(top, G(...xyOf(id), 0.5), e.c, G(...xyOf(id)).scale * dx * (0.3 + 0.5 * q), 0.95 * (1 - q)), sparks(top, ...xyOf(id), e.c2, 8, q, 0.6, 0.7, e.s + i), top.globalCompositeOperation = 'source-over')); } },
       bigslash: { d: () => 0.6, f: (e, q) => slash(top, e.to, e.c, q, 3, true, e.s) },
       mace: { d: () => 0.45, f: (e, q) => { slash(top, e.to, e.c, q, 1, true, 0.6); } },
-      ring: { d: () => 0.6, f: (e, q) => blast(...e.p, e.r, e.c, e.c2, q, e.s) },
-      boom: { d: () => 0.6, f: (e, q) => { const p = e.r ? e.p : xyOf(e.to); blast(...p, e.r || 0.9, e.c, e.c2, q, e.s); } },
-      slam: { d: () => 0.6, f: (e, q) => { const p = xyOf(e.to2 || e.to), r = e.u && U[e.u]?.champ === 'mordekaiser' ? 2.4 : 1.4; blast(...p, r, e.c, e.c2, q, e.s); low.globalAlpha = 1 - q; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + e.s, m = r * 0.85 * ease(clamp(q * 3)); path(low, [G(...p), G(p[0] + Math.cos(a + 0.12) * m * 0.55, p[1] + Math.sin(a + 0.12) * m * 0.55), G(p[0] + Math.cos(a) * m, p[1] + Math.sin(a) * m)]); low.strokeStyle = '#0a0d0c'; low.lineWidth = 7; low.stroke(); low.strokeStyle = e.c; low.lineWidth = 2.5; low.stroke(); } low.globalAlpha = 1; } },
+      ring: { d: () => 0.6, f: (e, q) => blast(...e.p, e.r, e.c, e.c2, q, e.s, U[e.u]?.champ) },
+      boom: { d: () => 0.6, f: (e, q) => { const p = e.r ? e.p : xyOf(e.to); blast(...p, e.r || 0.9, e.c, e.c2, q, e.s, U[e.u]?.champ); } },
+      slam: { d: () => 0.6, f: (e, q) => { const p = xyOf(e.to2 || e.to), r = e.u && U[e.u]?.champ === 'mordekaiser' ? 2.4 : 1.4; blast(...p, r, e.c, e.c2, q, e.s, U[e.u]?.champ); low.globalAlpha = 1 - q; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + e.s, m = r * 0.85 * ease(clamp(q * 3)); path(low, [G(...p), G(p[0] + Math.cos(a + 0.12) * m * 0.55, p[1] + Math.sin(a + 0.12) * m * 0.55), G(p[0] + Math.cos(a) * m, p[1] + Math.sin(a) * m)]); low.strokeStyle = '#0a0d0c'; low.lineWidth = 7; low.stroke(); low.strokeStyle = e.c; low.lineWidth = 2.5; low.stroke(); } low.globalAlpha = 1; } },
       line: { d: () => 0.65, f: (e, q) => { const s = ease(clamp(q * 2)), a = clamp(2.2 - q * 2.2), w = e.w; low.globalCompositeOperation = 'lighter'; fill(low, band(e.p, e.q, w, 0, s), e.c, 0.28 * a); fill(low, band(e.p, e.q, w * 0.4, 0, s), e.c2, 0.4 * a); const B = band(e.p, e.q, w, 0, s); neon(low, [B[0], B[1]], e.c, 4, a); neon(low, [B[3], B[2]], e.c, 4, a); low.globalCompositeOperation = 'source-over';
         if (q < 0.55) { const F = band(e.p, e.q, w, Math.max(0, s - 0.16), s), h = [e.p[0] + (e.q[0] - e.p[0]) * s, e.p[1] + (e.q[1] - e.p[1]) * s], p = G(...h, 0.3); top.globalCompositeOperation = 'lighter'; fill(top, F, e.c, 0.5); spot(top, p, e.c, p.scale * dx * w * 1.5, 0.9); top.globalCompositeOperation = 'source-over'; } } },
       cone: { d: () => 0.55, f: (e, q) => { const s = ease(clamp(q * 2)), a = clamp(2 - q * 2), F = fan(e.p, e.q, e.r * s, e.deg); low.globalCompositeOperation = 'lighter'; low.save(); path(low, F); low.closePath(); low.clip(); const p = G(...e.p), R = p.scale * dx * e.r; spot(low, p, e.c, R * 1.4, a); spot(low, p, e.c2, R * s, a * 0.6); low.restore(); neon(low, F.slice(1), e.c, 6, a); low.globalCompositeOperation = 'source-over'; } },
       cross: { d: () => 0.7, f: (e, q) => { [[0.5, 0.866], [0.5, -0.866]].forEach(([x, y]) => DRAW.line.f({ ...e, p: [e.p[0] - x * e.r, e.p[1] - y * e.r], q: [e.p[0] + x * e.r, e.p[1] + y * e.r], w: 0.34 }, q)); } },
-      zone: { d: e => e.d, f: (e, q, t) => { const p = e.on ? xyOf(e.on) : e.p, a = Math.min(1, t * 4) * Math.min(1, (e.d - t) * 3); if (e.on && at[e.on] && at[e.on].dead) return true; const S = G(...p).scale * dx; low.globalCompositeOperation = 'lighter'; low.save(); const C = circle(...p, e.r); path(low, C); low.closePath(); low.clip(); spot(low, G(...p), e.c, S * e.r * 1.35, 0.42 * a); low.restore(); neon(low, C, e.c, 5, a * 0.9, true);
+      zone: { d: e => e.d, f: (e, q, t) => { const p = e.on ? xyOf(e.on) : e.p, a = Math.min(1, t * 4) * Math.min(1, (e.d - t) * 3); if (e.on && at[e.on] && at[e.on].dead) return true; const S = G(...p).scale * dx; low.globalCompositeOperation = 'lighter'; low.save(); const C = circle(...p, e.r); path(low, C); low.closePath(); low.clip(); spot(low, G(...p), e.c, S * e.r * 1.35, 0.42 * a); low.restore(); const own = painted(U[e.u]?.champ, 'r'); if (own) lay(own, ...p, e.r, 0.8 * a, t * 0.5); neon(low, C, e.c, 5, a * 0.9, true);
         const w = (t * 1.0) % 1; neon(low, circle(...p, e.r * w), e.c2, 2.5, a * (1 - w) * 0.9, true); for (let i = 0; i < 6; i++) { const g = i / 6 * TAU + t * 0.9; spot(low, G(p[0] + Math.cos(g) * e.r, p[1] + Math.sin(g) * e.r, 0.05), e.c2, S * 0.13, a); } low.globalCompositeOperation = 'source-over'; } },
       shield: { d: e => Math.min(e.d, 5), f: (e, q, t) => { const id = e.on || e.u, h = at[id]; if (!h || h.dead) return true; const p = G(...h, 0.52), R = p.scale * dx * 0.62 * (0.85 + 0.15 * ease(clamp(t * 5))), a = Math.min(1, (e.d - t) * 3), g = top.createRadialGradient(p.x, p.y, R * 0.5, p.x, p.y, R); g.addColorStop(0, rgba(e.c, 0)); g.addColorStop(0.78, rgba(e.c, 0.14)); g.addColorStop(0.95, rgba(e.c, 0.6)); g.addColorStop(1, 'rgba(255,255,255,.75)'); top.globalAlpha = a; top.fillStyle = g; top.beginPath(); top.arc(p.x, p.y, R, 0, TAU); top.fill(); top.strokeStyle = 'rgba(255,255,255,.7)'; top.lineWidth = R * 0.05; top.lineCap = 'round'; top.beginPath(); top.arc(p.x, p.y, R * 0.84, 3.7, 4.5); top.stroke(); top.globalAlpha = 1; } },
       heal: { d: e => Math.min(e.d || 0.9, 8), f: (e, q, t) => { const id = e.on || e.u, h = at[id]; if (!h || h.dead) return true; top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const w = (t * 0.9 + i / 6) % 1, a = i * 2.4; const p = G(h[0] + Math.cos(a) * 0.36, h[1] + Math.sin(a) * 0.3, w * 1.1), s = p.scale * dx * 0.05; top.globalAlpha = (1 - w) * 0.95 * Math.min(1, ((e.d || 0.9) - t) * 3); top.fillStyle = '#7dffa0'; top.fillRect(p.x - s, p.y - s * 0.3, s * 2, s * 0.6); top.fillRect(p.x - s * 0.3, p.y - s, s * 0.6, s * 2); } top.globalAlpha = 1; top.globalCompositeOperation = 'source-over'; } },
@@ -9332,7 +9493,7 @@ window.TL = window.TL || {};
     };
     let burned = -1;
     function add(kind, u, o) {
-      const D = DRAW[kind]; if (!D) return; const L = look(U[u]?.champ), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.w && kind === 'shot' ? o.w : 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
+      const D = DRAW[kind]; if (!D) return; const L = look(U[u]?.champ), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
       if (kind === 'zone' && (o.d >= 30 || o.on)) list.filter(x => x.kind === 'zone' && x.u === u && x.on && o.on).forEach(x => list.splice(list.indexOf(x), 1)); // renewed, not stacked
       if (kind === 'shield' || kind === 'haste' || kind === 'heal') { const id = o.on || u, i = list.findIndex(x => x.kind === kind && (x.on || x.u) === id); if (i >= 0) list.splice(i, 1); }
       e.life = D.d(e); D.start && D.start(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
@@ -9350,7 +9511,7 @@ window.TL = window.TL || {};
         f.e.forEach(e => {
           if (e[0] === 'v') add(e[1], e[2], e[3]);
           else if (e[0] === 's' && e[2]) add('stun', e[1], { d: e[2] });
-          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); else add('swing', e[1], { to: e[2] }); }
+          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); else add('swing', e[1], { to: e[2] }); if (painted(U[e[1]].champ, 'h')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); }
         });
       },
       clear() { stop = true; cancelAnimationFrame(raf); layers.forEach(g => g.canvas.remove()); },
@@ -9445,7 +9606,12 @@ window.TL = window.TL || {};
   const COLORS = ['#e07a2e', '#8f8cff', '#36c5d8', '#e6c93a', '#e45fae', '#49c26b', '#b06be8', '#dd4d43'];
   const plate = t => `<div class="ig-tac ${t.me ? 'me' : 'op'}" data-tac="${t.me ? 'me' : 'op'}"><span class="ig-tacpic"><img src="${TL.img.TACICON}" alt="" draggable="false"></span><span class="ig-plate"><small>${TL.esc(t.name)}</small><b>${t.level}</b><i><u style="width:${TL.clamp(t.hp, 0, 100)}%;background:${COLORS[(t.color || 0) % 8]}"></u></i></span></div>`;
   function seat(el, at) { /* on the field */ const p = cur.view.at(at[0], 0, at[1]), c = cur.view.crop; el.style.left = p.x / c.w * 100 + '%'; el.style.top = p.y / c.h * 100 + '%'; }
-  let walking = 0;
+  let walking = 0, trip = null, omened = null; // trip: tacticians on their way through a portal
+  const NEAR = [2000, 1610], OP_LAND = [2835, 2560]; // the portal on the player's own half; where the opponent comes down
+  function lift(k, o) { // a tactician in the air: figure, name and shadow; o: { at, y (hexes), angle }
+    const n = root?.querySelector(`[data-tac=${k}]`); if (!n || !cur) return; n.style.visibility = ''; seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:' + k, { at: o.at, y: o.y, angle: o.angle });
+  }
+  function conceal(k) { const n = root?.querySelector(`[data-tac=${k}]`); if (n) n.style.visibility = 'hidden'; cur?.d3?.put('tac:' + k, { at: TAC[k].at, y: -400 }); }
   function walk(now, last = now) {
     const t = TAC.me, el = root?.querySelector('[data-tac=me]'); walking = 0; if (!t.to || t.fly) return;
     const dx = t.to[0] - t.at[0], dz = t.to[1] - t.at[1], left = Math.hypot(dx, dz), step = Math.min(left, (now - last) / 1000 * pace(now)), end = left <= step + 1;
@@ -9581,14 +9747,40 @@ window.TL = window.TL || {};
     /* d3: whatever draws the units outside the fight. me / op: { name, level, hp, color } */
     tacticians(d3, view, field, me, op) {
       cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); el.innerHTML = list.map(plate).join('');
-      return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); return { id: 'tac:' + k, tactician: true, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
+      return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; return { id: 'tac:' + k, tactician: true, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
     },
     plate, mark, TAC,
     act(who, name, o) { const t = TAC[who]; if (t?.fly || t?.to && !o?.force) { if (!o?.force) return; } cur?.d3?.act('tac:' + who, name, o); },
+    /* Between planning and the fight. The swirl of the last seconds of planning; away: it opens before the player leaves. */
+    omen(away) {
+      if (!cur?.field.isConnected || omened?.isConnected) return; const G = cur.view.arena.portal, T = TL.tactician, l = fxLayer(), v = cur.view; omened = T.swirl(l, v, G.at, away ? 1500 : 6000);
+      if (away) setTimeout(() => { if (l.isConnected) T.portal(l, v, G.at, 6000); }, 1500);
+    },
+    /* At home the opponent comes out of the portal on the far side. Away the player leaps out of sight, and after black comes out of a portal on their own half of the opponent's field. */
+    travel(away) {
+      const T = TL.tactician, G = cur?.view.arena.portal; if (!cur || !G) return; const field = cur.field, view = cur.view, me = TAC.me, op = TAC.op, t = trip = { hid: {}, away }, at = (ms, f) => setTimeout(() => { if (trip === t && field.isConnected && root) f(); }, ms);
+      const keep = () => { if (trip !== t || !field.isConnected) return; for (const k in t.hid) if (t.hid[k]) conceal(k); requestAnimationFrame(keep); }; omened = null; me.to = null;
+      const out = (k, from, land, face) => { const w = TAC[k]; t.hid[k] = false; w.fly = true; cur.d3?.act('tac:' + k, T.who().land, { fit: 1.25 }); T.leap(from, land, { ms: 1000, high: 1.7 }, o => { if (!cur || cur.field !== field) { w.fly = false; return; } w.at = o.at; lift(k, o); if (o.done) { w.fly = false; w.angle = face; lift(k, { at: o.at, y: 0, angle: face }); if (k === 'me' && me.to && !walking) walk(performance.now()); } }); };
+      if (!away) {
+        op.at = OP_LAND.slice(); t.hid.op = true; T.swirl(fxLayer(), view, G.at, 2100); at(2100, () => T.portal(fxLayer(), view, G.at, 2600)); at(2380, () => out('op', G.at, OP_LAND, -.4)); keep(); return;
+      }
+      op.at = [2300, 2690]; t.hid.op = true; T.portal(fxLayer(), view, G.at, 1750); me.fly = true;
+      at(750, () => { const a = me.at.slice(), n = document.createElement('i'); n.className = 'tac-trail'; fxLayer().append(n); seat(n, a); setTimeout(() => n.remove(), 700); cur.d3?.act('tac:me', T.who().leap, { fit: .7 }); T.leap(a, [a[0] + 1, a[1]], { ms: 760, high: 8 }, o => { if (t.gone || trip !== t || !cur) return; if (o.y > 7.6) { t.gone = t.hid.me = true; } else lift('me', o); }); });
+      const dark = document.createElement('i'); dark.className = 'tac-dark trip'; at(1050, () => root.append(dark)); setTimeout(() => dark.remove(), 2300);
+      at(1880, () => { t.hid.op = false; lift('op', { at: op.at, y: 0, angle: -.4 }); const n = root.querySelector('[data-tac=op]'); if (n) n.style.visibility = ''; me.at = NEAR.slice(); });
+      at(2250, () => T.portal(fxLayer(), view, NEAR, 2450)); at(2550, () => out('me', NEAR, [1165, 1600], .5)); keep();
+    },
+    /* The end of a fight on another field: back through a portal; arrive() shows the other side of it */
+    goBack(ms = 1500) {
+      const T = TL.tactician, me = TAC.me; if (!cur?.field.isConnected || trip?.back) return; const t = trip = { hid: {}, back: true }, field = cur.field; me.to = null; me.fly = true; T.portal(fxLayer(), cur.view, NEAR, ms + 400);
+      setTimeout(() => { if (trip !== t || !field.isConnected) return; cur.d3?.act('tac:me', T.who().leap, { fit: .8 }); T.leap(me.at.slice(), NEAR, { ms: 700, high: 1.5 }, o => { if (!cur || cur.field !== field) return; lift('me', o); if (o.done) conceal('me'); }); }, 350);
+      setTimeout(() => { if (trip === t && field.isConnected) { const d = document.createElement('i'); d.className = 'tac-dark in'; root.append(d); setTimeout(() => d.remove(), 900); } }, ms - 350); setTimeout(() => { me.fly = false; }, ms + 200);
+    },
     /* Back from the stage: out of black, a portal opens on the far side, the player's tactician flies out of it and lands on the stone by the bench */
     arrive() {
+      trip = null; TAC.op.at = [2810, 2130];
       const T = TL.tactician, me = TAC.me, G = cur?.view.arena.portal; if (!cur || !G) return; const field = cur.field, dark = document.createElement('i'); dark.className = 'tac-dark'; root.append(dark); setTimeout(() => dark.remove(), 700);
-      me.to = null; me.fly = true; me.at = G.at.slice(); const el = () => root?.querySelector('[data-tac=me]'), hide = h => { const n = el(); if (n) n.style.visibility = h ? 'hidden' : ''; }; hide(true); cur.d3?.put('tac:me', { at: me.at, y: -9 });
+      me.to = null; me.fly = true; me.at = G.at.slice(); const el = () => root?.querySelector('[data-tac=me]'), hide = h => { const n = el(); if (n) n.style.visibility = h ? 'hidden' : ''; }; hide(true); cur.d3?.put('tac:me', { at: me.at, y: -400 });
       setTimeout(() => T.portal(fxLayer(), cur.view, G.at, 2650), 420);
       root.classList.add('arriving'); setTimeout(() => root?.classList.remove('arriving'), 3200);
       setTimeout(() => { if (cur?.field.isConnected) cur.d3?.act('tac:me', T.who().land, { fit: 1.25 }); T.leap(G.at, G.land, { ms: 1050, high: 1.5 }, o => { me.at = o.at; me.angle = o.angle; const n = el(); hide(false); if (n && cur) { seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:me', { at: o.at, y: o.y, angle: o.angle }); } if (o.done) { me.fly = false; me.angle = 2.6; cur?.d3?.put('tac:me', { at: o.at, angle: me.angle }); touch(); if (me.to && !walking) walk(performance.now()); } }); }, 720);

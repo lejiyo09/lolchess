@@ -33,6 +33,8 @@
     meep: { base: 'https://raw.communitydragon.org/16.24/game/assets/characters/', skn: 'bardfollower/skins/base/bardfollower.skn', map: 'bard/skins/base/bardfollower_base_tx_cm.png' }, // Bard's meep on the bench
     seraphine: seraphine(1, { hair: 'hair' }), 'seraphine-rising-star': seraphine(2), 'seraphine-superstar': seraphine(3),
   };
+  // Nidalee's Cougar Form: the skin Set 19 dresses her in
+  MODELS['nidalee-cougar'] = { base: G + 'assets/characters/nidaleecougar/skins/skin48/', skn: 'nidaleecougar_skin48.skn', map: 'nidaleecougar_skin48_cougar_tx_cm.png', parts: hide('body_outline vfxfire'), cat: true };
   Object.entries({ component: ['component', 'a'], completed: ['completed', 'b'], artifact: ['ornn', 'c'] }).forEach(([k, [n, x]]) => { MODELS['anvil-' + k] = { base: G + 'assets/characters/', skn: `tft_armorykey${n}/skins/base/armorykey_${x}.skn`, map: 'tft_armorykeycomponent/skins/base/tft7_armorykey.png', still: true }; }); // anvils on the bench
   MODELS['sona-k-da'].parts.sona_skin77_genre2_sphere_expression_plane_dance_mat = null;
   TL.cdragonModel = id => MODELS[id] || null;
