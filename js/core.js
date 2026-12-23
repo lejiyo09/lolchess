@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.58.0';
+  const APP_VERSION = '2.58.1';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -87,6 +87,7 @@ window.TL = window.TL || {};
       const image = t.image || {};
       return image.url || (image.full ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-tactician/${encodeURIComponent(image.full)}` : null);
     },
+    TACICON: 'https://raw.communitydragon.org/latest/game/assets/characters/pettftavatar/hud/icon_tft_avatar_blue.png', // the River Sprite's round portrait, as the game shows it in the player list
     INSTRUMENT: `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-trait/DA_MysticInstrument19.png`, // The Songbringer's Mystical Instruments in the shop
     traitByName(name) { const t = TL.data.trait(/^(Rising Star|Superstar)$/.test(name) ? 'Indie' : name); return t && assetHas('traits', t.id) ? `assets/traits/${t.id}.svg` : null; },
     item(id) {
