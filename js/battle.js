@@ -1157,12 +1157,25 @@
       if (!done) view3d?.frame(f, speed);
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
-    function finish() { if (done) return; done = true; clearInterval(timer); vfx?.clear(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
+    function finish() { if (done) return; done = true; clearTimeout(wait); clearInterval(timer); vfx?.clear(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
     function start() { // ten frames a second by the clock: a slow device catches up instead of falling behind the round timer
       clearInterval(timer); const from = i, t0 = performance.now(); timer = setInterval(() => { const due = from + (performance.now() - t0) / 100 * speed; for (let n = 0; n < 8 && i < due && !done; n++) step(); }, 50 / speed);
     }
-    el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; start(); });
-    draw(res.frames[0]); start(); if (o.from) { i = Math.min(o.from, res.frames.length - 1); draw(res.frames[i]); start(); }
+    el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'skip') { i = res.frames.length; return finish(); } speed = +b.dataset.sp; if (!wait) start(); });
+    /* Before the fight: { go: when it begins, kind: 'home' | 'away' | 'pve' }. At home the opponent's units come 2.3 s after the end of planning; away from home
+       the player's own vanish at once and stand on the other field at 2.45 s (measured in a Set 19 game) */
+    let wait = null, on = null;
+    const seen = ms => o.hold.kind === 'home' ? ms < 2300 ? 'P' : 'PE' : o.hold.kind === 'away' ? ms < 130 ? 'P' : ms < 1900 ? '' : ms < 2450 ? 'E' : 'PE' : 'PE';
+    function hold() {
+      const left = o.hold.go - Date.now(); if (left <= 0) { wait = null; draw(res.frames[0]); return start(); }
+      const v = seen(TL.data.shift * 1000 - left), f = res.frames[0];
+      if (v !== on) {
+        const was = on; on = v; draw({ ...f, e: [], u: f.u.filter(x => v.includes(U[x[0]].side)) });
+        if (was != null) f.u.forEach(x => { const s = U[x[0]].side, a = was.includes(s), b = v.includes(s); if (a === b || left < 200) return; const w = document.createElement('i'); w.className = 'ar-warp ' + (b ? 'in' : 'out'); w.style.cssText = nodes[x[0]].style.cssText + ';visibility:visible'; w.innerHTML = '<b></b><b></b><b></b>'; fx.append(w); setTimeout(() => w.remove(), 700); });
+      }
+      wait = setTimeout(hold, 30);
+    }
+    if (o.hold && o.hold.go > Date.now() && !o.from) { hold(); } else { draw(res.frames[0]); start(); } if (o.from) { i = Math.min(o.from, res.frames.length - 1); draw(res.frames[i]); start(); }
     /* The same fight with another ending (an item was put on): goes on from the frame on screen. False when units appear that are not drawn yet. */
     function swap(next) {
       if (done || next.units.some(u => !nodes[u.id] || U[u.id].champ !== u.champ)) return false;
@@ -1171,9 +1184,9 @@
         const bar = n.querySelector('.ub'), head = bar.style.getPropertyValue('--head'); bar.insertAdjacentHTML('afterend', TL.ui.unitBar({ star: u.monster ? 0 : u.star, maxHp: u.maxHp, hasMana: !!u.maxMana, items: u.items })); bar.remove();
         if (head) n.querySelector('.ub').style.setProperty('--head', head); Object.assign(parts[u.id], { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), ct: n.querySelectorAll('.ub-n'), was: {} });
       });
-      res = next; return true;
+      res = next; if (wait) on = null; return true;
     }
-    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
+    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearTimeout(wait); clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];

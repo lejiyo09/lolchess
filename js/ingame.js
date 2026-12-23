@@ -80,7 +80,12 @@
   const COLORS = ['#e07a2e', '#8f8cff', '#36c5d8', '#e6c93a', '#e45fae', '#49c26b', '#b06be8', '#dd4d43'];
   const plate = t => `<div class="ig-tac ${t.me ? 'me' : 'op'}" data-tac="${t.me ? 'me' : 'op'}"><span class="ig-tacpic"><img src="${TL.img.TACICON}" alt="" draggable="false"></span><span class="ig-plate"><small>${TL.esc(t.name)}</small><b>${t.level}</b><i><u style="width:${TL.clamp(t.hp, 0, 100)}%;background:${COLORS[(t.color || 0) % 8]}"></u></i></span></div>`;
   function seat(el, at) { /* on the field */ const p = cur.view.at(at[0], 0, at[1]), c = cur.view.crop; el.style.left = p.x / c.w * 100 + '%'; el.style.top = p.y / c.h * 100 + '%'; }
-  let walking = 0;
+  let walking = 0, trip = null, omened = null; // trip: tacticians on their way through a portal
+  const NEAR = [2000, 1610], OP_LAND = [2835, 2560]; // the portal on the player's own half; where the opponent comes down
+  function lift(k, o) { // a tactician in the air: figure, name and shadow; o: { at, y (hexes), angle }
+    const n = root?.querySelector(`[data-tac=${k}]`); if (!n || !cur) return; n.style.visibility = ''; seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:' + k, { at: o.at, y: o.y, angle: o.angle });
+  }
+  function conceal(k) { const n = root?.querySelector(`[data-tac=${k}]`); if (n) n.style.visibility = 'hidden'; cur?.d3?.put('tac:' + k, { at: TAC[k].at, y: -400 }); }
   function walk(now, last = now) {
     const t = TAC.me, el = root?.querySelector('[data-tac=me]'); walking = 0; if (!t.to || t.fly) return;
     const dx = t.to[0] - t.at[0], dz = t.to[1] - t.at[1], left = Math.hypot(dx, dz), step = Math.min(left, (now - last) / 1000 * pace(now)), end = left <= step + 1;
@@ -216,14 +221,40 @@
     /* d3: whatever draws the units outside the fight. me / op: { name, level, hp, color } */
     tacticians(d3, view, field, me, op) {
       cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); el.innerHTML = list.map(plate).join('');
-      return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); return { id: 'tac:' + k, tactician: true, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
+      return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; return { id: 'tac:' + k, tactician: true, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
     },
     plate, mark, TAC,
     act(who, name, o) { const t = TAC[who]; if (t?.fly || t?.to && !o?.force) { if (!o?.force) return; } cur?.d3?.act('tac:' + who, name, o); },
+    /* Between planning and the fight. The swirl of the last seconds of planning; away: it opens before the player leaves. */
+    omen(away) {
+      if (!cur?.field.isConnected || omened?.isConnected) return; const G = cur.view.arena.portal, T = TL.tactician, l = fxLayer(), v = cur.view; omened = T.swirl(l, v, G.at, away ? 1500 : 6000);
+      if (away) setTimeout(() => { if (l.isConnected) T.portal(l, v, G.at, 6000); }, 1500);
+    },
+    /* At home the opponent comes out of the portal on the far side. Away the player leaps out of sight, and after black comes out of a portal on their own half of the opponent's field. */
+    travel(away) {
+      const T = TL.tactician, G = cur?.view.arena.portal; if (!cur || !G) return; const field = cur.field, view = cur.view, me = TAC.me, op = TAC.op, t = trip = { hid: {}, away }, at = (ms, f) => setTimeout(() => { if (trip === t && field.isConnected && root) f(); }, ms);
+      const keep = () => { if (trip !== t || !field.isConnected) return; for (const k in t.hid) if (t.hid[k]) conceal(k); requestAnimationFrame(keep); }; omened = null; me.to = null;
+      const out = (k, from, land, face) => { const w = TAC[k]; t.hid[k] = false; w.fly = true; cur.d3?.act('tac:' + k, T.who().land, { fit: 1.25 }); T.leap(from, land, { ms: 1000, high: 1.7 }, o => { if (!cur || cur.field !== field) { w.fly = false; return; } w.at = o.at; lift(k, o); if (o.done) { w.fly = false; w.angle = face; lift(k, { at: o.at, y: 0, angle: face }); if (k === 'me' && me.to && !walking) walk(performance.now()); } }); };
+      if (!away) {
+        op.at = OP_LAND.slice(); t.hid.op = true; T.swirl(fxLayer(), view, G.at, 2100); at(2100, () => T.portal(fxLayer(), view, G.at, 2600)); at(2380, () => out('op', G.at, OP_LAND, -.4)); keep(); return;
+      }
+      op.at = [2300, 2690]; t.hid.op = true; T.portal(fxLayer(), view, G.at, 1750); me.fly = true;
+      at(750, () => { const a = me.at.slice(), n = document.createElement('i'); n.className = 'tac-trail'; fxLayer().append(n); seat(n, a); setTimeout(() => n.remove(), 700); cur.d3?.act('tac:me', T.who().leap, { fit: .7 }); T.leap(a, [a[0] + 1, a[1]], { ms: 760, high: 8 }, o => { if (t.gone || trip !== t || !cur) return; if (o.y > 7.6) { t.gone = t.hid.me = true; } else lift('me', o); }); });
+      const dark = document.createElement('i'); dark.className = 'tac-dark trip'; at(1050, () => root.append(dark)); setTimeout(() => dark.remove(), 2300);
+      at(1880, () => { t.hid.op = false; lift('op', { at: op.at, y: 0, angle: -.4 }); const n = root.querySelector('[data-tac=op]'); if (n) n.style.visibility = ''; me.at = NEAR.slice(); });
+      at(2250, () => T.portal(fxLayer(), view, NEAR, 2450)); at(2550, () => out('me', NEAR, [1165, 1600], .5)); keep();
+    },
+    /* The end of a fight on another field: back through a portal; arrive() shows the other side of it */
+    goBack(ms = 1500) {
+      const T = TL.tactician, me = TAC.me; if (!cur?.field.isConnected || trip?.back) return; const t = trip = { hid: {}, back: true }, field = cur.field; me.to = null; me.fly = true; T.portal(fxLayer(), cur.view, NEAR, ms + 400);
+      setTimeout(() => { if (trip !== t || !field.isConnected) return; cur.d3?.act('tac:me', T.who().leap, { fit: .8 }); T.leap(me.at.slice(), NEAR, { ms: 700, high: 1.5 }, o => { if (!cur || cur.field !== field) return; lift('me', o); if (o.done) conceal('me'); }); }, 350);
+      setTimeout(() => { if (trip === t && field.isConnected) { const d = document.createElement('i'); d.className = 'tac-dark in'; root.append(d); setTimeout(() => d.remove(), 900); } }, ms - 350); setTimeout(() => { me.fly = false; }, ms + 200);
+    },
     /* Back from the stage: out of black, a portal opens on the far side, the player's tactician flies out of it and lands on the stone by the bench */
     arrive() {
+      trip = null; TAC.op.at = [2810, 2130];
       const T = TL.tactician, me = TAC.me, G = cur?.view.arena.portal; if (!cur || !G) return; const field = cur.field, dark = document.createElement('i'); dark.className = 'tac-dark'; root.append(dark); setTimeout(() => dark.remove(), 700);
-      me.to = null; me.fly = true; me.at = G.at.slice(); const el = () => root?.querySelector('[data-tac=me]'), hide = h => { const n = el(); if (n) n.style.visibility = h ? 'hidden' : ''; }; hide(true); cur.d3?.put('tac:me', { at: me.at, y: -9 });
+      me.to = null; me.fly = true; me.at = G.at.slice(); const el = () => root?.querySelector('[data-tac=me]'), hide = h => { const n = el(); if (n) n.style.visibility = h ? 'hidden' : ''; }; hide(true); cur.d3?.put('tac:me', { at: me.at, y: -400 });
       setTimeout(() => T.portal(fxLayer(), cur.view, G.at, 2650), 420);
       root.classList.add('arriving'); setTimeout(() => root?.classList.remove('arriving'), 3200);
       setTimeout(() => { if (cur?.field.isConnected) cur.d3?.act('tac:me', T.who().land, { fit: 1.25 }); T.leap(G.at, G.land, { ms: 1050, high: 1.5 }, o => { me.at = o.at; me.angle = o.angle; const n = el(); hide(false); if (n && cur) { seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:me', { at: o.at, y: o.y, angle: o.angle }); } if (o.done) { me.fly = false; me.angle = 2.6; cur?.d3?.put('tac:me', { at: o.at, angle: me.angle }); touch(); if (me.to && !walking) walk(performance.now()); } }); }, 720);

@@ -344,6 +344,8 @@ window.TL = window.TL || {};
     meta: () => (D.bundle && D.bundle['meta-comps']) || (D.base && D.base['meta-comps']) || null,
     tierDecks: () => (D.bundle && D.bundle['tier-decks']) || (D.base && D.base['tier-decks']) || null,
     encounters: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || { encounters: [] }).encounters,
+    /* Seconds between the end of planning and the first blow: the players travel through their portals (measured: 5) */
+    get shift() { const T = TL.data.rules().timers || {}; return (T.combatShift ?? 5) * Math.min(1, T.combatScale ?? 1); },
     encountersMeta: () => ((D.bundle && D.bundle.encounters) || (D.base && D.base.encounters) || {}).meta || null,
     arenas: () => ((D.bundle && D.bundle.arenas) || (D.base && D.base.arenas) || { arenas: [] }).arenas || [],
     arena: id => D.idx.arena[String(id)],

@@ -38,6 +38,19 @@
     n.style.cssText = `left:${pct(p.x - w / 2, view.crop.w)};top:${pct(a, view.crop.h)};width:${pct(w, view.crop.w)};height:${pct(b - a, view.crop.h)}`; n.innerHTML = '<b></b>'; n.firstChild.style.backgroundImage = clouds(); into.append(n);
     if (stay) setTimeout(() => { n.classList.add('shut'); setTimeout(() => n.remove(), 260); }, stay); return n;
   }
+  /* The small swirl that turns where the portal will open: seven streaks of light bent around the middle (texture of the game) */
+  const RAW = 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/', STREAK = RAW + 'tft14_summonlevel2_base_swirl.png';
+  let arms = null;
+  function drawArms() {
+    if (arms) return arms; const c = arms = document.createElement('canvas'), N = 220, i = new Image(); c.width = c.height = N; i.crossOrigin = 'anonymous';
+    i.onload = () => { const g = c.getContext('2d'), n = 96; g.globalCompositeOperation = 'lighter'; for (let a = 0; a < 7; a++) for (let k = 0; k < n; k++) { const q = k / n, r = (.06 + q * .92) * N / 2, w = a / 7 * 2 * Math.PI + q * 1.9; g.setTransform(Math.cos(w + .9), Math.sin(w + .9), -Math.sin(w + .9), Math.cos(w + .9), N / 2 + Math.cos(w) * r, N / 2 + Math.sin(w) * r); g.drawImage(i, (1 - q) * 254, 0, 2, 64, -1.6, -17, 3.2, 34); } document.querySelectorAll('.tac-swirl canvas').forEach(x => x.getContext('2d').drawImage(c, 0, 0)); };
+    i.src = STREAK; return c;
+  }
+  function swirl(into, view, [x, z], stay, r = 185) {
+    const n = document.createElement('i'), p = view.at(x, 0, z), a = view.at(x, 0, z + r).y, b = view.at(x, 0, z - r).y, w = 2 * r * p.scale, c = document.createElement('canvas'); n.className = 'tac-swirl'; c.width = c.height = 220; c.getContext('2d').drawImage(drawArms(), 0, 0);
+    n.style.cssText = `left:${pct(p.x - w / 2, view.crop.w)};top:${pct(p.y - w / 2, view.crop.h)};width:${pct(w, view.crop.w)};height:${pct(w, view.crop.h)};--flat:${((b - a) / w).toFixed(3)}`; n.append(c); into.append(n);
+    if (stay) setTimeout(() => { n.classList.add('shut'); setTimeout(() => n.remove(), 200); }, stay); return n;
+  }
   /* A jump from a to b. put({ at, y, angle, done }) is called every frame; y in hexes. */
   function leap(a, b, o, put) {
     let t0 = 0; const angle = Math.atan2(b[0] - a[0], -(b[1] - a[1])), tick = now => {
@@ -98,5 +111,5 @@
     document.addEventListener('keydown', key, true); document.addEventListener('pointerdown', out, true); w.onclick = e => { const b = e.target.closest('[data-emote]'); if (b) pick(+b.dataset.emote); };
   }
 
-  TL.tactician = { WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
+  TL.tactician = { swirl, STREAK, WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
 })(window.TL);
