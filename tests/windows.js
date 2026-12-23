@@ -33,13 +33,22 @@ const { chromium } = require('playwright'), path = require('path');
     t.on(['x', 'omb']); t.frame({ u: [], b: [['n', 3, 3]] }); const r = [f.querySelectorAll('.fx-disco polygon').length, f.querySelectorAll('.fx-band').length, !!f.querySelector('.fx-ball:not([hidden])')]; t.frame({ u: [] }); r.push(!!f.querySelector('.fx-ball[hidden]')); f.remove(); return r; });
   ok(fx.join() === '100,2,true,true', 'dance floor, ring of notes, mirror ball ' + fx);
 
-  await p.click('#sTarget'); ok(await count('.pl-u') > 50, 'Team Planner'); const pick = await p.locator('.pl-u').nth(3).getAttribute('data-tp-pick');
+  await p.click('#sTarget'); ok(/내 팀/.test(await p.textContent('.mt h3')) && /첫 팀을 생성해 보세요!/.test(await p.textContent('.mt-list')) && await count('.mt-tools .pl-btn') === 3, 'my teams, none yet');
+  await p.click('[data-mt-new]'); ok(await count('.pl-u') > 50, 'Team Planner'); ok(await S(() => TL.state.teams.list.length) === 0, 'an empty new team is not saved'); const pick = await p.locator('.pl-u').nth(3).getAttribute('data-tp-pick');
   await p.click(`[data-tp-pick="${pick}"]`); ok(await count('.pl-card:not(.none)') === 1 && await count('.pl-u.on') === 1 && await count('.pl-syn button') > 0, 'a champion joins the team with its traits');
   const all = await count('.pl-u'); await p.locator('.pl-syn button').first().click(); ok(await count('.pl-u') < all, 'a trait hex filters the list'); await p.locator('.pl-syn button').first().click(); ok(await count('.pl-u') === all, 'and again shows all');
-  await p.click('[data-tp-snapshot]'); ok(await count('.pl-card:not(.none)') >= 4, 'current board'); await p.click('[data-tp-show]'); ok(await S(() => TL.state.sim.targetOff), 'marks in the shop can be turned off');
+  await p.click('[data-tp-snapshot]'); ok(await count('.pl-card:not(.none)') >= 4, 'current board'); await p.click('[data-tp-show]'); ok(await S(() => TL.state.teams.active) === null, 'marks in the shop can be turned off');
   await p.click('[data-tp-undo]'); ok(await count('.pl-card:not(.none)') === 1, 'undo');
   ok(/팀 구성/.test(await p.textContent('.pl h3')) && (await p.textContent('.pl-foot')).replace(/\s/g, '') === '지우기스냅샷되돌리기', 'names as in the game');
-  await p.click('[data-tp-clear]'); ok(await count('.pl-card.none') === 10, 'clear');  await p.click('.pl .win-x'); ok(!await p.locator('.pl').isVisible(), 'close');
+  await p.fill('#tpName', '시험 팀'); await p.locator('#tpName').blur(); await p.click('[data-tp-list]'); ok(await count('.mt-row') === 1 && await count('.mt-u:not(.none)') === 1 && await count('.mt-u.none') === 9 && await p.textContent('.mt-row b') === '시험 팀', 'back to my teams: the team is saved');
+  await p.click('[data-mt-snapshot]'); ok(await count('.pl-card:not(.none)') >= 4, 'snapshot makes a new team of the board'); await p.click('[data-tp-list]'); ok(await count('.mt-row') === 2 && /새 팀/.test(await p.textContent('.mt-row')), 'last viewed first');
+  await p.locator('[data-mt-on]').nth(0).click(); await p.locator('[data-mt-on]').nth(1).click(); ok(await count('.mt .pl-tog.on') === 1, 'one team at a time is marked in the shop');
+  await p.selectOption('[data-mt-sort]', 'name'); ok(await p.locator('.mt-row b').first().textContent() === '새 팀', 'sorted by name'); const code = await S(() => TL.planner.encode(TL.state.teams.list[0].champs).code);
+  await p.evaluate(c => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => window.__clip, writeText: async v => { window.__clip = v; } } }); window.__clip = 'x' + c; }, code); await p.click('[data-mt-paste]'); await p.waitForSelector('.pl-cards'); await p.click('[data-tp-list]'); ok(await count('.mt-row') === 3, 'a team code from the clipboard');
+  await S(() => { window.__clip = 'nothing'; }); await p.click('[data-mt-paste]'); await p.waitForTimeout(150); ok(await count('.mt-row') === 3 && /인식하지 못했습니다/.test(await p.textContent('#toasts')), 'a wrong code is refused');
+  await p.locator('[data-mt-menu]').first().click(); await p.click('.mt-menu [data-del]'); ok(/팀을 삭제하시겠습니까\?/.test(await p.textContent('.mt-ask')), 'asks before deleting'); await p.click('.mt-ask [data-yes]'); ok(await count('.mt-row') === 2, 'deleted');
+  await p.locator('[data-mt-open]').first().click({ position: { x: 700, y: 10 } });
+  await p.click('[data-tp-clear]'); ok(await count('.pl-card.none') === 10, 'clear');  await p.click('.pl .win-x'); ok(!await p.locator('.pl').isVisible(), 'close'); await p.click('#sTarget'); ok(await count('.pl-cards') === 1, 'opens where it was left'); await p.click('.pl .win-x'); ok(await S(() => JSON.parse(JSON.stringify(TL.state)).teams.list.length) === 2, 'teams are part of the saved state');
 
   await p.click('#sGear'); ok(await count('.stg nav button') === 3 && await count('.modal.settings-modal') === 1, 'settings'); await p.click('[data-st-tab=play]');
   ok(await p.locator('.st-radio label', { hasText: '2×' }).count() === 0, 'no combat speed: fights run at the speed of the game'); await p.locator('.st-radio label', { hasText: '자동 추정' }).click(); ok(await S(() => TL.state.sim.combatMode) === 'auto', 'combat mode');

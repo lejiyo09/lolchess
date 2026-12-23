@@ -66,7 +66,7 @@
       stage: 1, round: 1, phase: 'carousel', enc: null, augPlan: [null, null, null], augRerollsMax: 1, augRerolls: 0, freeRerolls: 0, hp: R.startingHp || 100, gold: 0, level: 1, xp: 0, streak: 0, lastResult: null,
       shop: [null, null, null, null, null], locked: false, board: [], bench: Array(R.benchSize || 9).fill(null), items: [],
       augments: [], augOffer: [], augRerolled: false, pool, botsHeld: {}, botDiff: opts.botDiff || TL.state.settings.botDiff || 'max', bots: BOT_NAMES.map(n => ({ name: n, hp: 100, alive: true })),
-      unlocked: {}, guaranteed: [], targetParty: [], carousel: [], history: [], log: [], cons: consInit(), choices: [], decisions: [], levelLog: [{ level: 1, r: '1-1' }],
+      unlocked: {}, guaranteed: [], carousel: [], history: [], log: [], cons: consInit(), choices: [], decisions: [], levelLog: [{ level: 1, r: '1-1' }],
       stats: { rollGold: 0, rolls: 0, xpGold: 0, xpBuys: 0, buys: 0, sells: 0, interest: 0, streakGold: 0, winGold: 0, passive: 0, damage: 0, wins: 0, losses: 0, goldStarts: [] },
       combatMode: opts.combatMode || 'battle', contest: { champ: null, players: 0 }, placement: null, roundStart: null, pendingCheckpoint: null, rankedSession: opts.ranked ? { startedAt: new Date().toISOString(), applied: false, season: 'Set 19 · Prismatic Tour' } : null,
     };
@@ -492,7 +492,7 @@
     });
   }
   function addXp(n) {
-    const s = S(); if (!Array.isArray(s.targetParty)) s.targetParty = []; const R = TL.data.rules(); const lv0 = s.level; s.xp += n;
+    const s = S(); const R = TL.data.rules(); const lv0 = s.level; s.xp += n;
     const maxL = (R.maxLevelByXp || 10) + (s.trk && s.trk.beast ? 1 : 0); // Scroll of The Beast: path to Level 11
     while (s.level < maxL) { const need = xpNeed(s.level); if (need == null || s.xp < need) break; s.xp -= need; s.level++; s.levelLog.push({ level: s.level, r: rid() }); log(`레벨 업 → Lv${s.level}${s.level === 11 ? ' — 짐승을 깨우쳐 천상의 힘을 얻었다!' : ''}`, 'lvl'); }
     if (s.level >= maxL) s.xp = 0;
@@ -751,15 +751,26 @@
     'baron-nashor':'남작 악단 5명 + 말자하 피해 60,000',rakan:'8레벨 + 4연승 및 3연패',
     smeech:'9레벨 + 비고유 특성 9개',sona:'10레벨 + 플레이어 전투 중 콜라보 영감 20회'
   };
-  const targetParty = () => {
-    const s=S(); if(!Array.isArray(s.targetParty)) s.targetParty=[];
-    const valid=plannerData().validChampIds;
-    if(s.targetParty.length>10 || s.targetParty.some(id=>!valid.has(id)) || new Set(s.targetParty).size!==s.targetParty.length) {
-      s.targetParty=[...new Set(s.targetParty)].filter(id=>valid.has(id)).slice(0,10);
-    }
-    return s.targetParty;
+  /* Teams of the Team Planner. They belong to the player, not to one game. One team at a time is switched on: its champions are marked in the shop. */
+  const teamsBox = () => {
+    const T = TL.state.teams || (TL.state.teams = { list: [], sort: 'viewed', active: null, open: null }), s = S();
+    if (s?.targetParty?.length && !T.list.length) { const t = newTeam(s.targetParty, s.targetName); T.list.push(t); T.open = t.id; if (!s.targetOff) T.active = t.id; } // the one team of earlier versions
+    if (s?.targetParty) { delete s.targetParty; delete s.targetName; delete s.targetOff; }
+    return T;
   };
-  const targetPartySlots = () => targetParty().reduce((n,id)=>n+(id===BARON?2:1),0);
+  const cleanTeam = ids => { const ok = plannerData().validChampIds, out = []; [...new Set(ids || [])].forEach(id => { if (ok.has(id) && teamSlots([...out, id]) <= 10) out.push(id); }); return out; };
+  const teamSlots = ids => ids.reduce((n, id) => n + (id === BARON ? 2 : 1), 0);
+  const DEFAULT_NAME = /^새 팀( \(\d+\))?$/;
+  function newTeam(ids = [], name = '') { const now = Date.now(); return { id: TL.uid('t'), name: name || '', champs: cleanTeam(ids), made: now, viewed: now, used: 0 }; }
+  function saveTeam(t) { // a new team is listed from its first champion on
+    const T = TL.state.teams; if (T.list.includes(t)) return; if (!t.name) { const names = new Set(T.list.map(x => x.name)); let n = 1, v = '새 팀'; while (names.has(v)) v = `새 팀 (${++n})`; t.name = v; }
+    T.list.push(t); T.open = t.id; if (draft === t) { if (draftOn) activate(t); draft = null; }
+  }
+  const activate = t => { const T = TL.state.teams; T.active = t ? t.id : null; if (t) t.used = Date.now(); };
+  let draft = null, draftOn = true, plannerView = null; // draft: the "새 팀" being made, not saved while it is empty
+  const openTeam = () => { const T = teamsBox(); return draft || T.list.find(t => t.id === T.open) || (draft = newTeam()); };
+  const teamOn = t => t === draft ? draftOn : teamsBox().active === t.id;
+  const targetParty = () => { const T = teamsBox(); return T.list.find(t => t.id === T.active)?.champs || []; };
   function targetUnlockProgress(c) {
     const s=S(), B=s.board||[], T=trk(), U=units();
     const best=fn=>Math.max(0,...B.filter(fn).map(realItems));
@@ -889,25 +900,67 @@
      Card frames, hexes and icons are the client's (teamplanner atlas on CommunityDragon). */
   const traitIcon = n => { const i = TL.img.traitByName(n); return i ? `<img src="${TL.esc(i)}" alt="" title="${TL.esc(TL.data.tn(n))}">` : ''; };
   let plannerOpen = false, plannerMore = false; const plannerUndo = [];
+  const unlockBar = c => { if (!c.unlock || S().unlocked[c.id]) return ''; const p = targetUnlockProgress(c).pct; return p ? `<span class="pl-bar"><i style="width:${p}%"></i></span>` : ''; }; // how far the unlock is, on the picture
+  /* "내 팀": the saved teams, as in the Set 19 video (846–852 s); words from the game's Korean texts */
+  const TEAM_SORT = { viewed: '최근 확인', made: '최근 생성', used: '최근 사용', name: '이름순' };
+  function myTeamsHTML() {
+    const T = teamsBox(), list = [...T.list].sort(T.sort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'ko') : (a, b) => (b[T.sort] || 0) - (a[T.sort] || 0));
+    const face = id => { const c = TL.data.champ(id); return `<span class="mt-u c${c.cost}" title="${TL.esc(TL.data.name(c))}"><img src="${TL.img.champ(id) || ''}" alt="">${unlockBar(c)}${c.unlock ? `<i class="pl-lock ${S().unlocked[id] ? 'open' : ''}"></i>` : ''}</span>`; };
+    return `<div class="pl mt"><h3>내 팀 <i class="pl-help" title="팀 구성에서 여러 팀을 저장해 두고 게임에서 활용하세요.">?</i></h3><button type="button" class="win-x" data-close aria-label="닫기"></button>
+      <label class="mt-sort"><span>${TEAM_SORT[T.sort]}</span><em></em><select aria-label="정렬" data-mt-sort>${Object.entries(TEAM_SORT).map(([k, v]) => `<option value="${k}" ${k === T.sort ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <div class="mt-tools"><button type="button" class="pl-btn" data-mt-paste><i class="bp"></i>팀 붙여넣기</button><button type="button" class="pl-btn" data-mt-snapshot><i class="bs"></i>스냅샷</button><button type="button" class="pl-btn" data-mt-new><i class="bn"></i>새 팀</button></div>
+      <div class="mt-list">${list.map(t => `<div class="mt-row" data-mt-row="${t.id}"><button type="button" class="mt-open" data-mt-open="${t.id}" aria-label="${TL.esc(t.name)} 열기"></button><b>${TL.esc(t.name)}</b><span class="mt-us">${t.champs.map(face).join('')}${'<span class="mt-u none"></span>'.repeat(Math.max(0, 10 - teamSlots(t.champs)))}</span>
+        <button type="button" class="pl-tog ${T.active === t.id ? 'on' : ''}" role="switch" aria-checked="${T.active === t.id}" aria-label="${TL.esc(t.name)} 상점에 표시" data-mt-on="${t.id}"><i></i></button><button type="button" class="mt-dots" aria-label="${TL.esc(t.name)} 메뉴" data-mt-menu="${t.id}"><i></i></button></div>`).join('') || '<p class="mt-none">첫 팀을 생성해 보세요!</p>'}</div></div>`;
+  }
+  const boardTeam = () => cleanTeam(S().board.map(u => baseId(u.champ)));
+  function openMyTeams() {
+    const top = TL.$('#modalBody .mt-list')?.scrollTop || 0; plannerView = 'list'; if (draft && !draft.champs.length) draft = null;
+    const T = teamsBox(); T.list = T.list.filter(t => t.champs.length || !DEFAULT_NAME.test(t.name)); if (!T.list.some(t => t.id === T.active)) T.active = null;
+    TL.modal('내 팀', myTeamsHTML(), { className: 'planner-modal', onOpen: body => {
+      scaleWindow(); body.querySelector('.mt-list').scrollTop = top; const win = body.querySelector('.pl');
+      const on = (q, fn) => body.querySelectorAll(q).forEach(b => b.onclick = e => fn(b, e)), get = id => T.list.find(t => t.id === id), redo = () => { TL.save(); render(); openMyTeams(); };
+      const edit = t => { draft = T.list.includes(t) ? null : t; draftOn = true; if (!draft) { T.open = t.id; t.viewed = Date.now(); } plannerUndo.length = 0; TL.save(); openTargetPartyPlanner(); };
+      const add = (ids, name) => { const t = newTeam(ids, name); draft = t; draftOn = false; saveTeam(t); render(); edit(t); };
+      const box = (html, wire) => { win.insertAdjacentHTML('beforeend', `<div class="mt-ask"><div>${html}</div></div>`); const a = win.lastElementChild; a.onclick = e => { if (e.target === a) a.remove(); }; a.querySelector('[data-no]').onclick = () => a.remove(); wire(a); };
+      on('[data-close]', TL.closeModal); on('[data-mt-open]', b => edit(get(b.dataset.mtOpen))); on('[data-mt-new]', () => edit(newTeam()));
+      body.querySelector('[data-mt-sort]').onchange = e => { T.sort = e.target.value; redo(); };
+      on('[data-mt-on]', b => { activate(T.active === b.dataset.mtOn ? null : get(b.dataset.mtOn)); redo(); });
+      on('[data-mt-snapshot]', () => { const ids = boardTeam(); if (!ids.length) return TL.toast('게임보드에서 챔피언을 찾지 못했습니다.', 'err'); add(ids); });
+      const paste = text => { const r = TL.planner.decode(text); if (!r.ok || r.setMismatch) return false; add(r.champs); return true; };
+      on('[data-mt-paste]', async () => {
+        let text = null; try { text = await navigator.clipboard.readText(); } catch (e) { /* the browser does not hand it over: ask for it */ }
+        if (text != null) { if (!paste(text)) TL.toast('클립보드에서 팀 코드를 인식하지 못했습니다.', 'err'); return; }
+        box('<h4>팀 붙여넣기</h4><input aria-label="팀 코드" placeholder="팀 코드"><p><button type="button" class="pl-btn" data-yes>확인</button><button type="button" class="pl-btn" data-no>취소</button></p>', a => { const f = a.querySelector('input'); f.focus(); a.querySelector('[data-yes]').onclick = () => { if (!paste(f.value)) { f.value = ''; f.placeholder = '팀 코드를 인식하지 못했습니다.'; f.focus(); } }; });
+      });
+      on('[data-mt-menu]', (b, e) => { e.stopPropagation(); const was = win.querySelector('.mt-menu'), t = get(b.dataset.mtMenu); was?.remove(); if (was?.dataset.of === t.id) return;
+        const row = b.closest('.mt-row'), y = row.offsetTop - row.parentNode.scrollTop + row.parentNode.offsetTop + 112;
+        win.insertAdjacentHTML('beforeend', `<div class="mt-menu" data-of="${t.id}" style="top:${Math.min(y, 640)}px"><button type="button" data-copy ${t.champs.length ? '' : 'disabled'}>팀 코드 복사</button><button type="button" data-del>팀 삭제</button></div>`); const m = win.lastElementChild;
+        m.querySelector('[data-copy]').onclick = () => { m.remove(); TL.planner.copy(TL.planner.encode(t.champs).code); };
+        m.querySelector('[data-del]').onclick = () => { m.remove(); box(`<h4>팀 삭제</h4><span><b>${TL.esc(t.name)}</b> 팀을 삭제하시겠습니까?</span><p><button type="button" class="pl-btn" data-yes>삭제</button><button type="button" class="pl-btn" data-no>취소</button></p>`, a => { a.querySelector('[data-yes]').onclick = () => { T.list = T.list.filter(x => x !== t); if (T.active === t.id) T.active = null; if (T.open === t.id) T.open = null; redo(); }; }); };
+      });
+      win.addEventListener('click', e => { if (!e.target.closest('.mt-menu,.mt-dots')) win.querySelector('.mt-menu')?.remove(); }); body.querySelector('.mt-list').onscroll = () => win.querySelector('.mt-menu')?.remove();
+    } });
+  }
+  const openPlanner = () => plannerView === 'edit' ? openTargetPartyPlanner() : openMyTeams(); // opens where it was left
   function targetPartyPlannerHTML() {
-    const s = S(), selected = targetParty(), traits = targetPlannerTraits(), filter = traits.find(t => t.id === targetTraitFilter) || null;
+    const s = S(), now = openTeam(), selected = now.champs, on = teamOn(now), traits = targetPlannerTraits(), filter = traits.find(t => t.id === targetTraitFilter) || null;
     if (!filter) targetTraitFilter = 'all';
     const roster = plannerData().champions.filter(c => (!plannerOpen || !c.unlock || s.unlocked[c.id]) && (!filter || (c.traits || []).includes(filter.name))).sort((a, b) => TL.data.name(a).localeCompare(TL.data.name(b), 'ko'));
-    const unit = c => { const on = selected.includes(c.id), art = TL.img.champ(c.id);
+    const unit = c => { const on = selected.includes(c.id),  art = TL.img.champ(c.id);
       return `<button type="button" class="pl-u c${c.cost} ${on ? 'on' : ''}" data-tp-pick="${c.id}" aria-pressed="${on}" title="${TL.esc(TL.data.name(c))}"><span class="pl-pic">${art ? `<img src="${art}" alt="" loading="lazy">` : ''}${c.unlock ? `<i class="pl-lock ${s.unlocked[c.id] ? 'open' : ''}" title="${s.unlocked[c.id] ? '해금됨' : '해금 필요'}"></i>` : ''}<span class="pl-ti">${(c.traits || []).map(traitIcon).join('')}</span></span><b>${TL.esc(TL.data.name(c))}</b></button>`; };
     const costs = [...new Set(roster.map(c => c.cost))].sort((a, b) => a - b);
-    const team = selected.map(id => TL.data.champ(id)).filter(Boolean).sort((a, b) => a.cost - b.cost), free = Math.max(0, 10 - targetPartySlots());
+    const team = selected.map(id => TL.data.champ(id)).filter(Boolean), free = Math.max(0, 10 - teamSlots(selected));
     const cards = team.map(c => { const art = TL.img.champSplash(c.id) || TL.img.champ(c.id);
-      return `<button type="button" class="pl-card c${c.cost}" data-tp-remove="${c.id}" title="${TL.esc(TL.data.name(c))} 빼기">${art ? `<img src="${art}" alt="" onerror="this.onerror=null;this.src='${TL.img.champ(c.id)}'">` : ''}${c.unlock ? `<i class="pl-lock ${s.unlocked[c.id] ? 'open' : ''}"></i>` : ''}<span class="pl-ti">${(c.traits || []).map(traitIcon).join('')}</span><b>${TL.esc(TL.data.name(c))}</b></button>`; }).join('') + '<span class="pl-card none"></span>'.repeat(free);
+      return `<button type="button" class="pl-card c${c.cost}" data-tp-remove="${c.id}" title="${TL.esc(TL.data.name(c))} 빼기">${art ? `<img src="${art}" alt="" onerror="this.onerror=null;this.src='${TL.img.champ(c.id)}'">` : ''}${unlockBar(c)}${c.unlock ? `<i class="pl-lock ${s.unlocked[c.id] ? 'open' : ''}"></i>` : ''}<span class="pl-ti">${(c.traits || []).map(traitIcon).join('')}</span><b>${TL.esc(TL.data.name(c))}</b></button>`; }).join('') + '<span class="pl-card none"></span>'.repeat(free);
     const syn = traits.map(t => { const n = team.filter(c => (c.traits || []).includes(t.name)).length; if (!n) return null; const tiers = t.tiers || [], at = tiers.filter(x => n >= x.min).length; return { t, n, at, max: tiers.length, next: (tiers.find(x => x.min > n) || tiers[tiers.length - 1] || {}).min || n }; }).filter(Boolean).sort((a, b) => (b.at > 0) - (a.at > 0) || b.at / b.max - a.at / a.max || b.n - a.n);
     const tone = x => !x.at ? 0 : x.max === 1 ? 5 : x.at === x.max && x.max > 3 ? 4 : Math.min(3, x.max === 2 ? x.at * 2 - 1 : x.at);
     const code = TL.planner.encode(team.map(c => c.id)).code;
     return `<div class="pl">
-      <button type="button" class="pl-back" data-close aria-label="뒤로"><i></i></button><h3>팀 구성 <i class="pl-help" title="챔피언을 눌러 팀에 넣고, 팀 카드를 눌러 빼. 특성 육각형을 누르면 그 특성의 챔피언만 보여.">?</i></h3><button type="button" class="win-x" data-close aria-label="닫기"></button>
+      <button type="button" class="pl-back" data-tp-list aria-label="내 팀"><i></i></button><h3>팀 구성 <i class="pl-help" title="챔피언을 눌러 팀에 넣고, 팀 카드를 눌러 빼. 특성 육각형을 누르면 그 특성의 챔피언만 보여.">?</i></h3><button type="button" class="win-x" data-close aria-label="닫기"></button>
       <div class="pl-list"><div class="pl-head"><label class="pl-filter"><i></i><span>${filter ? TL.esc(TL.data.tn(filter.name)) : '필터'}</span><em></em><select aria-label="필터"  data-tp-filter><option value="all">전체</option>${traits.map(t => `<option value="${TL.esc(t.id)}" ${filter === t ? 'selected' : ''}>${TL.esc(TL.data.tn(t.name))}</option>`).join('')}</select></label><button type="button" class="pl-only ${plannerOpen ? 'on' : ''}" role="switch" aria-checked="${plannerOpen}" data-tp-open title="해금한 챔피언만 보기"><i></i></button></div>
         ${costs.map(n => `<h4><i></i>${n}</h4><div class="pl-row">${roster.filter(c => c.cost === n).map(unit).join('')}</div>`).join('')}</div>
       <div class="pl-syn">${(plannerMore ? syn : syn.slice(0, 9)).map(x => `<button type="button" class="t${tone(x)} ${filter === x.t ? 'on' : ''}" data-tp-trait-use="${TL.esc(x.t.id)}" title="${TL.esc(TL.data.tn(x.t.name) + '\n' + TL.data.desc(x.t))}"><i>${traitIcon(x.t.name)}</i>${x.n}/${x.next}</button>`).join('')}${syn.length > 9 && !plannerMore ? `<button type="button" class="more" data-tp-more>${syn.length - 9}+</button>` : ''}</div>
-      <div class="pl-team"><div class="pl-name"><label class="pl-pen" for="tpName"><i></i></label><input id="tpName" maxlength="24" value="${TL.esc(s.targetName || '')}" placeholder="새 팀" aria-label="팀 이름"/>${team.length ? `<button type="button" class="pl-code" data-tpcopy="${TL.esc(code)}" title="팀 코드 복사" aria-label="팀 코드 복사"></button>` : ''}<button type="button" class="pl-tog ${s.targetOff ? '' : 'on'}" role="switch" aria-checked="${!s.targetOff}" data-tp-show title="상점에 목표 챔피언 표시"><i></i></button></div>
+      <div class="pl-team"><div class="pl-name"><label class="pl-pen" for="tpName"><i></i></label><input id="tpName" maxlength="24" value="${TL.esc(now.name)}" placeholder="새 팀" aria-label="팀 이름"/>${team.length ? `<button type="button" class="pl-code" data-tpcopy="${TL.esc(code)}" title="팀 코드 복사" aria-label="팀 코드 복사"></button>` : ''}<button type="button" class="pl-tog ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-tp-show title="상점에 목표 챔피언 표시"><i></i></button></div>
         <div class="pl-cards">${cards}</div>
         <div class="pl-foot"><button type="button" class="pl-btn" data-tp-clear><i class="bc"></i>지우기</button><button type="button" class="pl-btn" data-tp-snapshot title="현재 보드 저장"><i class="bs"></i>스냅샷</button><button type="button" class="pl-btn" data-tp-undo ${plannerUndo.length ? '' : 'disabled'}><i class="bu"></i>되돌리기</button></div></div></div>`;
   }
@@ -915,30 +968,25 @@
   const scaleWindow = () => { const m = TL.$('#modal .modal'), w = m?.classList.contains('planner-modal') ? [1533, 753, 0.605, 0.53, 0.45] /* 774 × 381 of 1280 × 720 in the game */ : m?.classList.contains('settings-modal') ? [1120, 626, 0.72, 0.86] : null; if (w) m.style.setProperty('--win', Math.max(Math.min(innerWidth * (w[2] || 0.97) / w[0], innerHeight * (w[3] || 0.95) / w[1]), Math.min(w[4] || 0.6, innerWidth * 0.97 / w[0]))); };
   addEventListener('resize', scaleWindow);
   function openTargetPartyPlanner() {
-    const top = TL.$('#modalBody .pl-list')?.scrollTop || 0;
+    const top = TL.$('#modalBody .pl-list')?.scrollTop || 0, now = openTeam(); plannerView = 'edit';
     TL.modal('팀 구성', targetPartyPlannerHTML(), { className: 'planner-modal', onOpen: body => {
       scaleWindow(); body.querySelector('.pl-list').scrollTop = top;
       const on = (q, fn) => body.querySelectorAll(q).forEach(b => b.onclick = () => fn(b)), redo = () => { TL.save(); render(); openTargetPartyPlanner(); };
-      on('[data-close]', TL.closeModal); TL.planner.bind(body);
-      const keep = () => { plannerUndo.push(targetParty().slice()); if (plannerUndo.length > 30) plannerUndo.shift(); };
+      on('[data-close]', TL.closeModal); on('[data-tp-list]', openMyTeams); const set = ids => { keep(); now.champs = cleanTeam(ids); if (now.champs.length) saveTeam(now); redo(); }; TL.planner.bind(body);
+      const keep = () => { plannerUndo.push(now.champs.slice()); if (plannerUndo.length > 30) plannerUndo.shift(); };
       on('[data-tp-open]', () => { plannerOpen = !plannerOpen; openTargetPartyPlanner(); }); on('[data-tp-more]', () => { plannerMore = true; openTargetPartyPlanner(); });
-      on('[data-tp-undo]', () => { if (plannerUndo.length) { S().targetParty = plannerUndo.pop(); redo(); } });
+      on('[data-tp-undo]', () => { if (plannerUndo.length) { now.champs = plannerUndo.pop(); redo(); } });
       body.querySelector('[data-tp-filter]').onchange = e => { targetTraitFilter = e.target.value; openTargetPartyPlanner(); TL.$('#modalBody .pl-list').scrollTop = 0; };
       on('[data-tp-trait-use]', b => { targetTraitFilter = targetTraitFilter === b.dataset.tpTraitUse ? 'all' : b.dataset.tpTraitUse; openTargetPartyPlanner(); TL.$('#modalBody .pl-list').scrollTop = 0; });
-      body.querySelector('#tpName').onchange = e => { S().targetName = e.target.value.trim(); TL.save(); };
-      on('[data-tp-show]', () => { S().targetOff = !S().targetOff; redo(); });
+      body.querySelector('#tpName').onchange = e => { now.name = e.target.value.trim(); if (now.champs.length || now.name) saveTeam(now); TL.save(); render(); };
+      on('[data-tp-show]', () => { if (now === draft) draftOn = !draftOn; else activate(teamOn(now) ? null : now); redo(); });
       on('[data-tp-pick]', b => {
-        const id = b.dataset.tpPick, list = targetParty();
-        if (list.includes(id)) { keep(); S().targetParty = list.filter(x => x !== id); }
-        else { const next = [...list, id]; if (next.reduce((n, x) => n + (x === BARON ? 2 : 1), 0) > 10) return TL.toast('팀은 최대 10명(내셔 남작은 2칸)이야.', 'err'); keep(); S().targetParty = next; }
-        redo();
+        const id = b.dataset.tpPick, list = now.champs; if (list.includes(id)) return set(list.filter(x => x !== id));
+        if (teamSlots([...list, id]) > 10) return TL.toast('팀이 가득 찼습니다! 챔피언을 눌러 팀에서 제외하세요.', 'err'); set([...list, id]);
       });
-      on('[data-tp-remove]', b => { keep(); S().targetParty = targetParty().filter(x => x !== b.dataset.tpRemove); redo(); });
-      on('[data-tp-snapshot]', () => { keep();
-        S().targetParty = [...new Set(S().board.map(u => u.champ))].filter(id => TL.data.champ(id) && !TL.data.champ(id).formOf).slice(0, 10);
-        while (targetPartySlots() > 10) S().targetParty.pop(); redo();
-      });
-      on('[data-tp-clear]', () => { keep(); S().targetParty = []; redo(); });
+      on('[data-tp-remove]', b => set(now.champs.filter(x => x !== b.dataset.tpRemove)));
+      on('[data-tp-snapshot]', () => { const ids = boardTeam(); if (!ids.length) return TL.toast('게임보드에서 챔피언을 찾지 못했습니다.', 'err'); set(ids); });
+      on('[data-tp-clear]', () => set([]));
     } });
   }
 
@@ -2770,7 +2818,7 @@
             const k = +id.split(':')[1];
             return `<button class="hb sc sc-r${k} inst" data-buy="${i}" title="신비로운 악기 — 1~5등급 모두 무료. 등급별 1개만 보유 가능. 보유 1개당 아군 주문력 3% (말자하 2배). 5개 + 말자하 60000 피해 → 내셔 남작 해금."><span class="sc-art"><img class="fb" src="https://tftraits.com/assets/set19/traits/da_mysticinstrument19.png" alt="" draggable="false" onerror="this.remove()"></span><span class="sc-fr"></span><span class="sc-nm">신비로운 악기 ${k}등급</span><span class="sc-cost">${cost(0)}</span></button>`;
           }
-          const own = ownedCopies(id), up = shopUpgradePreview(id), mine = !S().targetOff && targetParty().includes(id);
+          const own = ownedCopies(id), up = shopUpgradePreview(id), mine = targetParty().includes(id);
           return shopCard(TL.data.champ(id), {
             attr: `data-buy="${i}" ${s2.gold < TL.data.champ(id).cost ? 'data-poor="1"' : ''}`,
             cls: `${own ? 'owned' : ''} ${up ? 'upgrade-ready upgrade-' + up : ''}`, tip: ` · 보유 ${own}장 · 풀 ${s2.pool[id]}장`,
@@ -2855,7 +2903,7 @@
     q('#sRecap', () => { if (!liveRes) return TL.toast('전투 중에 볼 수 있어.'); meterOpen = !meterOpen; paintMeter(); }); paintMeter();
     const arena = TL.$('#sArena');
     if (arena && liveRes && !keptCombat) { const sp = TL.data.rules().timers?.combatSpeed || 1; livePlayer = TL.battle.play(arena, liveRes, { near: TL.ingame.isPortrait(), speed: sp, onMeter: n => { meterNow = n; paintMeter(); }, onEnd: () => { meterNow = null; paintMeter(); TL.$('#sFightCard')?.remove(); const r = TL.$('#sBattleRes'); if (r) r.hidden = false; } }); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
-    q('#sTarget', openTargetPartyPlanner); q('#sGear', openSettings); q('#sUnlockTrack', openTargetUnlockTracker); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
+    q('#sTarget', openPlanner); q('#sGear', openSettings); q('#sUnlockTrack', openTargetUnlockTracker); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
     q('#sLock', () => { s.locked = !s.locked; TL.save(); render(); });
     q('#sReview', review); q('#sReview2', review);
     q('#sCpSave', () => { s.decisions.push({ r: s.pendingCheckpoint.r, q: s.pendingCheckpoint.q, note: TL.$('#sCpNote').value, hp: s.hp, gold: s.gold, level: s.level, lowHp: s.pendingCheckpoint.lowHp }); s.pendingCheckpoint = null; TL.save(); render(); });

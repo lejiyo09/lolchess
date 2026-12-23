@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.51.2';
+  const APP_VERSION = '2.52.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -222,6 +222,7 @@ window.TL = window.TL || {};
     checklist: [],
     builder: { board: [], bench: Array(9).fill(null), level: 8, selected: null, unlocked: {}, collab: [], snapshot: null, compare: [], filters: { q: '', cost: 'all', trait: 'all', unlock: 'all' } },
     comps: [],
+    teams: { list: [], sort: 'viewed', active: null, open: null }, // Team Planner: saved teams, kept from game to game
     sim: null,
     simHistory: [],
     augLab: { notes: {}, history: [], offer: [], picked: null, ctx: { stage: '2-1', hp: 100, gold: 10, level: 4, streak: 0, plan: 'flex', tier: 'Silver' }, compare: [] },
