@@ -7,6 +7,7 @@
 'use strict';
 (function (TL) {
   const CD = 'https://raw.communitydragon.org/latest/game/assets/';
+  const SHARP = 'assets/arenas/default-arena.webp'; // the same render enlarged four times (Real-ESRGAN); only 512×512 is published
   const SCENE = CD + 'loadouts/tftmapskins/square_battlefield_lg_base.png', FLOOR = CD + 'maps/kitpieces/tft/textures/base/battlefield_a.png';
   const HEX = 212, ROW = HEX * Math.sqrt(3) / 2, MID = 2000;
   // Player camera: solved by matching the floor texture with a Set 19 game screenshot; units there stand in the centre of these hexes.
@@ -38,7 +39,22 @@
   // Bench slots and gold columns, from the same map data (BenchHomeLocator, GoldMineLocator and their Away twins)
   const benchXZ = (i, away) => away ? [2801 - i * 187, 2865] : [1204 + i * 187, 1135];
   const goldXZ = (i, away) => away ? [2916, 2462 - i * 160] : [1104, 1615 + i * 160];
-  const image = src => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.alt = ''; i.draggable = false; i.onload = () => ok(i); i.onerror = () => no(new Error('arena image')); i.src = src; });
+  const image = src => new Promise((ok, no) => { const i = new Image(); if (/^https?:/.test(src)) i.crossOrigin = 'anonymous'; i.alt = ''; i.draggable = false; i.onload = () => ok(i); i.onerror = () => no(new Error('arena image')); i.src = src; });
+
+  // The finished scenery. The page redraws the board often and this canvas is large, so one that has left the page is used again.
+  const P = 170, SKY = 110, W = 512 + 2 * P, made = [];
+  async function scenery() {
+    const free = () => made.find(c => !c.isConnected); if (free()) return free();
+    const scene = await image(SHARP).catch(() => image(SCENE)); if (free()) return free();
+    // The render is square and the game view is wide: its sides are mirrored outwards (darker), so forest and water run on to the
+    // edges, and the sky goes on upwards for tall phone screens.
+    const wide = document.createElement('canvas'), g = wide.getContext('2d'), k = scene.naturalWidth / 512; wide.width = W * k; wide.height = (512 + SKY) * k; g.scale(k, k); g.imageSmoothingQuality = 'high';
+    g.drawImage(scene, P, SKY, 512, 512); g.save(); g.scale(-1, 1); g.drawImage(scene, -P, SKY, 512, 512); g.drawImage(scene, -P - 1024, SKY, 512, 512); g.restore();
+    const sky = document.createElement('canvas'); sky.width = 6; sky.height = 1; sky.getContext('2d').drawImage(wide, 0, SKY * k, W * k, 4 * k, 0, 0, 6, 1); g.drawImage(sky, 0, 0, W, SKY + 1);
+    const shade = (x0, y0, x1, y1, a) => { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, `rgba(6,14,12,${a})`); l.addColorStop(1, 'rgba(6,14,12,0)'); g.fillStyle = l; g.fillRect(0, 0, W, SKY + 512); };
+    shade(0, 0, P + 30, 0, 0.75); shade(W, 0, W - P - 30, 0, 0.75); shade(0, 0, 0, SKY, 0.95);
+    made.push(wide); return wide;
+  }
 
   function view(near) {
     const crop = near ? NEAR : WIDE, at = (x, y, z) => { const p = project(GAME, x, y, z); return { x: p.x - crop.x, y: p.y - crop.y, scale: p.scale }; };
@@ -67,19 +83,14 @@
       },
       // Puts the arena under the hexes once its images are here.
       paint(field) {
-        Promise.all([image(SCENE), image(FLOOR).catch(() => null)]).then(([scene, floor]) => {
+        Promise.all([scenery(), image(FLOOR).catch(() => null)]).then(([wide, floor]) => {
+          if (wide.isConnected) return this.paint(field); const k = wide.width / W;
           const d = document.createElement('div'); d.className = 'ar-floor'; const { x0, x1, z0, z1 } = GROUND;
           const corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], xy = p => [p.x, p.y], onView = corners.map(([x, z]) => xy(at(x, 0, z)));
           const add = (img, w, h, from, cls) => { img.className = cls; img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.transform = matrix(from, onView); d.append(img); };
-          // The render is square and the game view is wide: its sides are mirrored outwards (darker), so forest and water run on to the
-          // edges, and the sky goes on upwards for tall phone screens.
-          const wide = document.createElement('canvas'), g = wide.getContext('2d'), P = 170, SKY = 110, W = 512 + 2 * P; wide.width = W; wide.height = 512 + SKY;
-          g.drawImage(scene, P, SKY, 512, 512); g.save(); g.scale(-1, 1); g.drawImage(scene, -P, SKY, 512, 512); g.drawImage(scene, -P - 1024, SKY, 512, 512); g.restore();
-          const sky = document.createElement('canvas'); sky.width = 6; sky.height = 1; sky.getContext('2d').drawImage(wide, 0, SKY, W, 4, 0, 0, 6, 1); g.drawImage(sky, 0, 0, W, SKY + 1);
-          const shade = (x0, y0, x1, y1, a) => { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, `rgba(6,14,12,${a})`); l.addColorStop(1, 'rgba(6,14,12,0)'); g.fillStyle = l; g.fillRect(0, 0, W, SKY + 512); };
-          shade(0, 0, P + 30, 0, 0.75); shade(W, 0, W - P - 30, 0, 0.75); shade(0, 0, 0, SKY, 0.95);
-          add(wide, W, 512 + SKY, corners.map(([x, z]) => { const p = project(RENDER, x, 0, z); return [p.x + P, p.y + SKY]; }), 'ar-scene');
-          if (floor) add(floor, 1024, 1024, [[0, 0], [1024, 0], [1024, 1024], [0, 1024]], 'ar-ground');
+          // Elements keep the full pixel size and the matrix shrinks them: browsers draw a tilted element at its own size first.
+          add(wide, W * k, (512 + SKY) * k, corners.map(([x, z]) => { const p = project(RENDER, x, 0, z); return [(p.x + P) * k, (p.y + SKY) * k]; }), 'ar-scene');
+          if (floor) { const F = floor.naturalWidth; add(floor, F, F, [[0, 0], [F, 0], [F, F], [0, F]], 'ar-ground'); }
           FIRES.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); });
           d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d);
           const fit = () => { d.style.transform = `scale(${field.clientWidth / crop.w})`; }; fit();

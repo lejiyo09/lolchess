@@ -1,6 +1,6 @@
 /* 3D layer over the battle board, through the same camera as js/arena.js. World units are hex widths, origin at the board centre. */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadModel } from './skn.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const MOVE = 0.45; // same as the CSS transition of .ar-u, so health bars stay attached
@@ -42,7 +42,7 @@ function measure(meshes) {
 }
 const starSize = u => [1, 1.2, 1.35, 1.45][(u.star || 1) - 1] || 1;
 async function loadProto(url, scale = 1) {
-  const gltf = await new GLTFLoader().loadAsync(url);
+  const gltf = await loadModel(url);
   const root = gltf.scene, clips = pickClips(gltf.animations), meshes = [];
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -51,7 +51,7 @@ async function loadProto(url, scale = 1) {
   });
   if (clips.idle) { const m = new THREE.AnimationMixer(root); m.clipAction(clips.idle).play(); m.update(0); }
   root.updateMatrixWorld(true);
-  const m = measure(meshes);
+  const m = gltf.size || measure(meshes);
   // Height in hexes. scale: the champion's skinScale in League, which the exports leave out. Fitted to units measured in a Set 19
   // screenshot (Gnar, Yone, Yorick at 1 and 2 stars), so tall and small champions keep the game's own differences.
   const tall = THREE.MathUtils.clamp(0.47 * Math.pow(m.height * scale, 0.85), 0.45, 2.1);
@@ -73,8 +73,8 @@ function trimCache(used) {
     if (used.has(key)) continue;
     protos.delete(key);
     p.then(({ root }) => root.traverse(o => {
-      if (!o.isMesh) return;
-      o.geometry.dispose(); o.skeleton?.dispose();
+      if (!o.isMesh && !o.isSprite) return;
+      if (o.isMesh) o.geometry.dispose(); o.skeleton?.dispose();
       for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose(); }
     }), () => {});
   }

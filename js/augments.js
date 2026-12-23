@@ -56,7 +56,7 @@
   function augCard(a, ev, opts = {}) {
     const note = A().notes[a.id];
     return `<div class="aug ${a.tier} ${opts.sel ? 'sel' : ''}" ${opts.click ? `data-pickaug="${a.id}" role="button" tabindex="0" style="cursor:pointer"` : ''}>
-      <div class="row between"><span class="an">${TL.esc(TL.data.name(a))}</span><span class="row"><span class="tier-${a.tier} tiny">${TL.data.tierKo(a.tier)}</span>${a.kind !== 'general' ? `<span class="pill">${TL.data.kindKo(a.kind)}</span>` : ''}${a.status === 'disabled' ? '<span class="pill red">19.2 일시 비활성화</span>' : ''}</span></div>
+      <div class="row between"><span class="an">${TL.ui.aug(a.id)}${TL.esc(TL.data.name(a))}</span><span class="row"><span class="tier-${a.tier} tiny">${TL.data.tierKo(a.tier)}</span>${a.kind !== 'general' ? `<span class="pill">${TL.data.kindKo(a.kind)}</span>` : ''}${a.status === 'disabled' ? '<span class="pill red">19.2 일시 비활성화</span>' : ''}</span></div>
       <span class="tiny" style="color:#c3cbec">${TL.esc(TL.data.desc(a))}</span>
       <span class="chips">${(a.rounds || []).map(r => `<span class="chip" style="border-color:var(--line2)" title="Riot RoundVariant">${r}</span>`).join('')}${a.categories.map(c => `<span class="chip">${CAT_KO[c] || c}</span>`).join('')}${a.relatedTraits.map(t => `<span class="chip on">${TL.esc(TL.data.tn(t))}</span>`).join('')}</span>
       ${ev ? `<div style="margin-top:4px"><div class="row between tiny"><span>상황 적합도(휴리스틱)</span><b class="gold-t">${ev.score}</b></div><div class="bar"><i style="width:${ev.score}%"></i></div>${ev.parts.map(p => `<div class="tiny">· <b>${p.label}</b> ${p.v.toFixed(2)} — ${TL.esc(p.why)}</div>`).join('')}</div>` : ''}

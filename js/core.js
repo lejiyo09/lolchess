@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.46.0';
+  const APP_VERSION = '2.47.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -36,12 +36,21 @@ window.TL = window.TL || {};
   const assetHas = (kind, id) => { const A = window.TFT_ASSETS || {}; if (!ASSET_SETS[kind]) ASSET_SETS[kind] = new Set(A[kind] || []); return ASSET_SETS[kind].has(id); };
   TL.img = {
     champSplash(id) {
+      if (assetHas('splashes', id)) return `assets/splashes/${id}.webp`;
       const c = TL.data && TL.data.champ && TL.data.champ(id);
       const base = c && c.formOf ? TL.data.champByName(c.formOf) : c;
       const file = (window.TFT_ASSETS || {}).championSplashes?.[id] || (base?.apiName ? base.apiName + '_Splash.png' : null);
       return file ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-champion/${encodeURIComponent(file)}` : null;
     },
+    // Augment icons: Data Dragon, by the augment's own api name; the exceptions are listed in assets/index.js ('' = no published icon)
+    aug(id) {
+      const a = TL.data?.aug?.(id); if (!a) return null;
+      const file = (window.TFT_ASSETS || {}).augmentIcons?.[id] ?? a.apiName; if (!file) return null;
+      return file.startsWith('cd:') ? `https://raw.communitydragon.org/16.24/game/assets/maps/tft/icons/augments/hexcore/${file.slice(3)}.png`
+        : `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-augment/${encodeURIComponent(file)}.png`;
+    },
     champIcon(id) {
+      if (TL.data && TL.data.champ && TL.data.champ(id)?.formOf && assetHas('champions', id)) return `assets/champions/${id}.webp`;
       const c = TL.data && TL.data.champ && TL.data.champ(id);
       const base = c && c.formOf ? TL.data.champByName(c.formOf) : c;
       const indexed = (window.TFT_ASSETS || {}).championIcons?.[id];
@@ -76,11 +85,11 @@ window.TL = window.TL || {};
       const image = t.image || {};
       return image.url || (image.full ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-tactician/${encodeURIComponent(image.full)}` : null);
     },
-    traitByName(name) { const t = TL.data.trait(name); return t && assetHas('traits', t.id) ? `assets/traits/${t.id}.svg` : null; },
+    traitByName(name) { const t = TL.data.trait(/^(Rising Star|Superstar)$/.test(name) ? 'Indie' : name); return t && assetHas('traits', t.id) ? `assets/traits/${t.id}.svg` : null; },
     item(id) {
       const it = TL.data.item(id); if (!it) return null;
-      if (it.type === 'emblem' && it.grantsTrait) return TL.img.traitByName(it.grantsTrait);
-      return assetHas('items', id) ? `assets/items/${id}.webp` : null;
+      if (assetHas('items', id)) return `assets/items/${id}.webp`;
+      return it.type === 'emblem' && it.grantsTrait ? TL.img.traitByName(it.grantsTrait) : null;
     },
   };
   TL.models = {
@@ -102,6 +111,7 @@ window.TL = window.TL || {};
       if (!src) return `<span class="ii iif ${cls} ${it?.type || ''}"${di}>${TL.esc((tip || '?').slice(0, 2))}</span>`;
       return `<img class="ii ${cls} ${it?.type || ''}" src="${src}" alt="${TL.esc(tip)}"${di} loading="lazy" draggable="false">`;
     },
+    aug(id, cls = '') { const src = TL.img.aug(id); return src ? `<img class="aug-art ${cls}" src="${src}" alt="" draggable="false" onerror="this.remove()">` : ''; },
     trait(name, style = 'none', cls = '') {
       const src = TL.img.traitByName(name); const kn = TL.data.tn(name);
       return `<span class="ti t-${style} ${cls}" title="${TL.esc(kn)}">${src ? `<img src="${src}" alt="" draggable="false">` : `<b>${TL.esc(kn.slice(0, 2))}</b>`}</span>`;
@@ -315,6 +325,7 @@ window.TL = window.TL || {};
     champs: () => D.bundle.champions.champions,
     champ: id => D.idx.champ[id],
     champByName: n => D.idx.champName[String(n || '').toLowerCase()],
+    baseId(id) { const c = this.champ(id); return (c && c.formOf && this.champByName(c.formOf)?.id) || id; }, // sona-k-da → sona
     traits: () => D.bundle.traits.traits,
     trait: n => D.idx.trait[n],
     items: () => D.bundle.items.items,
@@ -704,11 +715,11 @@ window.TL = window.TL || {};
       const collab = new Set(opts.collab || []);
       units.forEach(u => {
         const c = TL.data.champ(u.champ); if (!c) return;
-        const own = new Set(c.traits);
+        const own = new Set(c.traits), k = 'c:' + TL.data.baseId(c.id); // two Sonas in different bands are still one champion
         if (collab.has(c.id) && !own.has('Collab')) own.add('Collab');
         const granted = (u.items || []).map(i => TL.data.item(i)).filter(i => i && i.grantsTrait && !own.has(i.grantsTrait)).map(i => i.grantsTrait);
-        own.forEach(t => { (per[t] = per[t] || new Map()); const k = 'c:' + c.id; per[t].set(k, Math.max(per[t].get(k) || 0, u.star || 1)); });
-        granted.forEach(t => { (per[t] = per[t] || new Map()); const k = 'c:' + c.id; per[t].set(k, Math.max(per[t].get(k) || 0, u.star || 1)); });
+        own.forEach(t => { (per[t] = per[t] || new Map()); per[t].set(k, Math.max(per[t].get(k) || 0, u.star || 1)); });
+        granted.forEach(t => { (per[t] = per[t] || new Map()); per[t].set(k, Math.max(per[t].get(k) || 0, u.star || 1)); });
       });
       const out = [];
       Object.entries(per).forEach(([name, mp]) => {

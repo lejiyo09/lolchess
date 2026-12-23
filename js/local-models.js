@@ -16,6 +16,9 @@
   };
   // Set 19 monsters and summons: no catalogue entry, used by the battle view only
   const MONSTERS = new Set(['infernal-idol', 'the-iron-maiden', 'pentakill-ghoul', 'scuttle-crab', 'razorbeak', 'dragon', 'elder-dragon']);
+  // Sona's bands and Seraphine's stages, by the names their files carry
+  const FORMS = { 'sona-트루데미지': 'sona-true-damage', 'sona-트루-데미지': 'sona-true-damage', 'sona-펜타킬': 'sona-pentakill', 'sona-kda': 'sona-k-da', 'sona-아이오닉스파크': 'sona-ionic-spark', 'sona-아이오닉-스파크': 'sona-ionic-spark',
+    'sona-하트스틸': 'sona-heartsteel', 'seraphine-인디': 'seraphine', 'seraphine-떠오르는-샛별': 'seraphine-rising-star', 'seraphine-떠오르는-별': 'seraphine-rising-star', 'seraphine-슈퍼스타': 'seraphine-superstar' };
   // Same rules as tools/import_models.py
   const slug = s => String(s).normalize('NFC').toLowerCase().replace(/&/g, ' and ').replace(/\(?tft[ _]set[ _]\d+\)?/g, '')
     .replace(/[^0-9a-z가-힣]+/g, '-').replace(/^-+|-+$/g, '');
@@ -25,6 +28,7 @@
       const s = k && slug(k); if (s && !ids.has(s)) ids.set(s, kind + '/' + r.id);
     }));
     add('champions', TL.data.champs()); add('tacticians', TL.data.tacticians()); add('arenas', TL.data.arenas().filter(x => !x.hidden));
+    Object.entries(FORMS).forEach(([k, id]) => ids.set(k, 'champions/' + id));
     return ids;
   }
   async function valid(file) {
