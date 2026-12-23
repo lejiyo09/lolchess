@@ -100,20 +100,26 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
   const box = (icon, name, sub, body) => `<div class="it-h">${icon}<div><div class="it-n">${esc(name)}</div>${sub ? `<div class="it-t">${esc(sub)}</div>` : ''}</div></div>${body ? `<div class="it-d">${esc(body)}</div>` : ''}`;
   const KIND = {
     anvil: k => box('', { component: '조합 아이템 모루', completed: '완성 아이템 모루', artifact: '유물 아이템 모루' }[k], '', { component: '이 아이템을 상점에 끌어다 놓으면 조합 아이템이 가득한 무기고가 열립니다!', completed: '이 아이템을 상점에 끌어다 놓으면 완성 아이템이 가득한 무기고가 열립니다!', artifact: '상점에 끌어다 놓으면 유물 아이템이 가득한 무기고가 열립니다!' }[k] + '\n30초 안에 선택해야 합니다.'),
-    aug: id => { const a = TL.data.aug(id); return a && box(TL.ui.aug(id, 'lg'), TL.data.name(a), '', TL.data.desc(a)); },
+    aug: id => {
+      const a = TL.data.aug(id), c = TL.views.sim?.cheat?.(id); if (!a) return null; // Cheat Code: the actions of this stage's code, in order
+      return box(TL.ui.aug(id, 'lg'), TL.data.name(a), '', TL.data.desc(a)) + (c ? `<ol class="cheat ${c.done ? 'ok' : ''}">${c.steps.map(x => `<li class="ck-${x.k} ${x.done ? 'done' : x.next ? 'next' : ''}">${x.name}</li>`).join('')}</ol><div class="cheat-pay">${c.done ? '완료 · 다음 스테이지에 새 코드' : '보상: ' + esc(c.pay)}</div>` : '');
+    },
     ability: id => { const a = TL.data.champ(id)?.ability; return a && box('', TL.data.ko() ? a.nameKo || a.name : a.name, a.manaCost ? `마나 ${a.manaStart || 0} / ${a.manaCost}` : '', TL.data.ko() ? a.descKo || a.desc : a.desc); },
     champ: id => { const c = TL.data.champ(id), a = c?.ability || {}; return c && box(TL.ui.champ(c, 'lg'), TL.data.name(c), c.cost + '코스트 · ' + c.traits.map(TL.data.tn).join(' · '), (TL.data.ko() ? a.descKo || a.desc : a.desc) || ''); },
   };
   let tip = null, cur = null;
   const hide = () => { cur = null; tip?.classList.add('hide'); };
+  // The description stands beside the window of augments, level with its row; the page may have been drawn again below the pointer
+  const beside = () => { const w = cur.closest('.aug-win').getBoundingClientRect(), b = cur.getBoundingClientRect(); tip.style.left = Math.min(w.right + 3, innerWidth - tip.offsetWidth - 6) + 'px'; tip.style.top = Math.max(6, Math.min(b.top, innerHeight - tip.offsetHeight - 6)) + 'px'; };
+  const again = () => { if (!cur || cur.isConnected) return; const el = document.querySelector(`.aug-win [data-tip="${cur.dataset.tip}"]`); if (!el) return hide(); const [k, id] = el.dataset.tip.split(':'); cur = el; tip.innerHTML = KIND[k](id); beside(); };
   const place = e => { const w = tip.offsetWidth, h = tip.offsetHeight; let l = e.clientX + 16, t = e.clientY + 16; if (l + w > innerWidth - 6) l = Math.max(6, e.clientX - w - 16); if (t + h > innerHeight - 6) t = Math.max(6, innerHeight - h - 6); tip.style.left = l + 'px'; tip.style.top = t + 'px'; };
   document.addEventListener('mouseover', e => {
     const el = e.target.closest?.('[data-tip]'); if (!el || e.target.closest('[data-iid],[data-item]')) return cur && hide(); if (el === cur) return;
     const [k, ...id] = el.dataset.tip.split(':'), html = KIND[k]?.(id.join(':')); if (!html) return;
-    if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip'; document.body.append(tip); } cur = el; tip.innerHTML = html; tip.classList.remove('hide'); place(e);
+    if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip'; document.body.append(tip); } cur = el; tip.innerHTML = html; tip.classList.remove('hide'); el.closest('.aug-win') ? beside() : place(e);
   });
-  document.addEventListener('mousemove', e => { if (cur) cur.isConnected ? place(e) : hide(); });
-  document.addEventListener('pointerdown', hide, true); addEventListener('blur', hide);
+  document.addEventListener('mousemove', e => { if (cur) !cur.isConnected ? hide() : cur.closest('.aug-win') || place(e); });
+  document.addEventListener('pointerdown', e => e.target.closest?.('.aug-win') || hide(), true); addEventListener('blur', hide);
 
-  TL.hud = { unitCard, updateCard, elimination, top4, ART: [...Object.values(ATLAS).map(a => a[0]), `${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png`, `${UX}${TOP4}top4_evergreen_nameplate.png`] };
+  TL.hud = { refreshTip: again, unitCard, updateCard, elimination, top4, ART: [...Object.values(ATLAS).map(a => a[0]), `${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png`, `${UX}${TOP4}top4_evergreen_nameplate.png`] };
 })(window.TL);

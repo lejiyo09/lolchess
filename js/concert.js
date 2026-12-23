@@ -78,7 +78,8 @@
     });
     if (o.host) {
       const at = [C, C - 40], n = add(`<div class="cc-host">${o.host.champ ? `<span class="cc-pic"><img src="${TL.img.champ(o.host.champ) || ''}" alt="" draggable="false"></span>` : ''}</div>`, at);
-      if (o.host.champ) list.push({ id: 'host', champ: o.host.champ, star: 1, side: 'E', at, node: n, tall: 2.55 });
+      if (o.host.monster) list.push({ id: 'host', monster: true, name: o.host.monster, star: 1, side: 'E', at, node: n, tall: 1.9 });
+      if (o.host.champ) list.push({ id: 'host', champ: o.host.champ, star: 1, side: 'E', at, node: n, tall: 3.3 });
       el.insertAdjacentHTML('beforeend', `<div class="cc-say" data-host="${TL.esc(o.host.title)}">${TL.esc(o.host.text)}</div>`);
     }
     s.d3 = TL.battle3d.attach(field, view, null, {}, null); s.list = list; s.raf = requestAnimationFrame(frame);

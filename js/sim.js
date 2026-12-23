@@ -227,16 +227,16 @@
     const s = S(); if (!shopOK()) return;
     if (s.stage < 2 || (s.stage === 2 && s.round < 4)) trk().preRolls++; // Seraphine: rerolls before the Stage 2 carousel (2-4)
     const cost = TL.data.rules().rerollCost ?? 2; if (s.freeRerolls > 0 || s.gold >= cost) s.rolledAt = rid();
-    if (s.freeRerolls > 0) { s.freeRerolls--; s.stats.rolls++; s.locked = false; refreshShop(); ticketRerollBonus(s); log(`무료 새로고침 (남은 ${s.freeRerolls})`, 'roll'); TL.save(); render(); return; }
+    if (s.freeRerolls > 0) { s.freeRerolls--; s.stats.rolls++; s.locked = false; refreshShop(); ticketRerollBonus(s); cheatStep('r'); log(`무료 새로고침 (남은 ${s.freeRerolls})`, 'roll'); TL.save(); render(); return; }
     if (s.gold < cost) return TL.toast(`골드 부족 (새로고침 ${cost}G)`, 'err');
-    s.gold -= cost; s.stats.rollGold += cost; s.stats.rolls++; s.locked = false; refreshShop(); ticketRerollBonus(s); log(`새로고침 −${cost}G`, 'roll'); TL.save(); render();
+    s.gold -= cost; s.stats.rollGold += cost; s.stats.rolls++; s.locked = false; refreshShop(); ticketRerollBonus(s); cheatStep('r'); log(`새로고침 −${cost}G`, 'roll'); TL.save(); render();
   }
   function buyXp() {
     const s = S(); if (!shopOK()) return;
     const R = TL.data.rules(); const cost = Math.max(0, (R.xpBuyCost ?? 4) - Math.max(0, Number(s.augFlags?.xpCostReduction) || 0));
     if (s.level >= (R.maxLevelByXp || 10) + (trk().beast ? 1 : 0)) return TL.toast('XP로 올릴 수 있는 최대 레벨이야.', 'err');
     if (s.gold < cost) return TL.toast(`골드 부족 (XP 구매 ${cost}G)`, 'err');
-    s.gold -= cost; s.stats.xpGold += cost; s.stats.xpBuys++; addXp((R.xpPerBuy ?? 4) + ((s.augFlags || {}).xpBonus || 0)); log(`XP 구매 +${R.xpPerBuy ?? 4} −${cost}G → Lv${s.level} (${s.xp}/${xpNeed(s.level) ?? '-'})`, 'xp'); TL.save(); render();
+    s.gold -= cost; s.stats.xpGold += cost; s.stats.xpBuys++; addXp((R.xpPerBuy ?? 4) + ((s.augFlags || {}).xpBonus || 0)); cheatStep('x'); log(`XP 구매 +${R.xpPerBuy ?? 4} −${cost}G → Lv${s.level} (${s.xp}/${xpNeed(s.level) ?? '-'})`, 'xp'); TL.save(); render();
   }
   /* ---------- consumables (아이템 제거기 · 재조합기 · 복제기) ---------- */
   const CONS_KO = { remover: '아이템 제거기', golden: '황금 아이템 제거기', reforger: '재조합기', dup: '챔피언 복제기', lesser: '하급 챔피언 복제기', tiny: '소형 챔피언 복제기', masterwork: '걸작 업그레이드',
@@ -486,8 +486,47 @@
       (s.augTrig || []).filter(t => t.aid === 'kingslayer' && t.on === 'win' && !t.done).forEach(t => applyGrants([{ k: 'gold', n: 5 }], { id: t.aid, label: '상대 체력이 더 높았을 때 추가 보상' }));
     }
   }
+  /* Cheat Code I-III: the codes of each stage with their odds, and what they pay (littlebuddybot.com and tftips.app agree, patch 19.2b).
+     b: buy a champion, x: buy XP, r: refresh the shop, s: sell a champion */
+  const CHEAT = { 2: ['bxrs'], 3: ['rbrbrrs', 'xbrsxbr', 'xrbbbbb'], 4: ['brsbbrs', 'bbxxssr'], 5: ['xxrrbsbs', 'rrbbxxss'], 6: ['rsssbbbx', 'bsbsxxxr'] };
+  const CHEAT_PAY = { // [gold, champions, their cost, components]
+    'cheat-code': { 2: [0, 0, 0, 1], 3: [4, 2, 3, 0], 4: [5, 2, 4, 0], 5: [12, 2, 5, 0], 6: [10, 0, 0, 0] },
+    'cheat-code-ii': { 2: [3, 0, 0, 1], 3: [5, 3, 3, 0], 4: [6, 3, 4, 0], 5: [10, 3, 5, 0], 6: [12, 0, 0, 0] },
+    'cheat-code-iii': { 2: [8, 0, 0, 1], 3: [9, 3, 3, 0], 4: [4, 5, 4, 0], 5: [12, 4, 5, 0], 6: [14, 0, 0, 0] },
+  };
+  const CHEAT_KO = { b: '챔피언 구매', x: '경험치 구매', r: '상점 새로고침', s: '챔피언 판매' };
+  function newCheat() {
+    const s = S(), a = (s.augments || []).find(x => CHEAT_PAY[x.id]); if (!a) return; const st = Math.min(6, Math.max(2, s.stage));
+    s.cheat = { id: a.id, st, seq: TL.pick(CHEAT[st]), past: '', done: false };
+  }
+  /* A wrong action starts the code over, except for the last actions that fit its beginning; at the last level the steps that buy XP pass by themselves */
+  function cheatStep(k) {
+    const c = S().cheat; if (!c || c.done) return; c.past += k;
+    while (c.past && !c.seq.startsWith(c.past)) c.past = c.past.slice(1);
+    cheatSkip();
+  }
+  function cheatSkip() {
+    const s = S(), c = s.cheat; if (!c || c.done) return;
+    while (c.seq[c.past.length] === 'x' && s.level >= (TL.data.rules().maxLevelByXp || 10) + (trk().beast ? 1 : 0)) c.past += 'x';
+    if (c.past !== c.seq) return; c.done = true;
+    const [gold, n, cost, comp] = CHEAT_PAY[c.id][c.st], got = []; if (gold) { s.gold += gold; got.push(gold + 'G'); }
+    for (let i = 0; i < comp; i++) { const id = TL.pick(itemPool('component')).id; s.items.push(id); got.push(TL.data.itn(id)); }
+    for (let i = 0; i < n; i++) { const h = randChamp(cost); if (h && grantChamp(h.id, 1)) got.push(TL.data.name(h)); }
+    log('치트 코드 성공: ' + got.join(' · '), 'aug'); merge();
+  }
+  let augsOpen = false; // the window with the player's augments: a click on their icons opens it, one elsewhere closes it (seen in a game)
+  const augsHTML = () => { const L = S().augments || []; return `<div class="ig-augs">${L.map(a => `<span class="ta tier-${a.tier}">${TL.ui.aug(a.id)}</span>`).join('')}</div>${augsOpen && L.length ? `<div class="aug-win"><h4>증강</h4>${L.map(a => `<div data-tip="aug:${a.id}"><i>${TL.ui.aug(a.id)}</i><span>${TL.esc(TL.data.name(TL.data.aug(a.id) || a))}</span></div>`).join('')}</div>` : ''}`; };
+  document.addEventListener('pointerdown', e => {
+    if (e.button) return; const on = !!e.target.closest?.('.ig-augs'), was = augsOpen; if (!on && (!was || e.target.closest?.('.aug-win,.hud-dock'))) return; /* the shop goes on behind it */
+    augsOpen = on && !was; if (augsOpen === was) return; const old = TL.$('.aug-win'); if (old) old.remove(); if (augsOpen) { const n = TL.$('.ig-augs'); if (n) n.outerHTML = augsHTML(); }
+  }, true);
+  const cheatText = id => { // what is left to do, for the description of the augment
+    const c = S()?.cheat; if (!c || c.id !== id) return null; const p = CHEAT_PAY[id][c.st], pay = [p[3] && '무작위 조합 아이템 1개', p[0] && p[0] + '골드', p[1] && `${p[2]}단계 챔피언 ${p[1]}명`].filter(Boolean).join(' · ');
+    return { steps: [...c.seq].map((k, i) => ({ k, name: CHEAT_KO[k], done: c.done || i < c.past.length, next: !c.done && i === c.past.length })), pay, done: c.done };
+  };
   function registerAugmentEffects(a, pr) {
     const s = S(); if (!s || !a || !pr) return;
+    if (CHEAT_PAY[a.id]) { newCheat(); cheatSkip(); pr.skipped = []; }
     if (a.id === 'augmented-power') pr.flags = { ...(pr.flags || {}), nextAugTierUp: true };
     if (a.id === 'invested-plus' || a.id === 'invested-plus-plus') pr.flags = { ...(pr.flags || {}), investedRerolls: true };
     if (a.id === 'prismatic-ticket') pr.flags = { ...(pr.flags || {}), prismaticTicket: true };
@@ -534,7 +573,7 @@
   // 실제 게임: 전투 중에도 상점·새로고침·XP 구매·대기석 정리·대기석 유닛 아이템은 가능, 보드 유닛은 전투가 끝날 때까지 고정
   const SHOP_PH = ['planning', 'combat', 'mpwait', 'mpnext'];
   const roundSerial = s => (Number(s?.stage) || 0) * 7 + (Number(s?.round) || 0);
-  const shopOK = () => { const s = S(); const r = roundSerial(s); return SHOP_PH.includes(s.phase) && !(Number.isFinite(s.augFlags?.shopDisabledFrom) && Number.isFinite(s.augFlags?.shopDisabledUntil) && r >= s.augFlags.shopDisabledFrom && r <= s.augFlags.shopDisabledUntil); };
+  const shopOK = () => { const s = S(); const r = roundSerial(s); return SHOP_PH.includes(s.phase) && !(s.stage === 1 && s.round < 3) /* 1-2: one champion is given, the shop opens when its fight is over */ && !(Number.isFinite(s.augFlags?.shopDisabledFrom) && Number.isFinite(s.augFlags?.shopDisabledUntil) && r >= s.augFlags.shopDisabledFrom && r <= s.augFlags.shopDisabledUntil); };
   const boardLocked = () => ['combat', 'mpwait', 'mpnext'].includes(S().phase);
   const lockMsg = () => {}; // units on the field stay put during a fight; the game says nothing about it either
   function buy(slot) {
@@ -567,7 +606,7 @@
         } else log(`높은 곳을 향해: ${TL.data.name(c)} 구매 → 추천 아이템 데이터 없음 · +7G`, 'aug');
       } else log('높은 곳을 향해: 해금 챔피언 구매 → +7G', 'aug');
     }
-    TL.save(); render();
+    cheatStep('b'); TL.save(); render();
   }
   function merge() {
     const s = S(); let changed = true; syncSeraphine();
@@ -598,7 +637,7 @@
     (u.items || []).forEach(i => s.items.push(i)); if (u.contract) { s.cons.contract = (s.cons.contract || 0) + 1; log('음반 계약서 반환 (판매)', 'item'); }
     const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null;
     if (s.bandPick === uid) s.bandPick = null;
-    if (sel === uid) sel = null; log(`${TL.data.name(c)} ${u.star}★ 판매 +${v}G${u.items?.length ? ' (아이템 반환)' : ''}`, 'sell'); TL.save(); render();
+    cheatStep('s'); if (sel === uid) sel = null; log(`${TL.data.name(c)} ${u.star}★ 판매 +${v}G${u.items?.length ? ' (아이템 반환)' : ''}`, 'sell'); TL.save(); render();
   }
   /* Things a trait lets the player place on their half: Beach Pop's instruments, Rock's Infernal Idol, Rakan's clones. They stay where they were put;
      a champion set down on one changes places with it. The Manager's spotlight is always the last hex of the back row (seen in three games). */
@@ -1356,7 +1395,7 @@
     if (!skipIncome && s.round === 1 && s.stage >= 2) stageStartEffects();
     if (!skipIncome) { roundEffects(); set19Round(); }
     if (!skipIncome) botsTurn();
-    if (!skipIncome) { fireAug('round', { prevRound: s.prevRid }); fireAug('rounds'); if (s.round === 1 && s.stage >= 2) fireAug('stage'); if (E.roundType(s.stage, s.round) === 'pvp') fireAug('pvpRound'); fireAug('atRound'); fireAug('elim'); fireAug('hpBelow'); }
+    if (!skipIncome) { fireAug('round', { prevRound: s.prevRid }); fireAug('rounds'); if (s.round === 1 && s.stage >= 2) { fireAug('stage'); newCheat(); cheatSkip(); } if (E.roundType(s.stage, s.round) === 'pvp') fireAug('pvpRound'); fireAug('atRound'); fireAug('elim'); fireAug('hpBelow'); }
     if (s.stage === 1) autoFill(); // real game: in stage 1 your champions go straight onto the board
     s.stats.goldStarts.push({ r: rid(), g: s.gold });
     if (!s.locked) refreshShop(); else log('상점 잠금 유지', 'sys');
@@ -2667,7 +2706,7 @@
     <div class="ig ${simImm() ? 'ig-full' : ''} ${port ? 'ig-port' : ''} ph-${s.phase} ${scoutBot ? 'ig-scout' : ''} ${live ? 'ig-live' : ''} ${onStage() ? 'ig-concert' : ''}">
     <div class="ig-stage ig-home"></div>
     ${s.phase === 'combat' ? combatHTML() : ''}
-    <div class="gf-board ig-stage ${scoutBot ? 'is-scouting' : ''}"><div class="ig-golds"></div><div class="ig-count" hidden></div>${scoutBot ? '' : `<div class="ig-augs">${s.augments.map(a => `<span class="ta tier-${a.tier}" data-tip="aug:${a.id}">${TL.ui.aug(a.id)}</span>`).join('')}</div>`}<div id="sBoard"></div><div id="sBench"></div><div class="ig-orbs"></div><div class="ig-tacs"></div></div>
+    <div class="gf-board ig-stage ${scoutBot ? 'is-scouting' : ''}"><div class="ig-golds"></div><div class="ig-count" hidden></div>${scoutBot ? '' : `${augsHTML()}`}<div id="sBoard"></div><div id="sBench"></div><div class="ig-orbs"></div><div class="ig-tacs"></div></div>
 
     <header class="hud-top"><div class="ht-l" title="${typeKo}"><i></i><b>${rid()}</b></div><div class="ht-m">${stageTrackHTML()}</div>
       <div class="ht-r">${timerOn() ? '<i></i><b id="rTimer"></b>' : `<small>${typeKo}</small>`}</div>${timerOn() ? '<div class="ht-bar"><i id="rBar"></i></div>' : ''}</header>
@@ -2749,7 +2788,7 @@
       { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', hp: Math.max(0, s.hp), alive: s.hp > 0, level: s.level },
       ...s.bots.map((b, i) => ({ ...b, i }))
     ].sort((a, b) => (b.alive - a.alive) || b.hp - a.hp);
-    return `<div class="hud-score ${meterOpen && liveRes && s.phase === 'combat' ? 'metering' : ''}"><i></i><i></i><i></i><button type="button" class="hb hc-recap" id="sRecap" title="피해량" aria-label="피해량"></button><div id="sMeter" ${meterOpen && liveRes && s.phase === 'combat' ? '' : 'hidden'}></div><div class="hc">${rows.map(r => {
+    return `<div class="hud-score ${meterOpen && liveRes && s.phase === 'combat' ? 'metering' : ''}"><i></i><i></i><i></i><button type="button" class="hb hc-recap" id="sRecap" title="피해량" aria-label="피해량"></button><button type="button" class="hb hc-people" id="sPeople" title="플레이어" aria-label="플레이어"></button><div id="sMeter" ${meterOpen && liveRes && s.phase === 'combat' ? '' : 'hidden'}></div><div class="hc">${rows.map(r => {
       const possible = !r.me && r.alive && candidates.has(r.i), hp = r.alive ? r.hp : 0;
       const selected = r.me ? scoutTarget == null : scoutTarget === r.i;
       const label = r.me ? '내 전장으로 돌아가기' : (r.name + ' 정찰');
@@ -3000,7 +3039,7 @@
   function showStage(into) {
     const s = S(), car = s.phase === 'carousel', e = !car && encOf(), T = car && carouselTimes();
     const players = [{ id: 'me', me: true, name: myName(), level: s.level, hp: s.hp, color: 0, release: car && T.at('me') }, ...s.bots.map((b, i) => b.alive && { id: i, name: b.name, level: b.level || 1, hp: b.hp, color: i + 1, release: car && T.at(i) }).filter(Boolean)];
-    const host = e && { champ: e.hostChamp || (TL.data.champs().find(c => e.hostKo && TL.data.name(c).startsWith(e.hostKo)) || {}).id, title: TL.data.name(e), text: TL.data.desc(e) };
+    const host = e && { champ: e.hostChamp, monster: e.hostMonster, title: TL.data.name(e), text: TL.data.desc(e) };
     const live = car ? () => ({ t: carClock(), step: T.step, by: S().carousel.map(carOwner), go: S().car.go }) : null;
     TL.concert.show(into, { key: [s.id, rid(), s.phase, car && s.carousel.map(o => o.champ + o.item).join()].join('|'), players, units: car ? s.carousel.map(o => ({ champ: o.champ, item: o.item })) : null, host, live }, i => { if (takeCarousel(i)) { TL.save(); render(); } }, look);
   }
@@ -3059,7 +3098,7 @@
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
     TL.$$('[data-scout-self]').forEach(b => b.onclick = () => scout(null));
     q('#sGoField', () => scout(S().phase === 'encounter' || scoutTarget == null && away === rid() ? 'stage' : 'self')); q('#sTraitMore', () => { traitPage++; render(); });
-    q('#sRecap', () => { if (!liveRes) return TL.toast('전투 중에 볼 수 있어.'); meterOpen = !meterOpen; paintMeter(); }); paintMeter();
+    q('#sRecap', () => { if (!liveRes) return TL.toast('전투 중에 볼 수 있어.'); meterOpen = !meterOpen; paintMeter(); }); q('#sPeople', () => { meterOpen = false; paintMeter(); }); paintMeter();
     const arena = TL.$('#sArena');
     if (arena && liveRes && !keptCombat) { playFight(); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
     q('#sTarget', openPlanner); q('#sGear', openSettings); q('#sUnlockTrack', openTargetUnlockTracker); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
@@ -3126,7 +3165,7 @@
         if (o.hype != null) TL.traitFx.gather(field, v, h.from.map(f => { const u = s.board.find(b => b.champ === f.champ && b.pos != null); return u && { at: spot(u), n: f.n }; }).filter(Boolean), { was: h.was, hype: T.hype, levels });
       }
     }
-    TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
+    TL.hud.refreshTip(); TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
     TL.$$('[data-cons]').forEach(b => { b.ondragstart = e => { TL.ingame.onItemDrag(e, b); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'cons', cons: b.dataset.cons })); }; });
     TL.$$('[data-cons-info]').forEach(b => b.onclick = () => {
       const key = b.dataset.consInfo; if (!CONS_KO[key]) return;
@@ -3205,5 +3244,6 @@
   };
   V.render = render;
   V._api = { newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, targetUnlockTrackerHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
+  V.cheat = cheatText;
   TL.views.sim = V;
 })(window.TL);
