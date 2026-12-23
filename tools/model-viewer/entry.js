@@ -40,7 +40,7 @@ window.TFT_MODEL_VIEWER = async function mount(el, url) {
     parts.push({ n: o.geometry.attributes.position.count, box: (o.isSkinnedMesh ? o.boundingBox : o.geometry.boundingBox).clone().applyMatrix4(o.matrixWorld) });
   });
   parts.sort((p, q) => q.n - p.n);
-  if (gltf.size) parts.push({ n: 1, box: new THREE.Box3(new THREE.Vector3(-gltf.size.width / 2, 0, -.1), new THREE.Vector3(gltf.size.width / 2, gltf.size.height, .1)) });
+  if (gltf.size) { const { cx, cz, floor, height: h, width: w } = gltf.size, r = w * 0.6; parts.splice(0, parts.length, { n: 1, box: new THREE.Box3(new THREE.Vector3(cx - r, floor, cz - r), new THREE.Vector3(cx + r, floor + h * 1.12, cz + r)) }); }
   const box = parts.length ? parts[0].box.clone() : new THREE.Box3(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
   const main = box.clone(), reach = main.getSize(new THREE.Vector3()).length() * 1.5;
   for (const p of parts) if (main.distanceToPoint(p.box.getCenter(new THREE.Vector3())) < reach) box.union(p.box);

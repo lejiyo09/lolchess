@@ -1080,16 +1080,20 @@
     const view3d = TL.battle3d?.attach(el.querySelector('.ar-field'), view, res, nodes, el.querySelector('.ar-3dbtn'));
     const tfx = TL.traitFx?.battle(el.querySelector('.ar-field'), view, res), vfx = TL.abilityFx?.(el.querySelector('.ar-field'), view, res);
     const pos = (r, c) => view.style(r, c) + ';z-index:' + (2 + r); // nearer rows in front
+    // Only what changed is written, and nothing asks for the layout while the models are drawn: ten times a second this adds up
+    const parts = Object.fromEntries(Object.entries(nodes).map(([id, n]) => [id, { hp: n.querySelector('.ar-hp i'), sh: n.querySelector('.ar-hp b'), mp: n.querySelector('.ar-mp i'), was: {} }]));
+    const put = (p, k, el, w) => { if (el && p.was[k] !== w) { p.was[k] = w; el.style.width = w + '%'; } };
+    const swing = (id, cls) => { const n = nodes[id]; if (n && !n.classList.contains('is3d')) { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); } };
     function draw(f) {
-      const seen = new Set(f.u.map(x => x[0])); Object.keys(nodes).forEach(id => { nodes[id].style.visibility = seen.has(id) ? '' : 'hidden'; }); // summons appear mid-combat
-      f.u.forEach(([id, r, c, hp, sh, mp, al]) => { const n = nodes[id]; if (!n) return; const u = U[id]; n.style.cssText = pos(r, c); n.classList.toggle('dead', !al);
-        n.querySelector('.ar-hp i').style.width = (hp / u.maxHp * 100) + '%'; n.querySelector('.ar-hp b').style.width = Math.min(100, sh / u.maxHp * 100) + '%';
-        const m = n.querySelector('.ar-mp i'); if (m) m.style.width = (u.maxMana ? Math.min(100, mp / u.maxMana * 100) : 0) + '%'; });
+      const seen = new Set(f.u.map(x => x[0])); Object.keys(nodes).forEach(id => { const v = seen.has(id) ? '' : 'hidden', p = parts[id]; if (p.was.v !== v) { p.was.v = v; nodes[id].style.visibility = v; } }); // summons appear mid-combat
+      f.u.forEach(([id, r, c, hp, sh, mp, al]) => { const n = nodes[id]; if (!n) return; const u = U[id], p = parts[id], at = r * 99 + c; if (p.was.at !== at) { p.was.at = at; n.style.cssText = pos(r, c); } if (p.was.al !== !!al) { p.was.al = !!al; n.classList.toggle('dead', !al); }
+        put(p, 'hp', p.hp, +(hp / u.maxHp * 100).toFixed(2)); put(p, 'sh', p.sh, +Math.min(100, sh / u.maxHp * 100).toFixed(2));
+        put(p, 'mp', p.mp, u.maxMana ? +Math.min(100, mp / u.maxMana * 100).toFixed(2) : 0); });
       tfx?.frame(f); if (!done) vfx?.frame(f, speed);
       f.e.forEach(e => {
         if (e[0] === 'x') tfx?.on(e);
-        if (e[0] === 'c') { const n = nodes[e[1]]; if (n) { n.classList.remove('cast'); void n.offsetWidth; n.classList.add('cast'); } }
-        if (e[0] === 'a') { const n = nodes[e[1]]; if (n) { n.classList.remove('atk'); void n.offsetWidth; n.classList.add('atk'); } }
+        if (e[0] === 'c') swing(e[1], 'cast');
+        if (e[0] === 'a') swing(e[1], 'atk');
         if (e[0] === 'd' && speed <= 2) { const n = nodes[e[1]]; if (!n) return; const s = document.createElement('span'); s.className = 'ar-dmg' + (e[3] ? ' crit' : '') + (e[4] ? ' ab' : '') + ' t-' + (e[5] || 'p'); s.textContent = e[2]; s.style.cssText = n.style.cssText; fx.appendChild(s); setTimeout(() => s.remove(), 700); }
       });
       el.querySelector('.ar-time').textContent = f.t.toFixed(1) + 's' + (f.t > OT ? ' 연장전' : '');
