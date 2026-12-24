@@ -163,7 +163,7 @@
       const s = Math.min(1, most / Math.max(im.width, im.height)), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.max(1, im.width * s); k.height = Math.max(1, im.height * s);
       g.drawImage(im, 0, 0, k.width, k.height);
       // Pictures on black are meant to be added to the scene: here black becomes clear
-      try { const D = g.getImageData(0, 0, k.width, k.height), d = D.data, n = d.length, w = k.width * 4; if ([0, w - 4, n - w, n - 4].every(i => d[i + 3] > 250 && (ring || d[i] + d[i + 1] + d[i + 2] < 60))) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); im.clear = D; } } catch (e) { /* drawn as it is */ }
+      try { const D = g.getImageData(0, 0, k.width, k.height), d = D.data, n = d.length, w = k.width * 4; if ([0, w - 4, n - w, n - 4].every(i => d[i + 3] > 200 && (ring || d[i] + d[i + 1] + d[i + 2] < 60))) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); im.clear = D; } } catch (e) { /* drawn as it is */ }
       if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; const own = document.createElement('canvas'); own.width = k.width; own.height = k.height; if (im.clear) own.getContext('2d').putImageData(im.clear, 0, 0); else own.getContext('2d').drawImage(im, 0, 0, k.width, k.height); g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(own, 0, 0); }
       pics[key] = ring ? bend(k, most / 2) : k;
     };
@@ -360,7 +360,7 @@
         if (sm) { const w = sm.width / 2; for (let i = 0; i < 2; i++) { const z = S * (0.34 + 0.4 * ease(q)), k = (Math.floor(e.s * 3) + i) % 4; top.save(); top.globalAlpha = 0.75 * clamp((1 - q) * 1.8); top.translate(p.x + (i ? 0.07 : -0.05) * S, p.y - (i ? 0.03 : 0.1) * S * (1 + q)); top.rotate(e.s + i * 2); top.drawImage(sm, k % 2 * w, (k >> 1) * w, w, w, -z / 2, -z / 2, z, z); top.restore(); } }
         if (st && q < 0.62) put(top, st, p, S * (0.3 + 0.32 * ease(clamp(q * 4))), clamp((0.62 - q) * 4) * 0.95, e.s * 2.1); } },
     };
-    let burned = -1;
+    let burned = -1, worn = false;
     // champions whose ability was rebuilt from footage (js/ability-scenes.js)
     /* Swiftstriker (footage 6:27): at every stack, 2 seconds apart, a blue wave runs over the ground; at the first a yellow star flashes on each hand and from then on bright yellow rings tumble around both hands */
     const SW = 'yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8', SWS = 'seraphine/vfx/textures/t_seraphine_star2';
@@ -372,7 +372,7 @@
       H.forEach((p, i) => { spot(top, p, '#ffa51a', S * 0.3, 0.6 * a); if (im) [0, 1].forEach(j => { const w = t * (j ? -11 : 13) + i * 2 + j * 2.4; top.save(); top.translate(p.x, p.y); top.rotate(w * 0.35 + j); top.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(t * 4.3 + i + j * 1.6))); top.rotate(w); top.globalAlpha = a; const s = S * (j ? 0.27 : 0.36); top.drawImage(im, -s / 2, -s / 2, s, s); top.drawImage(im, -s / 2, -s / 2, s, s); top.restore(); });
         if (e.n === 1 && st && t < 0.24) put(top, st, p, S * (0.42 + 0.4 * Math.sin(Math.PI * t / 0.24)), 1.6 * (1 - t / 0.24)); });
       top.globalAlpha = 1; top.globalCompositeOperation = 'source-over'; } };
-    const own2 = TL.abilityScenes?.({ low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, tail, base: DRAW }) || {}, drawn = (kind, u) => own2[U[u]?.champ]?.[kind] || DRAW[kind];
+    const own2 = TL.abilityScenes?.({ low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, tail, base: DRAW, play: (id, part, o) => play(id, part, o), W3 }) || {}, drawn = (kind, u) => own2[U[u]?.champ]?.[kind] || DRAW[kind];
     if (TL.abilityScenes && res.units.some(u => own2[u.champ])) TL.abilityScenes.ART.forEach(a => res.units.some(u => own2[u.champ] && (a.startsWith(u.champ.replace(/-/g, '') + '/') || a.includes('_' + u.champ + '_'))) && pic(a, null, /aoe_ring00/.test(a), 512));
     function theirs(e) { // true: the client's own system shows this event
       const u = e.u, ids = e.ids || (e.to ? [e.to] : []);
@@ -388,12 +388,12 @@
       const D = drawn(kind, u), mine = D !== DRAW[kind]; if (!D) return; const L = look(U[u]?.champ || (U[u]?.name === '지옥의 우상' ? 'infernal-idol' : '')), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
       if (kind === 'zone' && (o.d >= 30 || o.on)) list.filter(x => x.kind === 'zone' && x.u === u && x.on && o.on).forEach(x => list.splice(list.indexOf(x), 1)); // renewed, not stacked
       if (kind === 'shield' || kind === 'haste' || kind === 'heal') { const id = o.on || u, i = list.findIndex(x => x.kind === kind && (x.on || x.u) === id && !x.kda === !o.kda); if (i >= 0) { if (kind === 'shield' && list[i].end == null) { list[i].d = Math.max(list[i].life - (now - list[i].t0), o.d) + now - list[i].t0; list[i].life = Math.min(60, list[i].d); return; } list.splice(i, 1); } }
-      e.life = D.d(e); D.start && D.start(e, list); if (V && !mine) e.own = theirs(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
+      e.life = D.d(e); D.start && D.start(e, list); if (V && (!mine || D.sys?.(e))) e.own = theirs(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
     }
     function tick(ms) {
       raf = 0; if (stop || !low.canvas.isConnected) return; const dt = Math.min(0.1, (ms - then) / 1000) * speed; then = ms; now += dt;
       layers.forEach(g => { g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; wipe(g); });
-      for (let i = 0; i < list.length; i++) { const e = list[i], t = now - e.t0; if (t < 0) continue; if (e.run) { e.run(); e.run = null; } if (t >= e.life || (e.own && !e.sys ? false : drawn(e.kind, e.u).f(e, t / e.life, t) === true)) list.splice(i--, 1); }
+      for (let i = 0; i < list.length; i++) { const e = list[i], t = now - e.t0; if (t < 0) continue; if (e.run) { e.run(); e.run = null; } if (t >= e.life || (e.own && !e.sys && !own2[U[e.u]?.champ]?.[e.kind] ? false : drawn(e.kind, e.u).f(e, t / e.life, t) === true)) list.splice(i--, 1); }
       if (V) { V.step(dt); V.draw(); }
       if (list.length || V?.count()) raf = requestAnimationFrame(tick); else layers.forEach(wipe);
     }
@@ -401,13 +401,14 @@
       frame(f, sp) {
         speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; p.sh = sh; at[id] = p; });
         if (sp > 8) return;
+        if (!worn) { worn = true; res.units.forEach(u => own2[u.champ]?.aura && at[u.id] && add('aura', u.id, {})); } // what a champion wears for the whole fight
         f.e.forEach(e => {
           if (e[0] === 'c') casts[e[1]] = e[4] || (casts[e[1]] || 0) + 1;
           if (e[0] === 'v') add(e[1], e[2], e[3]);
           else if (e[0] === 'c' && U[e[1]]?.champ === 'twisted-fate' && U[e[1]].star >= 3) { if (!list.some(x => x.kind === 'cards')) add('cards', e[1], { p: xyOf(e[1]).slice(0, 2) }); }
           else if (e[0] === 'c' && system(e[1], 'cast')) { play(e[1], 'cast', { at: standing(e[1], 0.02), end: 1.5 }); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }
           else if (e[0] === 's' && e[2]) add('stun', e[1], { d: e[2] });
-          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; const up = e[3], ch = U[e[1]].champ; if (ch === 'gnar' && up) return; /* his third attack is the boulder alone */ if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, n: casts[e[1]] || 0, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); if (far && painted(ch, 'h') || system(e[1], 'bahit')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); add('strike', e[1], { to: e[2], wait: far ? 0.2 : 0.06 }); }
+          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; const up = e[3], ch = U[e[1]].champ; if (ch === 'gnar' && up) return; /* his third attack is the boulder alone */ if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, up, n: casts[e[1]] || 0, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); if (far && painted(ch, 'h') || system(e[1], 'bahit')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); add('strike', e[1], { to: e[2], up, wait: far ? 0.2 : 0.06 }); }
         });
       },
       clear() { stop = true; cancelAnimationFrame(raf); layers.forEach(g => g.canvas.remove()); V?.clear(); },

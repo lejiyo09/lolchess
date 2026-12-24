@@ -753,7 +753,7 @@
           case 'flow': exec(u, 6 + 2 * (u.st.casts - 1) > 14 ? o.b : o.a, T, ctx); break; // Ahri: once all 14 fox-fires have been gathered
           case 'mainOnly': if (!u.clone) exec(u, o.ops, T, ctx); break;
           case 'aimFar': { const e = pick(u, T, o.sel)[0] || T; if (e) { u.aim = aimAt(u, e); u.st.far = e; } break; }
-          case 'fx': { const g = o.sel ? shapeOf(u, T && T.alive ? T : null, o.sel) : ['', {}]; if (g) fx(o.k || g[0], u, { ...(T ? { to: T.id } : {}), ...g[1], ...(o.d ? { d: o.d } : {}) }); break; }
+          case 'fx': { const g = o.sel ? shapeOf(u, T && T.alive ? T : null, o.sel) : ['', {}]; if (g) fx(o.k || g[0], u, { ...(T ? { to: T.id } : {}), ...g[1], ...(o.d ? { d: o.d } : {}), ...(o.i != null ? { i: o.i, g: o.g } : {}) }); break; }
           case 'meeps': { const g = shapeOf(u, T && T.alive ? T : null, 'line'); if (!g) break; const { p, q } = g[1], v = [q[0] - p[0], q[1] - p[1]], far = (a, d, lo, hi) => d > 0 ? (hi - a) / d : d < 0 ? (lo - a) / d : 9; // to the edge of the board
             const k = Math.max(0.1, Math.min(1, far(p[0], v[0], -0.4, 6.9), far(p[1], v[1], -0.4, 6.5))), e = [+(p[0] + v[0] * k).toFixed(2), +(p[1] + v[1] * k).toFixed(2)]; fx('meeps', u, { p, q: e, d: +(Math.hypot(v[0], v[1]) * k / o.spd).toFixed(2) }); break; }
           case 'aim': { // best: the line through the most enemies (fresh: only counting unpainted ones)
@@ -1228,7 +1228,7 @@
       el.querySelector('.ar-time').textContent = f.t.toFixed(1) + 's' + (f.t > OT ? ' 연장전' : '');
       if (f.n) o.onMeter && o.onMeter(f.n);
       o.onFrame && o.onFrame(f);
-      if (!done) view3d?.frame(f, speed);
+      if (!done) view3d?.frame(f, speed, i ? res.frames[i + 2] : null); // i is already one on
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
     function finish() { if (done) return; done = true; clearTimeout(wait); clearInterval(timer); vfx?.clear(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }

@@ -58,6 +58,13 @@ const PLAY = {
 };
 const find = (clips, end) => clips.find(c => c.name.endsWith(end)) || clips.find(c => c.name.toLowerCase().endsWith(end.toLowerCase()));
 const steps = (clips, list) => { const out = []; for (const s of list || []) { const [, name, how, sec] = s.match(/^(.+?)(?:([:=~])([\d.]*))?$/), clip = find(clips, name); if (!clip) return null; out.push({ clip, how: how || '', sec: +sec || 0 }); } return out.length ? out : null; };
+/* Many attacks come in pieces: the swing up to the blow (about 0.3 s), then the blow and the way back as clips of their own (Attack1GunStart → Attack1GunHit → Attack1GunINTOIdle).
+   Each swing with the pieces that go on from it, found by the names */
+const PART = /^(.*?attack)0*(\d*)([a-z]*)/, part = c => { const n = c.name.toLowerCase().replace(/_portedfrombase\d*$/, '').replace(/^a[sc]_/, '').replace(/_/g, ''), m = n.match(PART); return m && { of: m[1], n: m[2] || n.match(/idle(\d+)$/)?.[1] || '', end: m[3] }; };
+export function goesOn(clips, clip) {
+  const a = part(clip); if (!a || /idle|(end|hit|mid)$/.test(a.end)) return []; const same = clips.map(c => [c, part(c)]).filter(([c, p]) => c !== clip && p && p.of === a.of && p.n === a.n), one = r => same.find(([, p]) => r.test(p.end))?.[0];
+  return [one(/mid$/), one(/hit$/), one(/toidle/) || one(/end$/)].filter(Boolean);
+}
 export function pickClips(clips, id) {
   const TO = /to_?(idle|run)|into|recall/i, mine = PLAY[id] || {};
   const base = n => clips.find(c => new RegExp('^' + n + '_?Base$', 'i').test(c.name)); // tacticians
@@ -65,14 +72,16 @@ export function pickClips(clips, id) {
   const run = base('Run') || choose(clips, /run|walk|gallop/i, /spell|to_?run|idle|windup|recall/i)[0];
   let attack = choose(clips, /attack|auto|atk\d/i, /to_?idle|into|start$|end$|mid$|hit$|passive|tumble|ult|frenzy|spell|toidle/i);
   if (!attack.length) attack = choose(clips, /attack|crit/i, TO);
+  if (attack.some(c => goesOn(clips, c).length)) attack = attack.filter(c => goesOn(clips, c).length); // a swing without its way back would break off
+  attack = attack.slice(0, 2); const after = new Map([...attack, ...(mine.next || []).map(n => find(clips, n)).filter(Boolean)].map(c => [c, goesOn(clips, c)]));
   const one = choose(clips, /spell|cast/i, /idle|run|loop|recall|out$|winddown|back|end$|windup|dash/i)[0] || choose(clips, /spell|channel/i, TO)[0];
   const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean);
   const death = choose(clips, /death/i)[0];
   const dance = choose(clips, /dance\d*_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
-  const short = [...mine.cast || [], ...mine.third || [], ...mine.next || []].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))) || !attack.length; // some of its clips are in the other file
-  return { idle, run, attack: attack.slice(0, 2), cast, third, next, short, death, dance };
+  const short = [...mine.cast || [], ...mine.third || [], ...mine.next || []].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
+  return { idle, run, attack, after, cast, third, next, short, death, dance };
 }
 /* The other file has come: only what was missing changes */
-export const repick = (picked, clips, id) => { const { cast, third, next, short, attack } = pickClips(clips, id); Object.assign(picked, { cast, third, next, short }); if (!picked.attack.length) picked.attack = attack; };
+export const repick = (picked, clips, id) => { const { cast, third, next, short, attack, after } = pickClips(clips, id); Object.assign(picked, { cast, third, next, short, attack, after }); };
 /* Every clip a pick stands for: what the first file must hold */
 export const clipsOf = p => [p.idle, p.run, p.death, ...p.attack, ...p.next, ...[...p.cast || [], ...p.third || []].map(s => s.clip)].filter(Boolean);

@@ -6,6 +6,13 @@ import { clone as cloneAll } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const HEX_T = 212 / 550, LEAP = 0.42; // seconds for one hex (550 units a second, as in js/battle.js) and for a dash of any length
 const BLEND = 0.16, twins = new WeakMap(); // seconds from one motion into the next; a second copy of a clip, so that it can also blend into itself
+/* A swing and the pieces that go on from it (clips.js goesOn) as one clip. Its blow falls where the swing ends, in the others about 0.3 s in */
+const joined = new WeakMap(), BLOW = 0.3, LEAD = 0.3; // LEAD: how far ahead of the damage the stage hears of an attack (js/battle3d.js)
+const whole = (clip, rest) => {
+  if (!rest?.length) return clip; let w = joined.get(clip); if (w) return w; const by = new Map(); let t0 = 0;
+  for (const c of [clip, ...rest]) { for (const k of c.tracks) { let b = by.get(k.name); if (!b) by.set(k.name, b = { T: k.constructor, t: [], v: [] }); const n = k.getValueSize(); k.times.forEach((t, i) => { const at = t0 && !i ? t0 + Math.min(t + 0.04, (k.times[1] ?? 1) * 0.8) : t0 + t; if (b.t.length && at <= b.t[b.t.length - 1]) return; b.t.push(at); for (let j = 0; j < n; j++) b.v.push(k.values[i * n + j]); }); } t0 += c.duration; }
+  w = new THREE.AnimationClip(clip.name + '+', t0, [...by].map(([name, b]) => new b.T(name, b.t, b.v))); w.blow = clip.duration; joined.set(clip, w); return w;
+};
 const twin = c => { let t = twins.get(c); if (!t) twins.set(c, t = new THREE.AnimationClip(c.name + "'", c.duration, c.tracks, c.blendMode)); return t; };
 const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept ready; about 6 MB each
 const protos = new Map(); // key → Promise<proto>, oldest first
@@ -223,12 +230,20 @@ class Actor {
   }
   /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
   act(name, o = {}) { const [first, then] = String(name).split('>'), c = this.named[first] || this.named[then]; if (o.stay) { this.alive = false; this.gone = -1e9; } if (c) this.play(o.stay ? 'death' : 'act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); this.then = c && !o.stay && this.named[then]; }
-  attack(more) { // more: changed by an ability or a passive
-    const list = more && this.clips.next?.length ? this.clips.next : this.clips.attack; if (!this.alive || this.busy > 0 || !list.length) return;
-    const clip = list[this.swing++ % list.length];
-    if (this.flies) { this.aloft = true; return this.play('attack', clip, false, clip.duration / 1.43); } // one after the other at the dragons' attack speed, wings beating all the while
-    const gap = this.clock - this.struck; this.struck = this.clock; // the swing keeps pace with the attack speed instead of being cut off by the next one
-    this.play('attack', clip, false, Math.max(1, clip.duration / 1.1, gap > 0.12 && gap < 1.1 ? clip.duration / gap : 0)); // long clips include a slow wind-down
+  /* An attack: the swing starts so much ahead that its blow falls together with the damage (late: seconds until then), at the clip's own speed or as fast as the attacks follow on each other.
+     The way back gives way to the next swing, a step or an ability. more: changed by an ability or a passive */
+  attack(more, late = 0, at = null) {
+    (this.due ||= []).push({ more, at, t: late }); if (this.due.length > 3) this.due.shift(); if (!late) this.swings(0);
+  }
+  swings(dt) {
+    if (!this.due?.length) return; const list = this.due; list.forEach(d => { d.t -= dt; });
+    for (; list.length;) {
+      const d = list[0], gap = (this.beat || 0) > 0 ? this.clock + d.t - this.beat : 9, C = this.clips, own = d.more && C.next?.length ? C.next : C.attack; if (!this.alive || !own.length) { list.shift(); continue; }
+      const rate = gap > 0.05 ? Math.min(4, Math.max(1, 1.43 / gap)) : 4, part = own[this.swing % own.length], blow = (C.after?.get(part)?.length ? part.duration : BLOW) / (this.flies ? 1 : rate);
+      if (d.t > blow) return; if (d.t > 0.02 && (this.busy > 0 || this.moving > 0)) return; list.shift(); if (this.busy > 0) continue; this.beat = this.clock + d.t; this.swing++; if (d.at) this.face(d.at[0], d.at[1]);
+      if (this.flies) { this.aloft = true; this.play('attack', part, false, part.duration / 1.43); continue; } // one after the other at the dragons' attack speed, wings beating all the while
+      this.play('attack', whole(part, C.after?.get(part)), false, rate); this.action.time = Math.max(0, (blow - d.t) * rate);
+    }
   }
   /* The ability: its clips one after another (clips.js), once per cast. lock: how long the champion does nothing else; what is left after that gives way to the next attack or step */
   release() { if (this.alive && this.state === 'cast') { this.busy = 0; this.queue = []; this.loop(); } } // its channel broke off
@@ -292,7 +307,7 @@ class Actor {
     if (!this.pos || instant) { this.pos = { x, y }; this.to = { x, y }; this.way = []; this.moving = 0; return; }
     const L = Math.hypot(x - this.to.x, y - this.to.y); this.to = { x, y }; if (L > 1.3) this.way = []; // a dash goes straight there
     this.way.push({ x, y, v: L > 1.3 ? Math.hypot(x - this.pos.x, y - this.pos.y) / LEAP : 1 / HEX_T }); if (this.way.length === 1) this.face(x, y, this.pos); this.moving = 1;
-    if (this.state === 'idle' || this.state === 'cast' && this.busy <= 0) this.loop();
+    if (this.state === 'idle' || this.state === 'attack' || this.state === 'cast' && this.busy <= 0) this.loop(); // it does not slide along in the pose of a blow
   }
   face(x, y, from = this.to) { const dx = x - from.x, dz = y - from.y; if (dx || dz) this.want = Math.atan2(dx, dz); }
   update(dt, speed) {
@@ -312,7 +327,7 @@ class Actor {
     let d = (this.want - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     this.angle += d * Math.min(1, dt * 12); this.body.rotation.y = this.angle;
     if (!this.alive) { this.gone += dt * speed; const k = (this.gone - (this.clips.death ? FALL : 0)) / MELT; if (k > 1) this.group.visible = false; else if (k > 0) this.melt(k); }
-    this.clock = (this.clock || 0) + dt * speed; this.blend(dt * speed); this.mixer.update(dt * speed);
+    this.clock = (this.clock || 0) + dt * speed; this.swings(dt * speed); this.blend(dt * speed); this.mixer.update(dt * speed);
     if (this.grown !== this.grow) { const d2 = this.grow - this.grown; this.grown = Math.abs(d2) < 0.002 ? this.grow : this.grown + d2 * Math.min(1, dt * 5); }
     if (this.gait) { this.gait.t.value += dt * speed; const k = this.state === 'run' ? 1 : this.air > 0 || this.state === 'cast' ? 0.6 : 0; this.gait.k.value += (k - this.gait.k.value) * Math.min(1, dt * 10); }
   }
@@ -387,11 +402,16 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       if (instant && !p[3]) { a.alive = false; a.gone = 9; a.group.visible = false; a.moveTo(p[1], p[2], true); continue; }
       a.setAlive(!!p[3]); a.moveTo(p[1], p[2], instant);
     }
+    const struck = new Set();
     for (const [type, id, target, up, n] of events) {
       if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'revive') actors.get(target)?.cast(0.6); else if (id === 'meeps' && up.way) actors.get(target)?.crowd(up.way); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
-      if (!a || (type !== 'a' && type !== 'c' && type !== 'f')) continue;
-      const t = target && at.get(target); if (t) a.face(t[1], t[2]);
+      if (!a || (type !== 'a' && type !== 'b' && type !== 'c' && type !== 'f')) continue;
+      const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, LEAD, t && [t[1], t[2]]); continue; } // b: the attack that comes in LEAD seconds
+      if (type === 'a') { // told of before: under way, or it starts now if it had to wait (a slow device). Counted, not timed: the drawing may lag behind the fight
+        if (struck.has(a)) continue; struck.add(a); if (a.told > 0) { a.told--; const n = (a.due?.length || 0) - a.told; if (n > 0) for (let i = 0; i < n; i++) a.due[i].t = 0; continue; }
+      }
+      if (t) a.face(t[1], t[2]);
       if (type === 'a') a.attack(up); else if (type === 'c') a.cast(up, n);
     }
   };
@@ -415,6 +435,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   };
   const stage = {
     keys: () => [...actors.values()].map(a => a.unit.key),
+    swings: () => Object.fromEntries([...actors].map(([id, a]) => [id, [a.state, a.action?.getClip().name || '', +(a.action?.time || 0).toFixed(3), a.action?.timeScale || 0, a.swing, +(a.clock || 0).toFixed(3), a.beat]])), // the same in detail
     moves: () => Object.fromEntries([...actors].map(([id, a]) => [id, a.state])), // who does what just now (tests/battle3d.js)
     frame(positions, events, sp) { const jump = last && ended; speed = Math.min(sp, 4); last = positions; apply(positions, events, jump); },
     end(positions) { ended = true; last = positions; apply(positions, [], true); party(); },
