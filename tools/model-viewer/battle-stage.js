@@ -163,7 +163,7 @@ class Actor {
   // Held by the pointer or walking on its own: { x, z, y: height, run, angle }
   put(p) {
     this.pos = { x: p.x, y: p.z }; this.to = { ...this.pos }; this.from = { ...this.pos }; this.lift = p.y || 0; if (p.angle != null) this.want = p.angle;
-    const was = this.moving; this.moving = 0; this.walking = !!p.run; if (was || this.walking !== (this.state === 'run')) this.loop();
+    const was = this.moving; this.moving = 0; this.walking = !!p.run; this.quiet = 0; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
   /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
   act(name, o = {}) { const [first, then] = String(name).split('>'), c = this.named[first] || this.named[then]; if (o.stay) { this.alive = false; this.gone = -1e9; } if (c) this.play(o.stay ? 'death' : 'act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); this.then = c && !o.stay && this.named[then]; }
@@ -194,6 +194,7 @@ class Actor {
   }
   face(x, y, from = this.to) { const dx = x - from.x, dz = y - from.y; if (dx || dz) this.want = Math.atan2(dx, dz); }
   update(dt, speed) {
+    if (this.walking && ++this.quiet > 5) { this.walking = false; if (this.state === 'run') this.loop(); } // walking is told anew every frame; when nobody does any more (the view changed, it arrived), it stands
     this.busy -= dt * speed; if (this.state === 'cast' && (this.left -= dt * speed) <= 0) this.follow(); if (this.air > 0) this.air -= dt * speed;
     if (this.moving > 0) {
       this.moving = Math.max(0, this.moving - dt); const k = 1 - this.moving / MOVE;
@@ -306,6 +307,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   };
   const stage = {
     keys: () => [...actors.values()].map(a => a.unit.key),
+    moves: () => Object.fromEntries([...actors].map(([id, a]) => [id, a.state])), // who does what just now (tests/battle3d.js)
     frame(positions, events, sp) { const jump = last && ended; speed = Math.min(sp, 4); last = positions; apply(positions, events, jump); },
     end(positions) { ended = true; last = positions; apply(positions, [], true); party(); },
     // Units outside the fight: [{ id, side, star, key, load, x, z }]. Call again with the full list after every change.
@@ -315,8 +317,8 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
         const u = a.still && wanted.get(id); if (!a.still || (u && u.key === a.unit.key && u.side === a.unit.side)) continue;
         a.dispose(); scene.remove(a.group); actors.delete(id);
       }
-      list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; a.grow = u.grow || 1; a.lift = 0; a.walking = false; a.moveTo(u.x, u.z, true); a.want = a.home; a.loop(); ready(u, a); });
-      held.forEach((p, id) => actors.get(id)?.put(p));
+      list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; a.grow = u.grow || 1; ready(u, a); if (held.has(u.id)) return; a.lift = 0; a.walking = false; a.moveTo(u.x, u.z, true); a.want = a.home; if (a.state !== 'act') a.loop(); });
+      held.forEach((p, id) => { const a = actors.get(id); a?.put({ ...p, run: a.walking }); }); // a redraw never sets anybody walking
     },
     put(id, p) { if (p) held.set(id, p); else held.delete(id); const a = actors.get(id); if (a && p) a.put(p); },
     size(id, k) { const a = actors.get(id); if (a) a.grow = k; }, // times its usual size

@@ -118,6 +118,15 @@
       const units = {}; ['P', 'E'].forEach(s => { const m = res.units.filter(u => u.side === s && !u.monster && has(u, 'Pentakill')); if (new Set(m.map(u => u.champ)).size >= need) m.forEach(u => { const i = document.createElement('i'); i.className = 'fx-lava'; under.append(i); units[u.id] = i; }); });
       under.insertAdjacentHTML('afterbegin', marks(view, { inst: (res.insts || []).map(h => view.centre(h.r, h.c)), spot: (res.spots || []).map(h => view.centre(h.r, h.c)) }));
       const hearts = {}; (res.biases || []).forEach(id => { const g = document.createElement('div'); g.className = 'fx-hearts'; under.append(g); hearts[id] = { g, at: '' }; });
+      // R&B: a ribbon of light ties Mel to Rell for as long as both stand. The waves are Mel's own (vfx/textures/t_mel_trail4, 5)
+      const ties = (res.link || []).map(ids => { const n = document.createElement('div'); n.className = 'fx-tie'; n.innerHTML = '<i></i><i></i><b></b>'; n.hidden = true; over.append(n); return { ids, n }; });
+      function tie(f) {
+        ties.forEach(({ ids, n }) => {
+          const on = ids.every(id => f.u.some(y => y[0] === id && y[6])), a = on && spotOf(ids[0]), b = on && spotOf(ids[1]); n.hidden = !a || !b; if (n.hidden) return;
+          const sx = over.clientWidth / view.crop.w, sy = over.clientHeight / view.crop.h, dx = (b.x - a.x) * sx, dy = (b.y - a.y) * sy, key = [a.x, a.y, b.x, b.y].map(Math.round).join(); if (n.dataset.at === key) return; n.dataset.at = key;
+          n.style.cssText = `left:${pct(a.x, view.crop.w)};top:${pct(a.y, view.crop.h)};width:${Math.hypot(dx, dy).toFixed(1)}px;--h:${(64 * (a.scale + b.scale) / 2 * sx).toFixed(1)}px;transform:rotate(${Math.atan2(dy, dx).toFixed(4)}rad)`;
+        });
+      }
       function band() {
         over.querySelector('.fx-band')?.remove(); under.querySelector('.fx-band')?.remove();
         const R = 1130, arc = (y, a0, a1, r = R) => Array.from({ length: 41 }, (_, i) => { const a = a0 + (a1 - a0) * i / 40; return view.at(2000 + r * Math.cos(a), y, 2000 + r * 0.9 * Math.sin(a)); });
@@ -146,6 +155,7 @@
         },
         frame(f) {
           f.u.forEach(([id, r, c]) => { where[id] = [r, c]; });
+          if (ties.length) tie(f);
           f.u.forEach(([id, r, c, , , , al]) => { const n = units[id]; if (n) { n.style.cssText = view.box(view.centre(r, c), 300); n.style.opacity = al ? '' : 0; } });
           Object.entries(hearts).forEach(([id, h]) => { const x = f.u.find(y => y[0] === id), at = x && x[6] ? x[1] + ',' + x[2] : 'gone'; if (at === h.at) return; h.at = at; h.g.innerHTML = at === 'gone' ? '' : heart(view, view.centre(x[1], x[2])); });
           (f.b || []).forEach(([id, r, c]) => { let n = ball[id]; if (!n) { n = ball[id] = document.createElement('div'); n.className = 'fx-ball'; n.innerHTML = '<i></i><b></b>'; under.append(n); /* it stands among the figures: it must not hide them */ }

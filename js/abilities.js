@@ -68,7 +68,7 @@
     tristana: { cast: [shot([D(0, 'tgt', P)], { sel: 'near2o', spd: 7 }), shot([D(1, 'tgt', { t: 'p', fx: 'boom' })], { spd: 7, wait: 0.25 })] },
     amumu: { cast: [heal(0), shot([D(1), stun('tgt', 1.25)], { sel: 'near4', spd: 9 })] },
     bard: { cast: [D(0, 'line', { pierce: { falloff: 30, min: 25 } })] },
-    braum: { lock: 0.8, cast: [shield(0), at(0.4, [D(1, 'self1'), stun('self1', 1.5)])] },
+    braum: { lock: 0.8, cast: [shield(0), at(0.4, [D(1, 'self1'), stun('self1', 1)])] },
     briar: { lock: 0.8, cast: [heal(0), dash('far3'), at(0.3, [D(1, 'adj', P)]), { op: 'next', k: 3, as: 200, ops: [D(2, 'tgt', P)] }] },
     draven: { cast: [shot([D(0, 'tgt', P), { op: 'zone', n: 1, dur: 3, split: true, t: 'p', at: 'tgt', rad: 1 }], { spd: 8 })] },
     ekko: { lock: 0.6, passive: { rewind: 35 }, cast: [{ op: 'heal', n: 0, rewind: true }, at(0.3, [D(1)])] },

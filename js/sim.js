@@ -58,6 +58,7 @@
 
   /* ---------- new game ---------- */
   function newGame(opts = {}) {
+    lastFight = null; meterOpen = false; meterNow = null;
     scoutTarget = null; away = null; TL.unlockCard?.clear();
     const R = TL.data.rules(), tacs = TL.tactician.deal(BOT_NAMES.length);
     const pool = {}; TL.data.champs().forEach(c => { const p = E.poolSize(c.cost); pool[c.id] = p == null ? 0 : p; });
@@ -802,7 +803,7 @@
     }
     if (playerCombat && ownsAug('early-learnings')) T.earlyLearningsStacks = (Number(T.earlyLearningsStacks) || 0) + 1;
     if (fielding('xayah')) T.xayahDmg += b.dmg;
-    if (new Set(b.beachCosts).size >= 5) T.beachAll = true;
+    if ((T.beachN = new Set(b.beachCosts).size) >= 5) T.beachAll = true;
     if (b.mgrGold) { s.gold += b.mgrGold; log(`매니저: 스포트라이트 골드 +${b.mgrGold}G`, 'gold'); }
     if (b.mixGold && playerCombat) { s.gold += b.mixGold; log(`일류 비트 믹서: 처치 골드 +${b.mixGold}G`, 'gold'); }
     s.mixUsed = mixState()?.mix || null;
@@ -833,6 +834,7 @@
   }
   /* unlock checks: return true/false, or null = manual (requirement number not published) */
   const LV = n => S().level >= n;
+  const UNLOCK_VEST = B => B.some(u => /Caster|Marksman/.test(TL.data.champ(u.champ)?.role || '') && (u.items || []).includes('chain-vest'));
   const UNLOCK = {
     kobuko: B => B.some(u => u.champ === 'ziggs' && u.star >= 2 && realItems(u) >= 1),
     ashe: B => B.some(u => memberOf(u, 'Beach Pop') && realItems(u) >= 2),
@@ -842,7 +844,7 @@
     tristana: () => trk().hyperKills >= 5,
     evelynn: B => uniqOf(B, ['K/DA', 'Renegade']).size >= 3,
     tibbers: B => B.some(u => u.champ === 'annie' && u.star >= 2 && realItems(u) >= 1),
-    alistar: B => LV(7) && B.some(u => /Caster|Marksman/.test(TL.data.champ(u.champ)?.role || '') && (u.items || []).includes('chain-vest')),
+    alistar: B => LV(7) && UNLOCK_VEST(B),
     alune: B => LV(7) && uniqOf(B, ['Heartsteel', 'Prodigy']).size >= 4,
     jinx: B => LV(7) && B.some(u => ['Ionic Spark', 'Hitmaker'].some(n => memberOf(u, n)) && realItems(u) >= 3),
     kayle: B => LV(7) && uniqOf(B, ['Pentakill', 'Swiftstriker']).size >= 4,
@@ -867,8 +869,6 @@
     sona: () => LV(10) && trk().sonaInsp >= 20,
     'baron-nashor': () => trk().instruments.length >= 5 && trk().malzDmg >= 60000,
   };
-  const UNLOCK_PROG = { lulu: () => `${trk().hyperCasts}/10`, seraphine: () => `${trk().preRolls}/4`, tristana: () => `${trk().hyperKills}/5`, thresh: () => `${trk().captSec}/275초`, wukong: () => `${Math.round(trk().xayahDmg)}/25000`,
-    'akali-true-damage': () => `${trk().blingEarned}/320`, sona: () => `영감 ${trk().sonaInsp}/20`, 'baron-nashor': () => `악기 ${trk().instruments.length}/5 · ${Math.round(trk().malzDmg / 1000)}k/60k`, rakan: () => `${trk().l8wDone ? '✔' : '✗'}4연승 ${trk().l8lDone ? '✔' : '✗'}3연패`, gwen: () => `${trk().cheers}/250`, janna: () => `${trk().xayahInterest}/25`, 'lee-sin': () => `${trk().xayahPlayerDmg}/40`, teemo: () => `${trk().hype}/900` };
   /* Teams of the Team Planner. They belong to the player, not to one game. One team at a time is switched on: its champions are marked in the shop. */
   const teamsBox = () => {
     const T = TL.state.teams || (TL.state.teams = { list: [], sort: 'viewed', active: null, open: null }), s = S();
@@ -889,50 +889,34 @@
   const openTeam = () => { const T = teamsBox(); return draft || T.list.find(t => t.id === T.open) || (draft = newTeam()); };
   const teamOn = t => t === draft ? draftOn : teamsBox().active === t.id;
   const targetParty = () => { const T = teamsBox(); return T.list.find(t => t.id === T.active)?.champs || []; };
+  /* How far each condition is, as [have, need]: the client writes "2/6" under every condition by itself (yasuo at 48:38 of the footage), and a
+     streak as the streak of the moment (its texts: "전투 연속 승리 @Value@/@RequiredValue@"). A condition that is met stays full. */
+  function unlockSteps(id) {
+    const s = S(), B = s.board || [], T = trk(), n = ns => uniqOf(B, ns).size, stars = ns => TL.sum([...uniqOf(B, ns).values()]);
+    const items = ok => Math.max(0, ...B.filter(ok).map(realItems)), of = (...ns) => u => ns.some(x => memberOf(u, x));
+    const f = {
+      kobuko: () => [[items(u => u.champ === 'ziggs' && u.star >= 2), 1]], tibbers: () => [[items(u => u.champ === 'annie' && u.star >= 2), 1]],
+      ashe: () => [[items(of('Beach Pop')), 2]], samira: () => [[items(of('Classical', 'Renegade', 'Trickshot')), 2]], jinx: () => [[items(of('Ionic Spark', 'Hitmaker')), 3]],
+      alistar: () => [[UNLOCK_VEST(B) ? 1 : 0, 1]], evelynn: () => [[n(['K/DA', 'Renegade']), 3]], alune: () => [[n(['Heartsteel', 'Prodigy']), 4]], kayle: () => [[n(['Pentakill', 'Swiftstriker']), 4]], zac: () => [[n(['Beach Pop', 'Juggernaut']), 5]],
+      vayne: () => [[stars(['Rock', 'Trickshot']), 5]], yasuo: () => [[stars(['True Damage', 'Slayer']), 6]], 'akali-k-da': () => [[stars(['K/DA']), 12]], mordekaiser: () => [[stars(['Pentakill']), 9]],
+      aphelios: () => [[units().some(u => (u.champ === 'alune' || u.champ === 'yone') && u.star >= 2) ? 1 : 0, 1]], pyke: () => [[T.pyke ? 85 : s.gold, 85]], taliyah: () => [[T.beachAll ? 5 : T.beachN || 0, 5]],
+      vladimir: () => { const k = B.filter(u => Number(u.pos) < 14).length; return [[k, 1]]; }, smeech: () => [[TRS(B).filter(t => t.active >= 0 && t.trait && t.trait.type !== 'unique').length, 9]],
+      lulu: () => [[T.hyperCasts, 10]], seraphine: () => [[T.preRolls, 4]], tristana: () => [[T.hyperKills, 5]], thresh: () => [[T.captSec, 275]], wukong: () => [[T.xayahDmg, 25000]], 'akali-true-damage': () => [[T.blingEarned, 320]],
+      sona: () => [[T.sonaInsp, 20]], gwen: () => [[T.cheers, 250]], janna: () => [[T.xayahInterest, 25]], 'lee-sin': () => [[T.xayahPlayerDmg, 40]], teemo: () => [[T.hype, 900]],
+      'baron-nashor': () => [[T.instruments.length, 5], [T.malzDmg, 60000]], rakan: () => [[T.l8wDone ? 4 : T.l8w, 4], [T.l8lDone ? 3 : T.l8l, 3]],
+    }[id];
+    return f ? f().map(([v, max]) => [id === 'vladimir' ? v : Math.min(max, Math.floor(+v || 0)), max]) : [];
+  }
   function targetUnlockProgress(c) {
-    const s=S(), B=s.board||[], T=trk(), U=units();
-    const best=fn=>Math.max(0,...B.filter(fn).map(realItems));
-    const stars=ns=>[...uniqOf(B,ns).values()].reduce((a,v)=>a+v,0);
-    const count=ns=>uniqOf(B,ns).size;
-    const p=(label,v,max)=>({label,v:Math.max(0,Number(v)||0),max});
-    const pack=(parts,unknown=false)=>({text:parts.map(x=>`${x.label} ${Math.min(x.v,x.max)}/${x.max}`).join(' · '),pct:unknown?null:Math.round(Math.min(...parts.map(x=>Math.min(1,x.v/x.max)))*100)});
-    const lv=n=>p('레벨',Math.min(s.level,n),n), tn=(...n)=>n.map(TL.data.tn).join('/');
-    if(s.unlocked[c.id]) return {text:'해금 완료',pct:100,done:true};
-    if(UNLOCK_PROG[c.id]) {
-      const pctById = {
-        lulu:T.hyperCasts/10, seraphine:T.preRolls/4, tristana:T.hyperKills/5,
-        thresh:T.captSec/275, wukong:T.xayahDmg/25000,
-        'akali-true-damage':T.blingEarned/320, sona:T.sonaInsp/20,
-        'baron-nashor':Math.min(T.instruments.length/5,T.malzDmg/60000),
-        rakan:(Math.min(4,Math.max(T.l8wDone?4:0,T.l8w||0))/4+Math.min(3,Math.max(T.l8lDone?3:0,T.l8l||0))/3)/2,
-        gwen:T.cheers/250, janna:T.xayahInterest/25, 'lee-sin':T.xayahPlayerDmg/40, teemo:T.hype/900
-      };
-      const value = pctById[c.id];
-      return {text:UNLOCK_PROG[c.id](),pct:Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value*100))):null};
-    }
-    switch(c.id) {
-      case 'kobuko': {const u=B.find(x=>x.champ==='ziggs');return pack([p(`직스 ★${u?.star||0}`,u?.star||0,2),p('아이템',u?realItems(u):0,1)]);}
-      case 'ashe': return pack([p(tn('Beach Pop')+' 아이템',best(u=>memberOf(u,'Beach Pop')),2)]);
-      case 'samira': return pack([p('조건 특성 아이템',best(u=>['Classical','Renegade','Trickshot'].some(n=>memberOf(u,n))),2)]);
-      case 'evelynn': return pack([p('서로 다른 '+tn('K/DA','Renegade')+' 유닛',count(['K/DA','Renegade']),3)]);
-      case 'tibbers': {const u=B.find(x=>x.champ==='annie');return pack([p(`애니 ★${u?.star||0}`,u?.star||0,2),p('아이템',u?realItems(u):0,1)]);}
-      case 'alistar': return pack([lv(7),p('쇠사슬 조끼',B.some(u=>/Caster|Marksman/.test(TL.data.champ(u.champ)?.role||'')&&(u.items||[]).includes('chain-vest'))?1:0,1)]);
-      case 'alune': return pack([lv(7),p('서로 다른 '+tn('Heartsteel','Prodigy')+' 유닛',count(['Heartsteel','Prodigy']),4)]);
-      case 'jinx': return pack([lv(7),p('조건 특성 아이템',best(u=>memberOf(u,'Ionic Spark')||memberOf(u,'Hitmaker')),3)]);
-      case 'kayle': return pack([lv(7),p('서로 다른 '+tn('Pentakill','Swiftstriker')+' 유닛',count(['Pentakill','Swiftstriker']),4)]);
-      case 'vayne': return pack([lv(7),p(tn('Rock','Trickshot')+' 별 레벨',stars(['Rock','Trickshot']),5)]);
-      case 'yasuo': return pack([lv(7),p(tn('True Damage','Slayer')+' 별 레벨',stars(['True Damage','Slayer']),6)]);
-      case 'zac': return pack([lv(7),p('서로 다른 '+tn('Beach Pop','Juggernaut')+' 유닛',count(['Beach Pop','Juggernaut']),5)]);
-      case 'akali-k-da': return pack([p('K/DA 별 레벨',stars(['K/DA']),12)]);
-      case 'aphelios': {const n=Math.max(0,...U.filter(u=>['alune','yone'].includes(u.champ)).map(u=>u.star||0));return pack([p('알룬/요네 별 레벨',n,2)]);}
-      case 'mordekaiser': return pack([p(tn('Pentakill')+' 별 레벨',stars(['Pentakill']),9)]);
-      case 'pyke': return pack([lv(7),p('전투 종료 골드',T.pyke?85:s.gold,85)]);
-      case 'taliyah': return {text:T.beachAll?'코스트별 배치 완료':'코스트별 비치 팝 배치 확인 중',pct:T.beachAll?100:null};
-      case 'vladimir': {const n=B.filter(u=>Number(u.pos)<14).length;return {...pack([lv(8),p('전방 2줄 챔피언',n===1?1:0,1)]),text:`전방 챔피언 ${n}명 · ${s.level}/8레벨`};}
-      case 'baron-nashor': return pack([p('악기',T.instruments.length,5),p('말자하 피해',T.malzDmg,60000)]);
-      case 'smeech': return pack([lv(9),p('비고유 특성',TRS(B).filter(t=>t.active>=0&&t.trait&&t.trait.type!=='unique').length,9)]);
-      default: {const f=UNLOCK[c.id];let ok=false;try{ok=!!(f&&f(B));}catch(e){}return {text:ok?'조건 충족 · 다음 판정 대기':'조건 진행 중',pct:ok?100:null};}
-    }
+    const s = S(); if (s.unlocked[c.id]) return { text: '해금 완료', pct: 100, done: true, steps: [] };
+    const steps = unlockSteps(c.id), need = +((c.unlockCondition || '').match(/^Req\. Lvl (\d+)/) || [])[1] || 0;
+    const part = steps.map(([v, max]) => c.id === 'vladimir' ? (v === 1 ? 1 : 0) : v / max), all = c.id === 'rakan' ? TL.sum(part) / 2 : Math.min(...part, need ? Math.min(1, s.level / need) : 1);
+    return { text: steps.map(x => x.join('/')).join(' · '), pct: steps.length ? Math.round(all * 100) : null, steps };
+  }
+  // The text of the window: one paragraph per condition, each with its count
+  function unlockLines(c, p = targetUnlockProgress(c)) {
+    const full = (TL.data.ko() && c.unlockConditionKo || c.unlockCondition || '').replace(/^(?:요구 레벨: |Req\. Lvl )\d+ - /, ''), t = p.steps?.length > 1 || ['rakan', 'baron-nashor'].includes(c.id) ? full.split(/, |(?<=ensemble)\. /) : [full];
+    return t.map((x, i) => ({ text: x, count: p.steps?.[i]?.join('/') || '' }));
   }
   function targetPlannerTraits() { return plannerData().traits; }
   /* The unlock tracker over the shop: the client's panel (ui_unlocks/unlocknub), its two side tabs and its Korean words */
@@ -943,7 +927,7 @@
     const rows = list.map(c => {
       const p = targetUnlockProgress(c), full = TL.data.ko() && c.unlockConditionKo || c.unlockCondition || '', lv = full.match(/^요구 레벨: (\d+) - /);
       return `<li class="${p.done ? 'done' : ''}"><span class="uk-pic cost-${c.cost}">${TL.ui.champ(c, 'xs')}${p.done ? '' : '<i class="uk-lock"></i>'}${p.done || !p.pct ? '' : `<i class="uk-bar"><b style="width:${p.pct}%"></b></i>`}<em>${TL.esc(TL.data.name(c))}</em></span>
-        <span class="uk-tx">${lv ? `<u class="${s.level < +lv[1] ? 'low' : ''}">요구 사항: ${lv[1]}레벨</u>` : ''}<span>${TL.esc(lv ? full.slice(lv[0].length) : full)}</span><b>${p.done ? '해금했습니다!' : TL.esc(p.text)}</b></span></li>`;
+        <span class="uk-tx">${lv ? `<u class="${s.level < +lv[1] ? 'low' : ''}">요구 사항: ${lv[1]}레벨</u>` : ''}${unlockLines(c, p).map(l => `<span>${TL.esc(l.text)}</span>${l.count ? `<b>${l.count}</b>` : ''}`).join('')}${p.done ? '<b>해금했습니다!</b>' : ''}</span></li>`;
     }).join('');
     return `<div class="uk-panel" id="sUnlockPanel"><h4>${plan ? '팀 구성 해금 유닛' : '해금한 챔피언'}</h4><ul>${rows || (plan ? '<li class="uk-none">해금 챔피언을 팀 구성에 추가하고 퀘스트를 확인하세요.</li>' : '')}</ul>
       <button type="button" class="hb uk-tab plan ${plan ? 'on' : ''}" data-uk="plan" title="팀 구성 해금 유닛" aria-label="팀 구성 해금 유닛"></button><button type="button" class="hb uk-tab got ${plan ? '' : 'on'}" data-uk="got" title="해금한 챔피언" aria-label="해금한 챔피언"></button></div>`;
@@ -1086,15 +1070,16 @@
       if (ok) { s.unlocked[c.id] = true; s.guaranteed.push(c.id); log(`🔓 해금: ${TL.data.name(c)} — ${c.unlockCondition} (다음 상점 1장 보장)`, 'star'); showChampionUnlock(c); } });
   }
   /* The little window over the shop when the team comes closer to a champion: portrait with its progress, condition, level. Four seconds, one at a time */
+  const AFTER = new Set(['pyke', 'rakan']); // looked at when a fight ends ("전투 종료:")
   let hints = { id: null }, hint = null; const HINT = 4000;
   function unlockHint() {
     const s = S(); if (s.phase !== 'planning' || scoutTarget != null) return; const first = hints.id !== s.id, was = first ? {} : hints.pct, now = {}; let best = null;
-    plannerData().unlockableChampions.forEach(c => { if (s.unlocked[c.id] || !FIELD.has(c.id) && c.id !== 'pyke') return; const p = targetUnlockProgress(c).pct || 0; now[c.id] = p; if (!first && p > (was[c.id] ?? 0) && p >= 50 && (!best || p > best.p)) best = { c, p }; });
-    hints = { id: s.id, pct: now }; if (best) hint = { c: best.c, p: best.p, at: performance.now() };
+    plannerData().unlockableChampions.forEach(c => { if (s.unlocked[c.id] || !FIELD.has(c.id) && !AFTER.has(c.id)) return; const g = targetUnlockProgress(c), p = c.id === 'rakan' ? Math.max(...g.steps.map(([v, max]) => v < max ? Math.round(v / max * 100) : 0)) : g.pct || 0; now[c.id] = p; if (!first && p > (was[c.id] ?? 0) && p >= 50 && (!best || p > best.p)) best = { c, p, i: Math.max(0, g.steps.findIndex(([v, max]) => Math.round(v / max * 100) === p)) }; });
+    hints = { id: s.id, pct: now }; if (best) hint = { c: best.c, p: best.p, i: best.i, at: performance.now() };
   }
   function hintHTML() {
-    if (!hint || performance.now() - hint.at > HINT || S().unlocked[hint.c.id] || S().phase !== 'planning') return ''; const c = hint.c, m = (c.unlockConditionKo || c.unlockCondition || '').match(/^(?:요구 레벨: (\d+) - )?(.*)$/), i = unlockInfo(c);
-    return `<div class="uh cost-${c.cost}" style="--at:${Math.round(hint.at - performance.now())}ms"><span class="uh-p">${TL.ui.champ(c)}<i style="--p:${hint.p}%"></i><u></u></span><small>${TL.esc(TL.data.name(c))}</small><p><b>전투에 배치:</b><span>${TL.esc(m[2])} ${i.count || ''}</span>${m[1] ? `<b>${Math.min(S().level, m[1])}/${m[1]}레벨</b>` : ''}</p></div>`;
+    if (!hint || performance.now() - hint.at > HINT || S().unlocked[hint.c.id] || S().phase !== 'planning') return ''; const c = hint.c, lv = +((c.unlockCondition || '').match(/^Req\. Lvl (\d+)/) || [])[1];
+    return `<div class="uh cost-${c.cost}" style="--at:${Math.round(hint.at - performance.now())}ms"><span class="uh-p">${TL.ui.champ(c)}<i style="--p:${hint.p}%"></i><u></u></span><small>${TL.esc(TL.data.name(c))}</small><p><b>${AFTER.has(c.id) ? '전투 종료:' : '전투에 배치:'}</b>${unlockLines(c).filter((l, i, a) => a.length < 2 || i === hint.i).map(l => `<span>${TL.esc(l.text)} ${l.count}</span>`).join('')}${lv ? `<b>${Math.min(S().level, lv)}/${lv}레벨</b>` : ''}</p></div>`;
   }
   // Running totals, shown in the trait panel (TL.traitTip)
   function traitNote(name) {
@@ -1102,8 +1087,8 @@
     return { Hyperpop: `열광 ${T.hype}${nx ? ' / ' + nx : ''} · 레벨 ${T.hypeLv}`, 'True Damage': `블링 ${T.bling}`, Classical: `누적 매혹 ${T.captSec}초`, 'Ionic Spark': `응원 ${T.cheers}회` }[name] || '';
   }
   function unlockInfo(c) {
-    if (!c.unlock) return null; const p = targetUnlockProgress(c), n = (p.text || '').split(' · ').filter(x => !/^레벨/.test(x)).join(' ').match(/[\d,.]+k?\/[\d,.]+k?/g);
-    return { done: !!S().unlocked[c.id], pct: p.pct, level: S().level, count: n ? n.join(' · ') : '' };
+    if (!c.unlock) return null; const p = targetUnlockProgress(c);
+    return { done: !!S().unlocked[c.id], pct: p.pct, level: S().level, lines: unlockLines(c, p) };
   }
   TL.traitTip.game = {
     side: () => S() ? S().tdSide || 'A' : null, note: n => S() && scoutTarget == null ? traitNote(n) : '', unlock: c => S() && unlockInfo(c),
@@ -1112,7 +1097,7 @@
   };
   function unlockHTML() {
     const s = S(); const list = plannerData().unlockableChampions;
-    return `<div class="unl-list">${list.map(c => { const done = s.unlocked[c.id]; const auto = !!UNLOCK[c.id]; const pr = !done && UNLOCK_PROG[c.id] ? UNLOCK_PROG[c.id]() : '';
+    return `<div class="unl-list">${list.map(c => { const done = s.unlocked[c.id]; const auto = !!UNLOCK[c.id]; const pr = done ? '' : targetUnlockProgress(c).text;
       return `<div class="unl ${done ? 'done' : ''}" title="${TL.esc(c.unlockCondition || '')}">${TL.ui.champ(c, 'xs')}<span class="unl-n">${TL.esc(TL.data.name(c))}</span><span class="tiny">${done ? '<b class="green-t">해금됨</b>' : auto ? (pr ? `<b>${pr}</b>` : '자동') : '<span class="dim">수동 (조건 수치 미공개)</span>'}</span></div>`; }).join('')}</div>`;
   }
 
@@ -1417,7 +1402,7 @@
   }
   function endCarousel() { // everybody who has not chosen gets something
     const s = S(); if (s.phase !== 'carousel') return;
-    (s.carouselOrder || []).forEach(w => { if (w !== 'me' && !carDone(w)) botCarouselPick(s.bots[w]); }); s.car = null; nextRound();
+    (s.carouselOrder || []).forEach(w => { if (w !== 'me' && !carDone(w)) botCarouselPick(s.bots[w]); }); s.car = null; bringHome(onStage()); nextRound();
   }
   function botCarouselChoice(b) {
     const s = S(), left = carLeft(); if (!b || !b.alive || !left.length) return null;
@@ -1443,14 +1428,17 @@
   }
   function takeCarousel(i) { // my tactician touched a unit
     const s = S(), o = s.carousel[i]; if (s.phase !== 'carousel' || !o || o.takenBy || carDone('me')) return false;
-    o.takenBy = 'me';
-    const free = benchFree(); const u = { id: TL.uid('u'), champ: o.champ, star: 1, items: [] };
-    if (free >= 0) s.bench[free] = u; else overflow(u); s.pool[o.champ] = Math.max(0, (s.pool[o.champ] || 0) - 1); s.items.push(o.item);
-    log(`공동 선택: ${TL.data.name(TL.data.champ(o.champ))} + ${TL.data.itn(o.item)}`, 'item'); merge();
-    s.history.push({ r: rid(), type: 'carousel' });
-    if (s.enc) { s.enc.carousels = (s.enc.carousels || 0) + 1; const eff = effOf(); if (eff.type === 'after-carousels' && s.enc.carousels <= (eff.count || 2)) grantItems(eff.items, `조우자 ${TL.data.name(encOf())} (${s.enc.carousels}번째 공동 선택 후)${eff.note ? ' — ' + eff.note : ''}`); }
+    o.takenBy = 'me'; s.pool[o.champ] = Math.max(0, (s.pool[o.champ] || 0) - 1); s.carWon = { champ: o.champ, item: o.item }; s.history.push({ r: rid(), type: 'carousel' });
     if (TL.data.rules().carouselGivesXp && !(s.stage === 1 && s.round === 1)) addXp(TL.data.rules().passiveXpPerRound ?? 2);
     return true;
+  }
+  /* It stays at the tactician's side on the stage. Only when everybody leaves through the portals does it come down on the player's own bench, and its item goes to the inventory (footage of a Set 19 game). */
+  function bringHome(onWay) { // onWay: the player is still on the stage and sees it once back at home
+    const s = S(), o = s.carWon; if (!o) return; s.carWon = null;
+    const free = benchFree(); const u = { id: TL.uid('u'), champ: o.champ, star: 1, items: [] };
+    if (free >= 0) s.bench[free] = u; else overflow(u); s.items.push(o.item);
+    log(`공동 선택: ${TL.data.name(TL.data.champ(o.champ))} + ${TL.data.itn(o.item)}`, 'item'); merge(); TL.ingame.receive(u.id, o.item, onWay ? 1000 : 0);
+    if (s.enc) { s.enc.carousels = (s.enc.carousels || 0) + 1; const eff = effOf(); if (eff.type === 'after-carousels' && s.enc.carousels <= (eff.count || 2)) grantItems(eff.items, `조우자 ${TL.data.name(encOf())} (${s.enc.carousels}번째 공동 선택 후)${eff.note ? ' — ' + eff.note : ''}`); }
   }
   function pickCarousel(i) { if (takeCarousel(i)) endCarousel(); } // choose and be done with the round at once
   /* ---------- opponents: live tier decks, boards, matchmaking ---------- */
@@ -2100,8 +2088,8 @@
   function damage() {
     const s = S(), pb = s.pendingBattle; if (!pb || !liveRes || pb.boomed || pb.winner === 'P' && pb.kind === 'pve' || !['P', 'E'].includes(pb.winner)) return; pb.boomed = true;
     const won = pb.winner === 'P', last = liveRes.frames[liveRes.frames.length - 1], U = Object.fromEntries(liveRes.units.map(u => [u.id, u])), at = last.u.filter(u => u[6] && U[u[0]]?.side === pb.winner).map(u => homeView().centre(u[1], u[2]));
-    const all = won ? E.stageDamage(s.stage) + Math.max(1, pb.mySurv || 1) : pb.kind === 'pve' ? E.stageDamage(s.stage) + pb.surv : pvpLossDamage(Math.max(1, pb.surv)), n = Math.min(at.length, Math.max(0, all - 1)), opp = pb.oppIndex ?? pb.opp, hp = won ? s.bots[opp]?.hp : s.hp; pb.last = hp <= all; if (pb.last && s.timer) s.timer.at = Math.max(s.timer.at, Date.now() + 4600); // time for the last bow
-    TL.ingame.boom(won, at.slice(0, n), all - n, got => { const v = Math.max(0, hp - got), row = TL.$(won ? `[data-scout="${opp}"]` : '[data-scout-self]'); if (row && Number.isFinite(v)) { row.style.setProperty('--hp', TL.clamp(v / 100, 0, 1)); row.querySelector('.hp-hp').textContent = v; } const bar = TL.$(`[data-tac=${won ? 'op' : 'me'}] .ig-plate u`); if (bar && Number.isFinite(v)) bar.style.width = TL.clamp(v, 0, 100) + '%'; }, pb.last);
+    const all = won ? E.stageDamage(s.stage) + Math.max(1, pb.mySurv || 1) : pb.kind === 'pve' ? E.stageDamage(s.stage) + pb.surv : pvpLossDamage(Math.max(1, pb.surv)), n = Math.min(at.length, Math.max(0, all - 1)), opp = pb.oppIndex ?? pb.opp, hp = won ? s.bots[opp]?.hp : s.hp; pb.last = hp <= all; if (pb.last && s.timer) s.timer.at = Math.max(s.timer.at, Date.now() + 5200); // the last hits, the fall, the grey field
+    TL.ingame.boom(won, at.slice(0, n), all - n, got => { const v = Math.max(0, hp - got), row = TL.$(won ? `[data-scout="${opp}"]` : '[data-scout-self]'); if (row && Number.isFinite(v)) { row.style.setProperty('--hp', TL.clamp(v / 100, 0, 1)); row.querySelector('.hp-hp').textContent = v; } const bar = TL.$(`[data-tac=${won ? 'op' : 'me'}] .ig-plate u`); if (bar && Number.isFinite(v)) bar.style.width = TL.clamp(v, 0, 100) + '%'; if (!won && v === 0) { pb.fell = true; const g = TL.$('.ig'); if (g && !g.classList.contains('fallen')) { g.classList.add('fallen'); setTimeout(() => { if (g.isConnected && S().phase === 'combat' && !g.querySelector('.el')) g.insertAdjacentHTML('beforeend', TL.hud.elimination(0)); }, 1900); } } /* out: the field loses its colour, the shop is gone */ }, pb.last ? Math.max(1, hp) : 0);
   }
   /* ---------- loot orbs (tables and pictures: js/orbs.js) ---------- */
   function planDrops(res) { // which monster holds which orb; what a lost round left behind comes along (LoL Wiki)
@@ -2122,11 +2110,16 @@
       const o = { id: TL.uid('o'), k, at, stage: s.stage }; s.orbs.push(o); if (!still) TL.ingame.orbDrop(o, from);
     }); if (!still) TL.save();
   }
+  function layCoins(gold, from) { // gold out of an orb: at most ten coins, a little way off towards the middle. They lie there, round after round, until the tactician walks over them
+    const s = S(), n = Math.min(10, gold), dir = Math.atan2(2150 - from[1], 2000 - from[0]) + Math.random() - .5, off = n > 1 ? 330 : 190, mid = [from[0] + Math.cos(dir) * off, from[1] + Math.sin(dir) * off], far = n > 1 ? 70 + n * 8 : 0;
+    for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI + dir, r = far * (i % 2 ? 1 : .55), o = { id: TL.uid('o'), k: 'coin', g: Math.floor(gold / n) + (i < gold % n ? 1 : 0), at: [TL.clamp(mid[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(mid[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round) }; s.orbs.push(o); TL.ingame.orbDrop(o, from); }
+  }
   function openOrb(id) { // the tactician has reached it → true when it is gone
     const s = S(), o = (s.orbs || []).find(x => x.id === id); if (!o || s.phase === 'over') return false; const got = [], show = [];
+    if (o.k === 'coin') { s.gold += o.g; s.orbs.splice(s.orbs.indexOf(o), 1); TL.save(); setTimeout(render); return [['gold', o.g]]; }
     o.in ||= TL.orbs.inside(o.k, o.stage); const left = [];
     o.in.forEach(([kind, a, n = 1]) => {
-      if (kind === 'gold') { s.gold += a; got.push(a + 'G'); show.push(['gold', a]); }
+      if (kind === 'gold') { got.push(a + 'G'); layCoins(a, o.at); }
       else if (kind === 'component' || kind === 'item' || kind === 'radiant') { const it = kind === 'item' ? a : TL.pick(itemPool(kind)).id; s.items.push(it); got.push(TL.data.itn(it)); show.push(['item', it]); }
       else if (kind === 'cons') { const k = a === 'remover' && s.cons.golden ? 'reforger' : a, had = s.cons[k] > 0; got.push(addCons(a, n)); show.push(['cons', k, had]); }
       else if (kind === 'anvil') for (let i = 0; i < n; i++) { if (benchFree() < 0) { left.push([kind, a, n - i]); break; } got.push(addAnvil(a)); show.push(['unit', addAnvil.last.id]); }
@@ -2159,6 +2152,7 @@
     const s = S(); const pb = s.pendingBattle; if (!pb || s.phase !== 'combat') return;
     if (pb.drops) { if (liveRes) dropOrbs(liveRes.frames[liveRes.frames.length - 1], true); const rest = pb.drops.filter(d => !d.done).map(d => d.k); if (pb.winner === 'P') layOrbs(rest, undefined, true); else trk().orbsLeft = rest; }
     if (pb.away) wasStage = true; // back home through the portal
+    lastFight = liveRes && { res: liveRes, pb }; meterOpen = false; meterNow = null; // planning starts with the list of players
     s.pendingBattle = null; s.phase = 'planning'; liveRes = null; bout = null; if (livePlayer) { livePlayer.stop(); livePlayer = null; }
     applyTrack(pb, pb.winner === 'P', pb.kind !== 'pve');
     if (pb.kind === 'pve') {
@@ -2560,9 +2554,9 @@
     if (!s.timer || s.timer.key !== d.key) s.timer = { key: d.key, at: d.at || Date.now() + d.sec * 1000, sec: d.sec };
     if (mpOn() && s.mp.clock && s.mp.clock.key === d.key && s.timer.at !== s.mp.clock.at && !s.timer.fired) { s.timer.at = s.mp.clock.at; s.timer.sec = Math.round((s.mp.clock.at - Date.now()) / 1000); }
     const left = Math.max(0, (s.timer.at - Date.now()) / 1000);
-    paintTimer(left); if (d.leave && left <= 1.5) TL.concert.leave();
+    paintTimer(left); if (d.leave && left <= 1.5) { TL.concert.leave(); if (s.carWon && !drawing && !onStage()) { bringHome(); TL.save(); return render(); } }
     if (s.phase === 'planning' && left <= 3.7 && !mpOn() && scoutTarget == null && E.roundType(s.stage, s.round) === 'pvp') TL.ingame.omen(goesAway());
-    if (s.phase === 'combat' && d.last !== false && left <= 1.5 && s.pendingBattle?.away && livePlayer?.over() && s.hp > 0) TL.ingame.goBack(left * 1000); if (drawing) return;
+    if (s.phase === 'combat' && d.last !== false && left <= 1.5 && s.pendingBattle?.away && livePlayer?.over() && s.hp > 0 && !(s.pendingBattle.last && s.pendingBattle.winner === 'E')) TL.ingame.goBack(left * 1000); if (drawing) return;
     if (left > 0 || s.timer.fired || d.last === false) return;
     s.timer.fired = true; try { timeUp(); } catch (e) { console.error(e); }
   }
@@ -2637,6 +2631,7 @@
     if (s.phase === 'combat' && !s.pendingBattle) s.phase = s.mp && !s.mp.ended && s.pendingBattle == null && E.roundType(s.stage, s.round) === 'pvp' ? 'mpwait' : 'planning';
     const need = xpNeed(s.level); const tr = TRS(s.board); const type = E.roundType(s.stage, s.round);
     if (scoutTarget != null && !s.bots?.[scoutTarget]) scoutTarget = null;
+    if (s.phase === 'combat' && s.pendingBattle?.kind === 'pvp' && scoutTarget === s.pendingBattle.opp) scoutTarget = null; // the player fought right now stands in this very fight: that field is the one to see
     const scoutBot = scoutTarget == null ? null : s.bots[scoutTarget];
     const scoutBoard = scoutBot ? (scoutBot.alive ? botBoard(scoutBot) : (scoutBot.board || []).map(u => ({ ...u, items: (u.items || []).slice() }))) : s.board;
     const scoutBoardRound = scoutBot ? (scoutBot.boardRound || (scoutBot.mirror ? rid() : (E.roundType(s.stage, s.round) === 'carousel' ? (s.prevRid || rid()) : rid()))) : null;
@@ -2649,7 +2644,7 @@
     const enc0 = encOf();
     const live = s.phase === 'combat' && !!liveRes, port = TL.ingame.portrait(), auto = mpOn() || timerOn();
     const oppName = s.phase === 'combat' && s.pendingBattle?.oppName, overlay = s.phase === 'combat' ? '' : phaseHTML();
-    el.innerHTML = `
+    TL.morph(el, `
     <div class="ig ${simImm() ? 'ig-full' : ''} ${port ? 'ig-port' : ''} ph-${s.phase} ${scoutBot ? 'ig-scout' : ''} ${live ? 'ig-live' : ''} ${onStage() ? 'ig-concert' : ''}">
     <div class="ig-stage ig-home"></div>
     ${s.phase === 'combat' ? combatHTML() : ''}
@@ -2706,18 +2701,17 @@
         ${enc0 ? encounterHTML() : ''}
         <div class="panel"><h3>로그 <button class="xs" id="sReview">복기 보기</button></h3><div class="log" id="sLog">${s.log.slice(0, 120).map(l => `<div><b>${l.r}</b><span class="${l.type === 'loss' ? 'red-t' : l.type === 'win' ? 'green-t' : l.type === 'star' ? 'gold-t' : ''}">${TL.esc(l.t)}</span></div>`).join('')}</div></div>
       </div>` : '<div class="tools-deferred tiny">도구 패널을 열면 세부 도구와 기록을 불러와.</div>'}</details>
-    </div>`;
-    if (keepCombat) { const fresh = el.querySelector('.combat-panel'); if (fresh) fresh.replaceWith(keepCombat); }
+    </div>`); if (el.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); // the space bar is for the game, not for the button pressed last
     TL.ingame.attach(el.querySelector('.ig'), render);
     bind(!!keepCombat); choiceTick(); timerTick(true); showTop4();
   }
   /* Damage panel on the right edge: my column, or both side by side; three tabs below */
-  let meterOpen = false, meterBoth = false, meterKind = 0, meterNow = null;
+  let lastFight = null /* its numbers stay readable until the next one */, meterOpen = false, meterBoth = false, meterKind = 0, meterNow = null;
   function paintMeter() {
-    const m = TL.$('#sMeter'); if (!m) return; const on = meterOpen && !!liveRes && S().phase === 'combat'; m.hidden = !on; m.parentElement.classList.toggle('metering', on); TL.$('#sRecap')?.classList.toggle('on', on); if (!on) return;
-    const s = S(), pb = s.pendingBattle || {}, b = s.bots && s.bots[pb.opp], pve = pb.kind === 'pve', both = meterBoth && !pve;
-    const col = (side, name, hp, lv, pic) => `<div class="dm-col"><header><span class="dm-pic" style="background-image:url(${pic})"></span><b>${hp}</b><em>${lv}</em><p>${TL.esc(name)}<small>${TL.battle.METER[meterKind]}</small></p></header><div class="dm-list">${TL.battle.meterHTML(liveRes, meterNow, side, meterKind)}</div></div>`;
-    m.innerHTML = `${pve ? '' : `<button type="button" class="hb dm-wide" aria-label="상대 피해량 ${both ? '닫기' : '보기'}">${both ? '›' : '‹'}</button>`}${both ? col('E', b?.name || '', b?.hp ?? 0, b?.level || '', avatar(b || {})) : ''}${col('P', (s.mp && s.mp.name) || TL.state.settings.playerName || '나', Math.max(0, s.hp), s.level, avatar())}<nav>${TL.battle.METER.map((t, i) => `<button type="button" class="hb k${i} ${i === meterKind ? 'on' : ''}" data-dm="${i}" title="${t}" aria-label="${t}"><i></i></button>`).join('')}</nav>`;
+    const m = TL.$('#sMeter'); if (!m) return; const res = liveRes || lastFight?.res, on = meterOpen;  m.hidden = !on; m.parentElement.classList.toggle('metering', on); TL.$('#sRecap')?.classList.toggle('on', on); if (!on) return;
+    const s = S(), pb = s.pendingBattle || lastFight?.pb || {}, b = s.bots && s.bots[pb.opp], pve = pb.kind === 'pve', both = meterBoth && !pve && !!res;
+    const col = (side, name, hp, lv, pic) => `<div class="dm-col"><header><span class="dm-pic" style="background-image:url(${pic})"></span><b>${hp}</b><em>${lv}</em><p>${TL.esc(name)}<small>${TL.battle.METER[meterKind]}</small></p></header><div class="dm-list">${res ? TL.battle.meterHTML(res, meterNow, side, meterKind) : ''}</div></div>`;
+    m.innerHTML = `${pve || !res ? '' : `<button type="button" class="hb dm-wide" aria-label="상대 피해량 ${both ? '닫기' : '보기'}">${both ? '›' : '‹'}</button>`}${both ? col('E', b?.name || '', b?.hp ?? 0, b?.level || '', avatar(b || {})) : ''}${col('P', (s.mp && s.mp.name) || TL.state.settings.playerName || '나', Math.max(0, s.hp), s.level, avatar())}<nav>${TL.battle.METER.map((t, i) => `<button type="button" class="hb k${i} ${i === meterKind ? 'on' : ''}" data-dm="${i}" title="${t}" aria-label="${t}"><i></i></button>`).join('')}</nav>`;
     m.classList.toggle('both', both); m.querySelectorAll('[data-dm]').forEach(x => x.onclick = () => { meterKind = +x.dataset.dm; paintMeter(); }); const w = m.querySelector('.dm-wide'); if (w) w.onclick = () => { meterBoth = !meterBoth; paintMeter(); };
   }
   function combatHTML() {
@@ -2735,7 +2729,7 @@
       { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', hp: Math.max(0, s.hp), alive: s.hp > 0, level: s.level },
       ...s.bots.map((b, i) => ({ ...b, i }))
     ].sort((a, b) => (b.alive - a.alive) || b.hp - a.hp);
-    return `<div class="hud-score ${meterOpen && liveRes && s.phase === 'combat' ? 'metering' : ''}"><i></i><i></i><i></i><button type="button" class="hb hc-recap" id="sRecap" title="피해량" aria-label="피해량"></button><button type="button" class="hb hc-people" id="sPeople" title="플레이어" aria-label="플레이어"></button><div id="sMeter" ${meterOpen && liveRes && s.phase === 'combat' ? '' : 'hidden'}></div><div class="hc">${rows.map(r => {
+    return `<div class="hud-score ${meterOpen ? 'metering' : ''}"><i></i><i></i><i></i><button type="button" class="hb hc-recap" id="sRecap" title="피해량" aria-label="피해량"></button><button type="button" class="hb hc-people" id="sPeople" title="플레이어" aria-label="플레이어"></button><div id="sMeter" ${meterOpen ? '' : 'hidden'}></div><div class="hc">${rows.map(r => {
       const possible = !r.me && r.alive && candidates.has(r.i), hp = r.alive ? r.hp : 0;
       const selected = r.me ? scoutTarget == null : scoutTarget === r.i;
       const label = r.me ? '내 전장으로 돌아가기' : (r.name + ' 정찰');
@@ -2911,7 +2905,7 @@
   }
   function phaseHTML() {
     const s = S();
-    if (s.phase === 'over') return s.overView === 'watch' ? '' : s.placement > 1 && s.overView !== 'end' ? TL.hud.elimination(s.placement) : standingsHTML();
+    if (s.phase === 'over') return s.overView === 'watch' ? '' : s.overView !== 'end' ? TL.hud.elimination(s.placement, s.bots.filter(b => b.alive).length > 1) : standingsHTML();
     if (s.phase === 'encounter') return '';
     if (s.phase === 'mpwait') return mpWaitHTML();
     if (s.phase === 'mpnext') return `<div class="panel"><h3>${rid()} 라운드 종료 — 다음 단계 대기</h3><div class="small">다른 플레이어의 전투·선택이 끝나면 로비 전체가 함께 다음 라운드로 넘어가.</div></div>`;
@@ -3032,12 +3026,12 @@
   function selHTML() {
     const s = S(), u = findU(sel); if (looked && looked.car !== (s.phase === 'carousel')) { if (looked.id && !liveRes && looked.u.side === 'P') { const own = s.board.find(x => x.pos === looked.u.startPos); looked = null; if (own) { sel = own.id; return selHTML(); } } if (!looked?.id && !looked?.see || looked.id && !liveRes || looked.see && looked.see !== seeKey()) looked = null; }
     if (looked) return TL.hud.unitCard(looked.u, { live: looked.id ? liveStat(liveRes.frames[Math.max(0, (livePlayer?.at() || 1) - 1)], looked.id) : looked.live }); if (!u) return '';
-    return TL.hud.unitCard(u, { live: s.board.includes(u) && teamStat(s.board, u.id, { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }), sell: `판매 ${TL.ui.coin(E.sellValue(TL.data.champ(u.champ).cost, u.star))}`, button: baseId(u.champ) === 'sona' && s.phase === 'planning' && s.board.includes(u) ? (u.champ === 'sona' ? '밴드 고르기' : '밴드 바꾸기') : '' });
+    return TL.hud.unitCard(u, { live: s.board.includes(u) && teamStat(s.board, u.id, { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }), button: baseId(u.champ) === 'sona' && s.phase === 'planning' && s.board.includes(u) ? (u.champ === 'sona' ? '밴드 고르기' : '밴드 바꾸기') : '' });
   }
   function bind(keptCombat) {
     const s = S();
     const q = (id, fn) => { const e = TL.$(id); if (e) e.onclick = fn; };
-    { const t = TL.$('#sTools'); if (t) t.addEventListener('toggle', () => { const opened = t.open; if (opened && !toolsOpen) { toolsOpen = true; render(); } else toolsOpen = opened; }); }
+    { const t = TL.$('#sTools'); if (t) t.ontoggle = () => { const opened = t.open; if (opened && !toolsOpen) { toolsOpen = true; render(); } else toolsOpen = opened; }; }
     q('#sToolsOpen', () => { toolsOpen = true; render(); });
     q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
     q('#sBattleDone', finishBattle);
@@ -3046,7 +3040,7 @@
     TL.$$('[data-scout]').forEach(b => b.onclick = () => scout(+b.dataset.scout));
     TL.$$('[data-scout-self]').forEach(b => b.onclick = () => scout(null));
     q('#sGoField', () => scout(S().phase === 'encounter' || scoutTarget == null && away === rid() ? 'stage' : 'self')); q('#sTraitMore', () => { traitPage++; render(); });
-    q('#sRecap', () => { if (!liveRes) return TL.toast('전투 중에 볼 수 있어.'); meterOpen = !meterOpen; paintMeter(); }); q('#sPeople', () => { meterOpen = false; paintMeter(); }); paintMeter();
+    const tab = open => { meterOpen = open; if (sel || looked) { sel = looked = null; render(); } else paintMeter(); }; /* the champion's window stands over the list: a tab closes it */ q('#sRecap', () => tab(true)); q('#sPeople', () => tab(false)); paintMeter();
     const arena = TL.$('#sArena');
     if (arena && liveRes && !keptCombat) { startTrip = !liveRes.shown; playFight(); if (liveRes.shown) livePlayer.finish(); liveRes.shown = true; }
     q('#sTarget', openPlanner); q('#sGear', openSettings); q('#sUnlockTrack', () => { unlockOpen = !unlockOpen; render(); }); TL.$$('[data-uk]').forEach(b => b.onclick = () => { unlockTab = b.dataset.uk; render(); }); q('#sFight', fight); q('#sRoll', reroll); q('#sXp', buyXp); bind19();
@@ -3071,7 +3065,7 @@
     const isObj = id => String(id || '').startsWith('obj:'), isAnvil = id => String(id || '').startsWith('anvil:'), drop = (d, t) => { if ((isObj(t.uid) || isAnvil(t.uid)) && ['item', 'cons'].includes(d.kind)) return; if (d.kind === 'cons') return t.uid ? dropCons(d.cons, t.uid) : undefined; if (d.uid === 'meep') return; if (isAnvil(d.uid)) return t.zone === 'bench' ? moveAnvil(d.uid, t.slot) : undefined; if (isObj(d.uid)) return t.zone === 'board' ? moveObj(d.uid, t.pos) : undefined; if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return; return s.items[+d.idx] === d.item ? equipFromBench(+d.idx, t.uid) : undefined; } };
     TL.ingame.wearer(uid => uid ? findU(uid) : null);
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
-    const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [];
+    const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [], out = s.phase === 'over' && s.hp <= 0; // out: nobody is left on the player's own field
     const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live || stage), view = homeStage.view;
     const viewBot = scoutTarget == null ? null : s.bots[scoutTarget];
     if (viewBot) {
@@ -3082,22 +3076,23 @@
       units3d.push(...TL.ingame.bench(benchEl, enemyBench, view, { flip: true, readOnly: true })); benchEl.onclick = e => { const i = e.target.closest('.slot.occ')?.dataset.slot, u = i && enemyBench[i]; if (u) show({ k: 'sb' + i, see: seeKey(), u: { items: [], ...u } }); };
     } else {
       const act = { selected: sel, onDrop: busy ? null : drop, onRemove: busy ? null : sell };
-      if (!live) units3d.push(...TL.ingame.board(boardEl, s.board, view, { ...act, objects: s.phase === 'over' ? [] : syncObjs(), onRemove: busy ? null : id => { if (!isObj(id)) sell(id); }, onClick: busy ? null : click }));
-      units3d.push(...TL.ingame.bench(benchEl, s.bench, view, { ...act, meeps: s.meeps || 0, anvils: (s.anvils || []).filter(a => a.slot != null).map(a => ({ ...a, name: ANVIL[a.kind] })), onClick: busy ? null : click }));
+      if (live) TL.morph(boardEl, ''); else units3d.push(...TL.ingame.board(boardEl, out ? [] : s.board, view, { ...act, objects: s.phase === 'over' ? [] : syncObjs(), onRemove: busy ? null : id => { if (!isObj(id)) sell(id); }, onClick: busy ? null : click }));
+      units3d.push(...TL.ingame.bench(benchEl, out ? [] : s.bench, view, { ...act, meeps: s.meeps || 0, anvils: (out ? [] : s.anvils || []).filter(a => a.slot != null).map(a => ({ ...a, name: ANVIL[a.kind] })), onClick: busy ? null : click }));
     }
-    TL.$('.ig-golds').innerHTML = TL.ingame.gold(view, s.gold, viewBot ? viewBot.gold || 0 : null);
+    TL.morph(TL.$('.ig-golds'), TL.ingame.gold(view, s.gold, viewBot ? viewBot.gold || 0 : null));
     const count = TL.$('.ig-count'), used = usedTeamSlots(s.board), max = maxTeamSlots();
-    if (s.phase === 'planning' && !viewBot) { count.hidden = false; count.innerHTML = `<i></i>${used}/${max}`; count.classList.toggle('over', used > max); }
+    if (s.phase === 'planning' && !viewBot) { count.hidden = false; TL.morph(count, `<i></i>${used}/${max}`); count.classList.toggle('over', used > max); count.classList.toggle('free', used < max); }
     if (!live && !viewBot && s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve') { const list = pveBoard(); units3d.push(...TL.ingame.monsters(boardEl, list, view)); TL.$$('.ig-mon', boardEl).forEach(n => n.onclick = () => { const m = list[+n.dataset.mon].monster; show({ k: 'm' + n.dataset.mon, see: seeKey(), u: { monster: true, name: m.name, star: 1, items: [] }, live: { hp: m.hp, maxHp: m.hp, mana: 0, maxMana: 0, ad: m.ad, adp: 0, ap: 0, armor: m.armor, mr: m.mr, as: m.as, crit: m.crit || 0, vamp: 0, amp: 0, dr: 0, regen: 0, range: m.range || 1 } }); }); }
     { // both players' tacticians; the opponent's is here during a fight or while scouting
       const at = viewBot ? scoutTarget : live && s.pendingBattle?.kind !== 'pve' ? s.pendingBattle?.oppIndex ?? s.bots.findIndex(b => b.name === s.pendingBattle?.oppName) : -1, bot = s.bots?.[at];
       const card = (x, hp, color) => ({ tac: x.tac, name: x.name || '상대', level: x.level || 1, hp, color });
       const own = live && livePlayer && !viewBot;
-      units3d.push(...TL.ingame.tacticians(own ? livePlayer : homeStage.d3, own ? livePlayer.view : view, own ? TL.$('#sArena .ar-field') : homeStage.field, card({ tac: TL.tactician.mine(), name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', level: s.level }, s.hp, 0), bot && card(bot, bot.hp, at + 1)));
+      units3d.push(...TL.ingame.tacticians(own ? livePlayer : homeStage.d3, own ? livePlayer.view : view, own ? TL.$('#sArena .ar-field') : homeStage.field, !out && card({ tac: TL.tactician.mine(), name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', level: s.level }, s.hp, 0), bot && card(bot, bot.hp, at + 1)));
     }
     if (startTrip && live && !viewBot && livePlayer) { const pb = s.pendingBattle; startTrip = false; if (pb?.go - Date.now() > 4000) pb.kind === 'pve' ? null : TL.ingame.travel(!!pb.away); }
     if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
-    TL.ingame.orbs(viewBot ? [] : s.orbs || [], openOrb);
+    TL.ingame.ring(!live && !viewBot && !wasStage ? sel : null);
+    TL.ingame.orbs(viewBot || wasStage || live && s.pendingBattle?.away ? [] : s.orbs || [], openOrb); // only on the player's own field
     if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, (d, u, uid) => { const own = u ? s.board.find(x => x.pos === u.startPos) : uid && findU(uid); if (!d) return own; if (own && d.kind === 'item' && d.from === 'sim' && s.items[+d.idx] === d.item) equipFromBench(+d.idx, own.id); }, lookFight);
     if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
     { const io = !viewBot && !stage && TRS(s.board).find(x => x.name === 'Ionic Spark' && x.active >= 0), v = live && livePlayer ? livePlayer.view : view; if (io) TL.traitFx.fans(v, 5 + 2 * io.active).forEach((f, i) => units3d.push({ id: 'fan' + i, monster: true, name: '열혈 팬', star: 1, side: i % 2 ? 'P' : 'E', at: f.at, node: f.node })); }
@@ -3121,7 +3116,7 @@
       const d3 = live ? livePlayer : homeStage.d3, field = live ? TL.$('#sArena .ar-field') : homeStage.field, v = live && livePlayer ? livePlayer.view : view;
       starFx.splice(0).forEach(id => { const u = units3d.find(x => x.id === id); if (u && field) { d3?.star(id, TL.traitFx.STAR_MS); TL.traitFx.star(field, v, u.champ, u.at); } });
     }
-    TL.hud.refreshTip(); TL.$('#sSel').innerHTML = selHTML(); q('#sSell', () => sell(sel));
+    TL.hud.refreshTip(); TL.morph(TL.$('#sSel'), selHTML());
     TL.$$('[data-cons]').forEach(b => { b.ondragstart = e => { TL.ingame.onItemDrag(e, b); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'cons', cons: b.dataset.cons })); }; });
     TL.$$('[data-cons-info]').forEach(b => b.onclick = () => {
       const key = b.dataset.consInfo; if (!CONS_KO[key]) return;

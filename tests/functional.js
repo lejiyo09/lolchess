@@ -209,7 +209,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, lv: TL.state.sim.level, xp: TL.state.sim.xp, ph: TL.state.sim.phase, items: TL.state.sim.items.length }));
   ok('라운드 진행 1-2→2-1 + 패시브 XP (2-1에 Lv3 2/6)', sm.r === '2-1' && sm.lv === 3 && sm.xp === 2, JSON.stringify(sm));
   ok('2-1 증강 라운드 진입', sm.ph === 'augment');
-  const orbs = await S(() => { const s = TL.state.sim, all = () => s.gold + s.items.length + s.bench.filter(Boolean).length + Object.values(s.cons || {}).reduce((a, b) => a + (+b || 0), 0) + (s.choices || []).length, n = (s.orbs || []).length, g = all(); [...(s.orbs || [])].forEach(o => { for (let i = 0; i < 9 && !TL.views.sim._api.openOrb(o.id); i++); }); return { n, left: s.orbs.length, more: all() - g }; });
+  const orbs = await S(() => { const s = TL.state.sim, all = () => s.gold + s.items.length + s.bench.filter(Boolean).length + Object.values(s.cons || {}).reduce((a, b) => a + (+b || 0), 0) + (s.choices || []).length, n = (s.orbs || []).length, g = all(); for (let k = 0; k < 40 && s.orbs?.length; k++) [...s.orbs].forEach(o => TL.views.sim._api.openOrb(o.id)); /* gold lies there as coins first */ return { n, left: s.orbs.length, more: all() - g }; });
   ok('PvE 전리품 구슬: 줍기 전에는 필드에, 주우면 보상', orbs.n >= 1 && orbs.left === 0 && orbs.more >= 1, JSON.stringify(orbs));
   ok('증강 선택지 자동 제시 (미리 정해진 등급 순서)', (await page.$$('[data-aug]')).length === 3 && (await S(() => TL.state.sim.augTier)) === 'Gold');
 

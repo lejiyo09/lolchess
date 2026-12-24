@@ -17,7 +17,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig-home .ar-hex{transition:fill .15s,stroke .15s}
 .ig-home .ar-hex.en{visibility:hidden}
 .ig.ig-scout .ig-home .ar-hex.en{visibility:visible}.ig.ig-scout .ig-home .ar-hex.me{visibility:hidden}
-.ig .ar-hex{opacity:0}.ig.is-drag .ar-hex,.ig:has(.gf-board .sel) .ar-hex{opacity:1}
+.ig .ar-hex{opacity:0}.ig.is-drag .ar-hex{opacity:1}
 .ig.is-drag .ig-home .ar-hex.me{stroke:rgba(90,225,240,.9);fill:rgba(40,150,165,.16)}
 .gf-board.ig-stage{pointer-events:none;z-index:3}
 .ig [draggable=true]{-webkit-user-drag:element!important} /* "all:unset" below also drops the browser's own rule for this */
@@ -31,7 +31,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig-tall{position:absolute;left:18%;right:18%;top:var(--head,10%);bottom:30%;pointer-events:auto}
 .ig .hex.empty:hover .ig-hit,.ig .slot:not(.occ):hover .ig-hit{background:rgba(110,220,235,.16)}
 .ig .hex.drop .ig-hit,.ig .slot.drop .ig-hit{background:rgba(110,230,245,.42)}
-.ig .sel .ig-hit{background:radial-gradient(ellipse,rgba(255,214,110,.15) 40%,rgba(255,214,110,.6) 72%,transparent 74%)}
+/* the chosen champion: a pale ring of light at the feet, nothing else on the field */.ig-ring{position:absolute;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cfilter id='g' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3C/defs%3E%3Cpath id='h' d='M50 12 82 31V69L50 88 18 69V31Z' fill='%23bfe9ff22' stroke='%2390d8ff' stroke-width='7' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M50 12 82 31V69L50 88 18 69V31Z' fill='none' stroke='%23e2f6ff' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0/100% 100%}
 .ig .occ::before{content:"";position:absolute;left:17%;right:17%;top:23%;bottom:23%;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 72%)}
 .ig-face{position:absolute;left:50%;top:50%;width:56%;aspect-ratio:1;transform:translate(-50%,-62%);border-radius:50%;overflow:hidden;border:2px solid var(--cc);background:#10191c;box-shadow:0 3px 8px #000a;display:grid;place-items:center;font-size:11px}
 .ig-face img{width:100%;height:100%;object-fit:cover}
@@ -54,7 +54,8 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ub .ub-it .ub-n{position:absolute;left:-50%;right:-50%;top:auto;bottom:calc(-10 * var(--p));text-align:center;font:600 calc(17 * var(--p))/1 var(--font,inherit);color:#f6e77c;font-style:normal;text-shadow:none;-webkit-text-stroke:calc(4 * var(--p)) #05070d;paint-order:stroke fill;pointer-events:none;z-index:1}
 .ig-name{display:none}
 .ig-gold{position:absolute;background:0 0/500% 200% no-repeat;animation:goldin .35s ease-out}@keyframes goldin{from{opacity:0;translate:0 -18%}}
-.ig-count{position:absolute;left:50.3%;top:25.6%;transform:translate(-50%,-50%) scaleY(.82);display:flex;align-items:center;gap:.16em;font-size:calc(104px * var(--u));font-weight:900;letter-spacing:-.02em;color:#1b1c0ea6;pointer-events:none}
+.ig-count{position:absolute;left:50.3%;top:25.6%;transform:translate(-50%,-50%) scaleY(.82);display:flex;align-items:center;gap:.16em;font-size:calc(104px * var(--u));font-weight:900;letter-spacing:-.02em;color:#1b1c0e78;pointer-events:none}.ig-count[hidden]{display:none}
+/* a place is still free: blue light on the ground; full: only a dark print */.ig-count.free{--g:linear-gradient(#4a62e8 18%,#2f9dff 62%,#5fd0ff 88%);background:var(--g) text;color:transparent;opacity:.85;filter:drop-shadow(0 0 calc(2px*var(--u)) #a8e4ff) drop-shadow(0 0 calc(7px*var(--u)) #2f7dff99)}.ig-count.free i{background:var(--g)}
 .ig-count i{width:1.12em;height:1.12em;background:currentColor;--p:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_shared/content/textures/icons/t_icon_champs.png);-webkit-mask:var(--p) center/122% no-repeat;mask:var(--p) center/122% no-repeat}
 .ig-count.over{color:#8c1f12c9}
 
@@ -101,7 +102,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .uk-panel li{display:flex;gap:26px;min-height:126px;padding:12px 0;box-sizing:border-box;border-bottom:2px solid #785a28}.uk-panel li:last-child{border:0}.uk-panel li.uk-none{align-items:center;color:#a09b8c;font-size:18px}
 .uk-pic{position:relative;flex:none;width:116px;text-align:center}.uk-pic .cp{width:64px;height:64px;box-sizing:border-box;border:3px solid var(--cc,#785a28);border-radius:0;margin:0 auto 6px;display:block}.uk-pic em{display:block;font-style:normal;font-size:17px;line-height:1.2;color:#cdbe91}
 .uk-lock{position:absolute;left:75px;top:-10px;width:28px;height:28px;background:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_unlocks/content/milestonenotifications/textures/t_unlockindicator_icon_locked.png) center/contain no-repeat}.uk-bar{position:absolute;left:29px;top:49px;width:58px;height:11px;border:1px solid #05090c;box-sizing:border-box;background:#0f3340}.uk-bar b{display:block;height:100%;background:#0ac8b9}
-.uk-tx{position:relative;white-space:normal;word-break:keep-all;flex:1;min-width:0;padding-bottom:26px;font-size:18px;line-height:1.4;color:#cdbe91}.uk-tx u{display:block;text-align:right;text-decoration:none;font-size:16px;font-weight:700;color:#cdbe91}.uk-tx u.low{color:#ff2a1f}.uk-tx b{position:absolute;right:0;bottom:0;font-size:18px;color:#a09b8c}.uk-panel .done .uk-tx b{color:#0ac8b9}
+.uk-tx{position:relative;white-space:normal;word-break:keep-all;flex:1;min-width:0;font-size:18px;line-height:1.4;color:#cdbe91}.uk-tx u{display:block;text-align:right;text-decoration:none;font-size:16px;font-weight:700;color:#cdbe91}.uk-tx u.low{color:#ff2a1f}.uk-tx span{display:block}.uk-tx b{display:block;text-align:right;font-size:18px;color:#a09b8c}.uk-panel .done .uk-tx b{color:#0ac8b9}
 .ig button.uk-tab{position:absolute;right:0;top:0;width:66px;height:203px;background:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_unlocks/content/unlocknub/shared/texture/t_tab_quest_disabled_pc.png) center/100% 100%}.ig button.uk-tab.got{top:203px;background-image:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_unlocks/content/unlocknub/shared/texture/t_tap_unlock_disabled_pc.png)}.ig button.uk-tab.plan:hover{background-image:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_unlocks/content/unlocknub/shared/texture/t_tab_quest_hover_pc.png)}.ig button.uk-tab.got:hover{background-image:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_unlocks/content/unlocknub/shared/texture/t_tap_unlock_hover_pc.png)}.ig button.uk-tab.plan.on{background-image:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_unlocks/content/unlocknub/shared/texture/t_tab_quest_active_pc.png)}.ig button.uk-tab.got.on{background-image:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_unlocks/content/unlocknub/shared/texture/t_tap_unlock_active_pc.png)}
 .ig button.hs-lock{position:absolute;left:1282px;top:9px;width:89px;height:45px;background:var(--t-hud) -409px -284px no-repeat}.ig button.hs-lock.on{background:var(--t-hud) -505px -284px no-repeat}.ig button.hs-lock:hover{filter:brightness(1.25)}
 .ig button.hs-xp{position:absolute;left:15px;top:63px;width:216px;height:78px;padding:13px;background:var(--t-hud) -608px -296px no-repeat}.ig button.hs-xp:hover{background:var(--t-hud) -830px -296px no-repeat}.ig button.hs-xp:active{background:var(--t-hud) -1052px -296px no-repeat}.ig button.hs-xp:disabled{background:var(--t-hud) -1274px -296px no-repeat;color:#8a8a85;cursor:default}
@@ -394,7 +395,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig .itm img,.ig .ig-face img,.ig [draggable] img{-webkit-user-drag:none}
 .ig .held>:is(.ub,.ig-face){translate:var(--dx,0) var(--dy,0);z-index:60}.ig .held{z-index:60!important}.ig .held::before,.ig .held .ig-name{display:none!important}.ig .itm.held{opacity:.25}
 .ig-ghost{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 6px #000a)}.ig-ghost img{width:100%;height:100%;display:block;border-radius:2px}
-.ig{--hex-lit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 2 98 26V74L50 98 2 74V26Z' fill='none' stroke='%23f0a43a' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}.ig .sel .ig-hit{background:var(--hex-lit) 0 0/100% 100%}
+.ig{--hex-lit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 2 98 26V74L50 98 2 74V26Z' fill='none' stroke='%23f0a43a' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
 .ig-tacs{position:absolute;inset:0;pointer-events:none;z-index:30}
 .ig-tac{position:absolute;width:0;height:0}
 .ig-tacpic{position:absolute;left:0;bottom:calc(-8px*var(--u));transform:translateX(-50%);width:calc(64px*var(--u));aspect-ratio:1;border-radius:50%;overflow:hidden;border:2px solid #7ad;background:#0d1a20}.ig-tacpic img{width:100%;height:100%;object-fit:cover}.ig-tac.is3d .ig-tacpic{display:none}
@@ -448,7 +449,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig.ig-concert{background:#0b0718}.ig-concert :is(.gf-board,.ar-field:not(.cc-field)){display:none}
 .cc{z-index:1}.ig .ig-home .cc{left:0;transform:none;width:100%;height:100%}.cc-field{position:absolute;inset:0}
 .cc-bg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000)}
-.cc .ar-3d{z-index:2}.cc-top{position:absolute;inset:0;z-index:3}.cc-top>*{position:absolute;width:0;height:0}
+.cc .ar-3d{z-index:2}.cc-top{position:absolute;inset:0;z-index:3}.cc-floor{position:absolute;inset:0;z-index:1;pointer-events:none}:is(.cc-top,.cc-floor)>*{position:absolute;width:0;height:0}.cc-floor>.tac-portal{width:auto;height:auto}
 .cc-gate{pointer-events:none;scale:1 .7}.cc-gate::before,.cc-gate b{content:"";position:absolute;left:calc(-124px*var(--u));top:calc(-124px*var(--u));width:calc(248px*var(--u));height:calc(248px*var(--u));border-radius:50%}
 .cc-gate::before{box-shadow:inset 0 0 0 calc(5px*var(--u)) #3d46ff66,inset 0 0 calc(26px*var(--u)) #5a49ff99}.cc-gate.cc-mine:not(.on)::before{box-shadow:inset 0 0 0 calc(4px*var(--u)) #ffe58cb3,inset 0 0 calc(22px*var(--u)) #ffd86a66}
 .cc-gate b{display:none;background:conic-gradient(#38b6ff calc(var(--p,1)*1turn - 4deg),#eaffff calc(var(--p,1)*1turn),#0000 0);-webkit-mask:radial-gradient(#0000 64%,#000 65.5%,#000 69%,#0000 70.5%);mask:radial-gradient(#0000 64%,#000 65.5%,#000 69%,#0000 70.5%);filter:drop-shadow(0 0 calc(5px*var(--u)) #2a8bff)}.cc-gate.on b{display:block}.cc-gate[hidden]{display:none}
@@ -456,9 +457,9 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 @keyframes ccbob{to{transform:translateY(calc(-12px*var(--u)))}}
 .ig .cc-u{all:unset;position:absolute;width:0;height:0;cursor:default;--h:calc(92px*var(--u));transform:scale(var(--k,1))}
 .cc-u::after{content:"";position:absolute;left:calc(-44px*var(--u));bottom:calc(-24px*var(--u));width:calc(88px*var(--u));height:calc(170px*var(--u))}
-.cc-ring{position:absolute;left:calc(-42px*var(--u));top:calc(-28px*var(--u));width:calc(84px*var(--u));height:calc(56px*var(--u));box-sizing:border-box;border-radius:50%;border:calc(8px*var(--u)) solid color-mix(in srgb,var(--cc) 62%,#0000);box-shadow:0 0 calc(5px*var(--u)) var(--cc)}
-.cc-u:disabled .cc-ring{display:none}.cc-u:is(:hover,:focus-visible):not(:disabled) .cc-ring{border-color:var(--cc);box-shadow:0 0 calc(16px*var(--u)) #fff}
-.cc-u.cost-1{--cc:#8a86a6}.cc-u.cost-2{--cc:#1f9a3c}
+.cc-ring{transform:scale(var(--k,1))}.cc-ring::before{content:"";position:absolute;left:calc(-42px*var(--u));top:calc(-28px*var(--u));width:calc(84px*var(--u));height:calc(56px*var(--u));box-sizing:border-box;border-radius:50%;border:calc(8px*var(--u)) solid color-mix(in srgb,var(--cc) 62%,#0000);box-shadow:0 0 calc(5px*var(--u)) var(--cc)}
+.cc-ring[hidden]{display:none}.cc-ring.lit::before{border-color:var(--cc);box-shadow:0 0 calc(16px*var(--u)) #fff}
+:is(.cc-u,.cc-ring).cost-1{--cc:#8a86a6}:is(.cc-u,.cc-ring).cost-2{--cc:#1f9a3c}
 .cc-pic{position:absolute;left:calc(-37px*var(--u));bottom:calc(-6px*var(--u));width:calc(74px*var(--u));height:calc(74px*var(--u));box-sizing:border-box;border-radius:50%;overflow:hidden;border:calc(3px*var(--u)) solid var(--cc);background:#10191c}.cc-pic img{width:100%;height:100%;object-fit:cover}.is3d>.cc-pic{display:none}
 .cc-tag{position:absolute;z-index:1;left:calc(-16px*var(--u));bottom:calc(76px*var(--u));display:grid;gap:calc(5px*var(--u));pointer-events:none}.is3d>.cc-tag{bottom:calc(80px*var(--u))}
 .cc-eye{display:block;width:calc(32px*var(--u));height:calc(29px*var(--u));background:url(https://raw.communitydragon.org/16.24/game/assets/ux/tft/tft_unitinfo_texture_atlas.png) calc(-351px*var(--e)) calc(-2px*var(--e))/calc(512px*var(--e)) auto no-repeat;--e:calc(var(--u)*.696)}
@@ -475,7 +476,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .uc{position:relative;width:calc(251px*var(--g));height:calc(780px*var(--g));color:#f0e6d2}.uc>*,.uc-cell>*,.uc-st>*{position:absolute;display:block}
 .uc-art{overflow:hidden}.uc-art img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}.uc-art::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#050a0cd9 12%,#050a0c66 48%,#0000 70%)}
 .ig .uc-tr{display:flex;align-items:center;gap:calc(6px*var(--g));font-size:calc(17px*var(--g));text-shadow:0 1px 2px #000}.uc-tr :is(img,b){width:calc(24px*var(--g));height:calc(24px*var(--g))}
-.uc-name{font-size:calc(20px*var(--g));font-weight:700;line-height:calc(31px*var(--g));white-space:nowrap;overflow:hidden}.uc-cost{font-size:calc(18px*var(--g));font-weight:700;line-height:calc(20px*var(--g));text-align:center}
+.uc-name{font-size:calc(20px*var(--g));font-weight:700;line-height:calc(31px*var(--g));white-space:nowrap;overflow:hidden}.uc-cost .coin{font-size:inherit}.uc-cost{font-size:calc(18px*var(--g));font-weight:700;line-height:calc(20px*var(--g));text-align:center}
 .uc-bar{font-size:calc(14px*var(--g));font-weight:700;line-height:calc(20px*var(--g));text-align:center;text-shadow:0 1px 1px #000,0 0 2px #000}
 .uc-cell img{inset:0;width:100%!important;height:100%!important;border:0!important;border-radius:0!important;object-fit:cover}.uc-cell>i{pointer-events:none}
 .uc-small{font-size:calc(14px*var(--g));line-height:calc(18px*var(--g));text-align:center;color:#cdbe91;white-space:nowrap}
@@ -489,12 +490,23 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .uh{position:absolute;left:calc(50% + 240px*var(--u));top:calc(50cqh + 208px*var(--u));z-index:21;display:flex;align-items:center;width:calc(420px*var(--u));height:calc(122px*var(--u));box-sizing:border-box;padding:calc(10px*var(--u)) calc(14px*var(--u)) calc(26px*var(--u));gap:calc(16px*var(--u));background:#0a1418e0;border:calc(1.500px*var(--u)) solid #8b7240;border-radius:calc(8px*var(--u));color:#f0e6d2;font-size:calc(17px*var(--u));line-height:1.35;pointer-events:none;animation:uhIn 4s var(--at,0ms) both}@keyframes uhIn{0%{opacity:0;translate:0 14px}4%,93%{opacity:1;translate:0}to{opacity:0}}
 .uh p{margin:0;padding-top:calc(12px*var(--u))}.uh p>*{display:block}.uh-p{position:relative;flex:none;width:calc(70px*var(--u));height:calc(70px*var(--u))}.ig .uh-p>:is(.cp,img):first-child{width:100%;height:100%;border-radius:0;border-width:calc(2px*var(--u))}.uh small{position:absolute;left:calc(4px*var(--u));bottom:calc(6px*var(--u));width:calc(82px*var(--u));text-align:center;font-size:calc(14px*var(--u));white-space:nowrap;overflow:hidden}
 .uh-p i{position:absolute;left:0;right:0;bottom:0;height:calc(7px*var(--u));background:linear-gradient(90deg,#2fd9e6 var(--p),#031116 0)}.uh-p u{position:absolute;right:calc(-10px*var(--u));top:calc(-10px*var(--u));width:calc(26px*var(--u));height:calc(26px*var(--u));background:url(https://raw.communitydragon.org/16.24/game/assets/ux/tft/teamplanner/teameditor/unlockableindicator_locked.png) 0 0/100% 100%}
-.uc-role,.ig .uc-btn{box-sizing:border-box;text-align:center;font-size:calc(16px*var(--g));line-height:calc(36px*var(--g))!important;color:#a09f54}.ig :is(.uc-btn,.uc-sell){all:unset;position:absolute;cursor:pointer;text-align:center;box-sizing:border-box}.ig .uc-btn{font-size:calc(16px*var(--g));color:#f0e6d2}
-.ig .uc-sell{font-size:calc(20px*var(--g));font-weight:700;line-height:calc(50px*var(--g));color:#f0e6d2}:is(.uc-btn,.uc-sell,.el button):hover{filter:brightness(1.35)}.uc-sell .coin{font-size:inherit}
+.uc-role,.ig .uc-btn{box-sizing:border-box;text-align:center;font-size:calc(16px*var(--g));line-height:calc(36px*var(--g))!important;color:#a09f54}.ig .uc-btn{all:unset;position:absolute;cursor:pointer;text-align:center;box-sizing:border-box}.ig .uc-btn{font-size:calc(16px*var(--g));color:#f0e6d2}
+:is(.uc-btn,.el button):hover{filter:brightness(1.35)}
 
-.ig:has(.el) :is(.ig-stage,.ig-home){filter:grayscale(1) brightness(.6)}.ig .ig-overlay>.el{position:absolute;left:50%;top:50%;zoom:1;width:calc(640px*var(--g));height:calc(256px*var(--g));padding:0!important;border:0!important;background:none!important;box-shadow:none;transform:translate(-50%,calc(-252px*var(--g)))}
-.el>*{position:absolute;display:block}.el-t,.el-r{text-align:center;color:#f0e6d2;font-weight:700;text-shadow:0 2px 6px #000}.el-t{font-size:calc(26px*var(--g));line-height:calc(40px*var(--g))}.el-r{font-size:calc(52px*var(--g));line-height:calc(60px*var(--g))}
-.ig .el button{all:unset;position:absolute;cursor:pointer;text-align:center;font-size:calc(24px*var(--g));font-weight:700;line-height:calc(68px*var(--g));color:#f0e6d2}
+.ig:has(.el) :is(.ig-stage,.ig-home){filter:grayscale(1) brightness(.6)}.ig:has(.el.won) :is(.ig-stage,.ig-home){filter:brightness(.6)}.ig.fallen :is(.ig-stage,.ig-home){filter:grayscale(1)}.ig.fallen :is(#sShopPanel,.ig-shop,.hs){visibility:hidden}.ig .ig-overlay>.el{position:absolute;left:50%;top:50%;zoom:1;width:calc(640px*var(--g));height:calc(256px*var(--g));padding:0!important;border:0!important;background:none!important;box-shadow:none;transform:translate(-50%,calc(-369px*var(--g)))}
+.el>*{position:absolute;display:block}.el-t,.el-r{text-align:center;color:#f0e6d2;font-weight:700;text-shadow:0 2px 6px #000}.el-t{color:#d9c08c}.el-t{font-size:calc(26px*var(--g));line-height:calc(40px*var(--g))}.el-r{font-size:calc(52px*var(--g));line-height:calc(60px*var(--g))}
+.ig .el button{all:unset;position:absolute;cursor:pointer;text-align:center;box-sizing:border-box;border:calc(3px*var(--g)) solid #209eca;background:linear-gradient(#123350,#153a5c);font-size:calc(22px*var(--g));font-weight:700;line-height:calc(46px*var(--g));color:#cfe6ee}.ig .el #sWatch{border-color:#cfb58c;background:#0f151d;color:#cdbe91}
+.el-w{text-align:center;color:#f0f0f0;font-weight:700;font-size:calc(42px*var(--g));line-height:calc(60px*var(--g));text-shadow:0 2px 6px #000}
+.ig>.el.waits{position:absolute;left:50%;top:50%;width:calc(640px*var(--g));height:calc(256px*var(--g));transform:translate(-50%,calc(-552px*var(--g)));z-index:30;pointer-events:none;animation:el-in .25s}@keyframes el-in{from{opacity:0}}
+.el .el-ring,.el .el-flow,.el .el-sparks,.el .el-flare{pointer-events:none}
+.el-ring{left:calc(166px*var(--g));top:calc(-25px*var(--g));width:calc(308px*var(--g));height:calc(308px*var(--g));-webkit-mask:linear-gradient(#000,#0000 42% 58%,#000);mask:linear-gradient(#000,#0000 42% 58%,#000);animation:el-ring .5s .2s both}
+.el-ring i{position:absolute;inset:0;background:url(https://raw.communitydragon.org/16.24/game/assets/ux/tft/mograph/announcements/tft_victorybanner_ticks.png) 0 0/100% 100%;opacity:.45;animation:el-turn 24s linear infinite}
+@keyframes el-ring{0%{transform:scale(2);opacity:0}7%{transform:scale(1.6)}19%{transform:scale(1.26)}25%{opacity:1}38%{transform:scale(1.07)}57%{transform:scale(1.02)}to{transform:none;opacity:1}}@keyframes el-turn{to{transform:rotate(360deg)}}
+.el-flow{left:calc(66px*var(--g));top:0;width:calc(508px*var(--g));height:calc(256px*var(--g));background:url(https://raw.communitydragon.org/16.24/game/assets/maps/particles/tft/tft_flowingmagic_horizontal.png) 0 50%/83% 167% repeat-x,#17a3ff;background-blend-mode:multiply;mix-blend-mode:screen;-webkit-mask:radial-gradient(50% 24% at 50% 58%,#000 40%,#0000);mask:radial-gradient(50% 24% at 50% 58%,#000 40%,#0000);animation:el-flow 3s linear infinite}@keyframes el-flow{to{background-position:calc(422px*var(--g)) 50%,0 0}}
+.el-sparks{inset:0}.el-sparks i{position:absolute;left:calc(var(--x)*1px*var(--g));top:calc(176px*var(--g));width:calc(15px*var(--g));height:calc(15px*var(--g));background:url(https://raw.communitydragon.org/16.24/game/assets/ux/tftmobile/particles/env_mb_brazierfire_ash_01.png) calc(var(--f)*100%) 0/200% 200%;mix-blend-mode:screen;opacity:0;animation:el-spark 1s var(--t) cubic-bezier(.1,.6,.4,1)}
+@keyframes el-spark{0%{opacity:0}15%,70%{opacity:1}to{opacity:0;transform:translate(calc(var(--dx)*1px*var(--g)),calc(var(--dy)*1px*var(--g))) scale(.1)}}
+.el-flare{left:calc(128px*var(--g));top:calc(36px*var(--g));width:calc(308px*var(--g));height:calc(308px*var(--g));background:url(https://raw.communitydragon.org/16.24/game/assets/ux/tft/mograph/tft_turbo_xphud_flare.png) 0 0/100% 100%;mix-blend-mode:screen;opacity:0;animation:el-flare 1s .2s}
+@keyframes el-flare{0%{opacity:0}20%{opacity:1}48%{opacity:.92}87%{opacity:.44}to{opacity:0;transform:translateX(calc(-115px*var(--g))) rotate(25deg) scale(1.1)}}
 
 .t4{position:absolute;inset:0;z-index:60;overflow:hidden;background:#0a0560;animation:t4fade .25s}@keyframes t4fade{from{opacity:0}}
 .t4-in{height:max(100cqh,56.25cqw);top:50%;transform:translate(-50%,-50%)}.t4-sky{position:absolute;inset:0;width:100%;height:100%}
@@ -520,7 +532,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .tr-tip .tr-ch.em{--cc:#38474a}.tr-tip .tr-ch.em .ii{width:100%;height:100%;border:0;border-radius:0}.tr-tip .tr-ch.em:not(.on) .ii{filter:grayscale(1) brightness(.7)}
 .tr-flip{all:unset;display:block;box-sizing:border-box;width:calc(100% - 20px);margin:12px 10px 4px;padding:9px;text-align:center;cursor:pointer;border:2px solid #b98b3e;background:linear-gradient(#53331a,#3a220f);color:#e5cfa0;font-size:1.05em;font-weight:600}.tr-flip:hover{filter:brightness(1.25)}
 .it-tip.cs-tip{width:calc(354px*var(--tu,1));min-width:270px;max-width:none;box-sizing:border-box;padding:10px 14px 14px;font-size:max(13px,calc(17px*var(--tu,1)))}
-.cs-h{display:flex;align-items:center;gap:7px;padding-bottom:9px;border-bottom:1px solid #2c3f44}.cs-h b{font-weight:600}.cs-h .tr-lock{width:24px;height:24px}.cs-h span{margin-left:auto;color:#cdbe91}.cs-t{padding:9px 0}.cs-u{position:relative;padding-top:9px;border-top:1px solid #2c3f44}.cs-u p{display:flex;justify-content:space-between;margin:0 0 9px}.cs-u em{font-style:normal;color:#cdbe91}.cs-u em.no{color:#c8232c}.cs-u>b{display:block;text-align:right;margin-top:8px;font-weight:600}
+.cs-h{display:flex;align-items:center;gap:7px;padding-bottom:9px;border-bottom:1px solid #2c3f44}.cs-h b{font-weight:600}.cs-h .tr-lock{width:24px;height:24px}.cs-h span{margin-left:auto;color:#cdbe91}.cs-t{padding:9px 0}.cs-u{position:relative;padding-top:9px;border-top:1px solid #2c3f44}.cs-u p{display:flex;justify-content:space-between;margin:0 0 9px}.cs-u em{font-style:normal;color:#cdbe91}.cs-u em.no{color:#c8232c}.cs-u>span{display:block}.cs-u>b{display:block;text-align:right;margin:8px 0 6px;font-weight:600}
 .it-ft.hint{color:#8c8a7c;font-size:.92em}
 .role-ic{width:1.35em;height:1.35em;vertical-align:-.3em;margin-right:.35em}
 
@@ -555,7 +567,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .sc-soon{position:absolute;inset:-12px;background:70% 30%/70% auto;filter:blur(9px)}.sc-art img{position:relative}.sc-art img.fb{background:#0b1215}
 
 /* ==== 2.57.0: loot orbs (js/orbs.js). Shape, colours and timing from recorded games; the question marks are the client's pictures ==== */
-.ig-orbs,.ar-orbfx{position:absolute;inset:0;pointer-events:none;z-index:28}.ar-orbfx{z-index:12}
+.ar-floorfx{position:absolute;inset:0;pointer-events:none;z-index:0}.ig-orbs,.ar-orbfx{position:absolute;inset:0;pointer-events:none;z-index:28}.ar-orbfx{z-index:12}
 .ig button.orb{all:unset;position:absolute;width:0;height:0;pointer-events:none}
 .orb i,.orb::before{content:"";position:absolute;left:calc(-28.5px*var(--u));top:calc(-52px*var(--u));width:calc(57px*var(--u));height:calc(57px*var(--u));box-sizing:border-box;border-radius:50%;cursor:pointer;pointer-events:auto}
 .orb::before{top:calc(-4px*var(--u));height:calc(16px*var(--u));background:radial-gradient(closest-side,#000a,#0000);pointer-events:none}
@@ -579,11 +591,12 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig .slot.occ.unit-in::before,.ig .slot.occ.unit-in::after{content:"";position:absolute;pointer-events:none;left:50%}
 .ig .slot.occ.unit-in::before{inset:auto auto -6% 50%;width:118%;height:72%;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,#fffbd8e6,#ffe98ab3 60%,#fff6bfe6 80%,#ffe98a00);animation:unitIn .75s var(--in) ease-out both}@keyframes unitIn{from{transform:scale(.7);opacity:1}40%{opacity:1}to{transform:scale(1.12);opacity:0}}
 .ig .slot.occ.unit-in::after{z-index:2;bottom:30%;width:calc(5px*var(--u));height:calc(5px*var(--u));border-radius:50%;background:#fff27a;box-shadow:0 0 6px #ffe23a,calc(-24px*var(--u)) calc(12px*var(--u)) 0 #ffe95a,calc(20px*var(--u)) calc(-10px*var(--u)) 0 -1px #fff4a0;animation:unitBit .9s var(--in) ease-out both}@keyframes unitBit{to{transform:translateY(calc(-64px*var(--u)));opacity:0}}
-.orb-coin{position:absolute;width:0;height:0}.orb-coin>*{position:absolute}
+.orb-coin{--r:0deg;position:absolute;width:0;height:0}.orb-coin>*{position:absolute}
 .orb-coin b{left:calc(-19px*var(--u));top:calc(-19px*var(--u));width:calc(38px*var(--u));height:calc(38px*var(--u));border-radius:50%;background:url(https://raw.communitydragon.org/16.24/game/assets/maps/particles/tft/coin.png) 51% 48%/140% #e8b730;box-shadow:0 0 calc(12px*var(--u)) calc(3px*var(--u)) #ffc93ab0;animation:coinUp .7s both}
 @keyframes coinUp{from{transform:translateY(calc(-26px*var(--u))) rotate(var(--r)) scale(.7,.5)}45%{transform:translateY(calc(-74px*var(--u))) rotate(calc(var(--r) + 50deg)) scale(1,.8);animation-timing-function:ease-in}to{transform:rotate(calc(var(--r) + 110deg)) scale(1,.6)}}
 .orb-coin u{left:calc(-13px*var(--u));bottom:calc(-6px*var(--u));width:calc(26px*var(--u));height:calc(230px*var(--u));background:linear-gradient(#ffe93b00,#ffee2f 30%,#fff35a);clip-path:polygon(50% 0,100% 97%,50% 100%,0 97%);transform-origin:50% 100%;opacity:0;animation:orbBeam .42s .7s}
-.orb-coin.go b{transition:scale .26s;scale:.45}
+.orb-coin.go b{animation:none;transform:none}.orb-coin.go u{animation-delay:0s}
+.ig button.orb.orb-coin{position:absolute;width:0;height:0}.orb-coin.orb b{bottom:auto;clip-path:none;opacity:1;cursor:pointer;pointer-events:auto;animation:orbFloat 2.4s ease-in-out infinite alternate;transform:none}.orb-coin.orb.new b{animation:coinUp .7s var(--age) both}
 
 /* ==== 2.57.0: tacticians (js/tactician.js): portals, the boom, the emote wheel ==== */
 .tac-portal{position:absolute;z-index:3;pointer-events:none;border-radius:50%;box-shadow:0 0 calc(22px*var(--u)) calc(5px*var(--u)) #2a8cff8c;animation:tacOpen .17s cubic-bezier(.3,1.5,.6,1)}.tac-portal.shut{animation:tacOpen .22s ease-in reverse both}@keyframes tacOpen{from{transform:scale(.18);opacity:.3}}
@@ -595,6 +608,12 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig .tac-wheel button.hb:nth-child(1){top:calc(-72px*var(--u))}.ig .tac-wheel button.hb:nth-child(2){left:calc(118px*var(--u))}.ig .tac-wheel button.hb:nth-child(3){top:calc(72px*var(--u))}.ig .tac-wheel button.hb:nth-child(4){left:calc(-118px*var(--u))}
 /* what traits put under the units: spotlight, Bias stage, reach of an instrument */
 .fx-spot,.fx-heart,.fx-reach{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.fx-hearts{position:absolute;inset:0}
+.fx-tie{position:absolute;height:0;transform-origin:0 0;pointer-events:none;transition:left .28s linear,top .28s linear,width .28s linear,transform .28s linear}.fx-tie[hidden]{display:none}
+.fx-tie>*{position:absolute;left:0;right:0;top:calc(var(--h)/-2);height:var(--h)}
+.fx-tie i{--w:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/set_19/content/champions/mel/vfx/textures/t_mel_trail4.png);background:#ff7ab8;-webkit-mask:var(--w) 0 50%/calc(var(--h)*4) 100% repeat-x;mask:var(--w) 0 50%/calc(var(--h)*4) 100% repeat-x;filter:drop-shadow(0 0 4px #ff3d9a);animation:fx-tie 1.5s linear infinite}
+.fx-tie i+i{--w:url(https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/set_19/content/champions/mel/vfx/textures/t_mel_trail5.png);background:#ffe3f0;transform:scaleY(-.75);animation-duration:1.1s}
+.fx-tie b{top:calc(var(--h)/-7);height:calc(var(--h)/3.5);background:linear-gradient(#ff3d9a00,#ff5fa899,#ff3d9a00)}
+@keyframes fx-tie{to{-webkit-mask-position:calc(var(--h)*4) 50%;mask-position:calc(var(--h)*4) 50%}}
 .fx-spot .fl{fill:#0b2f9ee6}.fx-spot .gr{fill:none;stroke:#2f6fe0;stroke-width:2;opacity:.6}.fx-spot .rm{fill:none;stroke:#19e6ff;stroke-width:8;stroke-linejoin:round;filter:drop-shadow(0 0 7px #19e6ff)}.fx-spot .rw{fill:none;stroke:#d9ffff;stroke-width:2.5;stroke-linejoin:round}
 .fx-spot .pp{fill:#eef0e4;animation:fxPaper 5.6s linear infinite}@keyframes fxPaper{0%{transform:translate(0,-34px) rotate(0);opacity:0}15%,80%{opacity:.95}100%{transform:translate(12px,30px) rotate(300deg);opacity:0}}
 .fx-heart .gl{fill:#ff7a2a55;stroke:#ff8a3a;stroke-width:12;stroke-linejoin:round;filter:blur(5px)}.fx-heart .fr{fill:#e2893c;stroke:#ffb070;stroke-width:3;stroke-linejoin:round}.fx-heart .in{fill:#5a4a30;stroke:#7a3f1e;stroke-width:3;stroke-linejoin:round}.fx-heart .ba{stroke:#a99a62;stroke-width:9;fill:none;opacity:.9}.fx-heart .tg{stroke-width:11;stroke-linecap:round;opacity:.95}

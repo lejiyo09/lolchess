@@ -38,12 +38,12 @@
     return [...own, ...clips.filter(x => all || /\.dance\.|\/tacticians\//.test(x))].filter(x => !other(x)); };
   function remote(all) {
     const l = [], add = (...u) => u.forEach(x => x && /^https:/.test(x) && l.push(x)), champs = TL.data.champs();
-    champs.forEach(c => { add(TL.img.champ(c.id), TL.img.champIcon(c.id), TL.img.champSplash(c.id), TL.ui.roleIcon(c).match(/src="([^"]+)/)?.[1]);
+    champs.forEach(c => { add(TL.img.champ(c.id), TL.img.champIcon(c.id), TL.img.ability(c.id), TL.img.champSplash(c.id), TL.ui.roleIcon(c).match(/src="([^"]+)/)?.[1]);
       const m = TL.cdragonModel?.(c.id); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); });
     { const m = TL.cdragonModel('meep'); add(m.base + m.skn, m.base + m.map, TL.img.item(TL.HORN), TL.img.INSTRUMENT); }
     (TL.data.items() || []).forEach(i => add(TL.img.item(i.id))); (TL.data.augs?.() || []).forEach(a => add(TL.img.aug(a.id)));
     { const m = TL.cdragonModel('nidalee-cougar'); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); }
-    add(TL.img.TACICON, TL.tactician.face(), TL.img.tactician('1'), ...(TL.abilityFx?.ART || []), ...(TL.traitFx?.STAR_ART || []), ...(TL.mixer?.ART || []), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art(), ...(TL.arenaCast?.ART || []), ...(TL.vfx?.art?.() || []), ...(TL.traitOn?.ART || []));
+    add(TL.img.TACICON, TL.tactician.face(), TL.img.tactician('1'), ...TL.tactician.list().map(TL.tactician.face), ...(TL.abilityFx?.ART || []), ...(TL.traitFx?.STAR_ART || []), ...(TL.mixer?.ART || []), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art(), ...(TL.arenaCast?.ART || []), ...(TL.vfx?.art?.() || []), ...(TL.traitOn?.ART || []));
     for (const st of ['current', 'upcoming', 'defeat', 'victory']) { ['minions', 'krugs', 'wolves', 'raptors', 'dragon', 'elder', 'herald', 'swords'].forEach(n => add(`${UX}stageicons/${n}${st}.png`));
       add(`${UX}stageicons/augment_${st === 'upcoming' ? 'up_coming' : st}.png`); if (st !== 'victory') add(`${UX}stageicons/draft${st}.png`); if (st !== 'defeat') add(`${UX}stageicons/encounter_${st}.png`); }
     add(FONT + 'statbaseattack.png', ...(TL.ranked?.ART || [])); if (all) (TL.data.arenas?.() || []).forEach(a => add(TL.img.arena(a.id)));
@@ -83,7 +83,7 @@
     champs.forEach(c => picture(TL.img.champ(c.id), true)); (TL.data.items?.() || []).forEach(i => picture(TL.img.item(i.id), true));
     tactician();
     if (!thrifty()) {
-      champs.forEach(c => picture(TL.img.champIcon(c.id)));
+      champs.forEach(c => { picture(TL.img.champIcon(c.id)); picture(TL.img.ability(c.id)); });
       champs.forEach(c => { picture(TL.img.champSplash(c.id)); if (!TL.localModels.has('champions', c.id)) model(url('champions', c.id)); });
       Object.values(packed && M.monsters || {}).forEach(model);
       (TL.data.augs?.() || []).forEach(a => picture(TL.img.aug(a.id)));

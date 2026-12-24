@@ -52,7 +52,7 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
   let roleOn = false; // opened by a click on the row; a click anywhere else closes it
   document.addEventListener('click', e => { const row = e.target.closest?.('.uc-role'); if (!row && e.target.closest?.('.uc-rw')) return; roleOn = !!row && !roleOn; document.querySelectorAll('.uc').forEach(n => n.classList.toggle('role-on', roleOn)); }, true);
   /* live: what the unit has right now; without it, the champion's own values and those of its items */
-  function unitCard(u, { sell = '', button = '', live = null } = {}) {
+  function unitCard(u, { button = '', live = null } = {}) { // the number on the name is what the champion sells for, as in the client
     const c = u.monster ? { id: '', cost: 1, traits: [], stats: { range: live?.range || 1 } } : TL.data.champ(u.champ); if (!c) return '';
     const base = numbers(c, u), n = { hp: base.maxHp, mana: c.ability?.manaStart || 0, maxMana: c.ability?.manaCost || 0, regen: / Caster$/.test(c.role || '') ? 2 : 0, ...base, ...live }, star = u.star || 1, art = c.id && (TL.img.champSplash(c.id) || TL.img.champ(c.id)), bar = BARS(n), range = live?.range || c.stats?.range || 1, a = c.ability || {};
     const flag = [144, 176, 208, 240, 272][Math.min(c.cost, 5) - 1], S = { 1: [266, 336, 306, 362], 2: [308, 336, 370, 362], 3: [372, 336, 452, 362], 4: [266, 364, 362, 390] }[star], sw = S[2] - S[0];
@@ -61,25 +61,28 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
       <span class="uc-art" style="${at(11, 34, 240, 142)}">${art ? `<img src="${art}" alt="" draggable="false">` : ''}</span>${pic('unit', S, 151 - sw / 2 - 20, 8, sw, 26)}
       ${c.traits.slice(0, 4).map((t, i) => { const src = TL.img.traitByName(t); return `<span class="uc-tr" style="${at(21, 46 + i * 32, 170, 24)}">${src ? `<img src="${src}" alt="">` : '<b></b>'}${esc(TL.data.tn(t))}</span>`; }).join('')}
       ${pic('unit', [266, flag, 506, flag + 30], 11, 176, 240, 30)}
-      ${text('uc-name', 21, 175, 170, 31, esc(u.monster ? u.name : TL.data.name(c)))}${u.monster ? '' : text('uc-cost', 214, 181, 36, 20, c.cost)}
+      ${text('uc-name', 21, 175, 170, 31, esc(u.monster ? u.name : TL.data.name(c)))}${u.monster ? '' : text('uc-cost', 196, 181, 54, 20, TL.ui.coin(TL.engine.sellValue(c.cost, star)))}
       ${pic('bar', [269, 163, 354, 174], 11, 208, 240, 20)}${pic('bar', [269, 175, 354, 186], 11, 208, 240, 20, ';clip-path:' + cut(n.hp, n.maxHp)).replace('<i ', '<i class="uc-hp" ')}${text('uc-bar" data-k="hp', 27, 208, 208, 20, bar.hp)}
       ${pic('bar', [269, 163, 354, 174], 11, 230, 240, 20)}${pic('bar', [269, 187, 354, 198], 11, 230, 240, 20, ';clip-path:' + cut(n.mana, n.maxMana)).replace('<i ', '<i class="uc-mp" ')}${text('uc-bar" data-k="mana', 27, 230, 208, 20, bar.mana)}${text('uc-reg" data-k="regen', 150, 230, 94, 20, bar.regen)}
-      ${u.monster ? '' : cell('unit', [2, 78, 66, 142], 1376, 444, `<img src="${TL.img.champIcon(c.id) || ''}" alt="" onerror="this.remove()">`, `data-tip="ability:${c.id}"`)}
+      ${u.monster ? '' : cell('unit', [2, 78, 66, 142], 1376, 444, `<img src="${TL.img.ability(c.id) || ''}" alt="" onerror="this.remove()">`, `data-tip="ability:${c.id}"`)}
       ${cell('unit', [2, 144, 66, 208], 1448, 444, pic('unit', row, 9, 11, 46, 23) + text('uc-small', 4, 41, 56, 18, range >= 3 ? '후방' : '전방'))}
       ${cell('unit', [2, 144, 66, 208], 1520, 444, pic('icon', [72, 72, 96, 96], 20, 11, 24, 24) + text('uc-small', 4, 41, 56, 18, range + '칸'))}
       ${pic('unit', [2, 400, 210, 402], 27, 346, 208, 2)}
       ${[0, 1, 2].map(k => { const it = u.items?.[k]; return cell('unit', it ? [2, 78, 66, 142] : [266, 78, 330, 142], 1376 + k * 72, 542, it ? TL.ui.item(it) : ''); }).join('')}
       ${u.monster ? '' : `<span class="uc-role" role="button" tabindex="0" style="${at(27, 444, 208, 36)};${skin('unit', [2, 210, 210, 246], 208, 36)}">${TL.ui.roleIcon(c)}<em></em>${esc(c.roleKo || c.role || '')}</span>${roleBox(c)}`}
       ${pic('unit', [2, 400, 210, 402], 27, 496, 208, 2)}${button ? `<button type="button" class="uc-btn" id="sBand" style="${at(27, 514, 208, 36)};${skin('unit', [2, 210, 210, 246], 208, 36)}">${button}</button>${pic('unit', [2, 400, 210, 402], 27, 566, 208, 2)}` : ''}
-      ${STATS.map(([k, uv, x, y, ko]) => `<span class="uc-st" title="${ko}" style="${at(x - X - 11, y - Y - 7, 42, 54)}">${uv ? pic('icon', uv, 11, 7, 20, 20) : `<i style="${at(11, 7, 20, 20)};background:url(${CD}plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/tft/statbaseattack.png) 0 0/100% 100%"></i>`}${text(`uc-small" data-k="${k}`, 0, 35, 42, 18, shown(k, n))}</span>`).join('')}
-      ${sell ? `<button type="button" class="uc-sell" id="sSell" title="E" style="${at(42, 711, 180, 50)};${skin('elim', [9, 12, 336, 101], 180, 50)}">${sell}</button>` : ''}</div>`;
+      ${STATS.map(([k, uv, x, y, ko]) => `<span class="uc-st" title="${ko}" style="${at(x - X - 11, y - Y - 7, 42, 54)}">${uv ? pic('icon', uv, 11, 7, 20, 20) : `<i style="${at(11, 7, 20, 20)};background:url(${CD}plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/tft/statbaseattack.png) 0 0/100% 100%"></i>`}${text(`uc-small" data-k="${k}`, 0, 35, 42, 18, shown(k, n))}</span>`).join('')}</div>`;
   }
 
   /* ---------- elimination window ---------- */
-  function elimination(place) {
-    const [x, y] = [486, 348], b = (id, ko, py, uv) => `<button type="button" id="${id}" style="${at(678 - x, py - y, 259, 70)};${skin('elim', uv, 259, 70)}">${ko}</button>`;
-    return `<div class="el">${pic('elim', [47, 1408, 687, 1664], 0, 0, 640, 256)}${pic('elim', [48, 1677, 688, 1932], -2, 14, 637, 241)}
-      ${text('el-t', 675 - x, 416 - y, 261, 40, '최종 순위')}${text('el-r', 473 - x, 451 - y, 670, 60, `${place}위`)}${b('sLeave', '나가기', 606, [9, 12, 336, 101])}${b('sWatch', '관전하기', 694, [688, 319, 1015, 408])}</div>`;
+  // Boxes: gameplay/ux/tft/tftelimination. The winner gets the frame with two wings, and behind it what TFT_UI_Victory_HighlightVFX
+  // plays: a ring of ticks that turns 15° a second, sparks from the lower edge and a flash. Everybody else, also while waiting for the
+  // round to end (place 0), gets the plain frame. Places and buttons as on the screen at 32:17, 1:14:46 and 1:14:50 of the footage.
+  function elimination(place, more) { // more: others still fight, so there is something to watch
+    const [x, y] = [486, 348], b = (id, ko, py) => `<button type="button" id="${id}" style="${at(684 - x, py - y, 247, 52)}">${ko}</button>`;
+    const sparks = Array.from({ length: 25 }, (_, i) => { const r = n => (Math.sin(i * 12.9898 + n * 78.233) * 43758.5453 % 1 + 1) % 1; return `<i style="--x:${(224 + r(1) * 192).toFixed(0)};--dx:${(r(2) * 200 - 100).toFixed(0)};--dy:${(-(20 + r(3) * 90)).toFixed(0)};--t:${(.1 + i / 50).toFixed(2)}s;--f:${i % 4}"></i>`; }).join('');
+    return `<div class="el ${place === 1 ? 'won' : ''} ${place ? '' : 'waits'}">${place === 1 ? `<span class="el-ring"><i></i></span>${pic('elim', [48, 1677, 688, 1932], -2, 14, 637, 241)}` : pic('elim', [47, 1408, 687, 1664], 0, 0, 640, 256)}<span class="el-flow"></span>${place === 1 ? `<span class="el-sparks">${sparks}</span><span class="el-flare"></span>` : ''}
+      ${place ? `${text('el-t', 675 - x, 416 - y, 261, 40, '최종 순위')}${text('el-r', 473 - x, 451 - y, 670, 60, `${place}위`)}${b('sLeave', '나가기', 650)}${more ? b('sWatch', '관전하기', 750) : ''}` : text('el-w', 473 - x, 440 - y, 670, 60, '전투 대기 중')}</div>`;
   }
 
   /* ---------- "top 4": four rocks rise into the night sky, once per game ---------- */
