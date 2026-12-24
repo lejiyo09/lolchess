@@ -26,18 +26,33 @@ const { chromium } = require('playwright'); const path = require('path');
     s.items = ['b-f-sword']; TL.views.sim.render(); const it = document.querySelector('[data-item="b-f-sword"][draggable=true],[data-item][draggable=true]'), dt = new DataTransfer(); it?.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt, clientX: 50, clientY: 50 })); o.held = document.querySelectorAll('.ig-ghost').length; dispatchEvent(new PointerEvent('pointermove', { buttons: 0, clientX: 60, clientY: 60 })); o.ghost = document.querySelectorAll('.ig-ghost').length;
     // The tactician chosen in the collection plays
     const all = TL.tactician.list(); o.tacs = all.length; TL.state.settings.tactician = all[all.length - 1]; o.mine = TL.tactician.mine() === all[all.length - 1]; o.face = !!TL.tactician.face(); TL.state.settings.tactician = '99999999'; o.unknown = TL.tactician.mine() === '1';
+    // Unlock conditions count one by one: Rakan's two streaks as they stand, a met one stays full
+    { s.level = 8; const T = TL.state.sim.trk, R = TL.data.champ('rakan'), cnt = () => TL.traitTip.game.unlock(R).lines.map(l => l.count).join(); Object.assign(T, { l8w: 2, l8l: 0, l8wDone: false, l8lDone: false }); o.rakan = [cnt()]; Object.assign(T, { l8w: 0, l8l: 1 }); o.rakan.push(cnt()); Object.assign(T, { l8wDone: true, l8l: 2 }); o.rakan.push(cnt());
+      o.noCount = TL.data.champs().filter(c => c.unlock && !TL.state.sim.unlocked[c.id] && !TL.traitTip.game.unlock(c).lines.every(l => /^\d+\/\d+$/.test(l.count))).map(c => c.id); o.pcts = TL.data.champs().filter(c => c.unlock).every(c => { const x = TL.traitTip.game.unlock(c).pct; return x >= 0 && x <= 100; }); }
+    // The last hits: it falls when the last Health is gone and nothing makes it get up again
+    { const acts = [], me = TL.ingame.TAC.me, B = TL.tactician.boom; TL.tactician.boom = x => { [1, 2, 3, 9].forEach((n, i) => x.onHit(n, i === 3)); }; const V = TL.arena.view(false); s.phase = 'planning'; TL.views.sim.render(); TL.ingame.tacticians({ act: (...q) => acts.push(q), put() {} }, V, document.querySelector('.ig-home .ar-field'), { name: 'a', level: 3, hp: 2, tac: '1' }, { name: 'b', level: 3, hp: 9, tac: '1' }); TL.ingame.boom(false, [], 5, null, 2); TL.tactician.boom = B;
+      const mine = acts.filter(a => a[0] === 'tac:me').map(a => a[1]), d = TL.tactician.who(me.tac); o.fall = mine.join() === [d.hurt, d.death].join() ? true : mine.join() || 'nothing'; }
+    // R&B: a ribbon between Mel and Rell while both stand
+    { const V = TL.arena.view(false), F = document.createElement('div'); F.className = 'ar-field'; F.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:600px'; document.body.append(F); const fx = TL.traitFx.battle(F, V, { units: [], link: [['m', 'r']] }), seen = () => { const n = F.querySelector('.fx-tie'); return !!n && !n.hidden && parseFloat(n.style.width) > 100; }; fx.frame({ u: [['m', 7, 3, 1, 0, 0, 1], ['r', 4, 1, 1, 0, 0, 1]] }); const a = seen(); fx.frame({ u: [['m', 7, 3, 1, 0, 0, 1], ['r', 4, 1, 0, 0, 0, 0]] }); o.tie = a && !seen(); F.remove(); }
+    // A redraw keeps what is the same
+    s.phase = 'planning'; s.gold = 50; s.items = ['b-f-sword', 'recurve-bow']; TL.views.sim.render(); const all0 = [...document.querySelectorAll('#view-sim *')]; TL.views.sim.render(); o.redrawn = all0.filter(n => !n.isConnected).length; const imgs = [...document.querySelectorAll('#view-sim img')], items = [...document.querySelectorAll('.hud-inv [data-item]')], hexes = [...document.querySelectorAll('#sBoard .hex')]; document.querySelector('[data-buy]')?.click(); o.kept = items.every(n => n.isConnected) && hexes.every(n => n.isConnected); o.lost = imgs.filter(n => !n.isConnected).length;
+    const c = document.querySelector('.ig-count'); o.count = !c.hidden && c.classList.contains('free');
     return o;
   });
   const checks = [
     [`no projectile leaves for a champion that is already dead (${r.late} of ${r.shots})`, r.shots > 50 && r.late === 0],
     ['one gold the moment a fight against a player is won', r.won && r.winGold === 1 && r.goldNow >= 1],
     ['a locked shop stays for one round and then opens', r.kept === true && r.open],
+    ['Rakan: both streaks are counted, a met one stays full', r.rakan.join(' ') === '2/4,0/3 0/4,1/3 4/4,2/3'], ['every unlock condition shows its count', !r.noCount.length && r.pcts],
     ['the portrait burns from five wins in a row', r.fire4 === 0 && r.fire5 >= 1],
     ['a trait turning on shows on each of its champions, once', r.still === 0 && r.on === 2 && r.once],
     ['every trait has an effect ' + r.allTraits.join(), r.allTraits.length === 0],
     ['an open trait window marks its champions', r.lit === 2 && r.unlit],
     ['a drag whose end was lost leaves no picture', r.held === 1 && r.ghost === 0],
     ['the chosen tactician is used; an unknown one is the River Sprite', r.mine && r.face && r.unknown],
+    [`a redraw replaces nothing that is the same (${r.redrawn}); buying changes the card and the bench only (${r.lost} pictures)`, r.redrawn === 0 && r.kept && r.lost < 14],
+    ['the loser falls with the hit that takes the last Health, once ' + r.fall, r.fall === true], ['R&B: Mel and Rell are tied while both stand', r.tie],
+    ['the count on the field shines while places are free', r.count],
     ['no JS errors ' + (errs[0] || ''), !errs.length],
   ];
   checks.forEach(([n, ok]) => console.log(`  ${ok ? '✓' : '✗'} ${n}`)); const pass = checks.filter(c => c[1]).length; if (pass < checks.length) console.log(JSON.stringify(r)); console.log(`reactions: ${pass}/${checks.length}`); await b.close(); process.exit(pass === checks.length ? 0 : 1);

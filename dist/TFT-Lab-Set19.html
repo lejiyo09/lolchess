@@ -111,6 +111,33 @@ window.TL = window.TL || {};
   /* ---------------- utils ---------------- */
   TL.$ = (s, r = document) => r.querySelector(s);
   TL.$$ = (s, r = document) => [...r.querySelectorAll(s)];
+  /* Redraw a part of the page and touch only what is different: what stays the same keeps its element, so no picture is loaded again, no animation starts
+     over and nothing blinks. An element is the same if tag and name (id, place, content) are. Handlers are taken off everything, as with fresh elements. */
+  {
+    const NAMES = ['id', 'data-r', 'data-uid', 'data-pos', 'data-slot', 'data-buy', 'data-scout', 'data-item', 'data-cons', 'data-trait', 'data-aug', 'data-mon', 'data-tac', 'src'], HANDLERS = ['onclick', 'oncontextmenu', 'ondragstart', 'ondragover', 'ondragleave', 'ondrop', 'onkeydown', 'oninput', 'onpointerenter', 'onpointerleave', 'onscroll', 'ontoggle'];
+    const OWN = '.ig-home,#sBoard,#sBench,.ig-golds,.ig-count,.ig-orbs,.ig-tacs,#sSel,#sMeter,#rTimer,.combat-panel', FORM = ['INPUT', 'SELECT', 'TEXTAREA'], MARKS = ['is3d', 'item-in', 'item-wait', 'unit-in'], VARS = ['--head', '--in']; // OWN: filled by somebody else; MARKS, VARS: put on afterwards
+    const stamp = n => { if (n.nodeType !== 1) return n.nodeType; let k = n.tagName; for (const a of NAMES) { const v = n.getAttribute(a); if (v != null) k += '|' + v; } if (n.classList.contains('sc')) k += n.title + n.className; else if (k === n.tagName) k += '.' + (n.classList[0] || ''); n._k = k; n._a = n.tagName === 'IMG' && n.className; for (const c of n.childNodes) if (c.nodeType === 1) stamp(c); return k; };
+    const keyOf = n => n.nodeType === 1 ? n._k : n.nodeType;
+    const attrs = (a, b) => {
+      if (a.tagName === 'IMG' && a._a === b._a) return; // the same picture; it may have fallen back to another one
+      for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== 'style' && name !== 'class') a.removeAttribute(name);
+      for (const { name, value } of b.attributes) if (name !== 'style' && name !== 'class' && a.getAttribute(name) !== value) a.setAttribute(name, value);
+      const cls = [b.getAttribute('class') || '', ...MARKS.filter(c => a.classList.contains(c))].join(' ').trim(); if ((a.getAttribute('class') || '') !== cls) a.setAttribute('class', cls);
+      if (a.id === 'rBar' || a.classList.contains('ig')) return; // sized by the clock and by the window
+      const css = (b.getAttribute('style') || '') + VARS.map(v => { const x = a.style?.getPropertyValue(v); return x ? `;${v}:${x}` : ''; }).join(''); if (a._css !== css || a.getAttribute('style') !== a._live) { css ? a.setAttribute('style', css) : a.removeAttribute('style'); a._css = css; a._live = a.getAttribute('style'); }
+    };
+    const sync = (a, b) => {
+      if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+      for (const h of HANDLERS) if (a[h]) a[h] = null; a.unit3d = undefined; attrs(a, b); a._a = b._a; if (!a.matches(OWN)) kids(a, b);
+    };
+    const kids = (el, from) => {
+      const old = [...el.childNodes], want = [...from.childNodes], used = new Set(); let start = 0;
+      const pairs = want.map(b => { const k = keyOf(b); if (FORM.includes(b.tagName)) return null; for (let i = start; i < old.length; i++) if (!used.has(i) && keyOf(old[i]) === k) { used.add(i); while (used.has(start)) start++; return old[i]; } return null; });
+      old.forEach((n, i) => { if (!used.has(i)) n.remove(); });
+      let at = el.firstChild; want.forEach((b, i) => { const a = pairs[i]; if (!a) return el.insertBefore(b, at); if (a === at) at = at.nextSibling; else el.insertBefore(a, at); sync(a, b); });
+    };
+    TL.morph = (el, html) => { const t = document.createElement('template'); t.innerHTML = html; for (const c of t.content.childNodes) stamp(c); kids(el, t.content); };
+  }
   TL.esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   TL.uid = (p = 'id') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   TL.clone = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -1685,7 +1712,7 @@ window.TL = window.TL || {};
     function champHTML(c) {
       const u = game().unlock?.(c), full = TL.data.ko() ? c.unlockConditionKo || c.unlockCondition : c.unlockCondition, m = (full || '').match(/^(?:요구 레벨: |Req\. Lvl )(\d+) - (.*)$/);
       return `<div class="cs-h"><b>${TL.esc(TL.data.name(c))}</b>${c.unlock ? `<img class="tr-lock" src="${LOCK}" alt="">` : ''}<span>${TL.ui.roleIcon(c)}${TL.esc(TL.data.ko() ? c.roleKo || c.role || '' : c.role || '')}</span></div><div class="cs-t">${(c.traits || []).map(t => `<div>${TL.esc(TL.data.tn(t))}</div>`).join('')}</div>`
-        + (c.unlock ? `<div class="cs-u"><p><span>${u?.done ? '해금됨' : ({ yasuo: '전투 중:', 'akali-k-da': '전투에 배치:' })[c.id] || '해금 조건:'}</span>${m ? `<em class="${u && u.level < +m[1] ? 'no' : ''}">요구 사항: ${m[1]}레벨</em>` : ''}</p>${TL.esc(m ? m[2] : full || '')}${u && !u.done && u.count ? `<b>${u.count}</b>` : ''}</div>` : '');
+        + (c.unlock ? `<div class="cs-u"><p><span>${u?.done ? '해금됨' : ({ yasuo: '전투 중:', 'akali-k-da': '전투에 배치:', pyke: '전투 종료:', rakan: '전투 종료:' })[c.id] || '해금 조건:'}</span>${m ? `<em class="${u && u.level < +m[1] ? 'no' : ''}">요구 사항: ${m[1]}레벨</em>` : ''}</p>${(u && !u.done ? u.lines : [{ text: m ? m[2] : full || '' }]).map(l => `<span>${TL.esc(l.text)}</span>${l.count ? `<b>${l.count}</b>` : ''}`).join('')}</div>` : '');
     }
     const make = cls => { const d = document.createElement('div'); d.className = 'it-tip ' + cls + ' hide'; document.body.appendChild(d); return d; };
     const fit = (box, l, t) => { box.style.left = Math.max(6, Math.min(l, innerWidth - box.offsetWidth - 6)) + 'px'; box.style.top = Math.max(6, Math.min(t, innerHeight - box.offsetHeight - 6)) + 'px'; };
@@ -5138,7 +5165,7 @@ window.TFT_TACS={
     }
     if (playerCombat && ownsAug('early-learnings')) T.earlyLearningsStacks = (Number(T.earlyLearningsStacks) || 0) + 1;
     if (fielding('xayah')) T.xayahDmg += b.dmg;
-    if (new Set(b.beachCosts).size >= 5) T.beachAll = true;
+    if ((T.beachN = new Set(b.beachCosts).size) >= 5) T.beachAll = true;
     if (b.mgrGold) { s.gold += b.mgrGold; log(`매니저: 스포트라이트 골드 +${b.mgrGold}G`, 'gold'); }
     if (b.mixGold && playerCombat) { s.gold += b.mixGold; log(`일류 비트 믹서: 처치 골드 +${b.mixGold}G`, 'gold'); }
     s.mixUsed = mixState()?.mix || null;
@@ -5169,6 +5196,7 @@ window.TFT_TACS={
   }
   /* unlock checks: return true/false, or null = manual (requirement number not published) */
   const LV = n => S().level >= n;
+  const UNLOCK_VEST = B => B.some(u => /Caster|Marksman/.test(TL.data.champ(u.champ)?.role || '') && (u.items || []).includes('chain-vest'));
   const UNLOCK = {
     kobuko: B => B.some(u => u.champ === 'ziggs' && u.star >= 2 && realItems(u) >= 1),
     ashe: B => B.some(u => memberOf(u, 'Beach Pop') && realItems(u) >= 2),
@@ -5178,7 +5206,7 @@ window.TFT_TACS={
     tristana: () => trk().hyperKills >= 5,
     evelynn: B => uniqOf(B, ['K/DA', 'Renegade']).size >= 3,
     tibbers: B => B.some(u => u.champ === 'annie' && u.star >= 2 && realItems(u) >= 1),
-    alistar: B => LV(7) && B.some(u => /Caster|Marksman/.test(TL.data.champ(u.champ)?.role || '') && (u.items || []).includes('chain-vest')),
+    alistar: B => LV(7) && UNLOCK_VEST(B),
     alune: B => LV(7) && uniqOf(B, ['Heartsteel', 'Prodigy']).size >= 4,
     jinx: B => LV(7) && B.some(u => ['Ionic Spark', 'Hitmaker'].some(n => memberOf(u, n)) && realItems(u) >= 3),
     kayle: B => LV(7) && uniqOf(B, ['Pentakill', 'Swiftstriker']).size >= 4,
@@ -5203,8 +5231,6 @@ window.TFT_TACS={
     sona: () => LV(10) && trk().sonaInsp >= 20,
     'baron-nashor': () => trk().instruments.length >= 5 && trk().malzDmg >= 60000,
   };
-  const UNLOCK_PROG = { lulu: () => `${trk().hyperCasts}/10`, seraphine: () => `${trk().preRolls}/4`, tristana: () => `${trk().hyperKills}/5`, thresh: () => `${trk().captSec}/275초`, wukong: () => `${Math.round(trk().xayahDmg)}/25000`,
-    'akali-true-damage': () => `${trk().blingEarned}/320`, sona: () => `영감 ${trk().sonaInsp}/20`, 'baron-nashor': () => `악기 ${trk().instruments.length}/5 · ${Math.round(trk().malzDmg / 1000)}k/60k`, rakan: () => `${trk().l8wDone ? '✔' : '✗'}4연승 ${trk().l8lDone ? '✔' : '✗'}3연패`, gwen: () => `${trk().cheers}/250`, janna: () => `${trk().xayahInterest}/25`, 'lee-sin': () => `${trk().xayahPlayerDmg}/40`, teemo: () => `${trk().hype}/900` };
   /* Teams of the Team Planner. They belong to the player, not to one game. One team at a time is switched on: its champions are marked in the shop. */
   const teamsBox = () => {
     const T = TL.state.teams || (TL.state.teams = { list: [], sort: 'viewed', active: null, open: null }), s = S();
@@ -5225,50 +5251,34 @@ window.TFT_TACS={
   const openTeam = () => { const T = teamsBox(); return draft || T.list.find(t => t.id === T.open) || (draft = newTeam()); };
   const teamOn = t => t === draft ? draftOn : teamsBox().active === t.id;
   const targetParty = () => { const T = teamsBox(); return T.list.find(t => t.id === T.active)?.champs || []; };
+  /* How far each condition is, as [have, need]: the client writes "2/6" under every condition by itself (yasuo at 48:38 of the footage), and a
+     streak as the streak of the moment (its texts: "전투 연속 승리 @Value@/@RequiredValue@"). A condition that is met stays full. */
+  function unlockSteps(id) {
+    const s = S(), B = s.board || [], T = trk(), n = ns => uniqOf(B, ns).size, stars = ns => TL.sum([...uniqOf(B, ns).values()]);
+    const items = ok => Math.max(0, ...B.filter(ok).map(realItems)), of = (...ns) => u => ns.some(x => memberOf(u, x));
+    const f = {
+      kobuko: () => [[items(u => u.champ === 'ziggs' && u.star >= 2), 1]], tibbers: () => [[items(u => u.champ === 'annie' && u.star >= 2), 1]],
+      ashe: () => [[items(of('Beach Pop')), 2]], samira: () => [[items(of('Classical', 'Renegade', 'Trickshot')), 2]], jinx: () => [[items(of('Ionic Spark', 'Hitmaker')), 3]],
+      alistar: () => [[UNLOCK_VEST(B) ? 1 : 0, 1]], evelynn: () => [[n(['K/DA', 'Renegade']), 3]], alune: () => [[n(['Heartsteel', 'Prodigy']), 4]], kayle: () => [[n(['Pentakill', 'Swiftstriker']), 4]], zac: () => [[n(['Beach Pop', 'Juggernaut']), 5]],
+      vayne: () => [[stars(['Rock', 'Trickshot']), 5]], yasuo: () => [[stars(['True Damage', 'Slayer']), 6]], 'akali-k-da': () => [[stars(['K/DA']), 12]], mordekaiser: () => [[stars(['Pentakill']), 9]],
+      aphelios: () => [[units().some(u => (u.champ === 'alune' || u.champ === 'yone') && u.star >= 2) ? 1 : 0, 1]], pyke: () => [[T.pyke ? 85 : s.gold, 85]], taliyah: () => [[T.beachAll ? 5 : T.beachN || 0, 5]],
+      vladimir: () => { const k = B.filter(u => Number(u.pos) < 14).length; return [[k, 1]]; }, smeech: () => [[TRS(B).filter(t => t.active >= 0 && t.trait && t.trait.type !== 'unique').length, 9]],
+      lulu: () => [[T.hyperCasts, 10]], seraphine: () => [[T.preRolls, 4]], tristana: () => [[T.hyperKills, 5]], thresh: () => [[T.captSec, 275]], wukong: () => [[T.xayahDmg, 25000]], 'akali-true-damage': () => [[T.blingEarned, 320]],
+      sona: () => [[T.sonaInsp, 20]], gwen: () => [[T.cheers, 250]], janna: () => [[T.xayahInterest, 25]], 'lee-sin': () => [[T.xayahPlayerDmg, 40]], teemo: () => [[T.hype, 900]],
+      'baron-nashor': () => [[T.instruments.length, 5], [T.malzDmg, 60000]], rakan: () => [[T.l8wDone ? 4 : T.l8w, 4], [T.l8lDone ? 3 : T.l8l, 3]],
+    }[id];
+    return f ? f().map(([v, max]) => [id === 'vladimir' ? v : Math.min(max, Math.floor(+v || 0)), max]) : [];
+  }
   function targetUnlockProgress(c) {
-    const s=S(), B=s.board||[], T=trk(), U=units();
-    const best=fn=>Math.max(0,...B.filter(fn).map(realItems));
-    const stars=ns=>[...uniqOf(B,ns).values()].reduce((a,v)=>a+v,0);
-    const count=ns=>uniqOf(B,ns).size;
-    const p=(label,v,max)=>({label,v:Math.max(0,Number(v)||0),max});
-    const pack=(parts,unknown=false)=>({text:parts.map(x=>`${x.label} ${Math.min(x.v,x.max)}/${x.max}`).join(' · '),pct:unknown?null:Math.round(Math.min(...parts.map(x=>Math.min(1,x.v/x.max)))*100)});
-    const lv=n=>p('레벨',Math.min(s.level,n),n), tn=(...n)=>n.map(TL.data.tn).join('/');
-    if(s.unlocked[c.id]) return {text:'해금 완료',pct:100,done:true};
-    if(UNLOCK_PROG[c.id]) {
-      const pctById = {
-        lulu:T.hyperCasts/10, seraphine:T.preRolls/4, tristana:T.hyperKills/5,
-        thresh:T.captSec/275, wukong:T.xayahDmg/25000,
-        'akali-true-damage':T.blingEarned/320, sona:T.sonaInsp/20,
-        'baron-nashor':Math.min(T.instruments.length/5,T.malzDmg/60000),
-        rakan:(Math.min(4,Math.max(T.l8wDone?4:0,T.l8w||0))/4+Math.min(3,Math.max(T.l8lDone?3:0,T.l8l||0))/3)/2,
-        gwen:T.cheers/250, janna:T.xayahInterest/25, 'lee-sin':T.xayahPlayerDmg/40, teemo:T.hype/900
-      };
-      const value = pctById[c.id];
-      return {text:UNLOCK_PROG[c.id](),pct:Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value*100))):null};
-    }
-    switch(c.id) {
-      case 'kobuko': {const u=B.find(x=>x.champ==='ziggs');return pack([p(`직스 ★${u?.star||0}`,u?.star||0,2),p('아이템',u?realItems(u):0,1)]);}
-      case 'ashe': return pack([p(tn('Beach Pop')+' 아이템',best(u=>memberOf(u,'Beach Pop')),2)]);
-      case 'samira': return pack([p('조건 특성 아이템',best(u=>['Classical','Renegade','Trickshot'].some(n=>memberOf(u,n))),2)]);
-      case 'evelynn': return pack([p('서로 다른 '+tn('K/DA','Renegade')+' 유닛',count(['K/DA','Renegade']),3)]);
-      case 'tibbers': {const u=B.find(x=>x.champ==='annie');return pack([p(`애니 ★${u?.star||0}`,u?.star||0,2),p('아이템',u?realItems(u):0,1)]);}
-      case 'alistar': return pack([lv(7),p('쇠사슬 조끼',B.some(u=>/Caster|Marksman/.test(TL.data.champ(u.champ)?.role||'')&&(u.items||[]).includes('chain-vest'))?1:0,1)]);
-      case 'alune': return pack([lv(7),p('서로 다른 '+tn('Heartsteel','Prodigy')+' 유닛',count(['Heartsteel','Prodigy']),4)]);
-      case 'jinx': return pack([lv(7),p('조건 특성 아이템',best(u=>memberOf(u,'Ionic Spark')||memberOf(u,'Hitmaker')),3)]);
-      case 'kayle': return pack([lv(7),p('서로 다른 '+tn('Pentakill','Swiftstriker')+' 유닛',count(['Pentakill','Swiftstriker']),4)]);
-      case 'vayne': return pack([lv(7),p(tn('Rock','Trickshot')+' 별 레벨',stars(['Rock','Trickshot']),5)]);
-      case 'yasuo': return pack([lv(7),p(tn('True Damage','Slayer')+' 별 레벨',stars(['True Damage','Slayer']),6)]);
-      case 'zac': return pack([lv(7),p('서로 다른 '+tn('Beach Pop','Juggernaut')+' 유닛',count(['Beach Pop','Juggernaut']),5)]);
-      case 'akali-k-da': return pack([p('K/DA 별 레벨',stars(['K/DA']),12)]);
-      case 'aphelios': {const n=Math.max(0,...U.filter(u=>['alune','yone'].includes(u.champ)).map(u=>u.star||0));return pack([p('알룬/요네 별 레벨',n,2)]);}
-      case 'mordekaiser': return pack([p(tn('Pentakill')+' 별 레벨',stars(['Pentakill']),9)]);
-      case 'pyke': return pack([lv(7),p('전투 종료 골드',T.pyke?85:s.gold,85)]);
-      case 'taliyah': return {text:T.beachAll?'코스트별 배치 완료':'코스트별 비치 팝 배치 확인 중',pct:T.beachAll?100:null};
-      case 'vladimir': {const n=B.filter(u=>Number(u.pos)<14).length;return {...pack([lv(8),p('전방 2줄 챔피언',n===1?1:0,1)]),text:`전방 챔피언 ${n}명 · ${s.level}/8레벨`};}
-      case 'baron-nashor': return pack([p('악기',T.instruments.length,5),p('말자하 피해',T.malzDmg,60000)]);
-      case 'smeech': return pack([lv(9),p('비고유 특성',TRS(B).filter(t=>t.active>=0&&t.trait&&t.trait.type!=='unique').length,9)]);
-      default: {const f=UNLOCK[c.id];let ok=false;try{ok=!!(f&&f(B));}catch(e){}return {text:ok?'조건 충족 · 다음 판정 대기':'조건 진행 중',pct:ok?100:null};}
-    }
+    const s = S(); if (s.unlocked[c.id]) return { text: '해금 완료', pct: 100, done: true, steps: [] };
+    const steps = unlockSteps(c.id), need = +((c.unlockCondition || '').match(/^Req\. Lvl (\d+)/) || [])[1] || 0;
+    const part = steps.map(([v, max]) => c.id === 'vladimir' ? (v === 1 ? 1 : 0) : v / max), all = c.id === 'rakan' ? TL.sum(part) / 2 : Math.min(...part, need ? Math.min(1, s.level / need) : 1);
+    return { text: steps.map(x => x.join('/')).join(' · '), pct: steps.length ? Math.round(all * 100) : null, steps };
+  }
+  // The text of the window: one paragraph per condition, each with its count
+  function unlockLines(c, p = targetUnlockProgress(c)) {
+    const full = (TL.data.ko() && c.unlockConditionKo || c.unlockCondition || '').replace(/^(?:요구 레벨: |Req\. Lvl )\d+ - /, ''), t = p.steps?.length > 1 || ['rakan', 'baron-nashor'].includes(c.id) ? full.split(/, |(?<=ensemble)\. /) : [full];
+    return t.map((x, i) => ({ text: x, count: p.steps?.[i]?.join('/') || '' }));
   }
   function targetPlannerTraits() { return plannerData().traits; }
   /* The unlock tracker over the shop: the client's panel (ui_unlocks/unlocknub), its two side tabs and its Korean words */
@@ -5279,7 +5289,7 @@ window.TFT_TACS={
     const rows = list.map(c => {
       const p = targetUnlockProgress(c), full = TL.data.ko() && c.unlockConditionKo || c.unlockCondition || '', lv = full.match(/^요구 레벨: (\d+) - /);
       return `<li class="${p.done ? 'done' : ''}"><span class="uk-pic cost-${c.cost}">${TL.ui.champ(c, 'xs')}${p.done ? '' : '<i class="uk-lock"></i>'}${p.done || !p.pct ? '' : `<i class="uk-bar"><b style="width:${p.pct}%"></b></i>`}<em>${TL.esc(TL.data.name(c))}</em></span>
-        <span class="uk-tx">${lv ? `<u class="${s.level < +lv[1] ? 'low' : ''}">요구 사항: ${lv[1]}레벨</u>` : ''}<span>${TL.esc(lv ? full.slice(lv[0].length) : full)}</span><b>${p.done ? '해금했습니다!' : TL.esc(p.text)}</b></span></li>`;
+        <span class="uk-tx">${lv ? `<u class="${s.level < +lv[1] ? 'low' : ''}">요구 사항: ${lv[1]}레벨</u>` : ''}${unlockLines(c, p).map(l => `<span>${TL.esc(l.text)}</span>${l.count ? `<b>${l.count}</b>` : ''}`).join('')}${p.done ? '<b>해금했습니다!</b>' : ''}</span></li>`;
     }).join('');
     return `<div class="uk-panel" id="sUnlockPanel"><h4>${plan ? '팀 구성 해금 유닛' : '해금한 챔피언'}</h4><ul>${rows || (plan ? '<li class="uk-none">해금 챔피언을 팀 구성에 추가하고 퀘스트를 확인하세요.</li>' : '')}</ul>
       <button type="button" class="hb uk-tab plan ${plan ? 'on' : ''}" data-uk="plan" title="팀 구성 해금 유닛" aria-label="팀 구성 해금 유닛"></button><button type="button" class="hb uk-tab got ${plan ? '' : 'on'}" data-uk="got" title="해금한 챔피언" aria-label="해금한 챔피언"></button></div>`;
@@ -5422,15 +5432,16 @@ window.TFT_TACS={
       if (ok) { s.unlocked[c.id] = true; s.guaranteed.push(c.id); log(`🔓 해금: ${TL.data.name(c)} — ${c.unlockCondition} (다음 상점 1장 보장)`, 'star'); showChampionUnlock(c); } });
   }
   /* The little window over the shop when the team comes closer to a champion: portrait with its progress, condition, level. Four seconds, one at a time */
+  const AFTER = new Set(['pyke', 'rakan']); // looked at when a fight ends ("전투 종료:")
   let hints = { id: null }, hint = null; const HINT = 4000;
   function unlockHint() {
     const s = S(); if (s.phase !== 'planning' || scoutTarget != null) return; const first = hints.id !== s.id, was = first ? {} : hints.pct, now = {}; let best = null;
-    plannerData().unlockableChampions.forEach(c => { if (s.unlocked[c.id] || !FIELD.has(c.id) && c.id !== 'pyke') return; const p = targetUnlockProgress(c).pct || 0; now[c.id] = p; if (!first && p > (was[c.id] ?? 0) && p >= 50 && (!best || p > best.p)) best = { c, p }; });
-    hints = { id: s.id, pct: now }; if (best) hint = { c: best.c, p: best.p, at: performance.now() };
+    plannerData().unlockableChampions.forEach(c => { if (s.unlocked[c.id] || !FIELD.has(c.id) && !AFTER.has(c.id)) return; const g = targetUnlockProgress(c), p = c.id === 'rakan' ? Math.max(...g.steps.map(([v, max]) => v < max ? Math.round(v / max * 100) : 0)) : g.pct || 0; now[c.id] = p; if (!first && p > (was[c.id] ?? 0) && p >= 50 && (!best || p > best.p)) best = { c, p, i: Math.max(0, g.steps.findIndex(([v, max]) => Math.round(v / max * 100) === p)) }; });
+    hints = { id: s.id, pct: now }; if (best) hint = { c: best.c, p: best.p, i: best.i, at: performance.now() };
   }
   function hintHTML() {
-    if (!hint || performance.now() - hint.at > HINT || S().unlocked[hint.c.id] || S().phase !== 'planning') return ''; const c = hint.c, m = (c.unlockConditionKo || c.unlockCondition || '').match(/^(?:요구 레벨: (\d+) - )?(.*)$/), i = unlockInfo(c);
-    return `<div class="uh cost-${c.cost}" style="--at:${Math.round(hint.at - performance.now())}ms"><span class="uh-p">${TL.ui.champ(c)}<i style="--p:${hint.p}%"></i><u></u></span><small>${TL.esc(TL.data.name(c))}</small><p><b>전투에 배치:</b><span>${TL.esc(m[2])} ${i.count || ''}</span>${m[1] ? `<b>${Math.min(S().level, m[1])}/${m[1]}레벨</b>` : ''}</p></div>`;
+    if (!hint || performance.now() - hint.at > HINT || S().unlocked[hint.c.id] || S().phase !== 'planning') return ''; const c = hint.c, lv = +((c.unlockCondition || '').match(/^Req\. Lvl (\d+)/) || [])[1];
+    return `<div class="uh cost-${c.cost}" style="--at:${Math.round(hint.at - performance.now())}ms"><span class="uh-p">${TL.ui.champ(c)}<i style="--p:${hint.p}%"></i><u></u></span><small>${TL.esc(TL.data.name(c))}</small><p><b>${AFTER.has(c.id) ? '전투 종료:' : '전투에 배치:'}</b>${unlockLines(c).filter((l, i, a) => a.length < 2 || i === hint.i).map(l => `<span>${TL.esc(l.text)} ${l.count}</span>`).join('')}${lv ? `<b>${Math.min(S().level, lv)}/${lv}레벨</b>` : ''}</p></div>`;
   }
   // Running totals, shown in the trait panel (TL.traitTip)
   function traitNote(name) {
@@ -5438,8 +5449,8 @@ window.TFT_TACS={
     return { Hyperpop: `열광 ${T.hype}${nx ? ' / ' + nx : ''} · 레벨 ${T.hypeLv}`, 'True Damage': `블링 ${T.bling}`, Classical: `누적 매혹 ${T.captSec}초`, 'Ionic Spark': `응원 ${T.cheers}회` }[name] || '';
   }
   function unlockInfo(c) {
-    if (!c.unlock) return null; const p = targetUnlockProgress(c), n = (p.text || '').split(' · ').filter(x => !/^레벨/.test(x)).join(' ').match(/[\d,.]+k?\/[\d,.]+k?/g);
-    return { done: !!S().unlocked[c.id], pct: p.pct, level: S().level, count: n ? n.join(' · ') : '' };
+    if (!c.unlock) return null; const p = targetUnlockProgress(c);
+    return { done: !!S().unlocked[c.id], pct: p.pct, level: S().level, lines: unlockLines(c, p) };
   }
   TL.traitTip.game = {
     side: () => S() ? S().tdSide || 'A' : null, note: n => S() && scoutTarget == null ? traitNote(n) : '', unlock: c => S() && unlockInfo(c),
@@ -5448,7 +5459,7 @@ window.TFT_TACS={
   };
   function unlockHTML() {
     const s = S(); const list = plannerData().unlockableChampions;
-    return `<div class="unl-list">${list.map(c => { const done = s.unlocked[c.id]; const auto = !!UNLOCK[c.id]; const pr = !done && UNLOCK_PROG[c.id] ? UNLOCK_PROG[c.id]() : '';
+    return `<div class="unl-list">${list.map(c => { const done = s.unlocked[c.id]; const auto = !!UNLOCK[c.id]; const pr = done ? '' : targetUnlockProgress(c).text;
       return `<div class="unl ${done ? 'done' : ''}" title="${TL.esc(c.unlockCondition || '')}">${TL.ui.champ(c, 'xs')}<span class="unl-n">${TL.esc(TL.data.name(c))}</span><span class="tiny">${done ? '<b class="green-t">해금됨</b>' : auto ? (pr ? `<b>${pr}</b>` : '자동') : '<span class="dim">수동 (조건 수치 미공개)</span>'}</span></div>`; }).join('')}</div>`;
   }
 
@@ -5753,7 +5764,7 @@ window.TFT_TACS={
   }
   function endCarousel() { // everybody who has not chosen gets something
     const s = S(); if (s.phase !== 'carousel') return;
-    (s.carouselOrder || []).forEach(w => { if (w !== 'me' && !carDone(w)) botCarouselPick(s.bots[w]); }); s.car = null; nextRound();
+    (s.carouselOrder || []).forEach(w => { if (w !== 'me' && !carDone(w)) botCarouselPick(s.bots[w]); }); s.car = null; bringHome(onStage()); nextRound();
   }
   function botCarouselChoice(b) {
     const s = S(), left = carLeft(); if (!b || !b.alive || !left.length) return null;
@@ -5779,14 +5790,17 @@ window.TFT_TACS={
   }
   function takeCarousel(i) { // my tactician touched a unit
     const s = S(), o = s.carousel[i]; if (s.phase !== 'carousel' || !o || o.takenBy || carDone('me')) return false;
-    o.takenBy = 'me';
-    const free = benchFree(); const u = { id: TL.uid('u'), champ: o.champ, star: 1, items: [] };
-    if (free >= 0) s.bench[free] = u; else overflow(u); s.pool[o.champ] = Math.max(0, (s.pool[o.champ] || 0) - 1); s.items.push(o.item);
-    log(`공동 선택: ${TL.data.name(TL.data.champ(o.champ))} + ${TL.data.itn(o.item)}`, 'item'); merge();
-    s.history.push({ r: rid(), type: 'carousel' });
-    if (s.enc) { s.enc.carousels = (s.enc.carousels || 0) + 1; const eff = effOf(); if (eff.type === 'after-carousels' && s.enc.carousels <= (eff.count || 2)) grantItems(eff.items, `조우자 ${TL.data.name(encOf())} (${s.enc.carousels}번째 공동 선택 후)${eff.note ? ' — ' + eff.note : ''}`); }
+    o.takenBy = 'me'; s.pool[o.champ] = Math.max(0, (s.pool[o.champ] || 0) - 1); s.carWon = { champ: o.champ, item: o.item }; s.history.push({ r: rid(), type: 'carousel' });
     if (TL.data.rules().carouselGivesXp && !(s.stage === 1 && s.round === 1)) addXp(TL.data.rules().passiveXpPerRound ?? 2);
     return true;
+  }
+  /* It stays at the tactician's side on the stage. Only when everybody leaves through the portals does it come down on the player's own bench, and its item goes to the inventory (footage of a Set 19 game). */
+  function bringHome(onWay) { // onWay: the player is still on the stage and sees it once back at home
+    const s = S(), o = s.carWon; if (!o) return; s.carWon = null;
+    const free = benchFree(); const u = { id: TL.uid('u'), champ: o.champ, star: 1, items: [] };
+    if (free >= 0) s.bench[free] = u; else overflow(u); s.items.push(o.item);
+    log(`공동 선택: ${TL.data.name(TL.data.champ(o.champ))} + ${TL.data.itn(o.item)}`, 'item'); merge(); TL.ingame.receive(u.id, o.item, onWay ? 1000 : 0);
+    if (s.enc) { s.enc.carousels = (s.enc.carousels || 0) + 1; const eff = effOf(); if (eff.type === 'after-carousels' && s.enc.carousels <= (eff.count || 2)) grantItems(eff.items, `조우자 ${TL.data.name(encOf())} (${s.enc.carousels}번째 공동 선택 후)${eff.note ? ' — ' + eff.note : ''}`); }
   }
   function pickCarousel(i) { if (takeCarousel(i)) endCarousel(); } // choose and be done with the round at once
   /* ---------- opponents: live tier decks, boards, matchmaking ---------- */
@@ -6436,8 +6450,8 @@ window.TFT_TACS={
   function damage() {
     const s = S(), pb = s.pendingBattle; if (!pb || !liveRes || pb.boomed || pb.winner === 'P' && pb.kind === 'pve' || !['P', 'E'].includes(pb.winner)) return; pb.boomed = true;
     const won = pb.winner === 'P', last = liveRes.frames[liveRes.frames.length - 1], U = Object.fromEntries(liveRes.units.map(u => [u.id, u])), at = last.u.filter(u => u[6] && U[u[0]]?.side === pb.winner).map(u => homeView().centre(u[1], u[2]));
-    const all = won ? E.stageDamage(s.stage) + Math.max(1, pb.mySurv || 1) : pb.kind === 'pve' ? E.stageDamage(s.stage) + pb.surv : pvpLossDamage(Math.max(1, pb.surv)), n = Math.min(at.length, Math.max(0, all - 1)), opp = pb.oppIndex ?? pb.opp, hp = won ? s.bots[opp]?.hp : s.hp; pb.last = hp <= all; if (pb.last && s.timer) s.timer.at = Math.max(s.timer.at, Date.now() + 4600); // time for the last bow
-    TL.ingame.boom(won, at.slice(0, n), all - n, got => { const v = Math.max(0, hp - got), row = TL.$(won ? `[data-scout="${opp}"]` : '[data-scout-self]'); if (row && Number.isFinite(v)) { row.style.setProperty('--hp', TL.clamp(v / 100, 0, 1)); row.querySelector('.hp-hp').textContent = v; } const bar = TL.$(`[data-tac=${won ? 'op' : 'me'}] .ig-plate u`); if (bar && Number.isFinite(v)) bar.style.width = TL.clamp(v, 0, 100) + '%'; }, pb.last);
+    const all = won ? E.stageDamage(s.stage) + Math.max(1, pb.mySurv || 1) : pb.kind === 'pve' ? E.stageDamage(s.stage) + pb.surv : pvpLossDamage(Math.max(1, pb.surv)), n = Math.min(at.length, Math.max(0, all - 1)), opp = pb.oppIndex ?? pb.opp, hp = won ? s.bots[opp]?.hp : s.hp; pb.last = hp <= all; if (pb.last && s.timer) s.timer.at = Math.max(s.timer.at, Date.now() + 5200); // the last hits, the fall, the grey field
+    TL.ingame.boom(won, at.slice(0, n), all - n, got => { const v = Math.max(0, hp - got), row = TL.$(won ? `[data-scout="${opp}"]` : '[data-scout-self]'); if (row && Number.isFinite(v)) { row.style.setProperty('--hp', TL.clamp(v / 100, 0, 1)); row.querySelector('.hp-hp').textContent = v; } const bar = TL.$(`[data-tac=${won ? 'op' : 'me'}] .ig-plate u`); if (bar && Number.isFinite(v)) bar.style.width = TL.clamp(v, 0, 100) + '%'; if (!won && v === 0) { pb.fell = true; const g = TL.$('.ig'); if (g && !g.classList.contains('fallen')) { g.classList.add('fallen'); setTimeout(() => { if (g.isConnected && S().phase === 'combat' && !g.querySelector('.el')) g.insertAdjacentHTML('beforeend', TL.hud.elimination(0)); }, 1900); } } /* out: the field loses its colour, the shop is gone */ }, pb.last ? Math.max(1, hp) : 0);
   }
   /* ---------- loot orbs (tables and pictures: js/orbs.js) ---------- */
   function planDrops(res) { // which monster holds which orb; what a lost round left behind comes along (LoL Wiki)
@@ -6902,9 +6916,9 @@ window.TFT_TACS={
     if (!s.timer || s.timer.key !== d.key) s.timer = { key: d.key, at: d.at || Date.now() + d.sec * 1000, sec: d.sec };
     if (mpOn() && s.mp.clock && s.mp.clock.key === d.key && s.timer.at !== s.mp.clock.at && !s.timer.fired) { s.timer.at = s.mp.clock.at; s.timer.sec = Math.round((s.mp.clock.at - Date.now()) / 1000); }
     const left = Math.max(0, (s.timer.at - Date.now()) / 1000);
-    paintTimer(left); if (d.leave && left <= 1.5) TL.concert.leave();
+    paintTimer(left); if (d.leave && left <= 1.5) { TL.concert.leave(); if (s.carWon && !drawing && !onStage()) { bringHome(); TL.save(); return render(); } }
     if (s.phase === 'planning' && left <= 3.7 && !mpOn() && scoutTarget == null && E.roundType(s.stage, s.round) === 'pvp') TL.ingame.omen(goesAway());
-    if (s.phase === 'combat' && d.last !== false && left <= 1.5 && s.pendingBattle?.away && livePlayer?.over() && s.hp > 0) TL.ingame.goBack(left * 1000); if (drawing) return;
+    if (s.phase === 'combat' && d.last !== false && left <= 1.5 && s.pendingBattle?.away && livePlayer?.over() && s.hp > 0 && !(s.pendingBattle.last && s.pendingBattle.winner === 'E')) TL.ingame.goBack(left * 1000); if (drawing) return;
     if (left > 0 || s.timer.fired || d.last === false) return;
     s.timer.fired = true; try { timeUp(); } catch (e) { console.error(e); }
   }
@@ -6992,7 +7006,7 @@ window.TFT_TACS={
     const enc0 = encOf();
     const live = s.phase === 'combat' && !!liveRes, port = TL.ingame.portrait(), auto = mpOn() || timerOn();
     const oppName = s.phase === 'combat' && s.pendingBattle?.oppName, overlay = s.phase === 'combat' ? '' : phaseHTML();
-    el.innerHTML = `
+    TL.morph(el, `
     <div class="ig ${simImm() ? 'ig-full' : ''} ${port ? 'ig-port' : ''} ph-${s.phase} ${scoutBot ? 'ig-scout' : ''} ${live ? 'ig-live' : ''} ${onStage() ? 'ig-concert' : ''}">
     <div class="ig-stage ig-home"></div>
     ${s.phase === 'combat' ? combatHTML() : ''}
@@ -7049,8 +7063,7 @@ window.TFT_TACS={
         ${enc0 ? encounterHTML() : ''}
         <div class="panel"><h3>로그 <button class="xs" id="sReview">복기 보기</button></h3><div class="log" id="sLog">${s.log.slice(0, 120).map(l => `<div><b>${l.r}</b><span class="${l.type === 'loss' ? 'red-t' : l.type === 'win' ? 'green-t' : l.type === 'star' ? 'gold-t' : ''}">${TL.esc(l.t)}</span></div>`).join('')}</div></div>
       </div>` : '<div class="tools-deferred tiny">도구 패널을 열면 세부 도구와 기록을 불러와.</div>'}</details>
-    </div>`;
-    if (keepCombat) { const fresh = el.querySelector('.combat-panel'); if (fresh) fresh.replaceWith(keepCombat); }
+    </div>`); if (el.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); // the space bar is for the game, not for the button pressed last
     TL.ingame.attach(el.querySelector('.ig'), render);
     bind(!!keepCombat); choiceTick(); timerTick(true); showTop4();
   }
@@ -7254,7 +7267,7 @@ window.TFT_TACS={
   }
   function phaseHTML() {
     const s = S();
-    if (s.phase === 'over') return s.overView === 'watch' ? '' : s.placement > 1 && s.overView !== 'end' ? TL.hud.elimination(s.placement) : standingsHTML();
+    if (s.phase === 'over') return s.overView === 'watch' ? '' : s.overView !== 'end' ? TL.hud.elimination(s.placement, s.bots.filter(b => b.alive).length > 1) : standingsHTML();
     if (s.phase === 'encounter') return '';
     if (s.phase === 'mpwait') return mpWaitHTML();
     if (s.phase === 'mpnext') return `<div class="panel"><h3>${rid()} 라운드 종료 — 다음 단계 대기</h3><div class="small">다른 플레이어의 전투·선택이 끝나면 로비 전체가 함께 다음 라운드로 넘어가.</div></div>`;
@@ -7380,7 +7393,7 @@ window.TFT_TACS={
   function bind(keptCombat) {
     const s = S();
     const q = (id, fn) => { const e = TL.$(id); if (e) e.onclick = fn; };
-    { const t = TL.$('#sTools'); if (t) t.addEventListener('toggle', () => { const opened = t.open; if (opened && !toolsOpen) { toolsOpen = true; render(); } else toolsOpen = opened; }); }
+    { const t = TL.$('#sTools'); if (t) t.ontoggle = () => { const opened = t.open; if (opened && !toolsOpen) { toolsOpen = true; render(); } else toolsOpen = opened; }; }
     q('#sToolsOpen', () => { toolsOpen = true; render(); });
     q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
     q('#sBattleDone', finishBattle);
@@ -7414,7 +7427,7 @@ window.TFT_TACS={
     const isObj = id => String(id || '').startsWith('obj:'), isAnvil = id => String(id || '').startsWith('anvil:'), drop = (d, t) => { if ((isObj(t.uid) || isAnvil(t.uid)) && ['item', 'cons'].includes(d.kind)) return; if (d.kind === 'cons') return t.uid ? dropCons(d.cons, t.uid) : undefined; if (d.uid === 'meep') return; if (isAnvil(d.uid)) return t.zone === 'bench' ? moveAnvil(d.uid, t.slot) : undefined; if (isObj(d.uid)) return t.zone === 'board' ? moveObj(d.uid, t.pos) : undefined; if (d.kind === 'unit' && d.uid !== t.uid) return moveUnit(d.uid, t); if (d.kind === 'item' && d.from === 'sim') { if (!t.uid) return; return s.items[+d.idx] === d.item ? equipFromBench(+d.idx, t.uid) : undefined; } };
     TL.ingame.wearer(uid => uid ? findU(uid) : null);
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
-    const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [];
+    const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [], out = s.phase === 'over' && s.hp <= 0; // out: nobody is left on the player's own field
     const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live || stage), view = homeStage.view;
     const viewBot = scoutTarget == null ? null : s.bots[scoutTarget];
     if (viewBot) {
@@ -7425,18 +7438,18 @@ window.TFT_TACS={
       units3d.push(...TL.ingame.bench(benchEl, enemyBench, view, { flip: true, readOnly: true })); benchEl.onclick = e => { const i = e.target.closest('.slot.occ')?.dataset.slot, u = i && enemyBench[i]; if (u) show({ k: 'sb' + i, see: seeKey(), u: { items: [], ...u } }); };
     } else {
       const act = { selected: sel, onDrop: busy ? null : drop, onRemove: busy ? null : sell };
-      if (!live) units3d.push(...TL.ingame.board(boardEl, s.board, view, { ...act, objects: s.phase === 'over' ? [] : syncObjs(), onRemove: busy ? null : id => { if (!isObj(id)) sell(id); }, onClick: busy ? null : click }));
-      units3d.push(...TL.ingame.bench(benchEl, s.bench, view, { ...act, meeps: s.meeps || 0, anvils: (s.anvils || []).filter(a => a.slot != null).map(a => ({ ...a, name: ANVIL[a.kind] })), onClick: busy ? null : click }));
+      if (live) TL.morph(boardEl, ''); else units3d.push(...TL.ingame.board(boardEl, out ? [] : s.board, view, { ...act, objects: s.phase === 'over' ? [] : syncObjs(), onRemove: busy ? null : id => { if (!isObj(id)) sell(id); }, onClick: busy ? null : click }));
+      units3d.push(...TL.ingame.bench(benchEl, out ? [] : s.bench, view, { ...act, meeps: s.meeps || 0, anvils: (out ? [] : s.anvils || []).filter(a => a.slot != null).map(a => ({ ...a, name: ANVIL[a.kind] })), onClick: busy ? null : click }));
     }
-    TL.$('.ig-golds').innerHTML = TL.ingame.gold(view, s.gold, viewBot ? viewBot.gold || 0 : null);
+    TL.morph(TL.$('.ig-golds'), TL.ingame.gold(view, s.gold, viewBot ? viewBot.gold || 0 : null));
     const count = TL.$('.ig-count'), used = usedTeamSlots(s.board), max = maxTeamSlots();
-    if (s.phase === 'planning' && !viewBot) { count.hidden = false; count.innerHTML = `<i></i>${used}/${max}`; count.classList.toggle('over', used > max); }
+    if (s.phase === 'planning' && !viewBot) { count.hidden = false; TL.morph(count, `<i></i>${used}/${max}`); count.classList.toggle('over', used > max); count.classList.toggle('free', used < max); }
     if (!live && !viewBot && s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve') { const list = pveBoard(); units3d.push(...TL.ingame.monsters(boardEl, list, view)); TL.$$('.ig-mon', boardEl).forEach(n => n.onclick = () => { const m = list[+n.dataset.mon].monster; show({ k: 'm' + n.dataset.mon, see: seeKey(), u: { monster: true, name: m.name, star: 1, items: [] }, live: { hp: m.hp, maxHp: m.hp, mana: 0, maxMana: 0, ad: m.ad, adp: 0, ap: 0, armor: m.armor, mr: m.mr, as: m.as, crit: m.crit || 0, vamp: 0, amp: 0, dr: 0, regen: 0, range: m.range || 1 } }); }); }
     { // both players' tacticians; the opponent's is here during a fight or while scouting
       const at = viewBot ? scoutTarget : live && s.pendingBattle?.kind !== 'pve' ? s.pendingBattle?.oppIndex ?? s.bots.findIndex(b => b.name === s.pendingBattle?.oppName) : -1, bot = s.bots?.[at];
       const card = (x, hp, color) => ({ tac: x.tac, name: x.name || '상대', level: x.level || 1, hp, color });
       const own = live && livePlayer && !viewBot;
-      units3d.push(...TL.ingame.tacticians(own ? livePlayer : homeStage.d3, own ? livePlayer.view : view, own ? TL.$('#sArena .ar-field') : homeStage.field, card({ tac: TL.tactician.mine(), name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', level: s.level }, s.hp, 0), bot && card(bot, bot.hp, at + 1)));
+      units3d.push(...TL.ingame.tacticians(own ? livePlayer : homeStage.d3, own ? livePlayer.view : view, own ? TL.$('#sArena .ar-field') : homeStage.field, !out && card({ tac: TL.tactician.mine(), name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', level: s.level }, s.hp, 0), bot && card(bot, bot.hp, at + 1)));
     }
     if (startTrip && live && !viewBot && livePlayer) { const pb = s.pendingBattle; startTrip = false; if (pb?.go - Date.now() > 4000) pb.kind === 'pve' ? null : TL.ingame.travel(!!pb.away); }
     if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
@@ -7465,7 +7478,7 @@ window.TFT_TACS={
       const d3 = live ? livePlayer : homeStage.d3, field = live ? TL.$('#sArena .ar-field') : homeStage.field, v = live && livePlayer ? livePlayer.view : view;
       starFx.splice(0).forEach(id => { const u = units3d.find(x => x.id === id); if (u && field) { d3?.star(id, TL.traitFx.STAR_MS); TL.traitFx.star(field, v, u.champ, u.at); } });
     }
-    TL.hud.refreshTip(); TL.$('#sSel').innerHTML = selHTML();
+    TL.hud.refreshTip(); TL.morph(TL.$('#sSel'), selHTML());
     TL.$$('[data-cons]').forEach(b => { b.ondragstart = e => { TL.ingame.onItemDrag(e, b); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'cons', cons: b.dataset.cons })); }; });
     TL.$$('[data-cons-info]').forEach(b => b.onclick = () => {
       const key = b.dataset.consInfo; if (!CONS_KO[key]) return;
@@ -9223,7 +9236,7 @@ window.TFT_TACS={
     { const m = TL.cdragonModel('meep'); add(m.base + m.skn, m.base + m.map, TL.img.item(TL.HORN), TL.img.INSTRUMENT); }
     (TL.data.items() || []).forEach(i => add(TL.img.item(i.id))); (TL.data.augs?.() || []).forEach(a => add(TL.img.aug(a.id)));
     { const m = TL.cdragonModel('nidalee-cougar'); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); }
-    add(TL.img.TACICON, TL.tactician.face(), TL.img.tactician('1'), ...(TL.abilityFx?.ART || []), ...(TL.traitFx?.STAR_ART || []), ...(TL.mixer?.ART || []), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art(), ...(TL.arenaCast?.ART || []), ...(TL.vfx?.art?.() || []), ...(TL.traitOn?.ART || []));
+    add(TL.img.TACICON, TL.tactician.face(), TL.img.tactician('1'), ...TL.tactician.list().map(TL.tactician.face), ...(TL.abilityFx?.ART || []), ...(TL.traitFx?.STAR_ART || []), ...(TL.mixer?.ART || []), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art(), ...(TL.arenaCast?.ART || []), ...(TL.vfx?.art?.() || []), ...(TL.traitOn?.ART || []));
     for (const st of ['current', 'upcoming', 'defeat', 'victory']) { ['minions', 'krugs', 'wolves', 'raptors', 'dragon', 'elder', 'herald', 'swords'].forEach(n => add(`${UX}stageicons/${n}${st}.png`));
       add(`${UX}stageicons/augment_${st === 'upcoming' ? 'up_coming' : st}.png`); if (st !== 'victory') add(`${UX}stageicons/draft${st}.png`); if (st !== 'defeat') add(`${UX}stageicons/encounter_${st}.png`); }
     add(FONT + 'statbaseattack.png', ...(TL.ranked?.ART || [])); if (all) (TL.data.arenas?.() || []).forEach(a => add(TL.img.arena(a.id)));
@@ -9400,6 +9413,15 @@ window.TFT_TACS={
       const units = {}; ['P', 'E'].forEach(s => { const m = res.units.filter(u => u.side === s && !u.monster && has(u, 'Pentakill')); if (new Set(m.map(u => u.champ)).size >= need) m.forEach(u => { const i = document.createElement('i'); i.className = 'fx-lava'; under.append(i); units[u.id] = i; }); });
       under.insertAdjacentHTML('afterbegin', marks(view, { inst: (res.insts || []).map(h => view.centre(h.r, h.c)), spot: (res.spots || []).map(h => view.centre(h.r, h.c)) }));
       const hearts = {}; (res.biases || []).forEach(id => { const g = document.createElement('div'); g.className = 'fx-hearts'; under.append(g); hearts[id] = { g, at: '' }; });
+      // R&B: a ribbon of light ties Mel to Rell for as long as both stand. The waves are Mel's own (vfx/textures/t_mel_trail4, 5)
+      const ties = (res.link || []).map(ids => { const n = document.createElement('div'); n.className = 'fx-tie'; n.innerHTML = '<i></i><i></i><b></b>'; n.hidden = true; over.append(n); return { ids, n }; });
+      function tie(f) {
+        ties.forEach(({ ids, n }) => {
+          const on = ids.every(id => f.u.some(y => y[0] === id && y[6])), a = on && spotOf(ids[0]), b = on && spotOf(ids[1]); n.hidden = !a || !b; if (n.hidden) return;
+          const sx = over.clientWidth / view.crop.w, sy = over.clientHeight / view.crop.h, dx = (b.x - a.x) * sx, dy = (b.y - a.y) * sy, key = [a.x, a.y, b.x, b.y].map(Math.round).join(); if (n.dataset.at === key) return; n.dataset.at = key;
+          n.style.cssText = `left:${pct(a.x, view.crop.w)};top:${pct(a.y, view.crop.h)};width:${Math.hypot(dx, dy).toFixed(1)}px;--h:${(64 * (a.scale + b.scale) / 2 * sx).toFixed(1)}px;transform:rotate(${Math.atan2(dy, dx).toFixed(4)}rad)`;
+        });
+      }
       function band() {
         over.querySelector('.fx-band')?.remove(); under.querySelector('.fx-band')?.remove();
         const R = 1130, arc = (y, a0, a1, r = R) => Array.from({ length: 41 }, (_, i) => { const a = a0 + (a1 - a0) * i / 40; return view.at(2000 + r * Math.cos(a), y, 2000 + r * 0.9 * Math.sin(a)); });
@@ -9428,6 +9450,7 @@ window.TFT_TACS={
         },
         frame(f) {
           f.u.forEach(([id, r, c]) => { where[id] = [r, c]; });
+          if (ties.length) tie(f);
           f.u.forEach(([id, r, c, , , , al]) => { const n = units[id]; if (n) { n.style.cssText = view.box(view.centre(r, c), 300); n.style.opacity = al ? '' : 0; } });
           Object.entries(hearts).forEach(([id, h]) => { const x = f.u.find(y => y[0] === id), at = x && x[6] ? x[1] + ',' + x[2] : 'gone'; if (at === h.at) return; h.at = at; h.g.innerHTML = at === 'gone' ? '' : heart(view, view.centre(x[1], x[2])); });
           (f.b || []).forEach(([id, r, c]) => { let n = ball[id]; if (!n) { n = ball[id] = document.createElement('div'); n.className = 'fx-ball'; n.innerHTML = '<i></i><b></b>'; under.append(n); /* it stands among the figures: it must not hide them */ }
@@ -9898,7 +9921,7 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
 /* TFT Lab — abilities rebuilt frame by frame from footage of Set 19 games, with the pictures the Set 19 client uses for them.
    Each entry replaces what js/ability-fx.js would draw for one champion's event ('v', kind, …); sizes and times are read off the recording
    (hexes and seconds). Everything on the ground goes to the lower layer, so the units stand on top of it.
-   Seen on video: Braum, Draven, Mordekaiser, Aurora, Pyke, Swain, Dr. Mundo, Alune, Garen, Ahri, Mel. */
+   Seen on video: Braum, Draven, Mordekaiser, Aurora, Pyke, Swain, Dr. Mundo, Alune, Garen, Ahri, Mel, Ekko. Gwen's shears are put together from the pieces on their own texture; how they open and close is not from footage. */
 'use strict';
 (function (TL) {
   const TAU = Math.PI * 2, T = { // pictures, by champion folder
@@ -9908,6 +9931,7 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
     outline: 'swain/vfx/textures/t_tft19_swain_floor_outline_skinny', down: 'drmundo/vfx/textures/t_drmundo_line1', up: 'drmundo/vfx/textures/t_drmundo_line2',
     hit: 'alune/vfx/textures/t_alune_heartsteel_hit', head: 'garen/vfx/textures/tft19_garenhead3', bits: 'garen/vfx/textures/petdsswordguy_project_shapes01', swipe: 'mordekaiser/vfx/textures/t_mordekaiser_skin54_claw_gradient',
     flame: 'ahri/vfx/textures/t_ahri_skin97_vfx_orb_10', sigil: 'mel/vfx/textures/t_mel_weapon',
+    shears: 'gwen/vfx/textures/t_s19_gwen_lv000_other_com_027', gem: 'gwen/vfx/textures/t_s19_gwen_lv000_other_com_010', starlet: 'gwen/vfx/textures/t_s19_gwen_lv001_other_com_006', chevron: 'ekko/vfx/textures/t_ekko_skin59_w_decal05', orbit: 'ekko/vfx/textures/t_ekko_skin56_q_ringpop', snip: 'gwen/vfx/textures/t_s19_gwen_lv000_trail_com_002',
   };
   TL.abilityScenes = function (x) {
     const { low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, base } = x, P = (k, c, ring) => pic(T[k], c, ring, 512);
@@ -9931,7 +9955,32 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
       const z = pts[1] || pos(Math.min(1, q + .05)), way = pts[1] ? Math.atan2(p.y - z.y, p.x - z.x) : Math.atan2(z.y - p.y, z.x - p.x); spot(top, p, cols[0][0], S * size * .8, .55); put(top, im, p, S * size, 1, way + spin);
     };
 
+    /* One half of Gwen's giant shears, cut out of the texture of the client's model: blade down, triangular handle up. 240 × 640, screw at (120, 200) */
+    const half = (im, pink) => once(pink ? 'shearP' : 'shearB', 640, (g, n) => {
+      const k = im.width / 900, poly = (P, f) => { g.beginPath(); P.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); f(); }, trim = (w, c) => { g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+      const piece = (P, sx, sy, sw, sh, x, y, w, h) => poly(P, () => { g.save(); g.clip(); g.drawImage(im, sx * k, sy * k, sw * k, sh * k, x, y, w, h); g.restore(); trim(9, '#6b3f1c'); trim(5, '#f0bd55'); });
+      g.save(); if (pink) { g.translate(240, 0); g.scale(-1, 1); }
+      piece([[88, 170], [146, 170], [156, 250], [140, 440], [122, 630], [104, 470], [92, 300]], ...(pink ? [470, 270, 60, 560] : [8, 80, 74, 780]), 86, 165, 74, 470); // blade
+      piece([[112, 206], [152, 206], [190, 150], [150, 140]], 560, 250, 160, 200, 100, 130, 100, 84); // golden neck
+      g.beginPath(); [[[150, 6], [236, 150], [128, 158]], [[158, 56], [204, 132], [148, 136]]].forEach(T => { T.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); });
+      g.save(); g.clip('evenodd'); g.drawImage(im, 100 * k, 560 * k, 390 * k, 310 * k, 122, 2, 118, 160); if (pink) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(214,40,120,.55)'; g.fillRect(0, 0, 240, 170); } g.restore(); trim(8, '#6b3f1c'); trim(4, '#f0bd55');
+      [[150, 8], [234, 150]].forEach(([x, y]) => { g.save(); g.beginPath(); g.arc(x, y, 15, 0, TAU); g.clip(); g.drawImage(im, 170 * k, 345 * k, 118 * k, 140 * k, x - 16, y - 16, 32, 32); g.restore(); }); // bobbles
+      g.restore();
+    });
+
     return {
+      // time runs back: a cyan globe with chevrons closes around him, then a navy ring with a bright core
+      ekko: { heal: { d: () => .55, f: (e, q, t) => {
+        const c = e.u != null && at[e.u] ? xyOf(e.u) : e.p; if (!c) return; const p = G(...c, .55), S = p.scale * dx, a = clamp((.55 - t) * 6), ch = P('chevron'), o = P('orbit', '#1c2a8c');
+        if (t < .28) { const r = S * .5 * (.5 + .5 * ease(clamp(t / .1))); top.globalAlpha = clamp((.28 - t) * 9); const g = top.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, '#7dfbff'); g.addColorStop(.8, '#19e6ee'); g.addColorStop(1, '#0fb8d6'); top.fillStyle = g; top.beginPath(); top.arc(p.x, p.y, r, 0, TAU); top.fill(); top.globalAlpha = 1; if (ch) put(top, ch, p, r * 1.7, clamp((.28 - t) * 9), t * 3); }
+        else { if (o) put(top, o, p, S * (.62 + .3 * (t - .28)), a); spot(top, p, '#7dd8ff', S * .3, a); spot(top, p, '#ffffff', S * .14, a); } } } },
+      // giant shears stand over the row, handles up and wide open; the blades sweep in along the ground and meet in the middle
+      gwen: { scissors: { d: e => e.d + .4, f: (e, q, t) => {
+        const im = P('shears'), y = e.p[1], mid = (e.p[0] + e.q[0]) / 2, s = clamp(t / e.d), shut = Math.pow(clamp((s - .55) / .45), 2.2), a = clamp(t * 6) * clamp((e.d + .4 - t) * 4), LEN = 3.7, open = 1.22 * (1 - shut) + .03, g0 = G(mid, y, 0), up = Math.min((g0.y - G(mid, y, 3).y) / 3, (g0.y - top.canvas.height * .02) / 5.5), w = g0.scale * dx, top0 = LEN * Math.cos(open) + .1 + (1 - ease(clamp(t * 5))) * 1.5;
+        const row = [G(e.p[0], y - .32), G(e.q[0], y - .32), G(e.q[0], y + .32), G(e.p[0], y + .32)]; fill(low, row, '#8a5cff', a * .28); add(low, () => fill(low, row, '#ff9ad8', a * .3 * (.5 + shut)));
+        if (im) { const pv = G(mid, y, 0), py = pv.y - top0 * up, k = LEN / 430; [1, 0].forEach(pink => { top.save(); top.globalAlpha = a; top.translate(pv.x, py); top.scale(w, up); top.rotate(pink ? -open : open); top.scale(k, k); top.drawImage(half(im, !!pink), -120, -200); top.restore(); }); const gem = P('gem'); if (gem) put(top, gem, { x: pv.x, y: py, scale: g0.scale }, w * .75, a); }
+        if (s >= .97) { const b = clamp((t - e.d * .97) / .4), cut = P('snip', '#fff2ff'), st = P('starlet'), c = G(mid, y, .15); if (cut) add(top, () => { top.save(); top.globalAlpha = clamp(1 - b); top.drawImage(cut, row[0].x, c.y - w * .3, row[1].x - row[0].x, w * .6 * (1 - b * .6)); top.restore(); });
+          if (st) for (let i = 0; i < 7; i++) { const p = G(e.p[0] + (e.q[0] - e.p[0]) * (i + .5) / 7, y, .4 + b * .5 * (1 + i % 3)); put(top, st, p, p.scale * dx * (.35 + .3 * b), a * (1 - b), i + b * 2); } } } } },
       // fox-fires: silver-pink flames edged in orange that fan out and draw wavy pink ribbons
       ahri: { shot: { d: e => e.d, f: (e, q) => missile(e, q, e.ba ? .15 : 1.1, .1, [['#ff5fa2', 1.5, .55], ['#ffd6ea', .55, .85]], e.ba ? .8 : 1.7, P('flame'), e.ba ? .34 : .44, Math.PI / 2) } },
       // thirty small golden sigils on thin curving threads
@@ -10487,6 +10536,11 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
   function shine() { // again after every redraw, where it was
     const now = performance.now(); worn = worn.filter(w => now < w.at + WORN); worn.forEach(w => { const n = w.node?.() || root?.querySelector(`#sBoard [data-uid="${w.uid}"],#sBench [data-uid="${w.uid}"]`); if (!n || n.querySelector('.eq-pop')) return; const p = document.createElement('span'); p.className = 'eq-pop'; p.style.setProperty('--t', w.at - now + 'ms'); p.innerHTML = '<u></u><i></i>' + '<s></s>'.repeat(9); n.append(p); setTimeout(() => p.remove(), w.at + WORN - now); });
   }
+  /* A champion from the carousel comes down on the bench and its item goes over to the inventory. wait: until the player is back on the own field */
+  function receive(uid, item, wait) {
+    const now = performance.now(), f = { sel: `.hud-inv [data-item="${item}"]`, n: 0, at: now + (wait ? wait + FLY : 0) }; fresh.push({ sel: `#sBench [data-uid="${uid}"]`, n: 0, at: now + wait, unit: true }, f); if (!wait) return;
+    setTimeout(() => { const n = root?.querySelector(`#sBench [data-uid="${uid}"],#sBoard [data-uid="${uid}"]`) || root?.querySelector('#sBench .slot'), r = n?.getBoundingClientRect(); if (r?.width) flyIn(f, { left: r.left + r.width / 2, top: r.top, width: r.width, height: r.height }, TL.ui.item(item), 0); }, wait);
+  }
   const freshNode = f => { const l = root ? [...root.querySelectorAll(f.sel)] : []; return l[l.length - 1 - f.n]; };
   function flyIn(f, r, pic, wait) { // from the orb to its place in the inventory
     setTimeout(() => {
@@ -10496,7 +10550,8 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
     }, wait + 20); // the inventory has been drawn by then
   }
   function arrivals() { // after every redraw: a place stays empty until its item is there, then its frame lights up for a second
-    const now = performance.now(); fresh = fresh.filter(f => now < f.at + GLOW); fresh.forEach(f => { const n = freshNode(f); if (!n) return; if (f.unit) n.classList.add('unit-in'); else { n.classList.add('item-in'); if (!f.keep) n.classList.add('item-wait'); } n.style.setProperty('--in', (f.at - now).toFixed(0) + 'ms'); });
+    const now = performance.now(); fresh = fresh.filter(f => now < f.at + GLOW); const marked = new Set(fresh.map(freshNode)); root?.querySelectorAll('.item-in,.unit-in').forEach(n => { if (!marked.has(n) || n._fresh && !fresh.includes(n._fresh)) { n.classList.remove('item-in', 'item-wait', 'unit-in'); n.style.removeProperty('--in'); n._fresh = null; } });
+    fresh.forEach(f => { const n = freshNode(f); if (!n || n._fresh === f) return; n._fresh = f; if (f.unit) n.classList.add('unit-in'); else { n.classList.add('item-in'); if (!f.keep) n.classList.add('item-wait'); } n.style.setProperty('--in', (f.at - now).toFixed(0) + 'ms'); });
   }
   function floorLayer() { const host = cur?.field; if (!host) return null; let l = host.querySelector(':scope > .ar-floorfx'); if (!l) { l = document.createElement('div'); l.className = 'ar-floorfx'; const at = host.querySelector(':scope > .ar-grid'); at ? at.after(l) : host.prepend(l); } return l; } // lies on the ground: everyone stands on top of it
   function fxLayer() { const host = cur?.field; if (!host) return null; let l = host.querySelector('.ar-orbfx'); if (!l) { l = document.createElement('div'); l.className = 'ar-orbfx'; host.append(l); } return l; } // on the field itself, so a redraw does not cut it short
@@ -10530,25 +10585,25 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
         const f = home.field = document.createElement('div'); f.className = 'ar-field'; f.innerHTML = home.view.hexes(); home.view.paint(f);
         home.d3 = TL.battle3d.attach(f, home.view, null, {}, null);
       }
-      el.append(home.field); if (live) home.d3.stop();
+      if (home.field.parentNode !== el) el.prepend(home.field); if (live) home.d3.stop();
       return home;
     },
     closeHome(reset) { home.d3?.stop(); if (reset) home.field = null; }, // reset: build it again (3D switched on or off)
     /* 28 hexes of one player. flip: shown as the opponent on the far side */
     board(el, units, view, opts = {}) {
       const at = pos => opts.flip ? [3 - Math.floor(pos / 7), 6 - pos % 7] : [4 + Math.floor(pos / 7), pos % 7];
-      el.innerHTML = Array.from({ length: 28 }, (_, pos) => {
+      TL.morph(el, Array.from({ length: 28 }, (_, pos) => {
         const u = units.find(x => x.pos === pos), [r, c] = at(pos), o = !u && (opts.objects || []).find(x => x.pos === pos);
         if (o) return `<button type="button" class="hex occ ig-obj ${o.kind}" style="${view.style(r, c)};z-index:${10 + r * 2}" data-pos="${pos}" data-uid="${o.id}" draggable="true" title="${TL.esc(o.name)}" data-sell="${TL.esc(o.name)}" aria-label="${TL.esc(o.name)}"><span class="ig-hit"></span><span class="ar-mon">${TL.esc(o.name.slice(0, 2))}</span>${o.hp ? TL.ui.unitBar({ star: o.star || 0, maxHp: o.hp, hasMana: false, items: [] }) : ''}</button>`;
         return `<button type="button" class="hex ${u ? 'occ cost-' + TL.data.champ(u.champ)?.cost : 'empty'} ${u && opts.selected === u.id ? 'sel' : ''}" style="${view.style(r, c)};z-index:${10 + r * 2}" data-pos="${pos}" ${attrs(u, opts) || `aria-label="${Math.floor(pos / 7) + 1}행 ${pos % 7 + 1}열"`}>${u ? body(u) : '<span class="ig-hit"></span>'}</button>`;
-      }).join('');
+      }).join(''));
       TL.board.wire(el, { ...opts, onDrag });
       return [...units, ...(opts.objects || [])].map(u => hold({ id: u.id, champ: u.champ, monster: u.kind && !u.champ, name: u.name, star: u.star || 1, side: opts.flip ? 'E' : 'P', at: view.centre(...at(u.pos)), node: el.querySelector(`[data-uid="${u.id}"]`) }));
     },
     bench(el, bench, view, opts = {}) {
       const anvil = i => (opts.anvils || []).find(a => a.slot === i), OPEN = { component: '조합 아이템이 든 무기고 개방', completed: '완성 아이템이 든 무기고 개방', artifact: '유물이 든 무기고 개방' };
       const free = opts.meeps ? bench.map((u, i) => u || anvil(i) ? -1 : i).filter(i => i >= 0).pop() ?? -1 : -1; // Bard's meeps share one free place; on a full bench they wait
-      el.innerHTML = bench.map((u, i) => !u && anvil(i) ? `<div class="slot occ ig-anvil" style="${view.box(view.bench(i), 187)};z-index:26" data-slot="${i}" data-uid="${anvil(i).id}" data-sell="${OPEN[anvil(i).kind]}" data-tip="anvil:${anvil(i).kind}" aria-label="${anvil(i).name}" draggable="true" tabindex="0"><span class="ig-hit"></span><span class="ar-mon">모루</span></div>` : i === free ? `<div class="slot occ ig-meep ${opts.selected === 'meep' ? 'sel' : ''}" style="${view.box(view.bench(i), 187)};z-index:26" data-slot="${i}" data-uid="meep" data-sell="정령 ${opts.meeps}마리: XP ${opts.meeps}에 판매" title="정령 ${opts.meeps}마리 · 판매하면 XP ${opts.meeps}" draggable="true" tabindex="0"><span class="ig-hit"></span><b>${opts.meeps}</b></div>` : `<div class="slot ${u ? 'occ cost-' + TL.data.champ(u.champ)?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" style="${view.box(view.bench(i, opts.flip), 187)};z-index:${opts.flip ? 5 : 26}" data-slot="${i}" ${attrs(u, opts)} tabindex="0">${u ? body(u) : '<span class="ig-hit"></span>'}</div>`).join('');
+      TL.morph(el, bench.map((u, i) => !u && anvil(i) ? `<div class="slot occ ig-anvil" style="${view.box(view.bench(i), 187)};z-index:26" data-slot="${i}" data-uid="${anvil(i).id}" data-sell="${OPEN[anvil(i).kind]}" data-tip="anvil:${anvil(i).kind}" aria-label="${anvil(i).name}" draggable="true" tabindex="0"><span class="ig-hit"></span><span class="ar-mon">모루</span></div>` : i === free ? `<div class="slot occ ig-meep ${opts.selected === 'meep' ? 'sel' : ''}" style="${view.box(view.bench(i), 187)};z-index:26" data-slot="${i}" data-uid="meep" data-sell="정령 ${opts.meeps}마리: XP ${opts.meeps}에 판매" title="정령 ${opts.meeps}마리 · 판매하면 XP ${opts.meeps}" draggable="true" tabindex="0"><span class="ig-hit"></span><b>${opts.meeps}</b></div>` : `<div class="slot ${u ? 'occ cost-' + TL.data.champ(u.champ)?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" style="${view.box(view.bench(i, opts.flip), 187)};z-index:${opts.flip ? 5 : 26}" data-slot="${i}" ${attrs(u, opts)} tabindex="0">${u ? body(u) : '<span class="ig-hit"></span>'}</div>`).join(''));
       TL.board.wireBench(el, { ...opts, onDrag });
       return [...(opts.anvils || []).map(a => hold({ id: a.id, monster: true, name: a.name, star: 1, side: 'P', at: view.bench(a.slot), node: el.querySelector(`[data-uid="${a.id}"]`) })), ...(free >= 0 ? [hold({ id: 'meep', monster: true, name: '정령', star: 1, side: 'P', at: view.bench(free), node: el.querySelector('.ig-meep') })] : []), ...bench.map((u, i) => u && hold({ id: u.id ?? 'b' + i, champ: u.champ, star: u.star, side: opts.flip ? 'E' : 'P', at: view.bench(i, opts.flip), node: el.querySelector(`[data-slot="${i}"]`) }))].filter(Boolean);
     },
@@ -10557,14 +10612,15 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
       el.insertAdjacentHTML('beforeend', list.map((m, i) => { const [r, c] = [3 - Math.floor(m.pos / 7), 6 - m.pos % 7]; return `<div class="ig-mon ar-u en" data-mon="${i}" style="${view.style(r, c)};z-index:${2 + r}" title="${TL.esc(m.monster.name)}"><span class="ar-mon">${TL.esc(m.monster.name.slice(0, 2))}</span>${TL.ui.unitBar({ star: 0, maxHp: m.monster.hp, hasMana: false, items: [] })}</div>`; }).join(''));
       return list.map((m, i) => ({ id: 'mon' + i, monster: true, name: m.monster.name, star: 1, side: 'E', at: view.centre(3 - Math.floor(m.pos / 7), 6 - m.pos % 7), node: el.querySelector(`[data-mon="${i}"]`) }));
     },
-    onItemDrag,
+    onItemDrag, receive,
     ring(id) { // light at the feet of the chosen champion: on the ground, under the figure
       const l = floorLayer(); if (!l) return; l.querySelector('.ig-ring')?.remove(); const n = id && root.querySelector(`#sBoard [data-uid="${id}"],#sBench [data-uid="${id}"]`), a = n?.getBoundingClientRect(), b = l.getBoundingClientRect(); if (!a?.width || !b.width) return;
       const r = document.createElement('i'); r.className = 'ig-ring'; r.style.cssText = `left:${(a.x - b.x) / b.width * 100}%;top:${(a.y - b.y) / b.height * 100}%;width:${a.width / b.width * 100}%;height:${a.height / b.height * 100}%`; l.append(r);
     },
     orbs(list, open) {
       arrivals(); shine(); openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
-      el.innerHTML = orbs.map(TL.orbs.html).join(''); orbs.forEach(o => { const n = orbNode(o.id); seat(n, o.at); fly(n, o, now); }); if (orbs.length && !walking) touch();
+      [...el.children].forEach(n => { if (!orbs.some(o => o.id === n.dataset.orb)) n.remove(); });
+      orbs.forEach(o => { let n = orbNode(o.id); if (n) return seat(n, o.at); el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); n = el.lastElementChild; seat(n, o.at); fly(n, o, now); }); if (orbs.length && !walking) touch();
       el.onclick = e => { const o = orbs.find(x => x.id === e.target.closest('[data-orb]')?.dataset.orb); if (o) goTo(o.at); };
     },
     orbDrop(o, from) { const now = performance.now(), x = { ...o, from, air: now + 550 }; orbs.push(x); const el = root?.querySelector('.ig-orbs'); if (!el || !cur || !document.querySelector('.ig:not(.ig-scout)')) return; el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); const n = orbNode(o.id); seat(n, o.at); fly(n, x, now); setTimeout(() => { if (!walking) touch(); }, 600); },
@@ -10586,7 +10642,7 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
     },
     /* d3: whatever draws the units outside the fight. me / op: { name, level, hp, color } */
     tacticians(d3, view, field, me, op) {
-      cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); el.innerHTML = list.map(plate).join('');
+      cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); TL.morph(el, list.map(plate).join(''));
       return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; TAC[k].tac = TL.tactician.use(t.tac); return { id: 'tac:' + k, tactician: true, tac: t.tac, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
     },
     plate, mark, TAC,
@@ -10626,10 +10682,10 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
       setTimeout(() => { if (cur?.field.isConnected) cur.d3?.act('tac:me', T.who(me.tac).land, { fit: 1.25 }); T.leap(G.at, G.land, { ms: 1050, high: 1.5 }, o => { me.at = o.at; me.angle = o.angle; const n = el(); hide(false); if (n && cur) { seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:me', { at: o.at, y: o.y, angle: o.angle }); } if (o.done) { me.fly = false; me.angle = 2.6; cur?.d3?.put('tac:me', { at: o.at, angle: me.angle }); touch(); if (me.to && !walking) walk(performance.now()); } }); }, 720);
     },
     /* The winner's boom. won: by the player; units: [[x, z]] that still stand; stage: damage of the stage; onHit(total) */
-    boom(won, units, stage, onHit, dies) {
-      if (!cur) return; const T = TL.tactician, [a, b] = won ? [TAC.me, TAC.op] : [TAC.op, TAC.me], w = T.who(a.tac), l = T.who(b.tac), A = won ? 'me' : 'op', Z = won ? 'op' : 'me', d3 = cur.d3; if (!won) { TAC.me.to = null; TAC.me.fly = true; setTimeout(() => { TAC.me.fly = false; if (TAC.me.to && !walking) walk(performance.now()); }, 2300); } // hit: it cannot walk for a moment
+    boom(won, units, stage, onHit, dies) { // dies: the Health the loser has left, if this ends it; 0 otherwise
+      if (!cur) return; let down = false; const T = TL.tactician, [a, b] = won ? [TAC.me, TAC.op] : [TAC.op, TAC.me], w = T.who(a.tac), l = T.who(b.tac), A = won ? 'me' : 'op', Z = won ? 'op' : 'me', d3 = cur.d3; if (!won) { TAC.me.to = null; TAC.me.fly = true; setTimeout(() => { TAC.me.fly = false; if (TAC.me.to && !walking) walk(performance.now()); }, 2300); } // hit: it cannot walk for a moment
       const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a);
-      T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { d3?.act('tac:' + Z, last && dies ? l.death : l.hurt, last && dies ? { stay: true } : undefined); if (last && !dies) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / far * 80, b.at[1] + dz / far * 80]); } onHit?.(n, last); } });
+      T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); d3?.act('tac:' + Z, down ? l.death : l.hurt, down ? { stay: true } : undefined); } /* it falls with the hit that takes the last Health */ if (last && !dies) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / far * 80, b.at[1] + dz / far * 80]); } onHit?.(n, last); } });
     },
     /* The fight begins: whatever unit is still in the player's hand goes back to where it stood */
     letGo() { if (drag?.u) { release(); } },
@@ -10746,7 +10802,7 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
        live(): { t: seconds into the round, step: seconds between two releases, by: [player id | null per unit], go: { player id: { k: unit, at: second } } } } · onPick(i): the player touched unit i */
     show(into, o, onPick, onLook) {
       if (!now || now.key !== o.key) { close(); now = build(o); }
-      const s = now; s.o = o; s.onPick = onPick; s.onLook = onLook; into.append(s.el); s.d3.statics(s.list);
+      const s = now; s.o = o; s.onPick = onPick; s.onLook = onLook; if (s.el.parentNode !== into) into.append(s.el); s.d3.statics(s.list);
     },
     /* The player's tactician walks to a point of the screen */
     go(x, y) {
@@ -10842,10 +10898,14 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
   }
 
   /* ---------- elimination window ---------- */
-  function elimination(place) {
-    const [x, y] = [486, 348], b = (id, ko, py, uv) => `<button type="button" id="${id}" style="${at(678 - x, py - y, 259, 70)};${skin('elim', uv, 259, 70)}">${ko}</button>`;
-    return `<div class="el">${pic('elim', [47, 1408, 687, 1664], 0, 0, 640, 256)}${pic('elim', [48, 1677, 688, 1932], -2, 14, 637, 241)}
-      ${text('el-t', 675 - x, 416 - y, 261, 40, '최종 순위')}${text('el-r', 473 - x, 451 - y, 670, 60, `${place}위`)}${b('sLeave', '나가기', 606, [9, 12, 336, 101])}${b('sWatch', '관전하기', 694, [688, 319, 1015, 408])}</div>`;
+  // Boxes: gameplay/ux/tft/tftelimination. The winner gets the frame with two wings, and behind it what TFT_UI_Victory_HighlightVFX
+  // plays: a ring of ticks that turns 15° a second, sparks from the lower edge and a flash. Everybody else, also while waiting for the
+  // round to end (place 0), gets the plain frame. Places and buttons as on the screen at 32:17, 1:14:46 and 1:14:50 of the footage.
+  function elimination(place, more) { // more: others still fight, so there is something to watch
+    const [x, y] = [486, 348], b = (id, ko, py) => `<button type="button" id="${id}" style="${at(684 - x, py - y, 247, 52)}">${ko}</button>`;
+    const sparks = Array.from({ length: 25 }, (_, i) => { const r = n => (Math.sin(i * 12.9898 + n * 78.233) * 43758.5453 % 1 + 1) % 1; return `<i style="--x:${(224 + r(1) * 192).toFixed(0)};--dx:${(r(2) * 200 - 100).toFixed(0)};--dy:${(-(20 + r(3) * 90)).toFixed(0)};--t:${(.1 + i / 50).toFixed(2)}s;--f:${i % 4}"></i>`; }).join('');
+    return `<div class="el ${place === 1 ? 'won' : ''} ${place ? '' : 'waits'}">${place === 1 ? `<span class="el-ring"><i></i></span>${pic('elim', [48, 1677, 688, 1932], -2, 14, 637, 241)}` : pic('elim', [47, 1408, 687, 1664], 0, 0, 640, 256)}<span class="el-flow"></span>${place === 1 ? `<span class="el-sparks">${sparks}</span><span class="el-flare"></span>` : ''}
+      ${place ? `${text('el-t', 675 - x, 416 - y, 261, 40, '최종 순위')}${text('el-r', 473 - x, 451 - y, 670, 60, `${place}위`)}${b('sLeave', '나가기', 650)}${more ? b('sWatch', '관전하기', 750) : ''}` : text('el-w', 473 - x, 440 - y, 670, 60, '전투 대기 중')}</div>`;
   }
 
   /* ---------- "top 4": four rocks rise into the night sky, once per game ---------- */

@@ -33,9 +33,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Official TFT Data Dragon art: cache champion icons/splashes, arenas and tacticians for offline use.
+  // Official TFT Data Dragon art: cache champion, ability, arena and tactician pictures for offline use.
   const path = url.pathname.toLowerCase();
-  const isTftImage = ((url.origin === 'https://ddragon.leagueoflegends.com' && path.startsWith('/cdn/16.24.1/img/tft-')) ||
+  const isTftImage = ((url.origin === 'https://ddragon.leagueoflegends.com' && path.startsWith('/cdn/16.24.1/img/')) ||
     url.origin === 'https://raw.communitydragon.org' || url.origin === 'https://explore.communitydragon.org') &&
     ['.png', '.webp', '.jpg', '.jpeg', '.skn', '.bin.json'].some(ext => path.endsWith(ext));
   if (isTftImage) {

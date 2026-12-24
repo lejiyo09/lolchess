@@ -1,7 +1,7 @@
 /* TFT Lab — abilities rebuilt frame by frame from footage of Set 19 games, with the pictures the Set 19 client uses for them.
    Each entry replaces what js/ability-fx.js would draw for one champion's event ('v', kind, …); sizes and times are read off the recording
    (hexes and seconds). Everything on the ground goes to the lower layer, so the units stand on top of it.
-   Seen on video: Braum, Draven, Mordekaiser, Aurora, Pyke, Swain, Dr. Mundo, Alune, Garen, Ahri, Mel. */
+   Seen on video: Braum, Draven, Mordekaiser, Aurora, Pyke, Swain, Dr. Mundo, Alune, Garen, Ahri, Mel, Ekko. Gwen's shears are put together from the pieces on their own texture; how they open and close is not from footage. */
 'use strict';
 (function (TL) {
   const TAU = Math.PI * 2, T = { // pictures, by champion folder
@@ -11,6 +11,7 @@
     outline: 'swain/vfx/textures/t_tft19_swain_floor_outline_skinny', down: 'drmundo/vfx/textures/t_drmundo_line1', up: 'drmundo/vfx/textures/t_drmundo_line2',
     hit: 'alune/vfx/textures/t_alune_heartsteel_hit', head: 'garen/vfx/textures/tft19_garenhead3', bits: 'garen/vfx/textures/petdsswordguy_project_shapes01', swipe: 'mordekaiser/vfx/textures/t_mordekaiser_skin54_claw_gradient',
     flame: 'ahri/vfx/textures/t_ahri_skin97_vfx_orb_10', sigil: 'mel/vfx/textures/t_mel_weapon',
+    shears: 'gwen/vfx/textures/t_s19_gwen_lv000_other_com_027', gem: 'gwen/vfx/textures/t_s19_gwen_lv000_other_com_010', starlet: 'gwen/vfx/textures/t_s19_gwen_lv001_other_com_006', chevron: 'ekko/vfx/textures/t_ekko_skin59_w_decal05', orbit: 'ekko/vfx/textures/t_ekko_skin56_q_ringpop', snip: 'gwen/vfx/textures/t_s19_gwen_lv000_trail_com_002',
   };
   TL.abilityScenes = function (x) {
     const { low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, base } = x, P = (k, c, ring) => pic(T[k], c, ring, 512);
@@ -34,7 +35,32 @@
       const z = pts[1] || pos(Math.min(1, q + .05)), way = pts[1] ? Math.atan2(p.y - z.y, p.x - z.x) : Math.atan2(z.y - p.y, z.x - p.x); spot(top, p, cols[0][0], S * size * .8, .55); put(top, im, p, S * size, 1, way + spin);
     };
 
+    /* One half of Gwen's giant shears, cut out of the texture of the client's model: blade down, triangular handle up. 240 × 640, screw at (120, 200) */
+    const half = (im, pink) => once(pink ? 'shearP' : 'shearB', 640, (g, n) => {
+      const k = im.width / 900, poly = (P, f) => { g.beginPath(); P.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); f(); }, trim = (w, c) => { g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+      const piece = (P, sx, sy, sw, sh, x, y, w, h) => poly(P, () => { g.save(); g.clip(); g.drawImage(im, sx * k, sy * k, sw * k, sh * k, x, y, w, h); g.restore(); trim(9, '#6b3f1c'); trim(5, '#f0bd55'); });
+      g.save(); if (pink) { g.translate(240, 0); g.scale(-1, 1); }
+      piece([[88, 170], [146, 170], [156, 250], [140, 440], [122, 630], [104, 470], [92, 300]], ...(pink ? [470, 270, 60, 560] : [8, 80, 74, 780]), 86, 165, 74, 470); // blade
+      piece([[112, 206], [152, 206], [190, 150], [150, 140]], 560, 250, 160, 200, 100, 130, 100, 84); // golden neck
+      g.beginPath(); [[[150, 6], [236, 150], [128, 158]], [[158, 56], [204, 132], [148, 136]]].forEach(T => { T.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); });
+      g.save(); g.clip('evenodd'); g.drawImage(im, 100 * k, 560 * k, 390 * k, 310 * k, 122, 2, 118, 160); if (pink) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(214,40,120,.55)'; g.fillRect(0, 0, 240, 170); } g.restore(); trim(8, '#6b3f1c'); trim(4, '#f0bd55');
+      [[150, 8], [234, 150]].forEach(([x, y]) => { g.save(); g.beginPath(); g.arc(x, y, 15, 0, TAU); g.clip(); g.drawImage(im, 170 * k, 345 * k, 118 * k, 140 * k, x - 16, y - 16, 32, 32); g.restore(); }); // bobbles
+      g.restore();
+    });
+
     return {
+      // time runs back: a cyan globe with chevrons closes around him, then a navy ring with a bright core
+      ekko: { heal: { d: () => .55, f: (e, q, t) => {
+        const c = e.u != null && at[e.u] ? xyOf(e.u) : e.p; if (!c) return; const p = G(...c, .55), S = p.scale * dx, a = clamp((.55 - t) * 6), ch = P('chevron'), o = P('orbit', '#1c2a8c');
+        if (t < .28) { const r = S * .5 * (.5 + .5 * ease(clamp(t / .1))); top.globalAlpha = clamp((.28 - t) * 9); const g = top.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, '#7dfbff'); g.addColorStop(.8, '#19e6ee'); g.addColorStop(1, '#0fb8d6'); top.fillStyle = g; top.beginPath(); top.arc(p.x, p.y, r, 0, TAU); top.fill(); top.globalAlpha = 1; if (ch) put(top, ch, p, r * 1.7, clamp((.28 - t) * 9), t * 3); }
+        else { if (o) put(top, o, p, S * (.62 + .3 * (t - .28)), a); spot(top, p, '#7dd8ff', S * .3, a); spot(top, p, '#ffffff', S * .14, a); } } } },
+      // giant shears stand over the row, handles up and wide open; the blades sweep in along the ground and meet in the middle
+      gwen: { scissors: { d: e => e.d + .4, f: (e, q, t) => {
+        const im = P('shears'), y = e.p[1], mid = (e.p[0] + e.q[0]) / 2, s = clamp(t / e.d), shut = Math.pow(clamp((s - .55) / .45), 2.2), a = clamp(t * 6) * clamp((e.d + .4 - t) * 4), LEN = 3.7, open = 1.22 * (1 - shut) + .03, g0 = G(mid, y, 0), up = Math.min((g0.y - G(mid, y, 3).y) / 3, (g0.y - top.canvas.height * .02) / 5.5), w = g0.scale * dx, top0 = LEN * Math.cos(open) + .1 + (1 - ease(clamp(t * 5))) * 1.5;
+        const row = [G(e.p[0], y - .32), G(e.q[0], y - .32), G(e.q[0], y + .32), G(e.p[0], y + .32)]; fill(low, row, '#8a5cff', a * .28); add(low, () => fill(low, row, '#ff9ad8', a * .3 * (.5 + shut)));
+        if (im) { const pv = G(mid, y, 0), py = pv.y - top0 * up, k = LEN / 430; [1, 0].forEach(pink => { top.save(); top.globalAlpha = a; top.translate(pv.x, py); top.scale(w, up); top.rotate(pink ? -open : open); top.scale(k, k); top.drawImage(half(im, !!pink), -120, -200); top.restore(); }); const gem = P('gem'); if (gem) put(top, gem, { x: pv.x, y: py, scale: g0.scale }, w * .75, a); }
+        if (s >= .97) { const b = clamp((t - e.d * .97) / .4), cut = P('snip', '#fff2ff'), st = P('starlet'), c = G(mid, y, .15); if (cut) add(top, () => { top.save(); top.globalAlpha = clamp(1 - b); top.drawImage(cut, row[0].x, c.y - w * .3, row[1].x - row[0].x, w * .6 * (1 - b * .6)); top.restore(); });
+          if (st) for (let i = 0; i < 7; i++) { const p = G(e.p[0] + (e.q[0] - e.p[0]) * (i + .5) / 7, y, .4 + b * .5 * (1 + i % 3)); put(top, st, p, p.scale * dx * (.35 + .3 * b), a * (1 - b), i + b * 2); } } } } },
       // fox-fires: silver-pink flames edged in orange that fan out and draw wavy pink ribbons
       ahri: { shot: { d: e => e.d, f: (e, q) => missile(e, q, e.ba ? .15 : 1.1, .1, [['#ff5fa2', 1.5, .55], ['#ffd6ea', .55, .85]], e.ba ? .8 : 1.7, P('flame'), e.ba ? .34 : .44, Math.PI / 2) } },
       // thirty small golden sigils on thin curving threads

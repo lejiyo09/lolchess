@@ -11,6 +11,33 @@ window.TL = window.TL || {};
   /* ---------------- utils ---------------- */
   TL.$ = (s, r = document) => r.querySelector(s);
   TL.$$ = (s, r = document) => [...r.querySelectorAll(s)];
+  /* Redraw a part of the page and touch only what is different: what stays the same keeps its element, so no picture is loaded again, no animation starts
+     over and nothing blinks. An element is the same if tag and name (id, place, content) are. Handlers are taken off everything, as with fresh elements. */
+  {
+    const NAMES = ['id', 'data-r', 'data-uid', 'data-pos', 'data-slot', 'data-buy', 'data-scout', 'data-item', 'data-cons', 'data-trait', 'data-aug', 'data-mon', 'data-tac', 'src'], HANDLERS = ['onclick', 'oncontextmenu', 'ondragstart', 'ondragover', 'ondragleave', 'ondrop', 'onkeydown', 'oninput', 'onpointerenter', 'onpointerleave', 'onscroll', 'ontoggle'];
+    const OWN = '.ig-home,#sBoard,#sBench,.ig-golds,.ig-count,.ig-orbs,.ig-tacs,#sSel,#sMeter,#rTimer,.combat-panel', FORM = ['INPUT', 'SELECT', 'TEXTAREA'], MARKS = ['is3d', 'item-in', 'item-wait', 'unit-in'], VARS = ['--head', '--in']; // OWN: filled by somebody else; MARKS, VARS: put on afterwards
+    const stamp = n => { if (n.nodeType !== 1) return n.nodeType; let k = n.tagName; for (const a of NAMES) { const v = n.getAttribute(a); if (v != null) k += '|' + v; } if (n.classList.contains('sc')) k += n.title + n.className; else if (k === n.tagName) k += '.' + (n.classList[0] || ''); n._k = k; n._a = n.tagName === 'IMG' && n.className; for (const c of n.childNodes) if (c.nodeType === 1) stamp(c); return k; };
+    const keyOf = n => n.nodeType === 1 ? n._k : n.nodeType;
+    const attrs = (a, b) => {
+      if (a.tagName === 'IMG' && a._a === b._a) return; // the same picture; it may have fallen back to another one
+      for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== 'style' && name !== 'class') a.removeAttribute(name);
+      for (const { name, value } of b.attributes) if (name !== 'style' && name !== 'class' && a.getAttribute(name) !== value) a.setAttribute(name, value);
+      const cls = [b.getAttribute('class') || '', ...MARKS.filter(c => a.classList.contains(c))].join(' ').trim(); if ((a.getAttribute('class') || '') !== cls) a.setAttribute('class', cls);
+      if (a.id === 'rBar' || a.classList.contains('ig')) return; // sized by the clock and by the window
+      const css = (b.getAttribute('style') || '') + VARS.map(v => { const x = a.style?.getPropertyValue(v); return x ? `;${v}:${x}` : ''; }).join(''); if (a._css !== css || a.getAttribute('style') !== a._live) { css ? a.setAttribute('style', css) : a.removeAttribute('style'); a._css = css; a._live = a.getAttribute('style'); }
+    };
+    const sync = (a, b) => {
+      if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+      for (const h of HANDLERS) if (a[h]) a[h] = null; a.unit3d = undefined; attrs(a, b); a._a = b._a; if (!a.matches(OWN)) kids(a, b);
+    };
+    const kids = (el, from) => {
+      const old = [...el.childNodes], want = [...from.childNodes], used = new Set(); let start = 0;
+      const pairs = want.map(b => { const k = keyOf(b); if (FORM.includes(b.tagName)) return null; for (let i = start; i < old.length; i++) if (!used.has(i) && keyOf(old[i]) === k) { used.add(i); while (used.has(start)) start++; return old[i]; } return null; });
+      old.forEach((n, i) => { if (!used.has(i)) n.remove(); });
+      let at = el.firstChild; want.forEach((b, i) => { const a = pairs[i]; if (!a) return el.insertBefore(b, at); if (a === at) at = at.nextSibling; else el.insertBefore(a, at); sync(a, b); });
+    };
+    TL.morph = (el, html) => { const t = document.createElement('template'); t.innerHTML = html; for (const c of t.content.childNodes) stamp(c); kids(el, t.content); };
+  }
   TL.esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   TL.uid = (p = 'id') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   TL.clone = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -1585,7 +1612,7 @@ window.TL = window.TL || {};
     function champHTML(c) {
       const u = game().unlock?.(c), full = TL.data.ko() ? c.unlockConditionKo || c.unlockCondition : c.unlockCondition, m = (full || '').match(/^(?:요구 레벨: |Req\. Lvl )(\d+) - (.*)$/);
       return `<div class="cs-h"><b>${TL.esc(TL.data.name(c))}</b>${c.unlock ? `<img class="tr-lock" src="${LOCK}" alt="">` : ''}<span>${TL.ui.roleIcon(c)}${TL.esc(TL.data.ko() ? c.roleKo || c.role || '' : c.role || '')}</span></div><div class="cs-t">${(c.traits || []).map(t => `<div>${TL.esc(TL.data.tn(t))}</div>`).join('')}</div>`
-        + (c.unlock ? `<div class="cs-u"><p><span>${u?.done ? '해금됨' : ({ yasuo: '전투 중:', 'akali-k-da': '전투에 배치:' })[c.id] || '해금 조건:'}</span>${m ? `<em class="${u && u.level < +m[1] ? 'no' : ''}">요구 사항: ${m[1]}레벨</em>` : ''}</p>${TL.esc(m ? m[2] : full || '')}${u && !u.done && u.count ? `<b>${u.count}</b>` : ''}</div>` : '');
+        + (c.unlock ? `<div class="cs-u"><p><span>${u?.done ? '해금됨' : ({ yasuo: '전투 중:', 'akali-k-da': '전투에 배치:', pyke: '전투 종료:', rakan: '전투 종료:' })[c.id] || '해금 조건:'}</span>${m ? `<em class="${u && u.level < +m[1] ? 'no' : ''}">요구 사항: ${m[1]}레벨</em>` : ''}</p>${(u && !u.done ? u.lines : [{ text: m ? m[2] : full || '' }]).map(l => `<span>${TL.esc(l.text)}</span>${l.count ? `<b>${l.count}</b>` : ''}`).join('')}</div>` : '');
     }
     const make = cls => { const d = document.createElement('div'); d.className = 'it-tip ' + cls + ' hide'; document.body.appendChild(d); return d; };
     const fit = (box, l, t) => { box.style.left = Math.max(6, Math.min(l, innerWidth - box.offsetWidth - 6)) + 'px'; box.style.top = Math.max(6, Math.min(t, innerHeight - box.offsetHeight - 6)) + 'px'; };

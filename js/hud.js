@@ -75,10 +75,14 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
   }
 
   /* ---------- elimination window ---------- */
-  function elimination(place) {
-    const [x, y] = [486, 348], b = (id, ko, py, uv) => `<button type="button" id="${id}" style="${at(678 - x, py - y, 259, 70)};${skin('elim', uv, 259, 70)}">${ko}</button>`;
-    return `<div class="el">${pic('elim', [47, 1408, 687, 1664], 0, 0, 640, 256)}${pic('elim', [48, 1677, 688, 1932], -2, 14, 637, 241)}
-      ${text('el-t', 675 - x, 416 - y, 261, 40, '최종 순위')}${text('el-r', 473 - x, 451 - y, 670, 60, `${place}위`)}${b('sLeave', '나가기', 606, [9, 12, 336, 101])}${b('sWatch', '관전하기', 694, [688, 319, 1015, 408])}</div>`;
+  // Boxes: gameplay/ux/tft/tftelimination. The winner gets the frame with two wings, and behind it what TFT_UI_Victory_HighlightVFX
+  // plays: a ring of ticks that turns 15° a second, sparks from the lower edge and a flash. Everybody else, also while waiting for the
+  // round to end (place 0), gets the plain frame. Places and buttons as on the screen at 32:17, 1:14:46 and 1:14:50 of the footage.
+  function elimination(place, more) { // more: others still fight, so there is something to watch
+    const [x, y] = [486, 348], b = (id, ko, py) => `<button type="button" id="${id}" style="${at(684 - x, py - y, 247, 52)}">${ko}</button>`;
+    const sparks = Array.from({ length: 25 }, (_, i) => { const r = n => (Math.sin(i * 12.9898 + n * 78.233) * 43758.5453 % 1 + 1) % 1; return `<i style="--x:${(224 + r(1) * 192).toFixed(0)};--dx:${(r(2) * 200 - 100).toFixed(0)};--dy:${(-(20 + r(3) * 90)).toFixed(0)};--t:${(.1 + i / 50).toFixed(2)}s;--f:${i % 4}"></i>`; }).join('');
+    return `<div class="el ${place === 1 ? 'won' : ''} ${place ? '' : 'waits'}">${place === 1 ? `<span class="el-ring"><i></i></span>${pic('elim', [48, 1677, 688, 1932], -2, 14, 637, 241)}` : pic('elim', [47, 1408, 687, 1664], 0, 0, 640, 256)}<span class="el-flow"></span>${place === 1 ? `<span class="el-sparks">${sparks}</span><span class="el-flare"></span>` : ''}
+      ${place ? `${text('el-t', 675 - x, 416 - y, 261, 40, '최종 순위')}${text('el-r', 473 - x, 451 - y, 670, 60, `${place}위`)}${b('sLeave', '나가기', 650)}${more ? b('sWatch', '관전하기', 750) : ''}` : text('el-w', 473 - x, 440 - y, 670, 60, '전투 대기 중')}</div>`;
   }
 
   /* ---------- "top 4": four rocks rise into the night sky, once per game ---------- */

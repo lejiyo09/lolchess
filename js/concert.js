@@ -96,7 +96,7 @@
        live(): { t: seconds into the round, step: seconds between two releases, by: [player id | null per unit], go: { player id: { k: unit, at: second } } } } · onPick(i): the player touched unit i */
     show(into, o, onPick, onLook) {
       if (!now || now.key !== o.key) { close(); now = build(o); }
-      const s = now; s.o = o; s.onPick = onPick; s.onLook = onLook; into.append(s.el); s.d3.statics(s.list);
+      const s = now; s.o = o; s.onPick = onPick; s.onLook = onLook; if (s.el.parentNode !== into) into.append(s.el); s.d3.statics(s.list);
     },
     /* The player's tactician walks to a point of the screen */
     go(x, y) {
