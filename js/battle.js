@@ -510,7 +510,7 @@
     function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t && !hasIt(u, 'mittens') ? 0.67 : 1) * (1 + iv(u, 'crownguard', 0.2, 0.5)) * otCut(); const got = Math.min(v, u.maxHp - u.hp); u.recv = (u.recv || 0) + got; if (rec && got >= 10) ev.push(['h', u.id, Math.round(got)]); u.hp = Math.min(u.maxHp, u.hp + v); }
     function gainMana(u, v) { if (!u.maxMana || u.manaLock > 0 || u.castLock > 0) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
     function kill(u, src) {
-      if (u.revive && !u.flags.revived) { u.flags.revived = true; u.hp = u.maxHp; u.asB += u.revive.asPct; setAs(u); u.drain = u.revive.drainPct; return; } // Olaf: heal to full, +100% AS, lose 22% max Health each second
+      if (u.revive && !u.flags.revived) { u.flags.revived = true; u.hp = u.maxHp; u.asB += u.revive.asPct; setAs(u); u.drain = u.revive.drainPct; fx('revive', u, {}); return; } // Olaf: heal to full, +100% AS, lose 22% max Health each second
       if (u.hurtBy) u.hurtBy.forEach(v => { v.takedowns = (v.takedowns || 0) + 1; });
       u.alive = false; u.hp = 0; u.shields = []; if (rec) ev.push(['k', u.id]);
       onDeath(u, src);
