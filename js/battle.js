@@ -462,7 +462,7 @@
       const K = SIDE[S].kda; if (!K) return; const boost = K.tier >= 3 ? 1.25 : 1; const M = SIDE[S].units.filter(u => u.alive && u.isT && u.isT(K.name));
       K.eff.forEach((e, i) => { const n = nums(e)[0] || 0;
         if (/Mana/.test(e) && first) M.forEach(u => { if (u.maxMana) u.maxMana = Math.round(u.maxMana * (1 - n * boost / 100)); });
-        else if (/Health Shield/.test(e)) M.forEach(u => addShield(u, u.maxHp * n * boost / 100, 8));
+        else if (/Health Shield/.test(e)) M.forEach(u => addShield(u, u.maxHp * n * boost / 100, 8, false, true));
         else if (/Attack Speed/.test(e)) M.forEach(u => temp(u, 'asB', n * boost, 8, true));
         else if (/Stun all enemies/.test(e)) { const d = +(e.match(/([\d.]+) second/) || [0, 0.8])[1]; (M[0] ? foes(M[0]) : []).forEach(v => { if (!unstoppable(v)) v.stun = Math.max(v.stun, d * otCut()); }); }
         else if (/max Health magic damage/.test(e) && M[0]) foes(M[0]).forEach(v => (v.dots = v.dots || []).push({ src: M[0], per: v.maxHp * n / 100 / 8, until: t + 8, type: 'magic' }));
@@ -506,8 +506,8 @@
     }
     // URF Overtime (LoL Wiki, patch 13.22+): from 30 s, every second stacks +10% damage, +10% attack speed, −10% healing & shielding received and −10% CC duration (last two capped at 70%)
     const otN = () => (t > OT ? Math.floor(t - OT + 1e-6) : 0), otCut = () => 1 - Math.min(0.7, 0.1 * otN());
-    function addShield(u, v, dur, decay) { v *= (1 + iv(u, 'crownguard', 0.2, 0.5)) * otCut(); u.recv = (u.recv || 0) + v; if (hasIt(u, 'forbidden-idol')) { u.maxHp += v * 0.5; u.hp += v * 0.5; return; } u.shields.push({ v, v0: v, until: t + dur, decay: decay ? dur : 0 }); }
-    function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t && !hasIt(u, 'mittens') ? 0.67 : 1) * (1 + iv(u, 'crownguard', 0.2, 0.5)) * otCut(); u.recv = (u.recv || 0) + Math.min(v, u.maxHp - u.hp); u.hp = Math.min(u.maxHp, u.hp + v); }
+    function addShield(u, v, dur, decay, kda) { v *= (1 + iv(u, 'crownguard', 0.2, 0.5)) * otCut(); u.recv = (u.recv || 0) + v; if (hasIt(u, 'forbidden-idol')) { u.maxHp += v * 0.5; u.hp += v * 0.5; return; } u.shields.push({ v, v0: v, until: t + dur, decay: decay ? dur : 0 }); if (rec && v >= 1 && u.alive) fx('shield', u, { d: dur, ...(kda ? { kda: 1 } : {}) }); }
+    function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t && !hasIt(u, 'mittens') ? 0.67 : 1) * (1 + iv(u, 'crownguard', 0.2, 0.5)) * otCut(); const got = Math.min(v, u.maxHp - u.hp); u.recv = (u.recv || 0) + got; if (rec && got >= 10) ev.push(['h', u.id, Math.round(got)]); u.hp = Math.min(u.maxHp, u.hp + v); }
     function gainMana(u, v) { if (!u.maxMana || u.manaLock > 0 || u.castLock > 0) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
     function kill(u, src) {
       if (u.revive && !u.flags.revived) { u.flags.revived = true; u.hp = u.maxHp; u.asB += u.revive.asPct; setAs(u); u.drain = u.revive.drainPct; return; } // Olaf: heal to full, +100% AS, lose 22% max Health each second
@@ -788,8 +788,8 @@
           case 'refreshAs': if ((u.atList || []).some(x => x.done)) { (u.temps || []).filter(x => x.key === 'asB' && x.decay).forEach(x => { u.asB += x.v - x.cur; x.cur = x.v; x.until = t + x.dur; }); if (!(u.temps || []).some(x => x.key === 'asB' && x.decay)) temp(u, 'asB', o.pct, o.dur, true); setAs(u); } break;
           case 'hover': { const g = freeHex(h => T && dist(h, T) <= u.range && dist(h, T) >= 2, () => Math.random()); place(u, g, 'dash'); if (T) u.aim = aimAt(u, T); break; }
           case 'dmg': dmgOp(u, T, o); break;
-          case 'shield': addShield(u, o.flat ?? NV(u, o.n), o.dur || 4); fx('shield', u, { d: o.dur || 4 }); break;
-          case 'shieldAllies': { const L = allies(u).filter(a => a !== u).sort((a, b) => o.close ? (hpPct(a) < 1 ? 0 : 1) - (hpPct(b) < 1 ? 0 : 1) || dist(a, u) - dist(b, u) : hpPct(a) - hpPct(b)).slice(0, o.k || 1); const v = NV(u, o.n) / (o.split ? Math.max(1, L.length) : 1); L.forEach(a => { addShield(a, v, o.dur || 4); fx('shield', u, { on: a.id, d: o.dur || 4 }); }); break; }
+          case 'shield': addShield(u, o.flat ?? NV(u, o.n), o.dur || 4); break;
+          case 'shieldAllies': { const L = allies(u).filter(a => a !== u).sort((a, b) => o.close ? (hpPct(a) < 1 ? 0 : 1) - (hpPct(b) < 1 ? 0 : 1) || dist(a, u) - dist(b, u) : hpPct(a) - hpPct(b)).slice(0, o.k || 1); const v = NV(u, o.n) / (o.split ? Math.max(1, L.length) : 1); L.forEach(a => { addShield(a, v, o.dur || 4); }); break; }
           case 'heal': { let v = NV(u, o.n); if (o.missing) v *= 2 - hpPct(u); if (o.rewind) { v += TL.sum((u.rw || []).map(x => x.v * x.k)); u.rw = []; } heal(u, v); fx('heal', u, {}); break; }
           case 'hot': { const v = NV(u, o.n) * (o.kda3 ? 1 + o.kda3 / 100 * kda3(u) : 1); fx('heal', u, { d: o.dur }); (u.hots = u.hots || []).push({ v: o.total ? v / o.dur : v, until: t + o.dur }); break; }
           case 'hpGain': { const v = (o.flat ?? NV(u, o.n)) * (u.hpGainMult || 1); u.maxHp += v; u.hp += v; fx('heal', u, {}); break; }
@@ -1223,7 +1223,7 @@
         if (e[0] === 'x') tfx?.on(e);
         if (e[0] === 'c') swing(e[1], 'cast');
         if (e[0] === 'a') swing(e[1], 'atk');
-        if (e[0] === 'd' && speed <= 2) { const n = nodes[e[1]]; if (!n) return; const s = document.createElement('span'); s.className = 'ar-dmg' + (e[3] ? ' crit' : '') + (e[4] ? ' ab' : '') + ' t-' + (e[5] || 'p'); s.textContent = e[2]; s.style.cssText = n.style.cssText; fx.appendChild(s); setTimeout(() => s.remove(), 700); }
+        if ((e[0] === 'd' || e[0] === 'h') && speed <= 2) { const n = nodes[e[1]]; if (!n) return; const s = document.createElement('span'), up = e[0] === 'h'; s.className = up ? 'ar-dmg heal' : 'ar-dmg' + (e[3] ? ' crit' : '') + (e[4] ? ' ab' : '') + ' t-' + (e[5] || 'p'); s.textContent = (up ? '+' : '') + e[2]; s.style.cssText = n.style.cssText; fx.appendChild(s); setTimeout(() => s.remove(), 700); }
       });
       el.querySelector('.ar-time').textContent = f.t.toFixed(1) + 's' + (f.t > OT ? ' 연장전' : '');
       if (f.n) o.onMeter && o.onMeter(f.n);

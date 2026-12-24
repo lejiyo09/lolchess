@@ -39,6 +39,10 @@ const { chromium } = require('playwright'); const path = require('path');
     for (let i = 0; shots && i < 40 && !(await p.locator('.tft-unlock-label', { hasText: '변신' }).count()); i++) await p.waitForTimeout(400); await p.waitForTimeout(shots ? 900 : 0); await shot('transform');
     await st(() => { const s = TL.state.sim; s.anvils = []; s.bench = s.bench.map((_, k) => k ? null : { id: 'n1', champ: 'seraphine', star: 1, items: [] }); s.unlocked.seraphine = true; s.shop[0] = 'seraphine'; TL.views.sim._api.buy(0); });
     ok(await st(() => TL.state.sim.board[0].champ === 'seraphine-superstar' && TL.state.sim.board[0].star === 2), 'copies bought later merge with the transformed Seraphine');
+    // Random champions (rewards, encounters): never a form of a champion that has to be unlocked
+    const TL_LOCKED = new Set(await st(() => TL.data.champs().filter(c => c.unlock || c.formOf).map(c => c.id)));
+    const given = await st(() => { const s = TL.state.sim, got = new Set(); s.unlocked = {}; for (const kind of [2, 7]) for (let i = 0; i < 150; i++) { got.add(TL.views.sim._api.randChamp(kind)?.id); } return [...got].filter(Boolean); });
+    ok(given.length > 5 && !given.some(id => TL_LOCKED.has(id)), 'random champions are never locked ones or their other forms: ' + given.length);
     // 3D
     if (process.argv[3] !== 'offline') {
       await set([['sona-heartsteel', 8], ['sona-ionic-spark', 9], ['sona-k-da', 10], ['sona-pentakill', 11], ['sona-true-damage', 12], ['sona', 22], ['seraphine', 23], ['seraphine-rising-star', 24], ['seraphine-superstar', 25]].map(([champ, pos]) => ({ champ, pos })), []);
