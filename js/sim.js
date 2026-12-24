@@ -136,7 +136,7 @@
     log(`증강 ${name}: 대기석이 가득 차 보상 챔피언 ${TL.data.name(c)}을(를) 보드에 배치`, 'item');
     return boardUnit;
   }
-  const randChamp = (cost, filter = () => true) => { const s = S(); const l = TL.data.champs().filter(c => c.cost === cost && !c.unlock && (s.pool[c.id] || 0) > 0 && filter(c)); return l.length ? TL.pick(l) : null; };
+  const randChamp = (cost, filter = () => true) => { const s = S(); const l = TL.data.champs().filter(c => c.cost === cost && !c.unlock && !c.formOf && (s.pool[c.id] || 0) > 0 && filter(c)); return l.length ? TL.pick(l) : null; };
   function grantItems(list, why) {
     const s = S(); const got = [];
     const pickOf = kind => {
@@ -3207,7 +3207,7 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
+  V._api = { randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
   V.cheat = cheatText;
   TL.views.sim = V;
 })(window.TL);

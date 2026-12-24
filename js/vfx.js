@@ -168,8 +168,10 @@
         const row = [1, -1].map(k => [pts[i][0] + side[0] * w * k, pts[i][1] + side[1] * w * k, pts[i][2] + side[2] * w * k, u, (k > 0 ? 0 : 1) / rs + z.uv[1], mu, k > 0 ? 0 : 1, ...tint, wear, q, ry, 0]); if (last) into.push(...last[0], ...last[1], ...row[1], ...last[0], ...row[1], ...row[0]); last = row;
       }
     }
+    let drew = 0;
     function draw() {
       const groups = new Map(); for (const S of live) for (const m of S.em) { if (!m.list.length || m.e.kind === 'none' || !m.e.tex) continue; let g = groups.get(m.e); if (!g) groups.set(m.e, g = []); if (m.e.kind === 'trail') ribbon(S, m, g); else for (const z of m.list) quads(S, z, g, m.e); }
+      const any = groups.size || extra.length; if (!any && !drew) return; drew = any; // nothing now, nothing before: the canvases stay clear
       P?.wipe(); G?.wipe(); for (const [e, g] of [...groups].sort((x, y) => x[0].pass - y[0].pass)) if (g.length) { if (e.ground) (G || (G = painter('ar-vfx ar-vfxlow', field, view, before) || off)).draw(e, g); else (P || (P = painter('ar-vfx', field, view) || off)).draw(e, g); }
       for (const [e, g, low] of extra.splice(0)) if (g.length) (low ? G || (G = painter('ar-vfx ar-vfxlow', field, view, before) || off) : P || (P = painter('ar-vfx', field, view) || off)).draw(e, g);
     }

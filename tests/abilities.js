@@ -28,6 +28,7 @@ const { chromium } = require('playwright'); const path = require('path');
     { const res = fight(['xayah'], [dummy(3, 90000)], 2), t = ev(res, 'shot').filter(s => res.frames.some(f => f.e.some(e => e[0] === 'c' && f.t <= s.t && s.t - f.t < 1.2))).map(s => s.t), c = res.frames.find(f => f.e.some(e => e[0] === 'c')).t, id = res.units[1].id; o.xayah = [t.filter(x => x < c + 1.2).length, (at(res, id, c).hp - at(res, id, c + 0.75).hp) / (at(res, id, c).hp - at(res, id, c + 1.1).hp)]; }
     { const res = fight(['wukong'], [dummy(3, 90000)], 2); o.wukong = ev(res, 'clones').length > 0; }
     { const res = fight(['bard'], [dummy(3, 90000), dummy(24, 90000)], 2), m = ev(res, 'meeps')[0], E = res.units.filter(u => u.side === 'E'), lost = (id, t) => at(res, id, m.t).hp - at(res, id, m.t + t).hp; o.bard = m && { d: m.d, now: E.map(u => lost(u.id, 0.05)), then: E.map(u => lost(u.id, m.d + 0.2)) }; }
+    { const L = [dummy(3, 90000), dummy(4, 90000)], v = r => r.frames.flatMap(f => f.e).filter(e => e[0] === 'v' && e[1] === 'shield'); const a = v(TL.battle.run([{ champ: 'garen', star: 2, items: ['crownguard'], pos: 3 }], L, {})); o.ball = a.length && !a.some(e => e[3].kda) && a[0][3].d === 8; }
     o.janna = !!TL.cdragonModel('janna');
     { const a = fight(['sett'], [dummy(3)], 1), u = a.units[0]; o.sett = u.maxHp; }
     { const r1 = fight(['mordekaiser', 'janna'], [dummy(3), dummy(9)], 2), f = TL.battle.flip(r1), g = TL.battle.flip(f); o.flip = JSON.stringify(r1.frames.flatMap(x => x.e)) === JSON.stringify(g.frames.flatMap(x => x.e)); }
@@ -39,7 +40,7 @@ const { chromium } = require('playwright'); const path = require('path');
     ['Mordekaiser: 4 closest take 25% more, enemies outside the claw nothing', M.dmg.filter(x => x > 100).length === 4 && M.dmg[4] < 60 && M.dmg[5] < 60],
     ['Mordekaiser: slams replace attacks only after the first cast', M.slam > 0 && M.slamBefore === 0],
     ['Malzahar: the beam breaks off when its target dies ' + JSON.stringify(r.beam), r.beam && r.beam[0] < 1.95 && r.beam[1] <= 0 && r.beam[2] <= 0],
-    ['Xayah: 30 feathers, all landed within 0.75 s of the cast ' + JSON.stringify(r.xayah), r.xayah[0] >= 30 && r.xayah[1] > 0.85], ['Wukong: clones', r.wukong], ['Bard: the meeps deal their damage when they get there', r.bard && Math.max(...r.bard.now) < 200 && Math.max(...r.bard.then) > 250], ['Janna has a model', r.janna],
+    ['Xayah: 30 feathers, all landed within 0.75 s of the cast ' + JSON.stringify(r.xayah), r.xayah[0] >= 30 && r.xayah[1] > 0.85], ['Wukong: clones', r.wukong], ['an item\'s shield is shown too', r.ball], ['Bard: the meeps deal their damage when they get there', r.bard && Math.max(...r.bard.now) < 200 && Math.max(...r.bard.then) > 250], ['Janna has a model', r.janna],
     ['Gwen: the snip hits exactly the target row', r.gwen], ['Pyke: X shape', r.pyke], ['Teemo: infected enemies come back as zombies', r.teemo],
     ['Ahri: 6, 8, 10, 12, 14 fox-fires', JSON.stringify(r.ahri) === '[6,8,10,12,14]'], ['projectiles take time to arrive', r.fly], ['effects turn with the board for the other player', r.flip], ['no JS errors', !errs.length],
   ];

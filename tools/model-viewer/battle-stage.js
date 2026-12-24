@@ -4,7 +4,9 @@ import { loadModel, loadClips } from './skn.js';
 import { pickClips, repick } from './clips.js';
 import { clone as cloneAll } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-const MOVE = 0.42; // same as the CSS transition of .ar-u, so health bars stay attached. A hex takes 0.385 s: the next step starts before this one ends, so nobody stops in between
+const HEX_T = 212 / 550, LEAP = 0.42; // seconds for one hex (550 units a second, as in js/battle.js) and for a dash of any length
+const BLEND = 0.16, twins = new WeakMap(); // seconds from one motion into the next; a second copy of a clip, so that it can also blend into itself
+const twin = c => { let t = twins.get(c); if (!t) twins.set(c, t = new THREE.AnimationClip(c.name + "'", c.duration, c.tracks, c.blendMode)); return t; };
 const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept ready; about 6 MB each
 const protos = new Map(); // key → Promise<proto>, oldest first
 let renderer = null, active = null, quality = 0;
@@ -177,40 +179,46 @@ class Actor {
     this.model = cloneSkinned(proto.root); this.model.position.set(-proto.cx, -proto.floor, -proto.cz);
     this.body = new THREE.Group(); this.body.add(this.model); this.group.add(this.body);
     this.mixer = new THREE.AnimationMixer(this.model);
-    this.mixer.addEventListener('finished', () => { if (this.state === 'act' && this.then) { this.play('act', this.then, true); this.then = null; return; } if (this.state !== 'death' && this.state !== 'cast') this.loop(); });
+    this.mix = [];
+    this.mixer.addEventListener('finished', e => { if (e.action !== this.action) return; /* one that is only fading out */ if (this.state === 'act' && this.then) { this.play('act', this.then, true); this.then = null; return; } if (this.state !== 'death' && this.state !== 'cast') this.loop(); });
     this.flies = /\/(elder-)?dragon\.glb/.test(unit.key); // sits on the ground until the fight begins, then stays in the air (footage 4290 s, round 5-7)
     this.gait = proto.gait; this.grow = this.grown = 1;
     this.home = unit.side === 'P' && (!unit.x || unit.tactician) ? Math.PI : 0; // in a fight toward the opposing half; between fights and on the bench toward the player (footage 93:20, 101:00)
     this.angle = this.want = this.home; this.body.rotation.y = this.angle;
-    this.pos = null; this.alive = true; this.swing = 0; this.busy = 0; this.moving = 0; this.gone = 0; this.dancing = false; this.queue = []; this.left = 0;
+    this.pos = null; this.way = []; this.alive = true; this.swing = 0; this.busy = 0; this.moving = 0; this.gone = 0; this.dancing = false; this.queue = []; this.left = 0;
     this.play('idle', this.clips.idle, true);
   }
   play(state, clip, repeat, rate = 1) {
     if (!clip) return false;
-    const next = this.mixer.clipAction(clip);
+    let next = this.mixer.clipAction(clip);
+    if (this.mix.includes(next)) { const b = this.mixer.clipAction(twin(clip)); if (next === this.action || !this.mix.includes(b) || b.share < next.share) next = b; }
     next.reset(); next.setLoop(repeat ? THREE.LoopRepeat : THREE.LoopOnce); next.clampWhenFinished = !repeat; next.timeScale = rate; next.play();
-    if (this.action && this.action !== next) this.action.crossFadeTo(next, this.flies ? 0.25 : 0.12, false);
-    this.action = next; this.state = state; return true;
+    this.mix = this.mix.filter(a => a !== next); next.share = this.mix.length ? 0 : 1; this.mix.push(next); next.setEffectiveWeight(next.share); this.action = next; this.state = state; return true;
+  }
+  // Weights always add up to one and never jump, also when a motion is broken off in the middle of a blend
+  blend(dt) {
+    const a = this.action; if (!a || a.share >= 1) return; const was = a.share, now = Math.min(1, was + dt / (this.flies ? 0.25 : BLEND)), k = (1 - now) / (1 - was);
+    this.mix = this.mix.filter(x => { x.share = x === a ? now : x.share * k; const on = x === a || x.share > 0.004; if (on) x.setEffectiveWeight(x.share); else x.stop(); return on; });
   }
   loop() {
     if (!this.alive) return;
-    const state = this.dancing && this.clips.dance ? 'dance' : (this.moving > 0 || this.walking) && this.clips.run ? 'run' : 'idle';
+    const state = this.dancing && !(this.moving > 0) && this.clips.dance ? 'dance' : (this.moving > 0 || this.walking) && this.clips.run ? 'run' : 'idle';
     if (this.state !== state) this.play(state, this.aloft && state === 'idle' ? this.clips.run : this.clips[state], true);
   }
   // A second shape (Nidalee's cougar): both stay on the body, one is seen
   setForm(proto) {
     const model = cloneSkinned(proto.root), mixer = new THREE.AnimationMixer(model); model.position.set(-proto.cx, -proto.floor, -proto.cz); model.visible = false; this.body.add(model);
-    mixer.addEventListener('finished', () => { if (this.state !== 'death' && this.state !== 'cast') this.loop(); });
-    this.other = { model, mixer, clips: proto.clips, fit: proto.fit, gait: proto.gait, action: null, state: null }; this.formed = false; if (this.wantForm) this.shift(true);
+    mixer.addEventListener('finished', e => { if (e.action === this.action && this.state !== 'death' && this.state !== 'cast') this.loop(); });
+    this.other = { model, mixer, clips: proto.clips, fit: proto.fit, gait: proto.gait, action: null, state: null, mix: [] }; this.formed = false; if (this.wantForm) this.shift(true);
   }
   shift(on) {
     this.wantForm = on; if (!this.other || this.formed === on) return; this.formed = on; this.dark();
-    const o = this.other; this.other = { model: this.model, mixer: this.mixer, clips: this.clips, fit: this.fit, gait: this.gait, action: null, state: null };
+    const o = this.other; this.other = { model: this.model, mixer: this.mixer, clips: this.clips, fit: this.fit, gait: this.gait, action: null, state: null, mix: [] };
     this.mixer.stopAllAction(); this.model.visible = false; Object.assign(this, o); this.model.visible = true; this.loop();
   }
   // Held by the pointer or walking on its own: { x, z, y: height, run, angle }
   put(p) {
-    this.pos = { x: p.x, y: p.z }; this.to = { ...this.pos }; this.from = { ...this.pos }; this.lift = p.y || 0; if (p.angle != null) this.want = p.angle;
+    this.pos = { x: p.x, y: p.z }; this.to = { ...this.pos }; this.way = []; this.lift = p.y || 0; if (p.angle != null) this.want = p.angle;
     const was = this.moving; this.moving = 0; this.walking = !!p.run; this.quiet = 0; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
   /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
@@ -219,7 +227,8 @@ class Actor {
     const list = more && this.clips.next?.length ? this.clips.next : this.clips.attack; if (!this.alive || this.busy > 0 || !list.length) return;
     const clip = list[this.swing++ % list.length];
     if (this.flies) { this.aloft = true; return this.play('attack', clip, false, clip.duration / 1.43); } // one after the other at the dragons' attack speed, wings beating all the while
-    this.play('attack', clip, false, Math.max(1, clip.duration / 1.1)); // long clips include a slow wind-down
+    const gap = this.clock - this.struck; this.struck = this.clock; // the swing keeps pace with the attack speed instead of being cut off by the next one
+    this.play('attack', clip, false, Math.max(1, clip.duration / 1.1, gap > 0.12 && gap < 1.1 ? clip.duration / gap : 0)); // long clips include a slow wind-down
   }
   /* The ability: its clips one after another (clips.js), once per cast. lock: how long the champion does nothing else; what is left after that gives way to the next attack or step */
   release() { if (this.alive && this.state === 'cast') { this.busy = 0; this.queue = []; this.loop(); } } // its channel broke off
@@ -270,8 +279,9 @@ class Actor {
   whole() { this.melted?.l.forEach(([o, m]) => { [].concat(o.material).forEach(x => x.dispose()); o.material = m; o.castShadow = ![].concat(m).some(x => x.transparent && !x.alphaTest); }); this.melted = null; }
   moveTo(x, y, instant) {
     if (this.pos && this.to.x === x && this.to.y === y) return;
-    if (!this.pos || instant) { this.pos = { x, y }; this.to = { x, y }; this.from = { x, y }; this.moving = 0; return; }
-    this.from = { ...this.pos }; this.to = { x, y }; this.moving = MOVE; this.face(x, y, this.pos);
+    if (!this.pos || instant) { this.pos = { x, y }; this.to = { x, y }; this.way = []; this.moving = 0; return; }
+    const L = Math.hypot(x - this.to.x, y - this.to.y); this.to = { x, y }; if (L > 1.3) this.way = []; // a dash goes straight there
+    this.way.push({ x, y, v: L > 1.3 ? Math.hypot(x - this.pos.x, y - this.pos.y) / LEAP : 1 / HEX_T }); if (this.way.length === 1) this.face(x, y, this.pos); this.moving = 1;
     if (this.state === 'idle' || this.state === 'cast' && this.busy <= 0) this.loop();
   }
   face(x, y, from = this.to) { const dx = x - from.x, dz = y - from.y; if (dx || dz) this.want = Math.atan2(dx, dz); }
@@ -280,14 +290,19 @@ class Actor {
     if (this.walking && ++this.quiet > 5) { this.walking = false; if (this.state === 'run') this.loop(); } // walking is told anew every frame; when nobody does any more (the view changed, it arrived), it stands
     this.busy -= dt * speed; if (this.state === 'cast' && (this.left -= dt * speed) <= 0) this.follow(); if (this.air > 0) this.air -= dt * speed;
     if (this.moving > 0) {
-      this.moving = Math.max(0, this.moving - dt); const k = 1 - this.moving / MOVE;
-      this.pos.x = this.from.x + (this.to.x - this.from.x) * k; this.pos.y = this.from.y + (this.to.y - this.from.y) * k;
+      // from hex to hex at one speed; a little faster only when it has fallen behind
+      for (let left = dt * speed; left > 0 && this.way.length;) {
+        const p = this.way[0], v = p.v * (this.way.length > 2 ? 1.25 : 1), dx = p.x - this.pos.x, dy = p.y - this.pos.y, d = Math.hypot(dx, dy), go = v * left;
+        if (go < d) { this.pos.x += dx / d * go; this.pos.y += dy / d * go; break; }
+        this.pos.x = p.x; this.pos.y = p.y; left -= d / v; this.way.shift(); if (this.way.length) this.face(this.way[0].x, this.way[0].y, this.pos);
+      }
+      this.moving = this.way.length ? 1 : 0;
       if (!this.moving && this.state === 'run') this.rest = 0.12; // a new step may follow at once
     } else if (this.rest > 0 && (this.rest -= dt) <= 0 && this.state === 'run' && !this.walking) this.loop();
     let d = (this.want - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     this.angle += d * Math.min(1, dt * 12); this.body.rotation.y = this.angle;
     if (!this.alive) { this.gone += dt * speed; const k = (this.gone - (this.clips.death ? FALL : 0)) / MELT; if (k > 1) this.group.visible = false; else if (k > 0) this.melt(k); }
-    this.mixer.update(dt * speed);
+    this.clock = (this.clock || 0) + dt * speed; this.blend(dt * speed); this.mixer.update(dt * speed);
     if (this.grown !== this.grow) { const d2 = this.grow - this.grown; this.grown = Math.abs(d2) < 0.002 ? this.grow : this.grown + d2 * Math.min(1, dt * 5); }
     if (this.gait) { this.gait.t.value += dt * speed; const k = this.state === 'run' ? 1 : this.air > 0 || this.state === 'cast' ? 0.6 : 0; this.gait.k.value += (k - this.gait.k.value) * Math.min(1, dt * 10); }
   }
@@ -324,7 +339,7 @@ window.TFT_BATTLE_WARM = async function warm(list) {
 
 /* units: [{ id, side, star, key, load() → { url, release } }]; onReady(id, height) fires when a model replaces its portrait.
    frame(positions, events, speed): positions = [[id, x, z, alive]] in hex widths (the unit's feet). view: from TL.arena.view() */
-window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail } = {}) {
+window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, onMove } = {}) {
   active?.fail(); // whoever drew before shows its portraits again and reopens by itself
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ antialias: quality < 4, alpha: true, powerPreference: 'high-performance' });
@@ -370,7 +385,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
       if (type === 'a') a.attack(up); else if (type === 'c') a.cast(up, n);
     }
   };
-  const party = () => actors.forEach(a => { if (a.alive && !a.still && !a.dancing) { a.dancing = true; a.moving = 0; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
+  const party = () => actors.forEach(a => { if (a.alive && !a.still && !a.dancing) { a.dancing = true; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
   // On a slow device: fewer pixels, then a smaller shadow map. Judged by the average time between frames; remembered for a day.
   let spent = 0, seen = 0; const ease = dt => {
     if (dt > 0.4) return; spent += dt; if (++seen < 40 && spent < 2) return; const mean = spent / seen; spent = seen = 0; if (settle > 0) { settle--; return; }
@@ -385,7 +400,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
     gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
-    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); if (a.crowds) a.herd(dt * (ended ? 1 : speed)); place(a); a.glowing(W, H); a.gilded(); });
+    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); if (a.crowds) a.herd(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); });
     gl.render(scene, camera);
   };
   const stage = {

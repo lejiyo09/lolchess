@@ -56,12 +56,14 @@
         // draw() rewrites the node's own style, so --head goes on the bars; the middle row is close enough for all of them
         n.querySelector('.ub').style.setProperty('--head', view.head(4, 3, h).toFixed(1) + '%');
       };
+      // The bars go with the figure itself, frame by frame
+      const onMove = (id, x, z) => { const n = nodes[id]; if (n?.classList.contains('is3d')) Object.assign(n.style, view.spotBox(x, z)); };
       async function open() {
         const t = ++token; opening = true;
         try {
           await TL.loadModelViewer(); if (t !== token) return;
           field.classList.add('has3d');
-          stage = window.TFT_BATTLE_STAGE(field, view, units, { onReady, onFail: () => { stage = null; clear(); } });
+          stage = window.TFT_BATTLE_STAGE(field, view, units, { onReady, onMove, onFail: () => { stage = null; clear(); } });
           stage.statics(still); stars.forEach((end, id) => stage.star(id, end - performance.now())); stars.clear();
           if (last) over ? stage.end(conv(last)) : stage.frame(conv(last), [], speed);
         } catch (e) { stage = null; clear(); } // no WebGL or no viewer script → portraits

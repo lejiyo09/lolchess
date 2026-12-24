@@ -124,6 +124,7 @@
       // Same spot for the 3D layer: hex widths from the board centre, z toward the player
       spot(r, c) { return this.spotAt(centre(r, c)); },
       spotAt: ([x, z]) => [(x - MID) / HEX, (MID - z) / HEX],
+      spotBox(x, z) { return Object.fromEntries(this.box([x * HEX + MID, MID - z * HEX]).split(';').map(l => l.split(':'))); }, // the same place back to a box on the page
       centre, bench: benchXZ, gold: goldXZ,
       // Height of a point h hex widths above a hex, in % of that hex's box (0 = top edge)
       head(r, c, h) { return this.headAt(centre(r, c), h); },
