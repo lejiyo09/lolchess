@@ -76,7 +76,9 @@
       }
       if (units.length && enabled()) open();
       return {
-        frame(f, sp) { last = f; speed = sp; stage?.frame(conv(f), f.e.some(e => e[1] === 'meeps') ? f.e.map(herd) : f.e, sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) stage?.size(id, growth(u.champ, u.star, hp)); }); },
+        frame(f, sp, soon) { // soon: the frame in 0.3 s. Its attacks begin now, so that blow and damage fall together
+          last = f; speed = sp; const seen = new Set(), next = (soon?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', ...e.slice(1)]);
+          stage?.frame(conv(f), [...f.e.some(e => e[1] === 'meeps') ? f.e.map(herd) : f.e, ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) stage?.size(id, growth(u.champ, u.star, hp)); }); },
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
