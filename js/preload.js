@@ -38,7 +38,7 @@
     return [...own, ...clips.filter(x => all || /\.dance\.|\/tacticians\//.test(x))].filter(x => !other(x)); };
   function remote(all) {
     const l = [], add = (...u) => u.forEach(x => x && /^https:/.test(x) && l.push(x)), champs = TL.data.champs();
-    champs.forEach(c => { add(TL.img.champ(c.id), TL.img.champIcon(c.id), TL.img.champSplash(c.id), TL.ui.roleIcon(c).match(/src="([^"]+)/)?.[1]);
+    champs.forEach(c => { add(TL.img.champ(c.id), TL.img.champIcon(c.id), TL.img.ability(c.id), TL.img.champSplash(c.id), TL.ui.roleIcon(c).match(/src="([^"]+)/)?.[1]);
       const m = TL.cdragonModel?.(c.id); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); });
     { const m = TL.cdragonModel('meep'); add(m.base + m.skn, m.base + m.map, TL.img.item(TL.HORN), TL.img.INSTRUMENT); }
     (TL.data.items() || []).forEach(i => add(TL.img.item(i.id))); (TL.data.augs?.() || []).forEach(a => add(TL.img.aug(a.id)));
@@ -83,7 +83,7 @@
     champs.forEach(c => picture(TL.img.champ(c.id), true)); (TL.data.items?.() || []).forEach(i => picture(TL.img.item(i.id), true));
     tactician();
     if (!thrifty()) {
-      champs.forEach(c => picture(TL.img.champIcon(c.id)));
+      champs.forEach(c => { picture(TL.img.champIcon(c.id)); picture(TL.img.ability(c.id)); });
       champs.forEach(c => { picture(TL.img.champSplash(c.id)); if (!TL.localModels.has('champions', c.id)) model(url('champions', c.id)); });
       Object.values(packed && M.monsters || {}).forEach(model);
       (TL.data.augs?.() || []).forEach(a => picture(TL.img.aug(a.id)));

@@ -163,7 +163,7 @@ class Actor {
   // Held by the pointer or walking on its own: { x, z, y: height, run, angle }
   put(p) {
     this.pos = { x: p.x, y: p.z }; this.to = { ...this.pos }; this.from = { ...this.pos }; this.lift = p.y || 0; if (p.angle != null) this.want = p.angle;
-    const was = this.moving; this.moving = 0; this.walking = !!p.run; if (was || this.walking !== (this.state === 'run')) this.loop();
+    const was = this.moving; this.moving = 0; this.walking = !!p.run; this.quiet = 0; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
   /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
   act(name, o = {}) { const [first, then] = String(name).split('>'), c = this.named[first] || this.named[then]; if (o.stay) { this.alive = false; this.gone = -1e9; } if (c) this.play(o.stay ? 'death' : 'act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); this.then = c && !o.stay && this.named[then]; }
@@ -194,6 +194,7 @@ class Actor {
   }
   face(x, y, from = this.to) { const dx = x - from.x, dz = y - from.y; if (dx || dz) this.want = Math.atan2(dx, dz); }
   update(dt, speed) {
+    if (this.walking && ++this.quiet > 5) { this.walking = false; if (this.state === 'run') this.loop(); } // walking is told anew every frame; when nobody does any more (the view changed, it arrived), it stands
     this.busy -= dt * speed; if (this.state === 'cast' && (this.left -= dt * speed) <= 0) this.follow(); if (this.air > 0) this.air -= dt * speed;
     if (this.moving > 0) {
       this.moving = Math.max(0, this.moving - dt); const k = 1 - this.moving / MOVE;

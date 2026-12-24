@@ -17,7 +17,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig-home .ar-hex{transition:fill .15s,stroke .15s}
 .ig-home .ar-hex.en{visibility:hidden}
 .ig.ig-scout .ig-home .ar-hex.en{visibility:visible}.ig.ig-scout .ig-home .ar-hex.me{visibility:hidden}
-.ig .ar-hex{opacity:0}.ig.is-drag .ar-hex,.ig:has(.gf-board .sel) .ar-hex{opacity:1}
+.ig .ar-hex{opacity:0}.ig.is-drag .ar-hex{opacity:1}
 .ig.is-drag .ig-home .ar-hex.me{stroke:rgba(90,225,240,.9);fill:rgba(40,150,165,.16)}
 .gf-board.ig-stage{pointer-events:none;z-index:3}
 .ig [draggable=true]{-webkit-user-drag:element!important} /* "all:unset" below also drops the browser's own rule for this */
@@ -31,7 +31,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig-tall{position:absolute;left:18%;right:18%;top:var(--head,10%);bottom:30%;pointer-events:auto}
 .ig .hex.empty:hover .ig-hit,.ig .slot:not(.occ):hover .ig-hit{background:rgba(110,220,235,.16)}
 .ig .hex.drop .ig-hit,.ig .slot.drop .ig-hit{background:rgba(110,230,245,.42)}
-.ig .sel .ig-hit{background:radial-gradient(ellipse,rgba(255,214,110,.15) 40%,rgba(255,214,110,.6) 72%,transparent 74%)}
+/* the chosen champion: a pale ring of light at the feet, nothing else on the field */.ig-ring{position:absolute;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cfilter id='g' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3C/defs%3E%3Cpath id='h' d='M50 12 82 31V69L50 88 18 69V31Z' fill='%23bfe9ff22' stroke='%2390d8ff' stroke-width='7' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M50 12 82 31V69L50 88 18 69V31Z' fill='none' stroke='%23e2f6ff' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0/100% 100%}
 .ig .occ::before{content:"";position:absolute;left:17%;right:17%;top:23%;bottom:23%;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 72%)}
 .ig-face{position:absolute;left:50%;top:50%;width:56%;aspect-ratio:1;transform:translate(-50%,-62%);border-radius:50%;overflow:hidden;border:2px solid var(--cc);background:#10191c;box-shadow:0 3px 8px #000a;display:grid;place-items:center;font-size:11px}
 .ig-face img{width:100%;height:100%;object-fit:cover}
@@ -394,7 +394,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig .itm img,.ig .ig-face img,.ig [draggable] img{-webkit-user-drag:none}
 .ig .held>:is(.ub,.ig-face){translate:var(--dx,0) var(--dy,0);z-index:60}.ig .held{z-index:60!important}.ig .held::before,.ig .held .ig-name{display:none!important}.ig .itm.held{opacity:.25}
 .ig-ghost{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 6px #000a)}.ig-ghost img{width:100%;height:100%;display:block;border-radius:2px}
-.ig{--hex-lit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 2 98 26V74L50 98 2 74V26Z' fill='none' stroke='%23f0a43a' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}.ig .sel .ig-hit{background:var(--hex-lit) 0 0/100% 100%}
+.ig{--hex-lit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 2 98 26V74L50 98 2 74V26Z' fill='none' stroke='%23f0a43a' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
 .ig-tacs{position:absolute;inset:0;pointer-events:none;z-index:30}
 .ig-tac{position:absolute;width:0;height:0}
 .ig-tacpic{position:absolute;left:0;bottom:calc(-8px*var(--u));transform:translateX(-50%);width:calc(64px*var(--u));aspect-ratio:1;border-radius:50%;overflow:hidden;border:2px solid #7ad;background:#0d1a20}.ig-tacpic img{width:100%;height:100%;object-fit:cover}.ig-tac.is3d .ig-tacpic{display:none}
@@ -448,7 +448,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig.ig-concert{background:#0b0718}.ig-concert :is(.gf-board,.ar-field:not(.cc-field)){display:none}
 .cc{z-index:1}.ig .ig-home .cc{left:0;transform:none;width:100%;height:100%}.cc-field{position:absolute;inset:0}
 .cc-bg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000)}
-.cc .ar-3d{z-index:2}.cc-top{position:absolute;inset:0;z-index:3}.cc-top>*{position:absolute;width:0;height:0}
+.cc .ar-3d{z-index:2}.cc-top{position:absolute;inset:0;z-index:3}.cc-floor{position:absolute;inset:0;z-index:1;pointer-events:none}:is(.cc-top,.cc-floor)>*{position:absolute;width:0;height:0}.cc-floor>.tac-portal{width:auto;height:auto}
 .cc-gate{pointer-events:none;scale:1 .7}.cc-gate::before,.cc-gate b{content:"";position:absolute;left:calc(-124px*var(--u));top:calc(-124px*var(--u));width:calc(248px*var(--u));height:calc(248px*var(--u));border-radius:50%}
 .cc-gate::before{box-shadow:inset 0 0 0 calc(5px*var(--u)) #3d46ff66,inset 0 0 calc(26px*var(--u)) #5a49ff99}.cc-gate.cc-mine:not(.on)::before{box-shadow:inset 0 0 0 calc(4px*var(--u)) #ffe58cb3,inset 0 0 calc(22px*var(--u)) #ffd86a66}
 .cc-gate b{display:none;background:conic-gradient(#38b6ff calc(var(--p,1)*1turn - 4deg),#eaffff calc(var(--p,1)*1turn),#0000 0);-webkit-mask:radial-gradient(#0000 64%,#000 65.5%,#000 69%,#0000 70.5%);mask:radial-gradient(#0000 64%,#000 65.5%,#000 69%,#0000 70.5%);filter:drop-shadow(0 0 calc(5px*var(--u)) #2a8bff)}.cc-gate.on b{display:block}.cc-gate[hidden]{display:none}
@@ -456,9 +456,9 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 @keyframes ccbob{to{transform:translateY(calc(-12px*var(--u)))}}
 .ig .cc-u{all:unset;position:absolute;width:0;height:0;cursor:default;--h:calc(92px*var(--u));transform:scale(var(--k,1))}
 .cc-u::after{content:"";position:absolute;left:calc(-44px*var(--u));bottom:calc(-24px*var(--u));width:calc(88px*var(--u));height:calc(170px*var(--u))}
-.cc-ring{position:absolute;left:calc(-42px*var(--u));top:calc(-28px*var(--u));width:calc(84px*var(--u));height:calc(56px*var(--u));box-sizing:border-box;border-radius:50%;border:calc(8px*var(--u)) solid color-mix(in srgb,var(--cc) 62%,#0000);box-shadow:0 0 calc(5px*var(--u)) var(--cc)}
-.cc-u:disabled .cc-ring{display:none}.cc-u:is(:hover,:focus-visible):not(:disabled) .cc-ring{border-color:var(--cc);box-shadow:0 0 calc(16px*var(--u)) #fff}
-.cc-u.cost-1{--cc:#8a86a6}.cc-u.cost-2{--cc:#1f9a3c}
+.cc-ring{transform:scale(var(--k,1))}.cc-ring::before{content:"";position:absolute;left:calc(-42px*var(--u));top:calc(-28px*var(--u));width:calc(84px*var(--u));height:calc(56px*var(--u));box-sizing:border-box;border-radius:50%;border:calc(8px*var(--u)) solid color-mix(in srgb,var(--cc) 62%,#0000);box-shadow:0 0 calc(5px*var(--u)) var(--cc)}
+.cc-ring[hidden]{display:none}.cc-ring.lit::before{border-color:var(--cc);box-shadow:0 0 calc(16px*var(--u)) #fff}
+:is(.cc-u,.cc-ring).cost-1{--cc:#8a86a6}:is(.cc-u,.cc-ring).cost-2{--cc:#1f9a3c}
 .cc-pic{position:absolute;left:calc(-37px*var(--u));bottom:calc(-6px*var(--u));width:calc(74px*var(--u));height:calc(74px*var(--u));box-sizing:border-box;border-radius:50%;overflow:hidden;border:calc(3px*var(--u)) solid var(--cc);background:#10191c}.cc-pic img{width:100%;height:100%;object-fit:cover}.is3d>.cc-pic{display:none}
 .cc-tag{position:absolute;z-index:1;left:calc(-16px*var(--u));bottom:calc(76px*var(--u));display:grid;gap:calc(5px*var(--u));pointer-events:none}.is3d>.cc-tag{bottom:calc(80px*var(--u))}
 .cc-eye{display:block;width:calc(32px*var(--u));height:calc(29px*var(--u));background:url(https://raw.communitydragon.org/16.24/game/assets/ux/tft/tft_unitinfo_texture_atlas.png) calc(-351px*var(--e)) calc(-2px*var(--e))/calc(512px*var(--e)) auto no-repeat;--e:calc(var(--u)*.696)}
@@ -475,7 +475,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .uc{position:relative;width:calc(251px*var(--g));height:calc(780px*var(--g));color:#f0e6d2}.uc>*,.uc-cell>*,.uc-st>*{position:absolute;display:block}
 .uc-art{overflow:hidden}.uc-art img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}.uc-art::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#050a0cd9 12%,#050a0c66 48%,#0000 70%)}
 .ig .uc-tr{display:flex;align-items:center;gap:calc(6px*var(--g));font-size:calc(17px*var(--g));text-shadow:0 1px 2px #000}.uc-tr :is(img,b){width:calc(24px*var(--g));height:calc(24px*var(--g))}
-.uc-name{font-size:calc(20px*var(--g));font-weight:700;line-height:calc(31px*var(--g));white-space:nowrap;overflow:hidden}.uc-cost{font-size:calc(18px*var(--g));font-weight:700;line-height:calc(20px*var(--g));text-align:center}
+.uc-name{font-size:calc(20px*var(--g));font-weight:700;line-height:calc(31px*var(--g));white-space:nowrap;overflow:hidden}.uc-cost .coin{font-size:inherit}.uc-cost{font-size:calc(18px*var(--g));font-weight:700;line-height:calc(20px*var(--g));text-align:center}
 .uc-bar{font-size:calc(14px*var(--g));font-weight:700;line-height:calc(20px*var(--g));text-align:center;text-shadow:0 1px 1px #000,0 0 2px #000}
 .uc-cell img{inset:0;width:100%!important;height:100%!important;border:0!important;border-radius:0!important;object-fit:cover}.uc-cell>i{pointer-events:none}
 .uc-small{font-size:calc(14px*var(--g));line-height:calc(18px*var(--g));text-align:center;color:#cdbe91;white-space:nowrap}
@@ -489,8 +489,8 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .uh{position:absolute;left:calc(50% + 240px*var(--u));top:calc(50cqh + 208px*var(--u));z-index:21;display:flex;align-items:center;width:calc(420px*var(--u));height:calc(122px*var(--u));box-sizing:border-box;padding:calc(10px*var(--u)) calc(14px*var(--u)) calc(26px*var(--u));gap:calc(16px*var(--u));background:#0a1418e0;border:calc(1.500px*var(--u)) solid #8b7240;border-radius:calc(8px*var(--u));color:#f0e6d2;font-size:calc(17px*var(--u));line-height:1.35;pointer-events:none;animation:uhIn 4s var(--at,0ms) both}@keyframes uhIn{0%{opacity:0;translate:0 14px}4%,93%{opacity:1;translate:0}to{opacity:0}}
 .uh p{margin:0;padding-top:calc(12px*var(--u))}.uh p>*{display:block}.uh-p{position:relative;flex:none;width:calc(70px*var(--u));height:calc(70px*var(--u))}.ig .uh-p>:is(.cp,img):first-child{width:100%;height:100%;border-radius:0;border-width:calc(2px*var(--u))}.uh small{position:absolute;left:calc(4px*var(--u));bottom:calc(6px*var(--u));width:calc(82px*var(--u));text-align:center;font-size:calc(14px*var(--u));white-space:nowrap;overflow:hidden}
 .uh-p i{position:absolute;left:0;right:0;bottom:0;height:calc(7px*var(--u));background:linear-gradient(90deg,#2fd9e6 var(--p),#031116 0)}.uh-p u{position:absolute;right:calc(-10px*var(--u));top:calc(-10px*var(--u));width:calc(26px*var(--u));height:calc(26px*var(--u));background:url(https://raw.communitydragon.org/16.24/game/assets/ux/tft/teamplanner/teameditor/unlockableindicator_locked.png) 0 0/100% 100%}
-.uc-role,.ig .uc-btn{box-sizing:border-box;text-align:center;font-size:calc(16px*var(--g));line-height:calc(36px*var(--g))!important;color:#a09f54}.ig :is(.uc-btn,.uc-sell){all:unset;position:absolute;cursor:pointer;text-align:center;box-sizing:border-box}.ig .uc-btn{font-size:calc(16px*var(--g));color:#f0e6d2}
-.ig .uc-sell{font-size:calc(20px*var(--g));font-weight:700;line-height:calc(50px*var(--g));color:#f0e6d2}:is(.uc-btn,.uc-sell,.el button):hover{filter:brightness(1.35)}.uc-sell .coin{font-size:inherit}
+.uc-role,.ig .uc-btn{box-sizing:border-box;text-align:center;font-size:calc(16px*var(--g));line-height:calc(36px*var(--g))!important;color:#a09f54}.ig .uc-btn{all:unset;position:absolute;cursor:pointer;text-align:center;box-sizing:border-box}.ig .uc-btn{font-size:calc(16px*var(--g));color:#f0e6d2}
+:is(.uc-btn,.el button):hover{filter:brightness(1.35)}
 
 .ig:has(.el) :is(.ig-stage,.ig-home){filter:grayscale(1) brightness(.6)}.ig .ig-overlay>.el{position:absolute;left:50%;top:50%;zoom:1;width:calc(640px*var(--g));height:calc(256px*var(--g));padding:0!important;border:0!important;background:none!important;box-shadow:none;transform:translate(-50%,calc(-252px*var(--g)))}
 .el>*{position:absolute;display:block}.el-t,.el-r{text-align:center;color:#f0e6d2;font-weight:700;text-shadow:0 2px 6px #000}.el-t{font-size:calc(26px*var(--g));line-height:calc(40px*var(--g))}.el-r{font-size:calc(52px*var(--g));line-height:calc(60px*var(--g))}
@@ -555,7 +555,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .sc-soon{position:absolute;inset:-12px;background:70% 30%/70% auto;filter:blur(9px)}.sc-art img{position:relative}.sc-art img.fb{background:#0b1215}
 
 /* ==== 2.57.0: loot orbs (js/orbs.js). Shape, colours and timing from recorded games; the question marks are the client's pictures ==== */
-.ig-orbs,.ar-orbfx{position:absolute;inset:0;pointer-events:none;z-index:28}.ar-orbfx{z-index:12}
+.ar-floorfx{position:absolute;inset:0;pointer-events:none;z-index:0}.ig-orbs,.ar-orbfx{position:absolute;inset:0;pointer-events:none;z-index:28}.ar-orbfx{z-index:12}
 .ig button.orb{all:unset;position:absolute;width:0;height:0;pointer-events:none}
 .orb i,.orb::before{content:"";position:absolute;left:calc(-28.5px*var(--u));top:calc(-52px*var(--u));width:calc(57px*var(--u));height:calc(57px*var(--u));box-sizing:border-box;border-radius:50%;cursor:pointer;pointer-events:auto}
 .orb::before{top:calc(-4px*var(--u));height:calc(16px*var(--u));background:radial-gradient(closest-side,#000a,#0000);pointer-events:none}
@@ -579,11 +579,12 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig .slot.occ.unit-in::before,.ig .slot.occ.unit-in::after{content:"";position:absolute;pointer-events:none;left:50%}
 .ig .slot.occ.unit-in::before{inset:auto auto -6% 50%;width:118%;height:72%;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,#fffbd8e6,#ffe98ab3 60%,#fff6bfe6 80%,#ffe98a00);animation:unitIn .75s var(--in) ease-out both}@keyframes unitIn{from{transform:scale(.7);opacity:1}40%{opacity:1}to{transform:scale(1.12);opacity:0}}
 .ig .slot.occ.unit-in::after{z-index:2;bottom:30%;width:calc(5px*var(--u));height:calc(5px*var(--u));border-radius:50%;background:#fff27a;box-shadow:0 0 6px #ffe23a,calc(-24px*var(--u)) calc(12px*var(--u)) 0 #ffe95a,calc(20px*var(--u)) calc(-10px*var(--u)) 0 -1px #fff4a0;animation:unitBit .9s var(--in) ease-out both}@keyframes unitBit{to{transform:translateY(calc(-64px*var(--u)));opacity:0}}
-.orb-coin{position:absolute;width:0;height:0}.orb-coin>*{position:absolute}
+.orb-coin{--r:0deg;position:absolute;width:0;height:0}.orb-coin>*{position:absolute}
 .orb-coin b{left:calc(-19px*var(--u));top:calc(-19px*var(--u));width:calc(38px*var(--u));height:calc(38px*var(--u));border-radius:50%;background:url(https://raw.communitydragon.org/16.24/game/assets/maps/particles/tft/coin.png) 51% 48%/140% #e8b730;box-shadow:0 0 calc(12px*var(--u)) calc(3px*var(--u)) #ffc93ab0;animation:coinUp .7s both}
 @keyframes coinUp{from{transform:translateY(calc(-26px*var(--u))) rotate(var(--r)) scale(.7,.5)}45%{transform:translateY(calc(-74px*var(--u))) rotate(calc(var(--r) + 50deg)) scale(1,.8);animation-timing-function:ease-in}to{transform:rotate(calc(var(--r) + 110deg)) scale(1,.6)}}
 .orb-coin u{left:calc(-13px*var(--u));bottom:calc(-6px*var(--u));width:calc(26px*var(--u));height:calc(230px*var(--u));background:linear-gradient(#ffe93b00,#ffee2f 30%,#fff35a);clip-path:polygon(50% 0,100% 97%,50% 100%,0 97%);transform-origin:50% 100%;opacity:0;animation:orbBeam .42s .7s}
-.orb-coin.go b{transition:scale .26s;scale:.45}
+.orb-coin.go b{animation:none;transform:none}.orb-coin.go u{animation-delay:0s}
+.ig button.orb.orb-coin{position:absolute;width:0;height:0}.orb-coin.orb b{bottom:auto;clip-path:none;opacity:1;cursor:pointer;pointer-events:auto;animation:orbFloat 2.4s ease-in-out infinite alternate;transform:none}.orb-coin.orb.new b{animation:coinUp .7s var(--age) both}
 
 /* ==== 2.57.0: tacticians (js/tactician.js): portals, the boom, the emote wheel ==== */
 .tac-portal{position:absolute;z-index:3;pointer-events:none;border-radius:50%;box-shadow:0 0 calc(22px*var(--u)) calc(5px*var(--u)) #2a8cff8c;animation:tacOpen .17s cubic-bezier(.3,1.5,.6,1)}.tac-portal.shut{animation:tacOpen .22s ease-in reverse both}@keyframes tacOpen{from{transform:scale(.18);opacity:.3}}

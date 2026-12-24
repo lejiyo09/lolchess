@@ -35,6 +35,6 @@
       if (!plan.first) { const r = [[], [], []]; all.forEach((k, i) => r[i < 3 ? i : TL.rand(3)].push(k)); plan.first = r; }
       return plan.first[TL.clamp(round - 2, 0, 2)];
     },
-    html: o => `<button type="button" class="orb orb-${colour(o.k)}" data-orb="${o.id}" tabindex="-1" aria-label="전리품 구슬"><i></i><b></b></button>`,
+    html: o => o.k === 'coin' ? `<button type="button" class="orb orb-coin" data-orb="${o.id}" tabindex="-1" aria-label="골드"><b></b></button>` : `<button type="button" class="orb orb-${colour(o.k)}" data-orb="${o.id}" tabindex="-1" aria-label="전리품 구슬"><i></i><b></b></button>`,
   };
 })(window.TL);

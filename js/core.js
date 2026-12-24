@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.59.0';
+  const APP_VERSION = '2.59.1';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -49,6 +49,11 @@ window.TL = window.TL || {};
       const file = (window.TFT_ASSETS || {}).augmentIcons?.[id] ?? a.apiName; if (!file) return null;
       return file.startsWith('cd:') ? `https://raw.communitydragon.org/16.24/game/assets/maps/tft/icons/augments/hexcore/${file.slice(3)}.png`
         : `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-augment/${encodeURIComponent(file)}.png`;
+    },
+    // The ability's own icon (js/ability-icons.js), else the champion's portrait
+    ability(id) {
+      const c = TL.data?.champ?.(id), f = (window.TFT_ABILITY_ICONS || {})[c?.formOf ? TL.data.champByName(c.formOf)?.id : id] || (window.TFT_ABILITY_ICONS || {})[id]; if (!f) return this.champIcon(id); const p = f.slice(3);
+      return f.startsWith('dd:') ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/${p}` : f.startsWith('cd:') ? `https://raw.communitydragon.org/16.24/game/assets/characters/${p}` : `https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/set_19/content/champions/${p}`;
     },
     champIcon(id) {
       if (TL.data && TL.data.champ && TL.data.champ(id)?.formOf && assetHas('champions', id)) return `assets/champions/${id}.webp`;

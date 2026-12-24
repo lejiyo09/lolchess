@@ -26,8 +26,8 @@
     if (s.gone) return; const L = s.o.live?.();
     for (const u of s.units) {
       const by = L ? L.by[u.i] : null;
-      if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); s.d3.put(u.id, { at: o.at, run: true, angle: o.angle }); continue; }
-      const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.node.classList.add('gone'); if (p) { p.carry = u; if (!p.me) { p.to = null; p.idle = t + 1000 + Math.random() * 3000; } } } // taken: it follows its owner, who stays free to walk
+      if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); seat(s, u.ring, o.at); s.d3.put(u.id, { at: o.at, run: true, angle: o.angle }); continue; }
+      const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.ring.hidden = true; u.node.classList.add('gone'); if (p) { p.carry = u; if (!p.me) { p.to = null; p.idle = t + 1000 + Math.random() * 3000; } } } // taken: it follows its owner, who stays free to walk
       if (!p) { u.node.hidden = true; continue; }
       const d = far(u.at, p.at), go = d > 150; if (go) step(u, p.at, Math.min(d - 140, WALK * 1.15 * dt)); seat(s, u.node, u.at); s.d3.put(u.id, { at: u.at, run: go, angle: u.angle });
     }
@@ -40,14 +40,14 @@
       if (g && out) { const o = orbit(s, s.units[g.k], t + Math.max(0, g.at - L.t) * 1000), dist = far(p.at, o.at); p.to = o.at; speed = TL.clamp(dist / Math.max(.15, g.at - L.t), 200, WALK * 1.25); }
       else if (!p.me && !p.to && t > p.idle) { p.idle = t + 1500 + Math.random() * 5000; const a = Math.random() * 7, r = Math.random() * PETAL * .75, c = p.carry ? p.at : p.home; p.to = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; }
       const to = p.to && reach(s, p, L, p.to), run = !!to && far(p.at, to) > 2;
-      if (to) { if (step(p, to, speed * dt)) p.to = null; seat(s, p.node, p.at); s.d3.put(p.uid, { at: p.at, run, angle: p.angle }); }
+      if (to) { if (step(p, to, speed * dt)) p.to = null; seat(s, p.node, p.at); s.d3.put(p.uid, { at: p.at, run: run && !!p.to, angle: p.angle }); }
       if (p.me && L && out && !p.carry && !s.asked) { const u = s.units.filter(x => L.by[x.i] == null && far(x.at, p.at) < TOUCH).sort((a, b) => far(a.at, p.at) - far(b.at, p.at))[0]; if (u) { s.asked = true; s.onPick?.(u.i); s.asked = false; } }
     }
   }
   /* The end of the round: a portal opens under everyone, they leap across the stage into the one opposite and take what they carry with them */
   function leave() {
     const s = now, T = TL.tactician; if (!s || s.gone || !s.el.isConnected) return; s.gone = true; s.el.querySelector('.cc-arrow')?.remove(); s.players.forEach(p => { if (p.gate) p.gate.hidden = true; });
-    PETALS.forEach(at => { T.portal(s.layer, s.view, at).style.zIndex = 1; });
+    PETALS.forEach(at => { T.portal(s.floor, s.view, at); });
     s.players.forEach((p, i) => {
       const k = PETALS.indexOf(PETALS.find(x => x[0] === p.home[0] && x[1] === p.home[1])), to = PETALS[(k + 4) % 8], start = p.at.slice(); s.d3.act(p.uid, T.who(p.tac).leap, { fit: .95 });
       setTimeout(() => T.leap(start, to, { ms: 780 + (i * 37 % 5) * 25, high: 3.1 }, o => { if (now !== s) return;
@@ -61,19 +61,21 @@
     const el = document.createElement('div'), view = TL.arena.stage(), t = performance.now(), s = { key: o.key, el, view, o, k: view.at(C, 0, C).scale, t0: t, last: t, units: [], players: [] }; el.className = 'cc ig-stage';
     const field = s.field = document.createElement('div'); field.className = 'ar-field cc-field'; field.innerHTML = `<img class="cc-bg" src="${PIC}" alt="" draggable="false" onerror="this.remove()">`; el.append(field);
     const layer = s.layer = document.createElement('div'); layer.className = 'cc-top'; field.append(layer);
-    const add = (html, at) => { layer.insertAdjacentHTML('beforeend', html); const n = layer.lastElementChild; seat(s, n, at); return n; };
+    const floor = s.floor = document.createElement('div'); floor.className = 'cc-floor'; layer.before(floor); // circles and portals lie on the ground, under everyone's feet
+    const add = (html, at, into = layer) => { into.insertAdjacentHTML('beforeend', html); const n = into.lastElementChild; seat(s, n, at); return n; };
     const list = [];
     o.players.forEach((p, i) => {
       const home = PETALS[i], L = o.live?.(), wait = o.units && L && p.release > L.t; let gate = null;
-      if (wait) { gate = add(`<i class="cc-gate ${p.me ? 'cc-mine' : ''}"><b></b></i>`, home); gate.style.zIndex = 1; }
+      if (wait) { gate = add(`<i class="cc-gate ${p.me ? 'cc-mine' : ''}"><b></b></i>`, home, floor); }
       const n = add(TL.ingame.plate(p), home); n.classList.add('cc-p'); if (p.me) n.insertAdjacentHTML('beforeend', '<i class="cc-arrow"></i>');
       const q = { tac: TL.tactician.use(p.tac), id: p.id, uid: p.me ? 'me' : 'p' + i, me: p.me, node: n, home, at: home.slice(), release: p.release || 0, gate, idle: t + Math.random() * 4000 }; s.players.push(q); if (p.me) s.me = q;
       list.push({ id: q.uid, tactician: true, tac: q.tac, star: 1, side: i === 0 || i === 1 || i === 7 ? 'P' : 'E', at: home.slice(), node: n });
     });
     (o.units || []).forEach((x, i, all) => {
-      const c = TL.data.champ(x.champ), n = add(`<button type="button" class="cc-u cost-${c.cost}" data-car="${i}" aria-label="${TL.esc(TL.data.name(c) + ' · ' + TL.data.itn(x.item))}"><i class="cc-ring"></i><span class="cc-pic"><img src="${TL.img.champ(c.id) || ''}" alt="" draggable="false"></span><span class="cc-tag">${EYE}${TL.ui.item(x.item)}</span></button>`, [C, C]);
-      const u = { i, id: 'c' + i, node: n, a: Math.PI / 2 - i / all.length * 2 * Math.PI, at: [C, C] }; u.at = orbit(s, u, t).at; s.units.push(u); list.push({ id: u.id, champ: c.id, star: 1, side: 'E', at: u.at, node: n });
+      const c = TL.data.champ(x.champ), n = add(`<button type="button" class="cc-u cost-${c.cost}" data-car="${i}" aria-label="${TL.esc(TL.data.name(c) + ' · ' + TL.data.itn(x.item))}"><span class="cc-pic"><img src="${TL.img.champ(c.id) || ''}" alt="" draggable="false"></span><span class="cc-tag">${EYE}${TL.ui.item(x.item)}</span></button>`, [C, C]);
+      const u = { i, id: 'c' + i, node: n, ring: add(`<i class="cc-ring cost-${c.cost}"></i>`, [C, C], floor), a: Math.PI / 2 - i / all.length * 2 * Math.PI, at: [C, C] }; u.at = orbit(s, u, t).at; s.units.push(u); list.push({ id: u.id, champ: c.id, star: 1, side: 'E', at: u.at, node: n });
       const who = o.live?.().by[i], q = who != null && s.players.find(p => p.id === who); if (q) u.at = [q.home[0] - 120, q.home[1] - 60]; // already taken when the stage is drawn again
+      n.onpointerenter = () => u.ring.classList.add('lit'); n.onpointerleave = () => u.ring.classList.remove('lit');
       n.onclick = e => { if (e.target.closest('.cc-eye')) { e.stopPropagation(); return s.onLook?.(x); } s.onLook?.(null); }; // a click takes nothing: the tactician has to touch it
     });
     if (o.host) {

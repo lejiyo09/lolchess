@@ -129,21 +129,21 @@
   const pics = {}, HEAD = { r: 0, u: Math.PI / 2, d: -Math.PI / 2, l: Math.PI, q: Math.PI * 0.75 };
   // One picture in one colour, at most 192 px: drawn many times in a frame
   // A strip of light bent into a ring: its top edge becomes the outside
-  const bend = im => {
-    const w = 256, h = Math.round(im.height * w / im.width), a = document.createElement('canvas'), k = document.createElement('canvas'), n = 128, R = 96; a.width = w; a.height = h; k.width = k.height = R * 2;
+  const bend = (im, R = 96) => {
+    const w = 256, h = Math.round(im.height * w / im.width), a = document.createElement('canvas'), k = document.createElement('canvas'), n = 128; a.width = w; a.height = h; k.width = k.height = R * 2;
     const q = a.getContext('2d', { willReadFrequently: true }), g = k.getContext('2d'); q.drawImage(im, 0, 0, w, h); let y0 = 0, y1 = h;
     try { const d = q.getImageData(0, 0, w, h).data, full = y => { for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) return true; }; while (y0 < h && !full(y0)) y0++; while (y1 > y0 + 1 && !full(y1 - 1)) y1--; } catch (e) { /* the whole strip */ }
     const len = Math.min(R * .6, (y1 - y0) / w * 2 * Math.PI * R); g.translate(R, R);
     for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * Math.PI * 2); g.drawImage(a, i / n * w, y0, w / n, y1 - y0, -Math.PI * R / n - .4, -R, 2 * Math.PI * R / n + .8, len); g.restore(); }
     return k;
   };
-  function pic(src, c, ring) {
-    const key = src + (c || ''); if (key in pics) return pics[key]; pics[key] = null;
+  function pic(src, c, ring, most = 192) {
+    const key = src + (c || '') + (most > 192 ? '@' + most : ''); if (key in pics) return pics[key]; pics[key] = null;
     if (typeof Image === 'undefined') return null;
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => {
-      if (ring) { pics[key] = bend(im); return; }
-      const s = Math.min(1, 192 / Math.max(im.width, im.height)), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.max(1, im.width * s); k.height = Math.max(1, im.height * s);
+      if (ring) { pics[key] = bend(im, most / 2); return; }
+      const s = Math.min(1, most / Math.max(im.width, im.height)), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.max(1, im.width * s); k.height = Math.max(1, im.height * s);
       g.drawImage(im, 0, 0, k.width, k.height);
       // Pictures on black are meant to be added to the scene: here black becomes clear
       try { const D = g.getImageData(0, 0, k.width, k.height), d = D.data, n = d.length, w = k.width * 4; if ([0, w - 4, n - w, n - 4].every(i => d[i + 3] > 250 && d[i] + d[i + 1] + d[i + 2] < 60)) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); im.clear = D; } } catch (e) { /* drawn as it is */ }
@@ -299,6 +299,9 @@
       swing: { d: () => 0.22, f: (e, q) => slash(top, e.to, e.c, q, 1, false, e.s) },
     };
     let burned = -1;
+    // champions whose ability was rebuilt from footage (js/ability-scenes.js)
+    const own2 = TL.abilityScenes?.({ low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, base: DRAW }) || {}, drawn = (kind, u) => own2[U[u]?.champ]?.[kind] || DRAW[kind];
+    if (TL.abilityScenes && res.units.some(u => own2[u.champ])) TL.abilityScenes.ART.forEach(a => res.units.some(u => own2[u.champ] && a.startsWith(u.champ.replace(/-/g, '') + '/')) && pic(a, null, /aoe_ring00/.test(a), 512));
     function theirs(e) { // true: the client's own system shows this event
       const u = e.u, ids = e.ids || (e.to ? [e.to] : []);
       if (e.kind === 'shot' && !e.sky) { const part = e.ba ? 'ba' : 'shot'; if (!system(u, part)) return false; const a = e.p, pos = q => { const b = xyOf(e.to); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; }, s = { pt: 0 }; e.sys = s;
@@ -310,15 +313,15 @@
       return false;
     }
     function add(kind, u, o) {
-      const D = DRAW[kind]; if (!D) return; const L = look(U[u]?.champ || (U[u]?.name === '지옥의 우상' ? 'infernal-idol' : '')), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
+      const D = drawn(kind, u), mine = D !== DRAW[kind]; if (!D) return; const L = look(U[u]?.champ || (U[u]?.name === '지옥의 우상' ? 'infernal-idol' : '')), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
       if (kind === 'zone' && (o.d >= 30 || o.on)) list.filter(x => x.kind === 'zone' && x.u === u && x.on && o.on).forEach(x => list.splice(list.indexOf(x), 1)); // renewed, not stacked
       if (kind === 'shield' || kind === 'haste' || kind === 'heal') { const id = o.on || u, i = list.findIndex(x => x.kind === kind && (x.on || x.u) === id); if (i >= 0) list.splice(i, 1); }
-      e.life = D.d(e); D.start && D.start(e); if (V) e.own = theirs(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
+      e.life = D.d(e); D.start && D.start(e, list); if (V && !mine) e.own = theirs(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
     }
     function tick(ms) {
       raf = 0; if (stop || !low.canvas.isConnected) return; const dt = Math.min(0.1, (ms - then) / 1000) * speed; then = ms; now += dt;
       layers.forEach(g => { g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); });
-      for (let i = 0; i < list.length; i++) { const e = list[i], t = now - e.t0; if (t < 0) continue; if (e.run) { e.run(); e.run = null; } if (t >= e.life || (e.own && !e.sys ? false : DRAW[e.kind].f(e, t / e.life, t) === true)) list.splice(i--, 1); }
+      for (let i = 0; i < list.length; i++) { const e = list[i], t = now - e.t0; if (t < 0) continue; if (e.run) { e.run(); e.run = null; } if (t >= e.life || (e.own && !e.sys ? false : drawn(e.kind, e.u).f(e, t / e.life, t) === true)) list.splice(i--, 1); }
       if (V) { V.step(dt); V.draw(); }
       if (list.length || V?.count()) raf = requestAnimationFrame(tick); else layers.forEach(g => g.clearRect(0, 0, W, H));
     }
@@ -339,5 +342,5 @@
     };
   };
   TL.abilityFx.look = look; TL.abilityFx.LOOK = LOOK;
-  TL.abilityFx.ART = [...new Set(Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))))];
+  TL.abilityFx.ART = [...new Set([...Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))), ...(TL.abilityScenes?.ART || []).map(link)])];
 })(window.TL);
