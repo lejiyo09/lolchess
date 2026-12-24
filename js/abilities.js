@@ -28,21 +28,21 @@
   // chan: a channel on one target, it breaks off the moment that target dies
   // lock: seconds the champion is busy casting (default 0.5)
   const S = {
-    elise: { cast: [{ op: 'first', a: [{ op: 'hpGain', n: 0 }], b: [heal(2)] }, shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', spd: 9 })] },
+    elise: { cast: [{ op: 'fx', k: 'form' }, { op: 'first', a: [{ op: 'hpGain', n: 0 }], b: [heal(2)] }, shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', spd: 9 })] },
     gnar: { passive: { everyN: 3, ops: [shot([D(0, 'tgt', P)], { spd: 10 }), { op: 'as', pct: 9, dur: 0 }] } },
     katarina: { lock: 0.7, cast: [D(0, 'self1'), capt('self1', 8), at(0.4, [D(1), capt('tgt', 8)])] },
     kayn: { cast: [D(0, 'line2', P), { op: 'through', len: 2 }] },
     kennen: { passive: { flatRed: 0, tick: { every: 1, ops: [D(1, 'self1', { sub: true }), { op: 'fx', k: 'zap', sel: 'self1' }] } } },
     kobuko: { cast: [{ op: 'hot', n: 0, dur: 8 }] },
-    lillia: { cast: [heal(0), D(1, 'adj'), { op: 'weaken', sel: 'adj', pct: 10, dur: 5 }] },
-    neeko: { lock: 0.6, cast: [shot([D(0, 'tgt', { apOnKill: 1 })], { k: 3, gap: 0.15, spd: 8 })] },
+    lillia: { lock: 0.7, cast: [{ op: 'fx', k: 'swirl' }, heal(0), at(0.45, [D(1, 'adj'), { op: 'weaken', sel: 'adj', pct: 10, dur: 5 }])] },
+    neeko: { lock: 0.9, cast: [{ op: 'fx', k: 'fans' }, shot([D(0, 'tgt', { apOnKill: 1 })], { k: 3, gap: 0.2, spd: 13, wait: 0.3 })] },
     olaf: { passive: { onAtkHeal: 0, revive: { asPct: 100, drainPct: 22 } } },
     sett: { lock: 0.6, passive: { hpMult: 30 }, cast: [heal(0), times(2, 0.3, [D(1, 'tgt', { t: 'p', ofHp: 7 })])] }, // "Health 49" = 7% of his 700 Health
     taric: { cast: [shield(0), { op: 'shieldAllies', n: 0, k: 1, dur: 4, close: true }] },
     varus: { cast: [{ op: 'fx', k: 'rain', sel: 'adj' }, at(0.5, [D(0, 'tgt', P), D(1, 'others1', { t: 'p', fx: 0 }), { op: 'slow', sel: 'adj', pct: 20, dur: 4 }], true)] },
     yunara: { cast: [{ op: 'fx', k: 'notes' }, { op: 'onhit', n: 0, t: 'p', dur: 0 }] },
-    ziggs: { passive: { onhit: { n: 0, t: 'm' } }, cast: [shot([D(2, 'others1'), D(1)], { spd: 6 })] },
-    zoe: { lock: 0.7, cast: [shot([D(0, 'tgt', { overkill: true })], { sel: 'firstFar', spd: 9, wait: 0.35 })] },
+    ziggs: { lock: 0.7, passive: { onhit: { n: 0, t: 'm' } }, cast: [shot([D(2, 'others1'), D(1)], { spd: 8, wait: 0.3 })] },
+    zoe: { lock: 1, cast: [{ op: 'fx', k: 'ball', d: 0.8 }, shot([D(0, 'tgt', { overkill: true })], { sel: 'firstFar', spd: 9, wait: 0.8 })] },
     annie: { cast: [shield(0), D(1, 'cone2'), { op: 'burn', sel: 'cone2', dur: 4 }] },
     ashe: { cast: [{ op: 'next', k: 6, as: 50, ops: [shot([D(0, 'tgt', P)], { k: 3, gap: 0.05, spd: 14 })] }] },
     camille: { passive: { hookshot: [D(0, 'tgt', P)] }, cast: [D(1, 'cone2', P)] },

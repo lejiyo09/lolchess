@@ -17,11 +17,13 @@ const PLAY = {
   evelynn: { cast: ['KDA3Spell4', 'Spell4OUT'] },
   ezreal: { cast: ['EL2Spell1', 'EL2Spell2', 'Spell2toIdle'] },
   gragas: { cast: ['Spell2Loop:.5', 'Spell2Winddown'], next: ['AttackPassive'] },
+  gnar: { next: ['PentakillActIII_Spell1'] }, // every third attack: the boulder
   graves: { cast: ['skin05Spell3:.5'], next: ['skin05Spell1'] },
   jax: { cast: ['Spell1'] },
   jhin: { next: ['Attack4'] },
   jinx: { cast: ['Spell_Intro=.35', 'Spell_Loop~', 'Spell_Exit'] },
   'k-sante': { cast: ['Spell2_Enter=.25', 'Spell2_Dash:.4', '2Spell1A'] },
+  katarina: { cast: ['katarinaspell4:.45', 'katarinaattack2:.6'] }, // she twirls, then stabs
   kayle: { cast: ['kaylespell4', 'SpelltoIdle:.6'] },
   'lee-sin': { cast: ['AS_Spell4=.4', 'AS_Spell1=.4', 'AS_Spell3:.5', 'AS_Spell2:.4'] },
   locke: { cast: ['Spell1R:.27', 'Spell1L:.27', 'Spell1R:.6'] },
@@ -61,16 +63,16 @@ export function pickClips(clips, id) {
   const base = n => clips.find(c => new RegExp('^' + n + '_?Base$', 'i').test(c.name)); // tacticians
   const idle = base('Idle') || choose(clips, /idle/i, /to_?idle|into|idle_?\d*_?in\d*$|spell|aggro/i)[0] || choose(clips, /idle/i)[0] || clips[0];
   const run = base('Run') || choose(clips, /run|walk|gallop/i, /spell|to_?run|idle|windup|recall/i)[0];
-  let attack = choose(clips, /attack|auto/i, /to_?idle|into|end$|mid$|hit$|passive|tumble|ult|frenzy|spell|toidle/i);
+  let attack = choose(clips, /attack|auto|atk\d/i, /to_?idle|into|start$|end$|mid$|hit$|passive|tumble|ult|frenzy|spell|toidle/i);
   if (!attack.length) attack = choose(clips, /attack|crit/i, TO);
   const one = choose(clips, /spell|cast/i, /idle|run|loop|recall|out$|winddown|back|end$|windup|dash/i)[0] || choose(clips, /spell|channel/i, TO)[0];
   const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean);
   const death = choose(clips, /death/i)[0];
   const dance = choose(clips, /dance\d*_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
-  const short = [...mine.cast || [], ...mine.third || [], ...mine.next || []].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))); // some of its clips are in the other file
+  const short = [...mine.cast || [], ...mine.third || [], ...mine.next || []].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))) || !attack.length; // some of its clips are in the other file
   return { idle, run, attack: attack.slice(0, 2), cast, third, next, short, death, dance };
 }
 /* The other file has come: only what was missing changes */
-export const repick = (picked, clips, id) => { const { cast, third, next, short } = pickClips(clips, id); Object.assign(picked, { cast, third, next, short }); };
+export const repick = (picked, clips, id) => { const { cast, third, next, short, attack } = pickClips(clips, id); Object.assign(picked, { cast, third, next, short }); if (!picked.attack.length) picked.attack = attack; };
 /* Every clip a pick stands for: what the first file must hold */
 export const clipsOf = p => [p.idle, p.run, p.death, ...p.attack, ...p.next, ...[...p.cast || [], ...p.third || []].map(s => s.clip)].filter(Boolean);

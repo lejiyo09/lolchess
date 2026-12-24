@@ -251,6 +251,16 @@ class Actor {
     this.twins.forEach(w => { if (!on) return w.g.removeFromParent(); if (!w.g.parent) this.group.add(w.g); w.g.position.set(Math.cos(w.a) * d, 0, Math.sin(w.a) * d); w.g.scale.setScalar(s); w.g.rotation.y = Math.atan2(Math.cos(w.a), Math.sin(w.a)) + (q > 0.5 ? Math.PI : 0); w.mixer.update(dt * 1.6); });
     if (!on) this.twinT = null;
   }
+  /* Neeko's fan club (footage 6:30): two more of her appear at her sides, throw like she does and are gone again a second later */
+  club() {
+    if (!this.alive) return; this.fans ||= [-1, 1].map(side => { const model = cloneSkinned(this.proto.root), g = new THREE.Group(), mixer = new THREE.AnimationMixer(model); model.position.set(-this.proto.cx, -this.proto.floor, -this.proto.cz); g.add(model); return { g, mixer, side }; });
+    this.fanT = 0; this.fans.forEach((w, i) => { w.mixer.stopAllAction(); const clip = this.clips.attack[(i + 1) % this.clips.attack.length] || this.clips.idle, a = w.mixer.clipAction(clip); a.reset().play(); a.timeScale = clip.duration / 1.5; });
+  }
+  crowdOut(dt) {
+    if (this.fanT == null) return; this.fanT += dt; const on = this.fanT < 1.15 && this.alive, k = Math.min(1, this.fanT * 9) * Math.min(1, Math.max(0, (1.15 - this.fanT) * 9)), s = this.fit * starSize(this.unit) * this.grown * k, a = this.want || 0;
+    this.fans.forEach(w => { if (!on) return w.g.removeFromParent(); if (!w.g.parent) this.group.add(w.g); const x = w.side * 0.62, z = -0.18; w.g.position.set(Math.cos(a) * x + Math.sin(a) * z, 0, -Math.sin(a) * x + Math.cos(a) * z); w.g.rotation.y = a; w.g.scale.setScalar(Math.max(s, 1e-3)); w.mixer.update(dt); });
+    if (!on) this.fanT = null;
+  }
   // Bard's meeps: a crowd runs from him along the line (w.v: its whole way, w.s: seconds), hopping, each a little beside and behind the other
   crowd(w) {
     const P = this.helper, field = this.group.parent; if (!P || !field) return; const L = Math.hypot(...w.v) || 1, n = [w.v[0] / L, w.v[1] / L];
@@ -321,7 +331,7 @@ class Actor {
   gilded() { if (!this.gold) return; const left = this.gildEnd - performance.now(); if (left <= 0) return this.ungild(); this.gold.opacity = Math.min(1, (this.gildFor - left) / 200, left / (this.gildFor * .6)); }
   ungild() { this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.golds = this.gold = null; this.dancing = false; this.loop(); }
   dark() { this.rims?.forEach(n => n.removeFromParent()); this.rim?.dispose(); this.rims = this.rim = null; }
-  dispose() { this.dark(); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); this.crowds?.forEach(c => c.l.forEach(m => m.g.removeFromParent())); this.crowds = null; this.twins?.forEach(w => { w.mixer.stopAllAction(); w.g.traverse(o => o.skeleton?.dispose()); }); }
+  dispose() { this.dark(); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); this.crowds?.forEach(c => c.l.forEach(m => m.g.removeFromParent())); this.crowds = null; [...this.twins || [], ...this.fans || []].forEach(w => { w.mixer.stopAllAction(); w.g.traverse(o => o.skeleton?.dispose()); }); }
 }
 
 const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30));
@@ -378,7 +388,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       a.setAlive(!!p[3]); a.moveTo(p[1], p[2], instant);
     }
     for (const [type, id, target, up, n] of events) {
-      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'meeps' && up.way) actors.get(target)?.crowd(up.way); continue; }
+      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'revive') actors.get(target)?.cast(0.6); else if (id === 'meeps' && up.way) actors.get(target)?.crowd(up.way); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'c' && type !== 'f')) continue;
       const t = target && at.get(target); if (t) a.face(t[1], t[2]);
@@ -400,7 +410,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
     gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
-    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); if (a.crowds) a.herd(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); });
+    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); if (a.crowds) a.herd(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); });
     gl.render(scene, camera);
   };
   const stage = {
