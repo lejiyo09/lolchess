@@ -146,7 +146,7 @@
         "negatron-cloak",
         "tear-of-the-goddess"
       ],
-      "stats": "마법 저항력 +20",
+      "stats": "마법 저항력 +20, 마나 재생 +3",
       "description": "Gain an additional 15% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 35 Armor and Magic Resistance. Other Roles: Gain 10% Attack Damage and Ability Power.",
       "status": "live",
       "descriptionKo": "모든 요소로부터 얻는 마나 15% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 35 획득 기타 역할군: 공격력 및 주문력 10% 획득"
@@ -177,7 +177,7 @@
         "needlessly-large-rod",
         "tear-of-the-goddess"
       ],
-      "stats": "주문력 +30",
+      "stats": "주문력 +30%, 마나 재생 +1",
       "description": "Gain 20% Ability Power every 5 seconds in combat.",
       "status": "live",
       "descriptionKo": "전투 중 5초마다 주문력 20% 증가"
@@ -192,7 +192,7 @@
         "b-f-sword",
         "negatron-cloak"
       ],
-      "stats": "공격력 +15%, 주문력 +15, 마법 저항력 +20",
+      "stats": "공격력 +15%, 주문력 +15%, 마법 저항력 +20, 모든 피해 흡혈 +20%",
       "description": "Once per combat at 50% Health, gain a 25% max Health Shield. After this effect triggers gain 15% Omnivamp for the rest of combat.",
       "status": "live",
       "descriptionKo": "전투당 한 번, 체력이 50%일 때 최대 체력의 25%에 해당하는 보호막 획득. 이 효과가 발동된 후 전투가 끝날 때까지 모든 피해 흡혈 15% 획득"
@@ -207,7 +207,7 @@
         "tear-of-the-goddess",
         "tear-of-the-goddess"
       ],
-      "stats": "공격력 +15%, 주문력 +15",
+      "stats": "공격력 +15%, 주문력 +15%, 마나 재생 +6",
       "description": "Combat Start: Gain 10 Mana.",
       "status": "live",
       "descriptionKo": "전투 시작: 마나 10 획득"
@@ -266,7 +266,7 @@
         "chain-vest",
         "needlessly-large-rod"
       ],
-      "stats": "주문력 +20, 방어력 +20, 체력 +100",
+      "stats": "주문력 +10%, 방어력 +20, 체력 +150",
       "description": "Combat start: Gain a 20% max Health Shield for 8 seconds. All healing and shielding applied to the holder is increased by 20%.",
       "status": "live",
       "descriptionKo": "전투 시작: 8초 동안 최대 체력의 20%에 해당하는 보호막 획득 장착 유닛에게 적용되는 체력 회복 및 보호막 효과 20% 증가"
@@ -281,7 +281,7 @@
         "b-f-sword",
         "b-f-sword"
       ],
-      "stats": "공격력 +55%, 피해 증폭 +10%",
+      "stats": "공격력 +60%",
       "description": "Gain 15% additional Attack Damage from all sources.",
       "status": "live",
       "descriptionKo": "모든 요소로부터 얻는 공격력 15% 증가"
@@ -388,7 +388,7 @@
         "b-f-sword",
         "recurve-bow"
       ],
-      "stats": "공격력 +15%, 주문력 +15, 공격 속도 +15%",
+      "stats": "공격력 +15%, 주문력 +15%, 공격 속도 +15%, 피해 증폭 +15%",
       "description": "Gain 15% additional Damage Amp against Tanks.",
       "status": "live",
       "descriptionKo": "탱커를 상대로 추가 피해 증폭 15% 획득"
@@ -431,7 +431,7 @@
         "sparring-gloves",
         "tear-of-the-goddess"
       ],
-      "stats": "치명타 확률 +20%",
+      "stats": "치명타 확률 +20%, 마나 재생 +1",
       "description": "Gain 2 effects: • 18% Attack Damage and 18% Ability Power. • 12% Omnivamp. While above 50% health, double the Attack Damage and Ability Power. While below 50% Health, double the Omnivamp.",
       "status": "live",
       "descriptionKo": "2가지 효과 획득: • 공격력 18%, 주문력 18% • 모든 피해 흡혈 12% 체력이 50%를 넘을 때 공격력 및 주문력 두 배로 증가. 체력이 50% 아래일 때 모든 피해 흡혈 두 배로 증가"
@@ -462,7 +462,7 @@
         "b-f-sword",
         "needlessly-large-rod"
       ],
-      "stats": "공격력 +20%, 주문력 +20",
+      "stats": "공격력 +20%, 주문력 +20%, 마나 재생 +1, 모든 피해 흡혈 +15%",
       "description": "Heal the lowest percent Health ally for 20% of damage dealt. Ally Healing: ?",
       "status": "live",
       "descriptionKo": "입힌 피해량의 20%만큼 체력 비율이 가장 낮은 아군의 체력 회복 아군 체력 회복량: ?"
@@ -524,7 +524,7 @@
         "needlessly-large-rod",
         "negatron-cloak"
       ],
-      "stats": "주문력 +15, 마법 저항력 +35, 체력 +250",
+      "stats": "주문력 +15%, 마법 저항력 +35, 체력 +350",
       "description": "30% Shred enemies within 2 hexes. When enemies cast an Ability, deal magic damage equal to 150% of the Mana spent. Shred: Reduce Magic Resist",
       "status": "live",
       "descriptionKo": "2칸 내 적에게 파쇄 30% 적용. 해당 적은 스킬 사용 시 사용한 마나의 150%에 해당하는 마법 피해를 입음 파쇄: 마법 저항력 감소"
@@ -655,7 +655,7 @@
         "giants-belt",
         "needlessly-large-rod"
       ],
-      "stats": "주문력 +20, 체력 +150",
+      "stats": "주문력 +20%, 체력 +150, 마나 재생 +1",
       "description": "Attacks and Abilities deal 1% Burn and 33% Wound to enemies for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
       "status": "live",
       "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 10초 동안 적에게 화상을 1%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
@@ -686,7 +686,7 @@
         "giants-belt",
         "recurve-bow"
       ],
-      "stats": "주문력 +15, 공격 속도 +15%, 체력 +150, 치명타 확률 +20%",
+      "stats": "주문력 +15%, 공격 속도 +10%, 체력 +150, 치명타 확률 +20%",
       "description": "Attacks grant 2 bonus Mana, increased to 4 if they critically strike.",
       "status": "live",
       "descriptionKo": "기본 공격 시 추가 마나 2 획득. 치명타 적중 시 4 획득"
@@ -749,7 +749,7 @@
         "chain-vest",
         "tear-of-the-goddess"
       ],
-      "stats": "방어력 +25, 마법 저항력 +25",
+      "stats": "방어력 +25, 마법 저항력 +25, 마나 재생 +1",
       "description": "Combat Start: Gain 20 Mana. At 40% Health, gain 15 Mana and a Shield equal to 20% max Health.",
       "status": "live",
       "descriptionKo": "전투 시작: 마나 20 획득 체력이 40%일 때 마나 15 및 최대 체력의 20%에 해당하는 보호막 획득"
@@ -779,7 +779,7 @@
         "needlessly-large-rod",
         "needlessly-large-rod"
       ],
-      "stats": "주문력 +55, 피해 증폭 +15%",
+      "stats": "주문력 +60%",
       "description": "Gain 15% additional Ability Power from all sources.",
       "status": "live",
       "descriptionKo": "모든 요소로부터 얻는 주문력 15% 증가"
@@ -825,7 +825,7 @@
         "b-f-sword",
         "tear-of-the-goddess"
       ],
-      "stats": "공격력 +15%, 주문력 +15",
+      "stats": "공격력 +18%, 주문력 +18%, 마나 재생 +1",
       "description": "Attacks grant 5 bonus Mana.",
       "status": "live",
       "descriptionKo": "기본 공격 시 추가 마나 5 획득"
@@ -840,7 +840,7 @@
         "giants-belt",
         "tear-of-the-goddess"
       ],
-      "stats": "체력 +300",
+      "stats": "체력 +300, 마나 재생 +2, 내구력 +8%",
       "description": "Regenerate 2% of missing Health each second.",
       "status": "live",
       "descriptionKo": "매초 잃은 체력의 2%만큼 체력 회복"
@@ -855,7 +855,7 @@
         "chain-vest",
         "sparring-gloves"
       ],
-      "stats": "방어력 +20, 체력 +300, 치명타 확률 +20%",
+      "stats": "방어력 +20, 체력 +250, 치명타 확률 +20%",
       "description": "Gain 5% Durability. While above 50% Health, instead gain 15% Durability.",
       "status": "live",
       "descriptionKo": "내구력 5% 획득. 체력이 50%를 넘으면 대신 내구력 15% 획득"
@@ -885,7 +885,7 @@
         "giants-belt",
         "sparring-gloves"
       ],
-      "stats": "공격 속도 +10%, 체력 +150, 치명타 확률 +20%",
+      "stats": "공격 속도 +10%, 체력 +150, 치명타 확률 +20%, 피해 증폭 +5%",
       "description": "Critical Strikes grant 5% Damage Amp for 5 seconds, stacking up to 4 times.",
       "status": "live",
       "descriptionKo": "치명타 적중 시 5초 동안 피해 증폭 5% 획득 (최대 4회 중첩)"
@@ -1035,7 +1035,7 @@
         "recurve-bow",
         "tear-of-the-goddess"
       ],
-      "stats": "주문력 +35, 공격 속도 +15%",
+      "stats": "주문력 +35%, 공격 속도 +15%, 마나 재생 +1",
       "description": "Attacks and Ability damage 30% Shred the target for 5 seconds. This effect does not stack. Shred: Reduce Magic Resist",
       "status": "live",
       "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 5초 동안 파쇄 30% 적용 (중첩 불가) 파쇄: 마법 저항력 감소"
@@ -1062,7 +1062,7 @@
       "nameKo": "찬란한 적응형 투구",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "마법 저항력 +40, 마나 재생 +6",
       "description": "Gain an additional 30% Mana from all sources. The wearer gains an additional bonus based on their Role: Tanks and Fighters: Gain 85 Armor and Magic Resistance. Other Roles: Gain 35% Attack Damage and Ability Power.",
       "status": "live",
       "descriptionKo": "모든 요소로부터 얻는 마나 30% 증가. 장착 시 역할군에 따라 추가 효과 획득 탱커 및 전사: 방어력 및 마법 저항력 85 획득 기타 역할군: 공격력 및 주문력 35% 획득"
@@ -1074,7 +1074,7 @@
       "nameKo": "찬란한 대천사의 지팡이",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +60%, 마나 재생 +2",
       "description": "Gain 40% Ability Power every 5 seconds in combat.",
       "status": "live",
       "descriptionKo": "전투 중 5초마다 주문력 40% 증가"
@@ -1350,7 +1350,7 @@
       "nameKo": "고속 연사포",
       "type": "artifact",
       "recipe": null,
-      "stats": "공격 속도 +55%, 피해 증폭 +8%",
+      "stats": "공격 속도 +55%, 피해 증폭 +5%",
       "description": "Gain +1 Attack Range and 8% Damage Amp, increased by 1 whenever the holder kills an enemy.",
       "status": "live",
       "descriptionKo": "공격 사거리가 +1, 피해 증폭이 8% 증가하며 적을 처치할 때마다 공격 사거리가 1 증가합니다."
@@ -1362,7 +1362,7 @@
       "nameKo": "추적자의 팔목 보호대",
       "type": "artifact",
       "recipe": null,
-      "stats": "주문력 +25%, 방어력 +15, 마법 저항력 +15, 모든 피해 흡혈 +25%",
+      "stats": "주문력 +25%, 방어력 +10, 마법 저항력 +10, 모든 피해 흡혈 +20%",
       "description": "Takedowns increase the holder’s Armor and Magic Resist by 15 and Omnivamp by 25%.",
       "status": "live",
       "descriptionKo": "처치 관여 시 장착 유닛의 방어력과 마법 저항력 15, 모든 피해 흡혈 25% 증가."
@@ -1374,7 +1374,7 @@
       "nameKo": "은빛 여명",
       "type": "artifact",
       "recipe": null,
-      "stats": "공격력 +150%, 방어력 +30, 마법 저항력 +30, 모든 피해 흡혈 +30%",
+      "stats": "공격력 +150%, 방어력 +30, 마법 저항력 +30, 모든 피해 흡혈 +20%",
       "description": "Grants immunity to Stuns and the holder's attacks Stun the target for 0.8 seconds. The holder’s Attack Speed is locked at 0.5.",
       "status": "live",
       "descriptionKo": "기절에 면역이 되며 기본 공격 시 대상을 0.8초 동안 기절시킴 장착 유닛의 공격 속도는 0.5에서 고정"
@@ -1470,7 +1470,7 @@
       "nameKo": "찬란한 피바라기",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +30%, 주문력 +30%, 마법 저항력 +40, 모든 피해 흡혈 +40%",
       "description": "Once per combat at 50% Health, gain a 50% max Health Shield. After this effect triggers gain 30% Omnivamp for the rest of combat.",
       "status": "live",
       "descriptionKo": "전투당 한 번, 체력이 50%일 때 최대 체력의 50%에 해당하는 보호막 획득. 이 효과가 발동된 후 전투가 끝날 때까지 모든 피해 흡혈 30% 획득"
@@ -1482,7 +1482,7 @@
       "nameKo": "찬란한 푸른 파수꾼",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +40%, 주문력 +40%, 마나 재생 +12",
       "description": "Combat Start: Gain 20 Mana.",
       "status": "live",
       "descriptionKo": "전투 시작: 마나 20 획득"
@@ -1494,7 +1494,7 @@
       "nameKo": "찬란한 덤불 조끼",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "방어력 +100",
       "description": "Gain 12% max Health. Take 10% reduced damage from attacks. When struck by any attack, deal 200 magic damage to all adjacent enemies. Cooldown: 2 seconds",
       "status": "live",
       "descriptionKo": "최대 체력 12% 획득 기본 공격으로 받는 피해 10% 감소. 기본 공격에 맞을 경우 인접한 모든 적에게 200의 마법 피해를 입힘 재사용 대기시간: 2초"
@@ -1518,7 +1518,7 @@
       "nameKo": "프리즘 크라운가드",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +40%, 방어력 +40, 체력 +200",
       "description": "Combat start: Gain a 30% max Health Shield for 8 seconds. All healing and shielding applied to the holder is increased by 50%.",
       "status": "live",
       "descriptionKo": "전투 시작: 8초 동안 최대 체력의 30%에 해당하는 보호막 획득 장착 유닛에게 적용되는 체력 회복 및 보호막 효과 50% 증가"
@@ -1530,7 +1530,7 @@
       "nameKo": "찬란한 죽음의 검",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +100%",
       "description": "Gain 30% additional Attack Damage from all sources.",
       "status": "live",
       "descriptionKo": "모든 요소로부터 얻는 공격력 30% 증가"
@@ -1542,7 +1542,7 @@
       "nameKo": "찬란한 용의 발톱",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "마법 저항력 +120",
       "description": "Gain 28% max Health. Every 2 seconds, heal 5% max Health.",
       "status": "live",
       "descriptionKo": "최대 체력 28% 획득. 2초마다 최대 체력의 5%만큼 체력 회복"
@@ -1554,7 +1554,7 @@
       "nameKo": "찬란한 밤의 끝자락",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +30%, 주문력 +30%, 공격 속도 +30%, 방어력 +40",
       "description": "At 40% Health, briefly become untargetable, shed negative effects, and heal all missing health.",
       "status": "live",
       "descriptionKo": "체력이 40%일 때 잠시 대상으로 지정할 수 없게 되며 해로운 효과 제거 및 전체 잃은 체력 회복"
@@ -1566,7 +1566,7 @@
       "nameKo": "찬란한 저녁갑주",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "마법 저항력 +40, 체력 +500",
       "description": "30% Sunder enemies within 3 hexes. Gain 50 Armor and Magic Resist for the first 20 seconds of combat. Sunder: Reduce Armor",
       "status": "live",
       "descriptionKo": "3칸 내에 있는 적 30% 파열. 전투 시작 후 20초 동안 방어력과 마법 저항력 50 증가 파열: 방어력 감소"
@@ -1578,7 +1578,7 @@
       "nameKo": "찬란한 가고일 돌갑옷",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "방어력 +50, 마법 저항력 +50, 체력 +400",
       "description": "Gain 20 Armor and 20 Magic Resist for each enemy targeting the holder.",
       "status": "live",
       "descriptionKo": "적의 공격 대상이 되면 방어력이 20, 마법 저항력이 20 증가. 공격하는 적이 늘어나면 중첩되어 적용"
@@ -1590,7 +1590,7 @@
       "nameKo": "찬란한 거인 학살자",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +30%, 주문력 +30%, 공격 속도 +30%, 피해 증폭 +30%",
       "description": "Gain 30% additional Damage Amp against Tanks.",
       "status": "live",
       "descriptionKo": "탱커를 상대로 추가 피해 증폭 30% 획득"
@@ -1602,7 +1602,7 @@
       "nameKo": "찬란한 구인수의 격노검",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +20%, 공격 속도 +25%",
       "description": "Gain 16% stacking Attack Speed every second.",
       "status": "live",
       "descriptionKo": "매초 공격 속도 16% 획득 (중첩 가능)"
@@ -1614,7 +1614,7 @@
       "nameKo": "찬란한 정의의 손길",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "마나 재생 +2, 치명타 확률 +40%",
       "description": "Gain 2 effects: • 35% Attack Damage and 35% Ability Power. • 25% Omnivamp. While above 50% health, double the Attack Damage and Ability Power. While below 50% Health, double the Omnivamp.",
       "status": "live",
       "descriptionKo": "2가지 효과 획득: • 공격력 35%, 주문력 35% • 모든 피해 흡혈 25% 체력이 50%를 넘을 때 공격력 및 주문력 두 배로 증가. 체력이 50% 아래일 때 모든 피해 흡혈 두 배로 증가"
@@ -1626,7 +1626,7 @@
       "nameKo": "찬란한 마법공학 총검",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +40%, 주문력 +40%, 마나 재생 +2, 모든 피해 흡혈 +30%",
       "description": "Heal the lowest percent Health ally for 40% of damage dealt. Ally Healing: ?",
       "status": "live",
       "descriptionKo": "입힌 피해량의 40%만큼 체력 비율이 가장 낮은 아군의 체력 회복 아군 체력 회복량: ?"
@@ -1638,7 +1638,7 @@
       "nameKo": "찬란한 무한의 대검",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +75%, 치명타 확률 +75%",
       "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
       "status": "live",
       "descriptionKo": "정밀을 얻습니다. 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
@@ -1650,7 +1650,7 @@
       "nameKo": "찬란한 이온 충격기",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +30%, 마법 저항력 +70, 체력 +700",
       "description": "30% Shred enemies within 2 hexes. When enemies cast an Ability, deal magic damage equal to 300% of the Mana spent. Shred: Reduce Magic Resist",
       "status": "live",
       "descriptionKo": "2칸 내 적에게 파쇄 30% 적용. 해당 적은 스킬 사용 시 사용한 마나의 300%에 해당하는 마법 피해를 입음 파쇄: 마법 저항력 감소"
@@ -1674,7 +1674,7 @@
       "nameKo": "찬란한 보석 건틀릿",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +75%, 치명타 확률 +75%",
       "description": "Gain Precision. Precision: Ability damage can critically strike. Extra Precision grants 10% Critical Strike Damage.",
       "status": "live",
       "descriptionKo": "정밀 획득 정밀: 스킬 피해에 치명타가 적용될 수 있습니다. 추가 정밀 획득 시 치명타 피해량이 10% 증가합니다."
@@ -1686,7 +1686,7 @@
       "nameKo": "찬란한 크라켄의 분노",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +20%, 공격 속도 +20%, 마법 저항력 +40",
       "description": "Attacks grant 7% stacking Attack Damage, up to 15 attacks. After 15 attacks, gain 30% Attack Speed.",
       "status": "live",
       "descriptionKo": "기본 공격 시 공격력 7% 획득. (최대 15회 중첩) 기본 공격 15회 후, 공격 속도 30% 획득"
@@ -1698,7 +1698,7 @@
       "nameKo": "찬란한 최후의 속삭임",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +45%, 공격 속도 +40%, 치명타 확률 +40%",
       "description": "Attacks and Ability damage 30% Sunders the target for the rest of combat. This effect does not stack. Sunder: Reduce Armor",
       "status": "live",
       "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 전투가 끝날 때까지 파열 30% 적용. 이 효과는 중첩되지 않음 파열: 방어력 감소"
@@ -1710,7 +1710,7 @@
       "nameKo": "찬란한 모렐로노미콘",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +35%, 체력 +300, 마나 재생 +2",
       "description": "Attacks and Abilities deal 2% Burn and 33% Wound to enemies for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
       "status": "live",
       "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 10초 동안 적에게 화상을 2%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
@@ -1722,7 +1722,7 @@
       "nameKo": "찬란한 내셔의 이빨",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +30%, 공격 속도 +20%, 체력 +300, 치명타 확률 +40%",
       "description": "Attacks grant 4 bonus Mana, increased to 6 if they critically strike.",
       "status": "live",
       "descriptionKo": "기본 공격 시 추가 마나 4 획득. 치명타 적중 시 6 획득"
@@ -1734,7 +1734,7 @@
       "nameKo": "찬란한 수호자의 맹세",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "방어력 +50, 마법 저항력 +50, 마나 재생 +2",
       "description": "Combat Start: Gain 40 Mana. At 40% Health, gain 30 Mana and a Shield equal to 50% max Health",
       "status": "live",
       "descriptionKo": "전투 시작: 마나 40 획득 체력이 40%일 때 마나 30 및 최대 체력의 50%에 해당하는 보호막 획득"
@@ -1746,7 +1746,7 @@
       "nameKo": "찬란한 수은",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격 속도 +40%, 마법 저항력 +40, 치명타 확률 +40%",
       "description": "Gain Unstoppable for the first 45 seconds of combat. Gain 6% stacking Attack Speed every second.",
       "status": "live",
       "descriptionKo": "전투 시작 후 45초 동안 저지 불가 상태가 됨. 매초 공격 속도 6% 획득 (중첩 가능)"
@@ -1758,7 +1758,7 @@
       "nameKo": "찬란한 라바돈의 죽음모자",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +115%",
       "description": "Gain 30% additional Ability Power from all sources.",
       "status": "live",
       "descriptionKo": "모든 요소로부터 얻는 주문력 30% 증가"
@@ -1794,7 +1794,7 @@
       "nameKo": "찬란한 붉은 덩굴정령",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격 속도 +80%, 피해 증폭 +6%",
       "description": "Attacks and Abilities 2% Burn and 33% Wound enemies for 5 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
       "status": "live",
       "descriptionKo": "기본 공격 및 스킬이 5초 동안 적에게 화상을 2%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
@@ -1806,7 +1806,7 @@
       "nameKo": "찬란한 쇼진의 창",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +35%, 주문력 +35%, 마나 재생 +2",
       "description": "Attacks grant 10 bonus Mana.",
       "status": "live",
       "descriptionKo": "기본 공격 시 추가 마나 10 획득"
@@ -1818,7 +1818,7 @@
       "nameKo": "찬란한 정령의 형상",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +700, 마나 재생 +4, 내구력 +18%",
       "description": "Regenerate 4% of missing Health each second.",
       "status": "live",
       "descriptionKo": "매초 잃은 체력의 4%만큼 체력 회복"
@@ -1830,7 +1830,7 @@
       "nameKo": "찬란한 굳건한 심장",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "방어력 +40, 체력 +500, 치명타 확률 +40%",
       "description": "Gain 10% Durability. While above 50% Health, instead gain 30% Durability.",
       "status": "live",
       "descriptionKo": "내구력 10% 획득. 체력이 50%를 넘으면 대신 내구력 30% 획득"
@@ -1842,7 +1842,7 @@
       "nameKo": "찬란한 스테락의 도전",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격력 +90%, 체력 +600",
       "description": "At 60% Health, gain a Shield equal to 80% of the wearer's maximum Health that rapidly decays over 6 seconds.",
       "status": "live",
       "descriptionKo": "체력이 60%일 때, 장착 유닛 최대 체력의 80%에 해당하는 보호막 획득. 보호막은 6초에 걸쳐 빠르게 사라짐"
@@ -1854,7 +1854,7 @@
       "nameKo": "찬란한 타격대의 철퇴",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격 속도 +20%, 체력 +300, 치명타 확률 +40%",
       "description": "Critical Strikes grant 10% Damage Amp for 5 seconds, stacking up to 4 times.",
       "status": "live",
       "descriptionKo": "치명타 적중 시 5초 동안 피해 증폭 10% 획득 (최대 4회 중첩)"
@@ -1866,7 +1866,7 @@
       "nameKo": "찬란한 태양불꽃 망토",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "방어력 +40, 체력 +300",
       "description": "Gain 16% max Health. Every 2 seconds, deal 2% Burn and 33% Wound to an enemy within 2 hexes for 10 seconds. Burn: Deals a percent of the target’s max Health as true damage every second. Wound: Reduces healing received.",
       "status": "live",
       "descriptionKo": "최대 체력 16% 획득 2초마다 2칸 내에 있는 적 하나에게 10초 동안 화상을 2%, 상처를 33% 적용 화상: 매초 대상 최대 체력의 일정 비율만큼 고정 피해 상처: 체력 회복량 감소"
@@ -1878,7 +1878,7 @@
       "nameKo": "찬란한 도적의 장갑",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +150, 치명타 확률 +20%",
       "description": "Each round: Equip 2 random Radiant items [Consumes 3 item slots.]",
       "status": "live",
       "descriptionKo": "매 라운드: 무작위 찬란한 아이템 2개 장착 [아이템 슬롯 3개 차지]"
@@ -1890,7 +1890,7 @@
       "nameKo": "찬란한 거인의 결의",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "공격 속도 +20%, 방어력 +40",
       "description": "Gain 4% Attack Damage and Ability Power when attacking or taking damage, stacking up to 25 times. At full stacks, gain 30% max Health and become Unstoppable.",
       "status": "live",
       "descriptionKo": "공격하거나 피해를 받으면 공격력 및 주문력 4% 증가 (최대 25회 중첩) 최대 중첩 시 최대 체력 30% 획득 및 저지 불가 상태가 됨"
@@ -1902,7 +1902,7 @@
       "nameKo": "찬란한 공허의 지팡이",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "주문력 +75%, 공격 속도 +30%, 마나 재생 +2",
       "description": "Attacks and Ability damage 30% Shred the target for the rest of combat. This effect does not stack. Shred: Reduce Magic Resist",
       "status": "live",
       "descriptionKo": "기본 공격 및 스킬로 피해를 입힐 경우 전투가 끝날 때까지 파쇄 30% 적용. (중첩 불가) 파쇄: 마법 저항력 감소"
@@ -1914,7 +1914,7 @@
       "nameKo": "찬란한 워모그의 갑옷",
       "type": "radiant",
       "recipe": null,
-      "stats": "",
+      "stats": "체력 +1300",
       "description": "Gain 36% max Health.",
       "status": "live",
       "descriptionKo": "최대 체력을 36% 얻습니다."

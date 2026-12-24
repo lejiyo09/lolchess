@@ -84,6 +84,8 @@
         tint(id, ms, colour) { stage?.tint('s:' + id, ms, colour); }, // a trait has just turned on
         glow(id, fighter) { const k = fighter ? id : 's:' + id; lit.set(k, performance.now() + GLOW); stage?.glow(k, GLOW); },
         act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name
+        async flair(id, part) { for (let i = 0; i < 40 && !stage; i++) await new Promise(r => setTimeout(r, 100)); return !!stage && stage.flair('s:' + id, part); }, // one of the rare clips, by its name
+        hands: id => stage?.hands(id),
         stop: close,
       };
     },

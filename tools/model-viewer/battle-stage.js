@@ -107,6 +107,20 @@ const smooth = g => {
 };
 // The parts of a figure that get the light: the solid ones, or all of them when none is
 const solid = model => { const l = []; model.traverse(o => { if (o.isMesh && o.visible && !o.userData.light) l.push(o); }); const s = l.filter(o => !o.material.transparent); (s.length ? s : l).forEach(o => smooth(o.geometry)); return s.length ? s : l; };
+/* A unit that dies falls at its own pace for FALL seconds, then breaks up into flakes with white edges within MELT (read off the recording, 15 pictures a second) */
+const FALL = 0.37, MELT = 0.24;
+const melting = (m, k) => {
+  const c = m.clone(), was = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? '';
+  c.onBeforeCompile = (s, r) => {
+    was?.call(m, s, r); s.uniforms.meltK = k;
+    s.fragmentShader = `uniform float meltK;
+float mh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float mn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mh(i), mh(i + vec2(1., 0.)), f.x), mix(mh(i + vec2(0., 1.)), mh(i + 1.), f.x), f.y); }
+` + s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      float mv = mn(gl_FragCoord.xy / 9.) * .7 + mn(gl_FragCoord.xy / 4.) * .3 - meltK * 1.15; if (mv < 0.) discard; if (mv < .05) gl_FragColor.rgb = vec3(1.);`);
+  };
+  c.customProgramCacheKey = () => key + 'melt'; return c;
+};
 /* Gold over the whole figure, strongest along its edges: a five-cost champion that reached three stars */
 const gildMaterial = () => {
   const m = new THREE.MeshBasicMaterial({ color: 0xffb400, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -173,6 +187,7 @@ class Actor {
     this.play('attack', clip, false, Math.max(1, clip.duration / 1.1)); // long clips include a slow wind-down
   }
   /* The ability: its clips one after another (clips.js), once per cast. lock: how long the champion does nothing else; what is left after that gives way to the next attack or step */
+  release() { if (this.alive && this.state === 'cast') { this.busy = 0; this.queue = []; this.loop(); } } // its channel broke off
   cast(lock = 0.5, n = 1) {
     if (!this.alive) return; const C = this.clips, list = C.third && n % 3 === 0 ? C.third : C.cast || C.attack.slice(0, 1).map(clip => ({ clip, how: '', sec: 0 })); if (!list.length) return;
     const own = s => s.how === '=' ? s.sec : s.how === ':' ? Math.min(s.sec, s.clip.duration) : s.how === '~' ? 0 : s.clip.duration, open = s => s.how === '~' || s.how === '=' && !s.sec, all = list.reduce((t, s) => t + own(s), 0);
@@ -184,8 +199,15 @@ class Actor {
     if (alive === this.alive) return;
     this.alive = alive; this.gone = 0; this.busy = 0;
     if (alive) { this.state = null; this.group.visible = true; this.loop(); }
-    else if (this.clips.death) this.play('death', this.clips.death, false, Math.max(1, this.clips.death.duration / 1.5));
+    else if (this.clips.death) this.play('death', this.clips.death, false, 1);
+    if (alive) this.whole();
   }
+  // Half gone: every part of the figure wears a copy of its material with holes in it
+  melt(k) {
+    if (!this.melted) { this.dark(); this.melted = { k: { value: 0 }, l: [] }; this.model.traverse(o => { if (!o.isMesh || !o.visible) return; const m = o.material; this.melted.l.push([o, m]); o.material = Array.isArray(m) ? m.map(x => melting(x, this.melted.k)) : melting(m, this.melted.k); }); }
+    this.melted.k.value = k; if (k > 0.5) this.melted.l.forEach(([o]) => { o.castShadow = false; });
+  }
+  whole() { this.melted?.l.forEach(([o, m]) => { [].concat(o.material).forEach(x => x.dispose()); o.material = m; o.castShadow = ![].concat(m).some(x => x.transparent && !x.alphaTest); }); this.melted = null; }
   moveTo(x, y, instant) {
     if (this.pos && this.to.x === x && this.to.y === y) return;
     if (!this.pos || instant) { this.pos = { x, y }; this.to = { x, y }; this.from = { x, y }; this.moving = 0; return; }
@@ -203,7 +225,7 @@ class Actor {
     } else if (this.rest > 0 && (this.rest -= dt) <= 0 && this.state === 'run' && !this.walking) this.loop();
     let d = (this.want - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     this.angle += d * Math.min(1, dt * 12); this.body.rotation.y = this.angle;
-    if (!this.alive && (this.gone += dt * speed) > (this.clips.death ? 1.8 : 0.2)) this.group.visible = false;
+    if (!this.alive) { this.gone += dt * speed; const k = (this.gone - (this.clips.death ? FALL : 0)) / MELT; if (k > 1) this.group.visible = false; else if (k > 0) this.melt(k); }
     this.mixer.update(dt * speed);
     if (this.grown !== this.grow) { const d2 = this.grow - this.grown; this.grown = Math.abs(d2) < 0.002 ? this.grow : this.grown + d2 * Math.min(1, dt * 5); }
     if (this.gait) { this.gait.t.value += dt * speed; const k = this.state === 'run' ? 1 : this.air > 0 || this.state === 'cast' ? 0.6 : 0; this.gait.k.value += (k - this.gait.k.value) * Math.min(1, dt * 10); }
@@ -253,7 +275,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
   const gl = renderer, canvas = gl.domElement; field.appendChild(canvas);
   const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x8888aa, 2.5));
   const { camera: cam, crop, unit } = view, pitch = THREE.MathUtils.degToRad(cam.pitch);
-  const camera = new THREE.PerspectiveCamera(cam.fov, cam.w / cam.h, 1, 60);
+  const palm = new THREE.Vector3(), camera = new THREE.PerspectiveCamera(cam.fov, cam.w / cam.h, 1, 60);
   camera.setViewOffset(cam.w, cam.h, crop.x, crop.y, crop.w, crop.h);
   const aim = new THREE.Vector3((cam.x - 2000) / unit, 0, (2000 - cam.z) / unit);
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
@@ -280,7 +302,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
       a.setAlive(!!p[3]); a.moveTo(p[1], p[2], instant);
     }
     for (const [type, id, target, up, n] of events) {
-      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); continue; }
+      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'c' && type !== 'f')) continue;
       const t = target && at.get(target); if (t) a.face(t[1], t[2]);
@@ -326,7 +348,11 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     glow(id, ms) { actors.get(id)?.glow(ms); },
     // A five-cost champion became three stars: it turns gold and dances for so long. Waits for a model that is not open yet.
     star(id, ms) { stars.set(id, performance.now() + ms); const a = actors.get(id); if (a) shine(id, a); },
+    // both hands on the picture, as x, y of the field
+    hands(id) { const a = actors.get(id); if (!a?.group.visible) return null; a.palms ||= ['R_Hand', 'L_Hand'].map(n => a.model.getObjectByName(n)).filter(Boolean); return a.palms.length ? a.palms.map(b => { b.getWorldPosition(palm).project(camera); return { x: (palm.x + 1) / 2 * crop.w, y: (1 - palm.y) / 2 * crop.h }; }) : null; },
     act(id, name, o) { actors.get(id)?.act(name, o); },
+    // a clip most fights never need, found by its name and fetched with the model's other rare clips
+    async flair(id, part) { const a = actors.get(id), P = a?.proto; if (!P) return false; if (P.more) { const m = P.more; P.more = null; P.late = m(); } await P.late; const n = Object.keys(P.named).find(x => part.test(x)); if (n && !stopped) a.act(n); return !!n; },
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
@@ -349,6 +375,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail }
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
+    if (!still && !proto.warm) { proto.warm = []; idle().then(() => { if (stopped) return; const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
     ready(u, a); if (stars.has(u.id)) shine(u.id, a);
     if (u.tactician && proto.more) { const m = proto.more; proto.more = null; idle().then(m); }
     if (!still && proto.clips.short && proto.more) { const m = proto.more; proto.more = null; idle().then(m); } // the rest of its ability

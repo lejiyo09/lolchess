@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.59.1';
+  const APP_VERSION = '2.60.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -1499,7 +1499,7 @@ window.TL = window.TL || {};
     }).join('');
     function tipHTML(id, el, wear) { // icon, name and stats · text · who wears it and the two components
       const use = id.startsWith('cons:') && TL.consumable?.(id.slice(5)), it = use || TL.data.item(id); if (!it) return '';
-      const w = wear ? { dataset: wear } : el?.closest?.('[data-wear]'), c = w && TL.data.champ(w.dataset.wear), rc = it.recipe && it.recipe.length === 2;
+      const w = wear?.wear ? { dataset: wear } : el?.closest?.('[data-wear]'), c = w && TL.data.champ(w.dataset.wear), rc = it.recipe && it.recipe.length === 2;
       return `<div class="it-h">${use ? use.icon : ico(id, 'lg')}<div><div class="it-n">${TL.esc(use ? use.ko : TL.data.name(it))}</div><div class="it-ic">${use ? '' : statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${use ? use.text : descHTML(it)}`
         + (c || rc ? `<div class="it-ft">${c ? `<span class="it-w">${TL.ui.champ(c)}<u>${'★'.repeat(+w.dataset.star || 1)}</u></span><b>${TL.esc(TL.data.name(c))}</b>` : ''}${rc ? `<span class="it-rc">${ico(it.recipe[0])}<span>+</span>${ico(it.recipe[1])}</span>` : ''}</div>` : it.type === 'component' ? '<div class="it-ft hint">오른쪽 클릭으로 조합표 확인</div>' : '');
     }

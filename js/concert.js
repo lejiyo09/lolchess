@@ -27,9 +27,10 @@
     for (const u of s.units) {
       const by = L ? L.by[u.i] : null;
       if (by == null) { const o = orbit(s, u, t); u.at = o.at; seat(s, u.node, o.at); seat(s, u.ring, o.at); s.d3.put(u.id, { at: o.at, run: true, angle: o.angle }); continue; }
-      const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.ring.hidden = true; u.node.classList.add('gone'); if (p) { p.carry = u; if (!p.me) { p.to = null; p.idle = t + 1000 + Math.random() * 3000; } } } // taken: it follows its owner, who stays free to walk
+      const p = s.players.find(x => x.id === by); if (!u.by) { u.by = by; u.ring.hidden = true; u.node.classList.add('gone'); if (p) { p.carry = u; if (!p.me) { p.to = null; p.idle = t + 300 + Math.random() * 900; } } } // taken: it follows its owner, who stays free to walk
       if (!p) { u.node.hidden = true; continue; }
-      const d = far(u.at, p.at), go = d > 150; if (go) step(u, p.at, Math.min(d - 140, WALK * 1.15 * dt)); seat(s, u.node, u.at); s.d3.put(u.id, { at: u.at, run: go, angle: u.angle });
+      // it keeps a length behind: as fast as its owner at 200, slower the nearer it gets, so that it neither jerks nor starts and stops
+      const d = far(u.at, p.at); u.run = d > (u.run ? 152 : 190); if (u.run) step(u, p.at, Math.min(d - 140, WALK * TL.clamp((d - 140) / 60, .25, 1.3) * dt)); seat(s, u.node, u.at); s.d3.put(u.id, { at: u.at, run: u.run, angle: u.angle });
     }
     for (const p of s.players) {
       const out = free(s, p, L), g = L && !p.me && !p.carry && L.go[p.id];
@@ -38,7 +39,9 @@
       }
       let speed = WALK;
       if (g && out) { const o = orbit(s, s.units[g.k], t + Math.max(0, g.at - L.t) * 1000), dist = far(p.at, o.at); p.to = o.at; speed = TL.clamp(dist / Math.max(.15, g.at - L.t), 200, WALK * 1.25); }
-      else if (!p.me && !p.to && t > p.idle) { p.idle = t + 1500 + Math.random() * 5000; const a = Math.random() * 7, r = Math.random() * PETAL * .75, c = p.carry ? p.at : p.home; p.to = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; }
+      else if (!p.me && !p.to && t > p.idle) { // who has a unit runs about the whole stage, who still waits moves on their petal
+        const a = Math.random() * 7, r = p.carry ? 250 + Math.random() * 450 : (.35 + Math.random() * .6) * PETAL, c = p.carry ? p.at : p.home; p.to = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; if (p.carry) p.to = within(p.to, [C, C], EDGE * .85); p.idle = t + (p.carry ? 700 + Math.random() * 1700 : 900 + Math.random() * 2200);
+      }
       const to = p.to && reach(s, p, L, p.to), run = !!to && far(p.at, to) > 2;
       if (to) { if (step(p, to, speed * dt)) p.to = null; seat(s, p.node, p.at); s.d3.put(p.uid, { at: p.at, run: run && !!p.to, angle: p.angle }); }
       if (p.me && L && out && !p.carry && !s.asked) { const u = s.units.filter(x => L.by[x.i] == null && far(x.at, p.at) < TOUCH).sort((a, b) => far(a.at, p.at) - far(b.at, p.at))[0]; if (u) { s.asked = true; s.onPick?.(u.i); s.asked = false; } }
