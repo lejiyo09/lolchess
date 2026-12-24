@@ -11,7 +11,6 @@
   const USE = {
     amumu: { bin: ['amumu', 3], shot: 'Amumu_Skin03_Q_mis' },
     illaoi: { bin: ['illaoi', 0], line: 'Illaoi_Base_Q_cas' },
-    locke: { bin: ['locke', 0], cast: 'Locke_Base_R_Cas', hit: 'Locke_Base_Q_NailStack_3_Tar' },
     mordekaiser: { bin: ['mordekaiser', 54], hit: 'Mordekaiser_Skin54_BA_tar_R2L', bahit: 'Mordekaiser_Skin54_BA_tar_R2L' },
     qiyana: { bin: ['qiyana', 51], dash: 'Qiyana_Skin51_W_Mis_Earth' },
     samira: { bin: ['samira', 33], hit: 'Samira_Skin33_BATar', bahit: 'Samira_Skin33_BATar' },

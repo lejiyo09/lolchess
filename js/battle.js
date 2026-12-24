@@ -370,7 +370,7 @@
     ['P', 'E'].forEach(S => { const X = SIDE[S]; X.classical = trOf(S, 'classical');
       const pk = trOf(S, 'pentakill'); if (pk) { const m = pk.eff.match(/(\d+) enemies/); X.penta = { left: m ? +m[1] : 0 }; } });
     function isCapt(v) { return v && v.capt && v.capt.until > t; }
-    function captivate(src, v, dur) { if (!v || !v.alive || v.side === src.side) return; if (!isCapt(v) || v.capt.until < t + dur) v.capt = { until: t + dur, side: src.side }; }
+    function captivate(src, v, dur) { if (!v || !v.alive || v.side === src.side) return; const old = isCapt(v); if (!old || v.capt.until < t + dur) v.capt = { until: t + dur, side: src.side }; if (!old) fx('capt', src, { p: xy(src), to: v.id, d: +dur.toFixed(2) }); }
     const takers = u => Object.keys(u.st.helpers || {}).map(id => all.find(x => x.id === id)).filter(v => v && v.alive);
     function onDeath(u, src) {
       takers(u).forEach(v => { // takedowns
@@ -393,7 +393,7 @@
         if (orb) { const ally = SIDE[src.side].units.filter(a => a.alive && !a.monster).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (ally) heal(ally, orb.augSpecials.healingOrbs.heal || 250); }
       }
       if (u.marks) Object.keys(u.marks).forEach(id => { const m = all.find(x => x.id === id); if (m && m.alive && m.champ === 'senna') m.amp += 8; }); // "On detonation or killing a marked enemy"
-      if (u.discs && u.discs.length) { const n = all.filter(v => v.alive && v !== u && v.side === u.side).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (n) n.discs = (n.discs || []).concat(u.discs).slice(0, 4); u.discs = null; } // Yuumi: the discs pass to another enemy
+      if (u.discs && u.discs.length) { const n = all.filter(v => v.alive && v !== u && v.side === u.side).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (n) { n.discs = (n.discs || []).concat(u.discs).slice(0, 4); const y = all.find(v => v.champ === 'yuumi' && v.side !== u.side); if (y) fx('pile', y, { on: n.id, n: n.discs.length }); } u.discs = null; } // Yuumi: the discs pass to another enemy
       if (u.viral && (u.dots || []).some(d => d.src === u.viral && d.until > t)) { const m = u.viral, n = all.filter(v => v.alive && v !== u && v.side === u.side).sort((a, b) => ((a.dots || []).some(d => d.src === m && d.until > t) ? 1 : 0) - ((b.dots || []).some(d => d.src === m && d.until > t) ? 1 : 0) || dist(a, u) - dist(b, u))[0]; // Teemo: infected enemies become zombies that seek out an unaffected one and explode
         if (n) { const fly = 0.6 + dist(u, n) * 0.25; fx('zombie', m, { p: xy(u), to: n.id, d: +fly.toFixed(2) }); later.push({ at: t + fly, u: m, tgt: n, aim: aimAt(u, n), free: true, ops: [{ op: 'dmg', n: 1, sel: 'adj', sub: true, fx: 'boom' }, { op: 'dot', n: 0, sel: 'adj', dur: 15, viral: true }] }); } }
       if (isCapt(u)) { const C = SIDE[u.capt.side].classical; if (C && C.tier >= 1) { const a = SIDE[u.capt.side].units.filter(x => x.alive && x.classicalMem).sort((x, y) => hpPct(x) - hpPct(y))[0]; if (a) { heal(a, a.maxHp * 0.08); if (rec) ev.push(['x', 'rose', u.id, a.id]); } }
@@ -492,7 +492,7 @@
     let snaps = 0; const tally = () => all.filter(u => !u.monster).map(u => [u.id, ...(u.by || [0, 0, 0]).map(Math.round), Math.round(u.taken || 0), Math.round(u.recv || 0)]);
     const by = (u, type, v) => { (u.by = u.by || [0, 0, 0])[type === 'physical' ? 0 : type === 'magic' ? 1 : 2] += v; };
     const now = u => [u.id, Math.round(u.maxHp), Math.round(u.ad), Math.round(u.adp || 0), Math.round(u.ap - 100), Math.round(armorOf(u)), Math.round(mrOf(u)), +u.as.toFixed(2), Math.round(u.crit), Math.round(u.vamp + (u.slayerVamp || 0) + hojVamp(u)), Math.round(u.amp), Math.round(drOf(u)), +(u.manaRegen || 0).toFixed(1), u.range]; // STAT below
-    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally(), s: all.filter(u => u.alive).map(now) }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0, ...(countsOf(u).length ? [countsOf(u)] : [])]), e: ev.splice(0), ...(all.some(u => u.ball && u.alive) ? { b: all.filter(u => u.ball && u.alive).map(u => [u.id, u.ball.r, u.ball.c]) } : {}) }); // b: disco balls
+    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally(), s: all.filter(u => u.alive).map(now) }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(u.alive ? 1 : 0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0, ...(countsOf(u).length ? [countsOf(u)] : [])]), e: ev.splice(0), ...(all.some(u => u.ball && u.alive) ? { b: all.filter(u => u.ball && u.alive).map(u => [u.id, u.ball.r, u.ball.c]) } : {}) }); // b: disco balls
     const setAd = u => { u.ad = u.baseAd * (1 + u.adp / 100); }, setAs = u => { if (hasIt(u, 'silvermere-dawn')) { u.as = 0.5; return; } if (u.champ === 'jhin') { const e = u.asB * 0.8 - (u.asConv || 0); u.asConv = (u.asConv || 0) + e; u.adp += e; setAd(u); u.as = u.baseAs; return; } u.as = u.baseAs * (1 + u.asB / 100); }; // Jhin: 1% bonus Attack Speed → 0.8% Attack Damage
     const hpPct = u => u.hp / u.maxHp, hojVamp = u => [0, 12, 25][u.flags?.hoj || 0] * (hpPct(u) < 0.5 ? 2 : 1);
     const armorOf = u => u.armor * (u.deb.sunder > t ? 0.7 : 1), mrOf = u => u.mr * (u.deb.shred > t ? 0.7 : 1);
@@ -670,6 +670,7 @@
       if ((m = s.match(/^self(\d)$/))) return F.filter(v => dist(v, u) <= +m[1]);
       if ((m = s.match(/^near(\d)$/))) return byD(u).slice(0, +m[1]);
       if (s === 'near2o') return T ? byD(T).filter(v => v !== T).slice(0, 2) : [];
+      if ((m = s.match(/^other(\d)$/))) return T ? byD(T).filter(v => v !== T).slice(+m[1], +m[1] + 1) : [];
       if (s === 'nearOther') return T ? byD(T).filter(v => v !== T).slice(0, 1) : [];
       if (s === 'adj3') return T ? [T, ...byD(T).filter(v => v !== T && dist(v, T) <= 2).slice(0, 2)] : [];
       if (s === 'far') return F.length ? [byD(u).pop()] : [];
@@ -688,7 +689,7 @@
       u.augGraceUntil = t + (fx.duration || 4);
       if (dash) { const next = pickTarget(u); if (next) { u.target = next; moveTo(u, next); } }
     }
-    function tumble(u) { u.tumble.cd = t; temp(u, 'drBase0', u.tumble.pct * u.ap / 100, 2); kite(u, u.target); } // Vayne passive (shared 4 s cooldown)
+    function tumble(u) { u.tumble.cd = t; temp(u, 'drBase0', u.tumble.pct * u.ap / 100, 2); const from = xy(u); kite(u, u.target); fx('tumble', u, { p: from, q: xy(u), d: 2 }); } // Vayne passive (shared 4 s cooldown)
     function kite(u, T) { // "Dash to a nearby hex": stay in range of the target, step away from the closest enemies (ranged repositioning, not a gap-close)
       const oc = occ(); oc.delete(u.r * 7 + u.c); const F = foes(u); const tg = T && T.alive ? T : u.target;
       const cand = [[u.r, u.c], ...nbrs(u.r, u.c), ...nbrs(u.r, u.c).flatMap(([y, x]) => nbrs(y, x))].filter(([y, x], i, a) => !oc.has(y * 7 + x) && a.findIndex(q => q[0] === y && q[1] === x) === i);
@@ -721,7 +722,7 @@
         if (o.pierceMult != null) x *= o.pierceMult;
         if (o.closest && targets.slice().sort((a, b) => dist(u, a) - dist(u, b)).indexOf(v) < o.closest.k) x *= 1 + o.closest.pct / 100;
         if (o.blues) { x *= 1 + 0.05 * Math.floor((v.st.blues || 0) / 3); v.st.blues = (v.st.blues || 0) + 1; }
-        if (o.disc) (v.discs = v.discs || []).push(x);
+        if (o.disc) { (v.discs = v.discs || []).push(x); fx('pile', u, { on: v.id, n: v.discs.length }); }
         hit(u, v, x, type, true, o.sub); u.penNow = 0;
         if (o.nail && v.alive) v.st.nails = (v.st.nails || 0) + 1;
         if (!v.alive) { if (o.manaOnKill) { u.mana += o.manaOnKill; } if (o.apOnKill) { u.ap += o.apOnKill; u.permAp = (u.permAp || 0) + o.apOnKill; } if (o.nextOnKill && u.next) u.next.k += o.nextOnKill;
@@ -737,7 +738,7 @@
           one(go, base * Math.max(o.bounce.min, Math.pow(1 - o.bounce.falloff, i))); const L = foes(u).filter(v => v !== go).sort((a, b) => dist(a, go) - dist(b, go)); const nx = (L.length > 1 ? L.filter(v => v !== prev) : L)[0] || (go.alive ? go : null);
           if (nx && i + 1 < o.bounce.n) { fx('shot', u, { p: xy(go), to: nx.id, d: 0.15 }); later.push({ at: t + 0.15, u, ops: [{ op: 'call', f: () => step(nx, go, i + 1) }], tgt: nx, free: true }); } }; step(T0, null, 0); return; }
       if (o.split) base /= targets.length;
-      if (o.pierce) { targets.slice().sort((a, b) => dist(u, a) - dist(u, b)).forEach((v, i) => { o.pierceMult = Math.max(o.pierce.min / 100, 1 - o.pierce.falloff * i / 100); const m = o.pierceMult, hit1 = () => { if (!v.alive) return; o.pierceMult = m; one(v, base); o.pierceMult = null; }, w = o.wave && dist(u, v) / o.wave; w ? later.push({ at: t + w, u, ops: [{ op: 'call', f: hit1 }], tgt: v, free: true }) : hit1(); }); o.pierceMult = null; return; } // wave: it hits each when it gets there
+      if (o.pierce) { targets.slice().sort((a, b) => dist(u, a) - dist(u, b)).forEach((v, i) => { o.pierceMult = Math.max(o.pierce.min / 100, 1 - o.pierce.falloff * i / 100); const m = o.pierceMult, hit1 = () => { if (!v.alive) return; o.pierceMult = m; one(v, base); o.pierceMult = null; if (o.mark) fx('hit', u, { to: v.id, ids: [v.id] }); }, w = o.wave && dist(u, v) / o.wave; w ? later.push({ at: t + w, u, ops: [{ op: 'call', f: hit1 }], tgt: v, free: true }) : hit1(); }); o.pierceMult = null; return; } // wave: it hits each when it gets there
       if (o.spread) { for (let h = 0; h < hits; h++) { const L = targets.filter(v => v.alive); if (!L.length) break; one(L[h % L.length], base); } }
       else for (let h = 0; h < hits; h++) targets.forEach(v => one(v, base * (o.ramp ? Math.pow(1 + o.ramp, h) : 1)));
       if (u.encore && !o.sub && !o.noEnc && T0 && (o.sel || 'tgt') === 'tgt') { const n2 = foes(u).filter(v => v !== T0).sort((a, b) => dist(a, T0) - dist(b, T0))[0]; if (n2) one(n2, base * u.encore / 100); } // Encore: an extra projectile with reduced effectiveness (model: every single-target ability hit)
@@ -753,7 +754,7 @@
           case 'flow': exec(u, 6 + 2 * (u.st.casts - 1) > 14 ? o.b : o.a, T, ctx); break; // Ahri: once all 14 fox-fires have been gathered
           case 'mainOnly': if (!u.clone) exec(u, o.ops, T, ctx); break;
           case 'aimFar': { const e = pick(u, T, o.sel)[0] || T; if (e) { u.aim = aimAt(u, e); u.st.far = e; } break; }
-          case 'fx': { const g = o.sel ? shapeOf(u, T && T.alive ? T : null, o.sel) : ['', {}]; if (g) fx(o.k || g[0], u, { ...(T ? { to: T.id } : {}), ...g[1], ...(o.d ? { d: o.d } : {}), ...(o.i != null ? { i: o.i, g: o.g } : {}) }); break; }
+          case 'fx': { const g = o.sel ? shapeOf(u, T && T.alive ? T : null, o.sel) : ['', {}]; if (g) fx(o.k || g[0], u, { ...(T ? { to: T.id } : {}), ...g[1], ...(o.d ? { d: o.d } : {}), ...(o.on ? { ids: pick(u, T && T.alive ? T : null, o.on).map(v => v.id) } : {}), ...(o.i != null ? { i: o.i, g: o.g } : {}) }); break; }
           case 'meeps': { const g = shapeOf(u, T && T.alive ? T : null, 'line'); if (!g) break; const { p, q } = g[1], v = [q[0] - p[0], q[1] - p[1]], far = (a, d, lo, hi) => d > 0 ? (hi - a) / d : d < 0 ? (lo - a) / d : 9; // to the edge of the board
             const k = Math.max(0.1, Math.min(1, far(p[0], v[0], -0.4, 6.9), far(p[1], v[1], -0.4, 6.5))), e = [+(p[0] + v[0] * k).toFixed(2), +(p[1] + v[1] * k).toFixed(2)]; fx('meeps', u, { p, q: e, d: +(Math.hypot(v[0], v[1]) * k / o.spd).toFixed(2) }); break; }
           case 'aim': { // best: the line through the most enemies (fresh: only counting unpainted ones)
@@ -772,7 +773,7 @@
             list.forEach((v0, i) => { const due = t + (o.wait || 0) + (o.gap || 0) * Math.floor(i / per), ops = i ? o.ops.map(q => ({ ...q, noEnc: true })) : o.ops;
               const go = () => { // it takes aim as it leaves: whoever has died by then is passed over for the nearest enemy left
                 const v = v0.alive ? v0 : foes(u).sort((a, b) => dist(u, a) - dist(u, b))[0]; if (!v) return; const w = Math.max(0, due - t), fly = o.fly || Math.max(0.1, dist(u, v) / (o.spd || 8));
-                fx('shot', u, { ...(o.sky ? { sky: 1 } : { p: xy(u) }), to: v.id, d: +fly.toFixed(2), w: +w.toFixed(2) });
+                fx('shot', u, { ...(o.sky ? { sky: 1 } : { p: o.off && T ? xy(T) : xy(u) }), ...(o.off ? { off: 1 } : {}), ...(o.as ? { as: o.as } : {}), to: v.id, d: +fly.toFixed(2), w: +w.toFixed(2) });
                 later.push({ at: t + w + fly, u, ops, tgt: v, aim: aimAt(u, v), free: true }); };
               if (due - t < DT) go(); else later.push({ at: due - DT, u, ops: [{ op: 'call', f: go }], tgt: null, aim: u.aim }); });
             break; }
@@ -781,7 +782,7 @@
             for (let i = 0; i < o.k; i++) { const g = base + (i / (o.k - 1) - 0.5) * 2 * o.deg / 57.2958; const v = inLine(u, null, o.len, LINE_W, { o: a.o, t: { x: a.o.x + Math.cos(g), y: a.o.y + Math.sin(g) } })[0] || (T && T.alive ? T : null); if (v) exec(u, o.ops, v, { free: true }); } break; }
           case 'burst': { if (!T) break; const o0 = px(T), seen = new Set(), go = () => { for (let i = 0; i < o.k; i++) { const g = i / o.k * 6.2832 + 0.4, a = { o: o0, t: { x: o0.x + Math.cos(g), y: o0.y + Math.sin(g) } }; fx('bolt', u, { p: xy(o0), q: xy({ x: o0.x + Math.cos(g) * o.len, y: o0.y + Math.sin(g) * o.len }) }); inLine(u, null, o.len, 0.45 * Math.min(1, 6 / o.k), a).filter(v => v !== T && !seen.has(v)).forEach(v => { seen.add(v); exec(u, o.ops, v, { free: true }); }); } }; if (o.wait) later.push({ at: t + o.wait, u, ops: [{ op: 'call', f: go }], tgt: null, aim: u.aim }); else go(); break; }
           case 'drain': { const v0 = NV(u, o.n) / o.dur; const L = pick(u, T, o.sel); L.forEach(v => { fx('drain', u, { to: v.id, d: o.dur }); for (let k = 1; k <= o.dur; k++) later.push({ at: t + k, u, tgt: v, ops: [{ op: 'call', f: () => { if (!v.alive || !u.alive) return; const x = Math.min(v0, v.maxHp - 1); hit(u, v, x, 'magic', true, k > 1); v.maxHp = Math.max(1, v.maxHp - x); v.hp = Math.min(v.hp, v.maxHp); u.maxHp += x; u.hp += x; } }] }); }); break; }
-          case 'discs': { if (!T || !T.discs || T.discs.length < 5) break; const sum = TL.sum(T.discs); T.discs = []; const L = foes(u).filter(v => v !== T).sort((a, b) => dist(a, T) - dist(b, T)).slice(0, 4); fx('ring', u, { p: xy(T), r: 1.6 }); hit(u, T, sum * 0.45, 'magic', true); L.forEach(v => { fx('shot', u, { p: xy(T), to: v.id, d: 0.25 }); hit(u, v, sum * 0.4 / L.length, 'magic', true); }); break; }
+          case 'discs': { if (!T || !T.discs || T.discs.length < 5) break; const sum = TL.sum(T.discs); T.discs = []; fx('pile', u, { on: T.id, n: 0 }); const L = foes(u).filter(v => v !== T).sort((a, b) => dist(a, T) - dist(b, T)).slice(0, 4); fx('ring', u, { p: xy(T), r: 1.6 }); hit(u, T, sum * 0.45, 'magic', true); L.forEach(v => { fx('shot', u, { p: xy(T), to: v.id, d: 0.25 }); hit(u, v, sum * 0.4 / L.length, 'magic', true); }); break; }
           case 'paint': { const P = SIDE[u.side].paint = SIDE[u.side].paint || { units: new Set(), hexes: new Set() }; const a = u.aim; if (!a) break; const L = inLine(u, null, 12, LINE_W), end = L.length ? rel(a, L[L.length - 1]).d : 1; L.forEach(v => P.units.add(v.id)); const hs = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) { const q = rel(a, { r, c }); if (q.d > -0.3 && q.d <= end + 0.5 && q.w <= 0.5) { P.hexes.add(r * 7 + c); hs.push(xy({ r, c })); } } fx('paint', u, { pts: hs }); break; }
           case 'refund': if (pick(u, T, o.sel).length <= o.max || (u.st.rowHit != null && u.st.rowHit <= o.max)) { u.mana = Math.min(u.maxMana * 2, u.mana + o.v); } break;
           case 'count': u.st.rowHit = pick(u, T, o.sel).length; break;

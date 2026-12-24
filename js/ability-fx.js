@@ -101,7 +101,7 @@
     'taric': {'r':['taric/vfx/textures/t_taric_thumbsdown_radial_01',1]},
     'teemo': {'h':['teemo/vfx/textures/t_ezreal_skin21_e_star_1_256',1],'m':['teemo/vfx/textures/t_jagged_bits3',2,2,1]},
     'tibbers': {'p':['tibbers/vfx/textures/t_base_slash','u',1]},
-    'tristana': {'h':['tristana/vfx/textures/t_petchibitristana_skin3_emote_lux_magma_flash'],'m':['tristana/vfx/textures/t_base_ground_splashes',2,2,1]},
+    'tristana': {'m':['tristana/vfx/textures/t_base_ground_splashes',2,2,1]},
     'twisted-fate': {'p':['twisted_fate/vfx/textures/t_twistedfate_base_z_cardbacktxt','s'],'h':['twisted_fate/vfx/textures/t_twistedfate_motes'],'r':['twisted_fate/vfx/textures/t_twistedfate_border_light',1]},
     'varus': {'r':['varus/vfx/textures/t_3161_base_deflectionripples_big',1],'h':['varus/vfx/textures/t_base_stardust']},
     'vayne': {'p':['vayne/vfx/textures/t_vayne_skin67_ba_mis_bullet','u']},
@@ -143,7 +143,7 @@
     g.globalCompositeOperation = 'source-in'; const d = g.createLinearGradient(0, 0, w, 0); d.addColorStop(0, rgba(c, 0)); d.addColorStop(0.6, rgba(c, 0.8)); d.addColorStop(1, c2); g.fillStyle = d; g.fillRect(0, 0, w, h); return tails[key] = o;
   }
   const art = id => ART[id] || ART[Object.keys(ART).find(k => String(id).startsWith(k + '-'))];
-  const link = p => (p[0] === '/' ? SRC.replace('/set_19/content/champions/', '') : SRC) + p + '.png';
+  const link = p => p.startsWith('assets/') ? p : (p[0] === '/' ? SRC.replace('/set_19/content/champions/', '') : SRC) + p + '.png';
   const pics = {}, HEAD = { r: 0, b: 0, u: Math.PI / 2, d: -Math.PI / 2, l: Math.PI, q: Math.PI * 0.75 };
   // One picture in one colour, at most 192 px: drawn many times in a frame
   // A strip of light bent into a ring: its top edge becomes the outside
@@ -174,7 +174,9 @@
   const look = id => LOOK[id] || LOOK[Object.keys(LOOK).find(k => String(id).startsWith(k + '-'))] || ['#cfe0ff', '#ffffff', 'orb'];
   const TAU = Math.PI * 2, sprites = {};
   const rgba = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
-  function glow(c) { if (sprites[c]) return sprites[c]; const s = document.createElement('canvas'); s.width = s.height = 64; const g = s.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.18, rgba(c, 0.95)); r.addColorStop(0.5, rgba(c, 0.32)); r.addColorStop(1, rgba(c, 0)); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return (sprites[c] = s); }
+// Light in the client's own soft round picture and, for lines, its own soft beam: white in the middle, the colour around it. Until they are here nothing is drawn
+  const DOT = '/vfx_shared/content/textures/glows/t_aura_self', RAY = 'leona/vfx/textures/t_leona_mask2', BLANK = typeof document === 'undefined' ? null : Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+  function glow(c) { if (sprites[c]) return sprites[c]; const a = pic(DOT, c, false, 128), b = pic(DOT, null, false, 128); if (!a || !b) return BLANK; const s = document.createElement('canvas'); s.width = s.height = 64; const g = s.getContext('2d'); g.drawImage(a, 0, 0, 64, 64); g.drawImage(b, 22, 22, 20, 20); return (sprites[c] = s); }
   const ease = k => 1 - (1 - k) * (1 - k), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
   /* attach(field, view, res) → { frame(f, speed), clear() } */
@@ -198,7 +200,7 @@
     const system = (id, part) => own[U[id]?.champ]?.[part]?.[0], play = (id, part, o) => { const s = system(id, part); return s ? V.play(s, { B: own[U[id].champ].B, ...o }) : null; }, standing = (id, h) => () => W3(...xyOf(id), h);
 
     const path = (g, pts) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); };
-    const neon = (g, pts, c, w, a, close) => { path(g, pts); if (close) g.closePath(); g.lineJoin = g.lineCap = 'round'; [[3.2, 0.16], [1.7, 0.35], [0.7, 0.95]].forEach(([m, al], i) => { g.lineWidth = w * m; g.strokeStyle = i === 2 ? mix(c) : rgba(c, 1); g.globalAlpha = a * al; g.stroke(); }); g.globalAlpha = 1; };
+    const neon = (g, pts, c, w, a, close) => { const im = pic(RAY, c), wh = pic(RAY, null); if (!im || !wh) return; const P = close ? [...pts, pts[0]] : pts, x = im.width * 0.45, X = im.width * 0.1; g.save(); [[im, 5, 1], [wh, 1.6, 0.75]].forEach(([k, m, al]) => { g.globalAlpha = clamp(a * al); for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], L = Math.hypot(B.x - A.x, B.y - A.y), W = w * m; if (L < 0.2) continue; g.save(); g.translate(A.x, A.y); g.rotate(Math.atan2(B.y - A.y, B.x - A.x)); g.drawImage(k, x, 0, X, k.height, 0, -W / 2, L + 0.6, W); g.restore(); } }); g.restore(); };
     const mixes = {}; const mix = c => mixes[c] || (mixes[c] = (() => { const n = parseInt(c.slice(1), 16), f = v => Math.round(v + (255 - v) * 0.55); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; })());
     const spot = (g, p, c, r, a = 1) => { g.globalAlpha = a; g.drawImage(glow(c), p.x - r, p.y - r, r * 2, r * 2); g.globalAlpha = 1; };
     const circle = (x, y, r, h = 0, n = 44) => Array.from({ length: n }, (_, i) => G(x + Math.cos(i / n * TAU) * r, y + Math.sin(i / n * TAU) * r, h));
@@ -308,7 +310,7 @@
         low.globalCompositeOperation = 'source-over'; } },
       shield: { d: e => Math.min(e.d, 60), f: (e, q, t) => { const id = e.on || e.u, h = at[id]; if (!h || h.dead) return true; if (t > 0.35 && h.sh === 0) e.end ??= t; const im = ball(e.kda), out = Math.min(1, (e.d - t) * 5, e.end == null ? 1 : 1 - (t - e.end) * 6); if (out <= 0) return true; if (!im) return;
         const p = G(h[0], h[1], e.kda ? 0.42 : 0.52), S = p.scale * dx * (e.kda ? 1.1 : 0.98), on = clamp((t - 0.08) / 0.2); put(top, im, p, S * (0.86 + 0.14 * ease(clamp(t / 0.25))), on * out);
-        if (t < 0.45) { const spin = pic(BALL.spin, e.kda ? '#ff2fc0' : '#e8fbff'), k = Math.sin(Math.PI * clamp(t / 0.45)); top.globalCompositeOperation = 'lighter'; if (spin) put(top, spin, p, S * (e.kda ? 1.7 - t : 1.38), k, t * (e.kda ? 13 : 9)); spot(top, p, e.kda ? '#ff2fa8' : '#6fe8f4', S * 0.62, k * 0.7); top.globalCompositeOperation = 'source-over'; }
+        if (t < 0.45) { const spin = pic(BALL.spin, e.kda ? '#ff2fc0' : '#e8fbff'), k = Math.sin(Math.PI * clamp(t / 0.45)); top.globalCompositeOperation = 'lighter'; if (spin) put(top, spin, p, S * (e.kda ? 1.7 - t : 1.38), k, t * (e.kda ? 13 : 9)); if (e.kda) spot(top, p, '#ff2fa8', S * 0.62, k * 0.7); top.globalCompositeOperation = 'source-over'; }
         else if (e.kda) { const b = pic(BALL.bits), w = b && b.width / 2; if (b) for (let i = 0; i < 6; i++) { const u = (t * 0.45 + i * 0.37) % 1, a = i * 2.4 + t * 0.3, r = S * 0.36 * Math.sqrt((i + 1) / 6); top.globalAlpha = Math.sin(Math.PI * u) * out; top.drawImage(b, i % 2 * w, (i >> 1) % 2 * w, w, w, p.x + Math.cos(a) * r - S * 0.06, p.y + Math.sin(a) * r - u * S * 0.12 - S * 0.06, S * 0.12, S * 0.12); } top.globalAlpha = 1; } } },
       heal: { d: () => 0, f: () => true }, // the green number says it
       haste: { d: () => 0, f: () => true },

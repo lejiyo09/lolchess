@@ -276,18 +276,16 @@ class Actor {
     this.fans.forEach(w => { if (!on) return w.g.removeFromParent(); if (!w.g.parent) this.group.add(w.g); const x = w.side * 0.62, z = -0.18; w.g.position.set(Math.cos(a) * x + Math.sin(a) * z, 0, -Math.sin(a) * x + Math.cos(a) * z); w.g.rotation.y = a; w.g.scale.setScalar(Math.max(s, 1e-3)); w.mixer.update(dt); });
     if (!on) this.fanT = null;
   }
-  // Bard's meeps: a crowd runs from him along the line (w.v: its whole way, w.s: seconds), hopping, each a little beside and behind the other
-  crowd(w) {
-    const P = this.helper, field = this.group.parent; if (!P || !field) return; const L = Math.hypot(...w.v) || 1, n = [w.v[0] / L, w.v[1] / L];
-    const l = Array.from({ length: 9 }, (_, i) => { const g = new THREE.Group(), b = new THREE.Group(), model = cloneSkinned(P.root); model.position.set(-P.cx, -P.floor, -P.cz); b.add(model); b.scale.setScalar(P.fit * (0.85 + (i * 7 % 4) * 0.08)); g.add(b); g.rotation.y = Math.atan2(n[0], n[1]); field.add(g); return { g, b, side: [0, -0.42, 0.4, -0.16, 0.24, -0.46, 0.06, 0.46, -0.24][i], late: [0, 0.04, 0.06, 0.12, 0.15, 0.17, 0.22, 0.24, 0.29][i], hop: i * 1.7 }; });
-    (this.crowds ||= []).push({ l, n, L, s: w.s, t: 0, x: this.pos.x, y: this.pos.y });
+  /* Yone's flurry (footage 1:52:38): red shades of him stand round whoever he strikes, one after the other, cut once and are gone; w.on: the actors struck, w.d: seconds */
+  shades(on, d) {
+    if (!this.alive || !on.length) return; this.ghosts ||= Array.from({ length: 4 }, () => { const model = cloneSkinned(this.proto.root), g = new THREE.Group(), mixer = new THREE.AnimationMixer(model), mat = new THREE.MeshBasicMaterial({ color: 0xe8332f, transparent: true, opacity: 0, depthWrite: false }); model.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; } }); model.position.set(-this.proto.cx, -this.proto.floor, -this.proto.cz); g.add(model); return { g, mixer, mat, t: 9 }; });
+    this.shadeRun = { on, d, t: 0, n: 0 };
   }
-  herd(dt) {
-    this.crowds = this.crowds.filter(c => { c.t += dt; let on = false; c.l.forEach(m => {
-      const q = (c.t - m.late) / c.s, k = Math.min(1, Math.max(0, q * 9), Math.max(0, (1.06 - q) * 12)); m.g.visible = q > 0 && k > 0; if (q < 1.06) on = true; if (!m.g.visible) return;
-      const d = Math.min(1, q) * c.L; m.g.position.set(c.x + c.n[0] * d - c.n[1] * m.side, Math.abs(Math.sin(c.t * 13 + m.hop)) * 0.2, c.y + c.n[1] * d + c.n[0] * m.side); m.g.scale.setScalar(k); m.b.rotation.x = 0.18 + 0.16 * Math.sin(c.t * 13 + m.hop); });
-      if (!on) c.l.forEach(m => m.g.removeFromParent()); return on; });
-    if (!this.crowds.length) this.crowds = null;
+  shadeOut(dt) {
+    const R = this.shadeRun; if (!R) return; R.t += dt; const field = this.group.parent, k = this.fit * starSize(this.unit) * this.grown;
+    while (field && this.alive && R.n < R.d / 0.13 && R.t >= R.n * 0.13) { const w = this.ghosts[R.n % 4], v = R.on[R.n % R.on.length], a = R.n * 2.4 + 0.6, r = 0.85, clip = this.clips.attack[R.n % this.clips.attack.length] || this.clips.idle; R.n++; if (!v.pos) continue;
+      w.t = 0; field.add(w.g); w.g.position.set(v.pos.x + Math.cos(a) * r, 0, v.pos.y + Math.sin(a) * r); w.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); w.g.scale.setScalar(k); w.mixer.stopAllAction(); const c = w.mixer.clipAction(clip); c.reset().play(); c.timeScale = 2.2; w.mixer.setTime(0.12); }
+    let on = R.n < R.d / 0.13 && this.alive; this.ghosts.forEach(w => { w.t += dt; const q = w.t / 0.32; if (q >= 1) return w.g.removeFromParent(); on = true; w.mat.opacity = 0.62 * Math.min(1, q * 6, (1 - q) * 2.4); w.mixer.update(dt); }); if (!on) this.shadeRun = null;
   }
   setAlive(alive) {
     if (alive === this.alive) return;
@@ -346,7 +344,7 @@ class Actor {
   gilded() { if (!this.gold) return; const left = this.gildEnd - performance.now(); if (left <= 0) return this.ungild(); this.gold.opacity = Math.min(1, (this.gildFor - left) / 200, left / (this.gildFor * .6)); }
   ungild() { this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.golds = this.gold = null; this.dancing = false; this.loop(); }
   dark() { this.rims?.forEach(n => n.removeFromParent()); this.rim?.dispose(); this.rims = this.rim = null; }
-  dispose() { this.dark(); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); this.crowds?.forEach(c => c.l.forEach(m => m.g.removeFromParent())); this.crowds = null; [...this.twins || [], ...this.fans || []].forEach(w => { w.mixer.stopAllAction(); w.g.traverse(o => o.skeleton?.dispose()); }); }
+  dispose() { this.dark(); this.ghosts?.forEach(w => { w.g.removeFromParent(); w.mat.dispose(); }); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); this.crowds?.forEach(c => c.l.forEach(m => m.g.removeFromParent())); this.crowds = null; [...this.twins || [], ...this.fans || []].forEach(w => { w.mixer.stopAllAction(); w.g.traverse(o => o.skeleton?.dispose()); }); }
 }
 
 const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30));
@@ -404,7 +402,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     }
     const struck = new Set();
     for (const [type, id, target, up, n] of events) {
-      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'revive') actors.get(target)?.cast(0.6); else if (id === 'meeps' && up.way) actors.get(target)?.crowd(up.way); continue; }
+      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'b' && type !== 'c' && type !== 'f')) continue;
       const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, LEAD, t && [t[1], t[2]]); continue; } // b: the attack that comes in LEAD seconds
@@ -430,7 +428,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
     gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
-    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); if (a.crowds) a.herd(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); });
+    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); });
     gl.render(scene, camera);
   };
   const stage = {
@@ -479,7 +477,6 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
     const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still; a.grow = a.grown = u.grow || 1;
     if (u.form && !still) getProto(u.form.key, u.form.load, u.form.scale, u.form.height).then(p => { if (!stopped && actors.get(u.id) === a) a.setForm(p); }, () => {});
-    if (u.helper && !still) getProto(u.helper.key, u.helper.load, u.helper.scale, u.helper.height).then(p => { a.helper = p; }, () => {});
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }

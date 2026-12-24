@@ -40,13 +40,11 @@
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
       let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];
-      const units = res ? res.units.map(u => { const s = source(u); if (!s) return null; const form = u.champ === 'nidalee' ? source({ champ: 'nidalee-cougar' }) : null; return { id: u.id, side: u.side, star: u.star, grow: growth(u.champ, u.star, u.maxHp), form, helper: u.champ === 'bard' ? source({ name: '정령', monster: true }) : null, ...s }; }).filter(Boolean) : [];
+      const units = res ? res.units.map(u => { const s = source(u); if (!s) return null; const form = u.champ === 'nidalee' ? source({ champ: 'nidalee-cougar' }) : null; return { id: u.id, side: u.side, star: u.star, grow: growth(u.champ, u.star, u.maxHp), form, ...s }; }).filter(Boolean) : [];
       const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
       const off = n => n && n.classList.remove('is3d');
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
       const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...view.spot(r, c), al]);
-      const O = view.spot(0, 0), X = view.spot(0, 1), Z = view.spot(2, 0); // the meeps' way, from hexes on the board plane to the stage
-      const herd = e => { if (e[1] !== 'meeps') return e; const { p, q, d } = e[3], a = q[0] - p[0], b = (q[1] - p[1]) / 1.7320508; return [e[0], e[1], e[2], { ...e[3], way: { v: [a * (X[0] - O[0]) + b * (Z[0] - O[0]), a * (X[1] - O[1]) + b * (Z[1] - O[1])], s: d } }]; };
       const lit = new Map(), stars = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
         const left = (lit.get(id) || 0) - performance.now(); if (left > 0) stage?.glow(id, left); else lit.delete(id);
@@ -78,7 +76,7 @@
       return {
         frame(f, sp, soon) { // soon: the frame in 0.3 s. Its attacks begin now, so that blow and damage fall together
           last = f; speed = sp; const seen = new Set(), next = (soon?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', ...e.slice(1)]);
-          stage?.frame(conv(f), [...f.e.some(e => e[1] === 'meeps') ? f.e.map(herd) : f.e, ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) stage?.size(id, growth(u.champ, u.star, hp)); }); },
+          stage?.frame(conv(f), [...f.e, ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) stage?.size(id, growth(u.champ, u.star, hp)); }); },
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
