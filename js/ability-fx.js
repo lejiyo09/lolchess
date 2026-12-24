@@ -23,7 +23,7 @@
     'miss-fortune': ['#ff4ad8', '#ff9a4a', 'ball'], mordekaiser: ['#ff7a22', '#ffc64a', 'orb'], nidalee: ['#ff9a3a', '#ff4a9a', 'spear'], 'nunu-and-willump': ['#ff5ad0', '#4ae8ff', 'orb'], pyke: ['#c05aff', '#4affe8', 'blade'], rell: ['#ffc84a', '#9a8aff', 'orb'], taliyah: ['#4ac8ff', '#ffe04a', 'rock'], teemo: ['#b0ff3a', '#ff4ab0', 'mushroom'],
     'twisted-fate': ['#ff4a3a', '#ffd86a', 'card'], vi: ['#ffc04a', '#5ad8ff', 'orb'], vladimir: ['#5a7aff', '#ff4a5a', 'blood'], zeri: ['#a08aff', '#ffcf5a', 'bolt'], 'baron-nashor': ['#ffa83a', '#c05aff', 'note'], rakan: ['#ff6a9a', '#ffd0a0', 'feather'], smeech: ['#ffc03a', '#ff6a6a', 'orb'], sona: ['#4affe8', '#ff4ac0', 'note'], 'sona-k-da': ['#ff4ae8', '#ffb0f0', 'note'], 'sona-heartsteel': ['#5ab8ff', '#ff5ab0', 'note'], 'sona-pentakill': ['#ff7a2e', '#ffd35a', 'note'], 'sona-ionic-spark': ['#4affe8', '#ffd35a', 'note'], 'sona-true-damage': ['#ff8a3a', '#4affc8', 'note'],
   };
-  // champion: p projectile [picture, way it points: r l u d q(up left) s(spins) 0(upright)], a the same for basic attacks, h hit, r ring on the ground, m pieces [picture, columns, rows]; a final 1 = white picture that takes the champion's colour
+  // champion: p projectile [picture, way it points: r l u d q(up left) s(spins) 0(upright) b(right, its bright end is the tip)], a the same for basic attacks, h hit, r ring on the ground, m pieces [picture, columns, rows]; a final 1 = white picture that takes the champion's colour
   // A picture whose path starts with / belongs to the champion's model instead of its Set 19 ability; w = a strip that is bent into a ring
   const SRC = 'https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/set_19/content/champions/';
   const ART = {
@@ -48,27 +48,27 @@
     'amumu': {'m':['amumu/vfx/textures/t_icon_sad',2,1]},
     'annie': {'p':['annie/vfx/textures/t_s19_annie_lv000_other_com_a_042','d'],'m':['annie/vfx/textures/t_s19_annie_lv000_other_com_a_065',4,2]},
     'aphelios': {'p':['aphelios/vfx/textures/t_aphelios_skin41_ass_cd_1','s'],'a':['aphelios/vfx/textures/t_aphelios_skin41_ba_mis5','r'],'h':['aphelios/vfx/textures/t_ksante_skin18_hs_impactshape_3_skins_ksante_skin18'],'r':['aphelios/vfx/textures/t_aphelios_skin41_r_explosion_4_skins_aphelios_skin41']},
-    'ashe': {'p':['ashe/vfx/textures/ashe_skin43_assets_1_465','u',1]},
+    'ashe': {'a':['ashe/vfx/textures_/t_ashe_skin43_ba_arrowtex7','d',1],'p':['ashe/vfx/textures/ashe_skin43_assets_1_465','u',1]},
     'aurora': {'p':['aurora/vfx/textures/t_s19_aurora_lv000_other_com_002','r'],'r':['aurora/vfx/textures/t_s19_aurora_lv000_other_ord_011'],'m':['aurora/vfx/textures/t_s19_aurora_lv000_other_com_045',3,3]},
     'baron-nashor': {'h':['baronnashor/vfx/textures/t_sett_base_crater_mesh_glow'],'r':['baronnashor/vfx/textures/t_3026_glow02_128']},
     'briar': {'p':['briar/vfx/textures/t_trail_seq_019','r'],'h':['briar/vfx/textures/t_s19_briar_lv000_other_seq_041'],'r':['briar/vfx/textures/t_briar_lv000_ring_seq_003'],'m':['briar/vfx/textures/t_s19_briar_lv000_other_seq_045',2,2]},
-    'draven': {'p':['draven/vfx/textures/t_draven19_spell_tar_spinning01','s'],'h':['draven/vfx/textures/t_draven19_spell_tar_impact01'],'r':['draven/vfx/textures/t_draven19_spell_mis_spinning']},
+    'draven': {'a':['draven/vfx/textures/t_draven19_ba_mis_spinning89','s'],'p':['draven/vfx/textures/t_draven19_spell_tar_spinning01','s'],'h':['draven/vfx/textures/t_draven19_spell_tar_impact01'],'r':['draven/vfx/textures/t_draven19_spell_mis_spinning']},
     'dr-mundo': {'r':['drmundo/vfx/textures/t_drmundo_ray4',1],'m':['drmundo/vfx/textures/t_drmundo_music1',2,2,1],'h':['drmundo/vfx/textures/t_drmundo_skin03_w_hit_flare',1]},
     'ekko': {'h':['ekko/vfx/textures/t_ekko_skin59_glow0112_ue',1],'r':['ekko/vfx/textures/t_ekko_skin56_q_ringpop',1],'m':['ekko/vfx/textures/t_ekko_base',2,2,1]},
     'elise': {'p':['elise/vfx/textures/t_s19_elise_lv000_other_com_066','r'],'h':['elise/vfx/textures/t_s19_elise_lv000_flare_ord_022',1],'r':['elise/vfx/textures/t_s19_elise_lv000_other_com_057']},
     'evelynn': {'h':['evelynn/vfx/textures/t_tft19_evelynn_slash',1]},
     'ezreal': {'p':['ezreal/vfx/textures/t_ezreal_skin78_q_mis_head_inner_05','r'],'h':['ezreal/vfx/textures/t_ezreal_skin78_q_tar_hit_02'],'r':['ezreal/vfx/textures/t_ezreal_skin78_w_head_02'],'m':['ezreal/vfx/textures/t_ezreal_skin78_stars_element_01',2,2]},
-    'gnar': {'m':['gnar/vfx/textures/t_gnar_pebbles_2x2',2,2,1]},
+    'gnar': {'a':['gnar/vfx/textures/t_gnar_base_missile_head_2','u',1],'m':['gnar/vfx/textures/t_gnar_pebbles_2x2',2,2,1]},
     'gragas': {'h':['gragas/vfx/textures/t_gragas_tft_tar_flash1',1],'r':['gragas/vfx/textures/t_gragas_flame_ring1',1]},
-    'graves': {'p':['graves/vfx/textures/t_graves_smearwater1','d'],'h':['graves/vfx/textures/t_graves_tar_flash1',1],'m':['graves/vfx/textures/t_graves_coral',2,2]},
+    'graves': {'a':['graves/vfx/textures/t_graves_ba_arrowtex8','d',1],'p':['graves/vfx/textures/t_graves_smearwater1','d'],'h':['graves/vfx/textures/t_graves_tar_flash1',1],'m':['graves/vfx/textures/t_graves_coral',2,2]},
     'gwen': {'h':['gwen/vfx/textures/t_s19_gwen_lv001_other_com_006'],'r':['gwen/vfx/textures/t_s19_gwen_lv001_other_com_016']},
     'janna': {'p':['janna/vfx/textures/t_janna19_aoe_dragon','r'],'a':['janna/vfx/textures/t_janna_skin56_q_groundindicator','u'],'h':['janna/vfx/textures/t_janna_skin56_ba_flare_fire',1]},
     'jax': {'p':['jax/vfx/textures/t_jax_attacklead','u',1],'h':['jax/vfx/textures/t_jax_skin33_11'],'m':['jax/vfx/textures/t_jax_star',2,2,1]},
     'jhin': {'p':['jhin/vfx/textures/t_set19_jhin_base_r_bullet','u'],'a':['jhin/vfx/textures/t_set19_jhin_base_r_mis_add','u'],'r':['jhin/vfx/textures/t_set19_jhin_base_dust',1],'m':['jhin/vfx/textures/t_set19_jhin_notes_yordle',4,2,1]},
-    'jinx': {'p':['jinx/vfx/textures/t_s19_jinx_lv000_trail_seq_020','r'],'h':['jinx/vfx/textures/t_s19_jinx_lv000_flare_ord_006'],'m':['jinx/vfx/textures/t_s19_jinx_lv000_other_seq_004',2,1]},
+    'jinx': {'a':['jinx/vfx/textures/t_s19_jinx_lv000_trail_seq_020','b'],'p':['jinx/vfx/textures/t_s19_jinx_lv000_trail_seq_020','r'],'h':['jinx/vfx/textures/t_s19_jinx_lv000_flare_ord_006'],'m':['jinx/vfx/textures/t_s19_jinx_lv000_other_seq_004',2,1]},
     'kai-sa': {'p':['kaisa/vfx/textures/t_tft19_kaisa_spark_05','u',1],'h':['kaisa/vfx/textures/t_tft19_kaisa_spark_09',1],'r':['kaisa/vfx/textures/t_tft19_kaisa_spark_015']},
     'katarina': {'p':['katarina/vfx/textures/t_katarina_base_e_blurryblades_v5','s'],'h':['katarina/vfx/textures/t_galio_base_w_decal_blend',1]},
-    'kayle': {'p':['kayle/vfx/textures/t_kayle_skin33_ba_glow_tip','u'],'h':['kayle/vfx/textures/t_kayle_base_flame_ring'],'r':['kayle/vfx/textures/t_kayle_skin33_r_decal_explosion',1]},
+    'kayle': {'a':['kayle/vfx/textures/t_kayle_ba_mis_decal','u'],'p':['kayle/vfx/textures/t_kayle_skin33_ba_glow_tip','u'],'h':['kayle/vfx/textures/t_kayle_base_flame_ring'],'r':['kayle/vfx/textures/t_kayle_skin33_r_decal_explosion',1]},
     'kayn': {'h':['kayn/vfx/textures/t_s19_kayn_tar'],'r':['kayn/vfx/textures/t_s19_kayn_kayn_tar1'],'m':['kayn/vfx/textures/t_s19_kayn_skin32_shape_1',4,2]},
     'kennen': {'h':['kennen/vfx/textures/t_caitlyn_skin22_star01',1],'m':['kennen/vfx/textures/t_jayce_skin05_w_lightning02',3,3,1]},
     'kobuko': {'h':['kobuko/vfx/textures/t_vayne_skin55_glow3'],'r':['kobuko/vfx/textures/t_watercircle3'],'m':['kobuko/vfx/textures/t_poppy_base_star',2,2,1]},
@@ -82,10 +82,10 @@
     'lux': {'p':['lux/vfx/textures/t_s19_lux_lv000_trail_com_001','r',1],'h':['lux/vfx/textures/t_s19_lux_lv000_object_com_045']},
     'malzahar': {'p':['malzahar/vfx/textures/t_malzahar_kin28_ba_bolt','u',1],'h':['malzahar/vfx/textures/t_malzahar_skin28_r_symbol_01',1],'r':['malzahar/vfx/textures/t_malzahar_skin28_w_glow',1]},
     'mel': {'h':['mel/vfx/textures/t_mel_weapon']},
-    'miss-fortune': {'p':['missfortune/vfx/textures/t_missfortune_arrow2','u'],'h':['missfortune/vfx/textures/t_missfortune_skin07_glow'],'r':['missfortune/vfx/textures/t_missfortune_poppy_base_circle',1],'m':['missfortune/vfx/textures/t_missfortune_poppy_ba_tar_hit_3',2,2]},
+    'miss-fortune': {'a':['missfortune/vfx/textures/t_missfortune_arrow3','u'],'p':['missfortune/vfx/textures/t_missfortune_arrow2','u'],'h':['missfortune/vfx/textures/t_missfortune_skin07_glow'],'r':['missfortune/vfx/textures/t_missfortune_poppy_base_circle',1],'m':['missfortune/vfx/textures/t_missfortune_poppy_ba_tar_hit_3',2,2]},
     'mordekaiser': {'h':['mordekaiser/vfx/textures/t_spark_star_2',1],'r':['mordekaiser/vfx/textures/t_galio_base_p_dust_01',1],'m':['mordekaiser/vfx/textures/t_poolpart_ritobeach_base_fireshapes_00',2,2]},
     'nasus': {'h':['nasus/vfx/textures/t_rainbowflash']},
-    'neeko': {'p':['neeko/vfx/textures/t_neeko_missile_stylized_shape01','r',1],'h':['neeko/vfx/textures/t_neeko_skin1_emote_pointstaradd_chibi_zoe_base1',1],'r':['neeko/vfx/textures/t_neeko_center_burst_ring_01',1],'m':['neeko/vfx/textures/t_neeko_skin84',3,3]},
+    'neeko': {'a':['neeko/vfx/textures/t_neeko_genericspells_aamissile_bullet','u',1],'p':['neeko/vfx/textures/t_neeko_missile_stylized_shape01','r',1],'h':['neeko/vfx/textures/t_neeko_skin1_emote_pointstaradd_chibi_zoe_base1',1],'r':['neeko/vfx/textures/t_neeko_center_burst_ring_01',1],'m':['neeko/vfx/textures/t_neeko_skin84',3,3]},
     'nidalee': {'h':['nidalee/vfx/textures/t_nidalee_set19_tar_08'],'r':['nidalee/vfx/textures/t_nidalee_set19_spin09'],'m':['nidalee/vfx/textures/t_nidalee_set19_petals',2,2]},
     'nunu-and-willump': {'m':['nunu/vfx/textures/t_nunu_skin16_particles_1_1005_ue',2,2,1]},
     'olaf': {'h':['olaf/vfx/textures/t_itemzhonya_spark']},
@@ -93,7 +93,7 @@
     'qiyana': {'p':['qiyana/vfx/textures/t_qiyana_skin51_r_decal_07','d'],'r':['qiyana/vfx/textures/t_qiyana_skin51_w_mis_earth_19']},
     'rakan': {'h':['rakan/vfx/textures/t_rakan_flash',1],'r':['rakan/vfx/textures/t_rakan_skin38_w_indicator_ring1_linework2'],'m':['rakan/vfx/textures/t_rakan_skin38_crystal_01',2,2,1]},
     'renekton': {'m':['renekton/vfx/textures/t_boom_merdragon_linearsplashes_03',2,2]},
-    'senna': {'p':['senna/vfx/textures/t_senna_skin81_w_head_mis_3','u'],'h':['senna/vfx/textures/t_sennap_stack_2'],'r':['senna/vfx/textures/t_senna_ringpop',1]},
+    'senna': {'a':['senna/vfx/textures/t_senna_skin81_p_missle_6','r'],'p':['senna/vfx/textures/t_senna_skin81_w_head_mis_3','u'],'h':['senna/vfx/textures/t_sennap_stack_2'],'r':['senna/vfx/textures/t_senna_ringpop',1]},
     'seraphine': {'h':['seraphine/vfx/textures/t_seraphine_star2',1],'m':['seraphine/vfx/textures/t_seraphine_music',2,2,1]},
     'sett': {'h':['sett/vfx/textures/t_sett_skin41_batar'],'m':['sett/vfx/textures/t_sett_base_w_metalshards_02',2,2]},
     'shyvana': {'p':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_025','l'],'h':['shyvana/vfx/textures/t_s19_shyvana_lv000_flare_seq_012'],'r':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_032',1],'m':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_seq_031',2,2]},
@@ -113,9 +113,9 @@
     'yasuo': {'p':['yasuo/vfx/textures/t_yasuo_skin97_r_head02','r'],'h':['yasuo/vfx/textures/t_yasuo_skin97_r_tar'],'r':['yasuo/vfx/textures/t_yasuo_skin97_e_decal02'],'m':['yasuo/vfx/textures/t_yasuo_skin97_spikes_01',2,2]},
     'yone': {'h':['yone/vfx/textures/t_yone19_tar_flare_red']},
     'yunara': {'p':['yunara/vfx/textures/t_s19_yunara_lv000_trail_com_a_005','r'],'m':['yunara/vfx/textures/t_s19_yunara_lv000_other_ord_002',2,2]},
-    'yuumi': {'r':['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8',1],'m':['yuumi/vfx/textures/yuumi_skin49_cyber_fish',2,1,1]},
+    'yuumi': {'a':['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8','s',1],'r':['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8',1],'m':['yuumi/vfx/textures/yuumi_skin49_cyber_fish',2,1,1]},
     'zac': {'p':['zac/vfx/textures/t_zac_bubble_alpha','0'],'h':['zac/vfx/textures/t_zac_cream_plane'],'m':['zac/vfx/textures/t_zac_splash_2x2',2,2]},
-    'zeri': {'p':['zeri/vfx/textures/t_lightning_03','r'],'h':['zeri/vfx/textures/textures_/t_leona_skin53_nova_ground07']},
+    'zeri': {'a':['zeri/vfx/textures/t_zeri_skin28_bullet_front_blur','u',1],'p':['zeri/vfx/textures/t_lightning_03','r'],'h':['zeri/vfx/textures/textures_/t_leona_skin53_nova_ground07']},
     'zoe': {'p':['zoe/vfx/textures/t_zoe_lightwrite02','r'],'h':['zoe/vfx/textures/t_zoe_glow_004'],'r':['zoe/vfx/textures/t_zoe_flare2']},
     'sona': {'h':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_tar',1],'r':['sona/champion/vfx/heartsteel_textures/t_tft19_djsona_shield_ring_base',1],'m':['sona/champion/vfx/ionicspark_textures/t_tft19_djsona_ionicspark_motes',2,2,1]},
     'sona-heartsteel': {'p':['sona/champion/vfx/heartsteel_textures/t_tft19_sona_heartsteel_wave_front','q'],'a':['sona/champion/vfx/heartsteel_textures/t_tft19_djsona_heartsteel_ba_head','u',1],'r':['sona/champion/vfx/heartsteel_textures/t_tft19_djsona_shield_ring_base',1],'h':['sona/champion/vfx/kda_textures/t_tft19_djsona_kda_tar_burst',1]},
@@ -126,7 +126,7 @@
   };
   const art = id => ART[id] || ART[Object.keys(ART).find(k => String(id).startsWith(k + '-'))];
   const link = p => (p[0] === '/' ? SRC.replace('/set_19/content/champions/', '') : SRC) + p + '.png';
-  const pics = {}, HEAD = { r: 0, u: Math.PI / 2, d: -Math.PI / 2, l: Math.PI, q: Math.PI * 0.75 };
+  const pics = {}, HEAD = { r: 0, b: 0, u: Math.PI / 2, d: -Math.PI / 2, l: Math.PI, q: Math.PI * 0.75 };
   // One picture in one colour, at most 192 px: drawn many times in a frame
   // A strip of light bent into a ring: its top edge becomes the outside
   const bend = (im, R = 96) => {
@@ -142,13 +142,12 @@
     if (typeof Image === 'undefined') return null;
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => {
-      if (ring) { pics[key] = bend(im, most / 2); return; }
       const s = Math.min(1, most / Math.max(im.width, im.height)), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.max(1, im.width * s); k.height = Math.max(1, im.height * s);
       g.drawImage(im, 0, 0, k.width, k.height);
       // Pictures on black are meant to be added to the scene: here black becomes clear
-      try { const D = g.getImageData(0, 0, k.width, k.height), d = D.data, n = d.length, w = k.width * 4; if ([0, w - 4, n - w, n - 4].every(i => d[i + 3] > 250 && d[i] + d[i + 1] + d[i + 2] < 60)) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); im.clear = D; } } catch (e) { /* drawn as it is */ }
+      try { const D = g.getImageData(0, 0, k.width, k.height), d = D.data, n = d.length, w = k.width * 4; if ([0, w - 4, n - w, n - 4].every(i => d[i + 3] > 250 && (ring || d[i] + d[i + 1] + d[i + 2] < 60))) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); im.clear = D; } } catch (e) { /* drawn as it is */ }
       if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; const own = document.createElement('canvas'); own.width = k.width; own.height = k.height; if (im.clear) own.getContext('2d').putImageData(im.clear, 0, 0); else own.getContext('2d').drawImage(im, 0, 0, k.width, k.height); g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(own, 0, 0); }
-      pics[key] = k;
+      pics[key] = ring ? bend(k, most / 2) : k;
     };
     im.onerror = () => { setTimeout(() => delete pics[key], 30000); };
     im.src = link(src); return null;
@@ -172,7 +171,7 @@
     const o0 = view.centre(0, 0), dx = view.centre(0, 1)[0] - o0[0], dz = view.centre(1, 0)[1] - o0[1];
     const G = (x, y, h = 0) => view.at(o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz); // board plane + height in hexes → screen
     const xyOf = id => at[id] || [3.25, 3], C3 = TL.arenaCast?.SCENE;
-    let now = 0, then = 0, speed = 1, raf = 0, stop = false;
+    const casts = {}; let now = 0, then = 0, speed = 1, raf = 0, stop = false;
     // the client's own particle systems, for the champions whose definitions are published (js/vfx.js): they take the place of what is drawn below
     const V = TL.vfx?.attach(field, view, field.querySelector(':scope > .ar-grid')), own = {}, W3 = (x, y, h = 0) => [o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz], face = (p, q) => Math.atan2((q[1] - p[1]) / 0.8660254 * dz, (q[0] - p[0]) * dx);
     res.units.forEach(u => { if (V && TL.vfx.entry(u.champ)) TL.vfx.load(u.champ).then(b => { if (b) own[u.champ] = b; }); });
@@ -196,11 +195,16 @@
       return true; };
     const burst = (champ, id, q, size, seed) => { const im = painted(champ, 'h'); if (!im) return false; const p = G(...xyOf(id), 0.55); top.globalCompositeOperation = 'lighter'; put(top, im, p, p.scale * dx * size * (0.55 + 0.6 * ease(q)), (1 - q) * 1.5, (seed % 1 - 0.5) * 0.6); top.globalCompositeOperation = 'source-over'; return true; };
 
+    // Signs are written once per colour and then stamped: setting type anew for every sign of every frame was the dearest call of the fight
+    const signs = new Map(), glyph = (g, sign, c, px) => {
+      let im = signs.get(sign + c); if (!im) { im = document.createElement('canvas'); im.width = im.height = 192; const q = im.getContext('2d'); q.font = '900 128px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = c; q.fillText(sign, 96, 96); signs.set(sign + c, im); }
+      const w = px * 1.5; g.drawImage(im, -w / 2, -w / 2, w, w);
+    };
     // ---- projectiles ----
     const SHAPE = {
-      note: (g, r, c) => { g.font = `900 ${r * 3.1}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = mix(c); g.fillText('♫', 0, 0); },
-      heart: (g, r, c) => { g.font = `900 ${r * 3}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText('♥', 0, 0); },
-      star: (g, r, c) => { g.font = `900 ${r * 3}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = mix(c); g.fillText('✦', 0, 0); },
+      note: (g, r, c) => glyph(g, '♫', mix(c), r * 3.1),
+      heart: (g, r, c) => glyph(g, '♥', c, r * 3),
+      star: (g, r, c) => glyph(g, '✦', mix(c), r * 3),
       arrow: (g, r, c) => { g.fillStyle = mix(c); g.fillRect(-r * 2.6, -r * 0.13, r * 4, r * 0.26); g.beginPath(); g.moveTo(r * 2.2, 0); g.lineTo(r * 1.1, -r * 0.5); g.lineTo(r * 1.1, r * 0.5); g.fill(); },
       feather: (g, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(r * 2, 0); g.quadraticCurveTo(0, -r * 0.75, -r * 1.7, 0); g.quadraticCurveTo(0, r * 0.75, r * 2, 0); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(r * 1.8, 0); g.lineTo(-r * 1.8, 0); g.stroke(); },
       disc: (g, r, c, t) => { g.scale(1, 0.62); g.fillStyle = '#14121c'; g.beginPath(); g.arc(0, 0, r * 1.7, 0, TAU); g.fill(); g.strokeStyle = c; g.lineWidth = r * 0.2; g.stroke(); g.lineWidth = r * 0.07; for (const q of [0.75, 1.1, 1.4]) { g.globalAlpha = 0.6; g.beginPath(); g.arc(0, 0, r * q, t * 12, t * 12 + 4.4); g.stroke(); } g.globalAlpha = 1; g.fillStyle = c; g.beginPath(); g.arc(0, 0, r * 0.45, 0, TAU); g.fill(); },
@@ -218,7 +222,19 @@
     };
     SHAPE.blade = SHAPE.nail = SHAPE.sword; SHAPE.staff = SHAPE.spear;
     const TRAIL = { arrow: 0.5, bullet: 0.55, bolt: 0.7, missile: 0.6, fire: 0.7, feather: 0.4, dragon: 1, chain: 1, web: 0.8, bandage: 1 };
+    // Basic attack, as every one of them looks in the footage: a long narrow head that flies straight, with a thin tail running out behind it
+    const lance = (z, p, w, c, a) => { const vx = p.x - z.x, vy = p.y - z.y, L = Math.hypot(vx, vy) || 1, nx = -vy / L * w, ny = vx / L * w, g = top.createLinearGradient(z.x, z.y, p.x, p.y + 0.01); g.addColorStop(0, rgba(c, 0)); g.addColorStop(1, rgba(c, a)); top.fillStyle = g; top.beginPath(); top.moveTo(z.x, z.y); top.lineTo(p.x + nx, p.y + ny); top.arc(p.x, p.y, w, Math.atan2(ny, nx), Math.atan2(-ny, -nx), true); top.fill(); };
+    function bolt(e, q, t) {
+      const a = e.p, b = xyOf(e.to), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, at = s => G(a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, 0.5), p = at(q), ch = U[e.u]?.champ, A = art(ch), im = painted(ch, 'a') || painted(ch, 'p'), way = im && (painted(ch, 'a') ? A.a : A.p)[1], S = p.scale * dx, on = at(q + 0.02), turn = Math.atan2(on.y - p.y, on.x - p.x);
+      top.globalCompositeOperation = 'lighter';
+      lance(at(Math.max(0, q - 1.25 / L)), p, S * 0.05, e.c, 0.75); lance(at(Math.max(0, q - 0.7 / L)), p, S * 0.026, e.c2, 0.95);
+      spot(top, p, e.c, S * 0.2, 0.7);
+      if (way === 's') top.globalCompositeOperation = 'source-over'; // a thing that spins is solid
+      if (im) put(top, im, way === 'b' ? at(Math.max(0, q - 0.27 / L)) : p, S * (/[s0q]/.test(way) ? 0.5 : 0.6), 1, way === 's' ? t * 14 : way === '0' ? 0 : turn + HEAD[way]); else lance(at(Math.max(0, q - 0.32 / L)), p, S * 0.045, '#ffffff', 1);
+      top.globalCompositeOperation = 'source-over';
+    }
     function projectile(e, q, t) {
+      if (e.ba && !e.sys) return bolt(e, q, t);
       const a = e.sky ? [xyOf(e.to)[0] - 0.6, xyOf(e.to)[1] - 0.4] : e.p, b = xyOf(e.to), hop = e.sky ? 0 : /bomb|ball|mushroom|rock|orb|confetti/.test(e.shape) ? 0.75 : 0.12, bow = e.sway || 0;
       const at = s => { const vx = b[0] - a[0], vy = b[1] - a[1], L = Math.hypot(vx, vy) || 1, m = Math.sin(Math.PI * s); return G(a[0] + vx * s - vy / L * bow * m, a[1] + vy * s + vx / L * bow * m, e.sky ? 5 * (1 - s) + 0.4 : 0.5 + hop * m); };
       if (e.sys) { e.sys.pt = q; return; }
@@ -300,6 +316,16 @@
     };
     let burned = -1;
     // champions whose ability was rebuilt from footage (js/ability-scenes.js)
+    /* Swiftstriker (footage 6:27): at every stack, 2 seconds apart, a blue wave runs over the ground; at the first a yellow star flashes on each hand and from then on bright yellow rings tumble around both hands */
+    const SW = 'yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8', SWS = 'seraphine/vfx/textures/t_seraphine_star2';
+    DRAW.swift = { d: () => 1e9, start: (e, L) => { e.keep = !L.some(x => x.kind === 'swift' && x.u === e.u && x.keep); }, f: (e, q, t) => {
+      const h = at[e.u]; if (!h || h.dead) return true; const g = G(...h), S = g.scale * dx;
+      if (t < 0.6) { const k = ease(t / 0.6); low.globalCompositeOperation = 'lighter'; spot(low, g, '#1f5fd8', S * 0.62, 0.8 * (1 - t / 0.6)); low.globalCompositeOperation = 'source-over'; neon(low, circle(h[0], h[1], 0.22 + 0.3 * k), '#5aa8ff', S * 0.018, 0.9 * (1 - t / 0.6), true); }
+      if (!e.keep) return t > 0.6; const H = view.hands?.(e.u) || [-0.17, 0.17].map(o => G(h[0] + o, h[1], 0.62)), im = pic(SW, '#ffd21e'), st = pic(SWS, '#ffe23a'), a = clamp(t * 6);
+      top.globalCompositeOperation = 'lighter';
+      H.forEach((p, i) => { spot(top, p, '#ffa51a', S * 0.3, 0.6 * a); if (im) [0, 1].forEach(j => { const w = t * (j ? -11 : 13) + i * 2 + j * 2.4; top.save(); top.translate(p.x, p.y); top.rotate(w * 0.35 + j); top.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(t * 4.3 + i + j * 1.6))); top.rotate(w); top.globalAlpha = a; const s = S * (j ? 0.27 : 0.36); top.drawImage(im, -s / 2, -s / 2, s, s); top.lineCap = 'round'; [[0.055, '#ffb400', 0.9, 1.9], [0.028, '#fff04a', 1, 1.5]].forEach(([w2, c, al, l]) => { top.globalAlpha = a * al; top.strokeStyle = c; top.lineWidth = S * w2 * (j ? 0.7 : 1); top.beginPath(); top.arc(0, 0, s * 0.42, -l / 2, l / 2 + 0.4); top.stroke(); }); top.restore(); });
+        if (e.n === 1 && st && t < 0.24) put(top, st, p, S * (0.42 + 0.4 * Math.sin(Math.PI * t / 0.24)), 1.6 * (1 - t / 0.24)); });
+      top.globalAlpha = 1; top.globalCompositeOperation = 'source-over'; } };
     const own2 = TL.abilityScenes?.({ low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, base: DRAW }) || {}, drawn = (kind, u) => own2[U[u]?.champ]?.[kind] || DRAW[kind];
     if (TL.abilityScenes && res.units.some(u => own2[u.champ])) TL.abilityScenes.ART.forEach(a => res.units.some(u => own2[u.champ] && a.startsWith(u.champ.replace(/-/g, '') + '/')) && pic(a, null, /aoe_ring00/.test(a), 512));
     function theirs(e) { // true: the client's own system shows this event
@@ -330,11 +356,12 @@
         speed = sp; f.u.forEach(([id, r, c, , , , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; at[id] = p; });
         if (sp > 8) return;
         f.e.forEach(e => {
+          if (e[0] === 'c') casts[e[1]] = e[4] || (casts[e[1]] || 0) + 1;
           if (e[0] === 'v') add(e[1], e[2], e[3]);
           else if (e[0] === 'c' && U[e[1]]?.champ === 'twisted-fate' && U[e[1]].star >= 3) { if (!list.some(x => x.kind === 'cards')) add('cards', e[1], { p: xyOf(e[1]).slice(0, 2) }); }
           else if (e[0] === 'c' && system(e[1], 'cast')) { play(e[1], 'cast', { at: standing(e[1], 0.02), end: 1.5 }); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }
           else if (e[0] === 's' && e[2]) add('stun', e[1], { d: e[2] });
-          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); else add('swing', e[1], { to: e[2] }); if (painted(U[e[1]].champ, 'h')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); }
+          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, n: casts[e[1]] || 0, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); else add('swing', e[1], { to: e[2] }); if (painted(U[e[1]].champ, 'h')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); }
         });
       },
       clear() { stop = true; cancelAnimationFrame(raf); layers.forEach(g => g.canvas.remove()); V?.clear(); },
@@ -342,5 +369,5 @@
     };
   };
   TL.abilityFx.look = look; TL.abilityFx.LOOK = LOOK;
-  TL.abilityFx.ART = [...new Set([...Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))), ...(TL.abilityScenes?.ART || []).map(link)])];
+  TL.abilityFx.ART = [...new Set([...Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))), ...['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8', 'seraphine/vfx/textures/t_seraphine_star2', ...(TL.abilityScenes?.ART || [])].map(link)])];
 })(window.TL);

@@ -44,7 +44,7 @@
   function onItemDrag(e, node) {
     e.dataTransfer.setDragImage(BLANK, 0, 0);
     const b = node.getBoundingClientRect(), img = node.querySelector('img'), g = document.createElement('span'); g.className = 'ig-ghost'; g.style.cssText = `width:${b.width}px;height:${b.height}px`;
-    if (img) { const i = new Image(); i.src = img.src; i.alt = ''; g.append(i); } release(); node.addEventListener('dragend', release, { once: true }); document.body.append(g); drag = { node, ghost: g, item: node.dataset.item || 'cons:' + node.dataset.cons }; node.classList.add('held'); follow(e);
+    if (img) { const i = new Image(); i.src = img.src; i.alt = ''; g.append(i); } release(); forge = null; node.addEventListener('dragend', release, { once: true }); document.body.append(g); drag = { node, ghost: g, item: node.dataset.item || 'cons:' + node.dataset.cons }; node.classList.add('held'); follow(e);
   }
   /* A shop card, lifted out of its place by the corner it was taken at. Let go above the shop: bought. */
   function onCardDrag(e, node, take) {
@@ -53,8 +53,14 @@
     drag = { node, ghost: g, card: take, dx: e.clientX - b.left, dy: e.clientY - b.top, top: b.top }; root.classList.add('is-card'); setTimeout(() => drag?.node === node && node.classList.add('held')); follow(e);
   }
   let wearer = null; // (pointer event) → the player's champion there, given by the fight or the board
+  /* Held over another component of the item bench: after a moment the two are ready to be combined, and the window of the result opens */
+  const FORGE = 800; let forge = null; const forged = i => !!forge && forge.i === i && performance.now() - forge.t >= FORGE;
+  function overItem(e) {
+    const n = e.target.closest?.('#sItems .itm[data-idx]'), r = n && n.dataset.idx !== drag.node.dataset.idx && drag.node.dataset.from === 'sim' && TL.data.combine(drag.item, n.dataset.item); if (!r) { forge = null; return false; }
+    const i = +n.dataset.idx; if (forge?.i !== i) forge = { i, t: performance.now() }; if (forged(i)) TL.itemTip.wear(r.id, null, 1, e.clientX, e.clientY); else TL.itemTip.hide(); return true;
+  }
   function overWearer(e) { // the window of the item it would become
-    if (!drag?.item) return; const n = e.target.closest?.('#sBoard [data-uid][draggable=true],#sBench [data-uid][draggable=true]'), u = wearer?.(n ? n.dataset.uid : null, e), r = u && (drag.item.startsWith('cons:') ? { ok: true } : TL.itemsUI.equip(u, drag.item, TL.data.rules().maxItemsPerUnit || 3));
+    if (!drag?.item || overItem(e)) return; const n = e.target.closest?.('#sBoard [data-uid][draggable=true],#sBench [data-uid][draggable=true]'), u = wearer?.(n ? n.dataset.uid : null, e), r = u && (drag.item.startsWith('cons:') ? { ok: true } : TL.itemsUI.equip(u, drag.item, TL.data.rules().maxItemsPerUnit || 3));
     if (r?.ok) TL.itemTip.wear(r.combined ? r.combined.id : drag.item, u.champ, u.star || 1, e.clientX, e.clientY); else TL.itemTip.hide();
   }
   function follow(e) {
@@ -157,7 +163,7 @@
     n.classList.add('new'); n.style.setProperty('--age', -age + 'ms'); n.style.setProperty('--fx', (a.x - b.x) * k + 'px'); n.style.setProperty('--fy', (a.y - b.y) * k + 'px');
   }
 
-  TL.ingame = {
+  TL.ingame = { forged,
     portrait,
     /* Adopt the freshly rendered .ig element. flipped() runs when the window switches between landscape and portrait. */
     attach(el, flipped) { root = el; onFlip = flipped; fit(); watch.disconnect(); watch.observe(el); },
@@ -227,7 +233,7 @@
     },
     /* d3: whatever draws the units outside the fight. me / op: { name, level, hp, color } */
     tacticians(d3, view, field, me, op) {
-      cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(Boolean); TL.morph(el, list.map(plate).join(''));
+      cur = { d3, view, field }; const el = root.querySelector('.ig-tacs'), list = [me && { ...me, me: true }, op].filter(t => t && TAC[t.me ? 'me' : 'op'].dead !== field); /* who fell here is gone */ TL.morph(el, list.map(plate).join(''));
       return list.map(t => { const k = t.me ? 'me' : 'op', n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; TAC[k].tac = TL.tactician.use(t.tac); return { id: 'tac:' + k, tactician: true, tac: t.tac, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
     },
     plate, mark, TAC,
@@ -270,7 +276,8 @@
     boom(won, units, stage, onHit, dies) { // dies: the Health the loser has left, if this ends it; 0 otherwise
       if (!cur) return; let down = false; const T = TL.tactician, [a, b] = won ? [TAC.me, TAC.op] : [TAC.op, TAC.me], w = T.who(a.tac), l = T.who(b.tac), A = won ? 'me' : 'op', Z = won ? 'op' : 'me', d3 = cur.d3; if (!won) { TAC.me.to = null; TAC.me.fly = true; setTimeout(() => { TAC.me.fly = false; if (TAC.me.to && !walking) walk(performance.now()); }, 2300); } // hit: it cannot walk for a moment
       const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a);
-      T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); d3?.act('tac:' + Z, down ? l.death : l.hurt, down ? { stay: true } : undefined); } /* it falls with the hit that takes the last Health */ if (last && !dies) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / far * 80, b.at[1] + dz / far * 80]); } onHit?.(n, last); } });
+      T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); if (down) { const f = cur?.field; setTimeout(() => { b.dead = f; if (cur?.field === f) conceal(Z); }, 1900); } // it falls, then it is gone
+        d3?.act('tac:' + Z, down ? l.death : l.hurt, down ? { stay: true } : undefined); } /* it falls with the hit that takes the last Health */ if (last && !dies) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / far * 80, b.at[1] + dz / far * 80]); } onHit?.(n, last); } });
     },
     /* The fight begins: whatever unit is still in the player's hand goes back to where it stood */
     letGo() { if (drag?.u) { release(); } },

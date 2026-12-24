@@ -289,7 +289,7 @@
     const s = S(); const u = findU(uid); if (!u) return; const c = TL.data.champ(u.champ);
     if (!(s.cons[type] > 0)) return;
     if (boardLocked() && s.board.includes(u)) return lockMsg();
-    if (useSet19Cons(type, u)) { if (type === 'bias') syncHeartsteelBias(); TL.save(); return render(); }
+    if (useSet19Cons(type, u)) { if (type === 'bias') syncHeartsteelBias(); TL.save(); render(); if (type === 'bias' && u.bias) TL.ingame.home(TL.$('.ig-home'), false)?.d3?.flair?.(uid, /bias/i); return; } // the client's own clip of a member that becomes the Bias
     if (type === 'masterwork') { // game text: "choose a Radiant version of that champion's craftable completed items. Upgrade the item you choose to its Radiant equivalent and unequip it."
       const shiny = [...new Set((u.items || []).map(radiantOf).filter(Boolean))]; if (!shiny.length) return TL.toast('찬란하게 바꿀 완성 아이템이 없는 챔피언이야.', 'err');
       s.cons[type]--; (s.choices ||= []).push({ title: '걸작 업그레이드', options: shiny.slice(0, 4), up: u.id }); TL.save(); return render();
@@ -681,6 +681,16 @@
     const s = S(), a = (s.anvils || []).find(x => x.id === id); if (!a || a.slot === slot) return; const u = s.bench[slot], b = anvilAt(slot);
     if (u) { s.bench[a.slot] = u; s.bench[slot] = null; } else if (b) b.slot = a.slot; a.slot = slot; TL.save(); render();
   }
+  /* An item dropped on another one of the item bench. Held on it for a moment, two components become the completed item, before and during a
+     fight; let go at once, or on a free place, it only changes its place (LoL Wiki "Item", patch notes 14.23). */
+  function dropOnItems(e) {
+    let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch { return; } if (d.kind !== 'item' || d.from !== 'sim') return;
+    e.preventDefault(); e.stopPropagation(); const s = S(), a = +d.idx, id = s.items[a]; if (id !== d.item) return;
+    const n = e.target.closest?.('.itm[data-idx]'), b = n ? +n.dataset.idx : -1, r = b >= 0 && b !== a && TL.ingame.forged(b) && TL.data.combine(id, s.items[b]);
+    if (r) { const was = TL.data.itn(s.items[b]); s.items[b] = r.id; s.items.splice(a, 1); fireAug('craft', { item: r }); log(`${TL.data.itn(id)} + ${was} → ${TL.data.name(r)} 완성`, 'item'); }
+    else if (b !== a) { s.items.splice(a, 1); s.items.splice(b < 0 ? s.items.length : b, 0, id); } else return;
+    TL.save(); render();
+  }
   function equipFromBench(itemIdx, uid) {
     const s = S(); const u = findU(uid); const id = s.items[itemIdx]; if (!u || !id) return;
     const r = TL.itemsUI.equip(u, id, TL.data.rules().maxItemsPerUnit || 3); if (!r.ok) return TL.toast(r.msg, 'err');
@@ -692,7 +702,7 @@
   /* ---------- trait progress (Hyperpop Hype · True Damage Bling · Manager gold) and automatic champion unlocks ----------
      Unlock conditions = data/champions.json unlockCondition (game text). Board conditions are checked whenever the board changes;
      combat conditions accumulate from the battle engine's own counters. Conditions whose number is unpublished stay manual. */
-  const myTr = () => ({ objs: syncObjs().map(o => ({ kind: o.kind, pos: o.pos })), hype: trk().hype, td: S().tdSide || 'A', instruments: trk().instruments.length, mix: S().mix || null, noAutoBias: true });
+  const myTr = () => ({ gold: units().some(u => u.items?.includes('gamblers-blade')) ? Math.min(30, S().gold) : 0, objs: syncObjs().map(o => ({ kind: o.kind, pos: o.pos })), hype: trk().hype, td: S().tdSide || 'A', instruments: trk().instruments.length, mix: S().mix || null, noAutoBias: true });
   const myBattleOpts = () => ({ stage: S().stage, pHype: trk().hype, pTdSide: S().tdSide || 'A', pTr: myTr(), collab: S().collab || [] });
   const trOpts = (a, b) => ({ pHype: a ? a.hype : 0, pTdSide: a ? a.td : 'A', eHype: b ? b.hype : 0, eTdSide: b ? b.td : 'A', pTr: a || {}, eTr: b || {}, collab: S().collab || [] });
   const TRK0 = () => ({ itsMeKills: 0, preRolls: 0, hyperCasts: 0, hyperKills: 0, captSec: 0, cheers: 0, xayahDmg: 0, xayahInterest: 0, xayahPlayerDmg: 0, bling: 0, blingEarned: 0, bLoss: 0, hype: 0, hypeLv: 0, pyke: false, beachAll: false,
@@ -1383,6 +1393,7 @@
     const at = who => { const k = order.indexOf(who); return k < 0 ? 0 : (T.carouselLead ?? 6) + Math.floor(k / group) * step; };
     return { step, at, last: (T.carouselLead ?? 6) + (turns - 1) * step, end: (T.carouselLead ?? 6) + (turns - 1) * step + (T.carouselPick || 6) + (T.carouselFinalBonus || 3) };
   }
+  const CAR_END = 3.5; // seconds from the last pick to the end of the round; the leap through the portals takes the last 1.5
   const carClock = () => { const s = S(); if (!s.car) s.car = { at: Date.now(), go: {} }; return (Date.now() - s.car.at) / 1000; };
   const carOwner = o => !o.takenBy ? null : o.takenBy === 'me' ? 'me' : +o.takenBy.slice(1); // player id on the stage: 'me' or the seat of another one, never the name (two players can share it)
   const carDone = who => S().carousel.some(o => carOwner(o) === who);
@@ -1398,7 +1409,7 @@
     });
     if (changed) TL.save();
     const all = s.carouselOrder.every(w => carDone(w) || (w !== 'me' && !s.bots[w]?.alive)) || !carLeft().length;
-    if (all) { if (s.car.end == null) s.car.end = t + 2.5; else if (t >= s.car.end) endCarousel(); }
+    if (all) { if (s.car.end == null) s.car.end = t + CAR_END; else if (t >= s.car.end) endCarousel(); }
   }
   function endCarousel() { // everybody who has not chosen gets something
     const s = S(); if (s.phase !== 'carousel') return;
@@ -2517,6 +2528,7 @@
     const s = S(); const R = TL.data.rules(); const T = R.timers || {}; const ph = s.phase;
     if (ph === 'planning' || ph === 'augment') { const i = (R.augmentRounds || []).indexOf(rid()); return { key: rid() + '|plan', sec: i >= 0 ? ((T.augmentRounds || [])[i] || 58) : (T.planning || 30) }; }
     if (ph === 'carousel') { // counts down to the next release, as in the game; the last count ends the round
+      if (s.car?.end != null) return { key: rid() + '|car|end', sec: CAR_END, at: s.car.at + s.car.end * 1000, last: true, leave: true }; // everybody has a unit: away through the portals
       const t = carClock(), C = carouselTimes(), next = [...new Set((s.carouselOrder || []).map(C.at))].sort((x, y) => x - y).find(x => x > t), to = next ?? C.end;
       return { key: rid() + '|car|' + to, sec: next == null ? C.end - C.last : C.step, at: s.car.at + to * 1000, last: next == null, leave: next == null };
     }
@@ -2988,7 +3000,7 @@
   function showTop4() { // once, when the lobby is down to four
     const s = S(), alive = s.bots.filter(b => b.alive); if (s.top4 || s.hp <= 0 || alive.length > 3 || !alive.length || ['combat', 'over', 'mpwait', 'mpnext'].includes(s.phase)) return;
     s.top4 = true; TL.save(); TL.ingame.closeHome(); TL.concert.close();
-    TL.hud.top4(TL.$('#view-sim .ig'), [{ name: myName() }, ...alive.map(b => ({ name: b.name }))], () => TL.current === 'sim' && S() && render());
+    TL.hud.top4(TL.$('#view-sim .ig'), [{ name: myName(), tac: TL.tactician.mine(), hp: s.hp }, ...alive.map(b => ({ name: b.name, tac: b.tac, hp: b.hp }))].sort((a, b) => b.hp - a.hp), () => TL.current === 'sim' && S() && render());
   }
   function shopUpgradePreview(cid) {
     const s = S();
@@ -3087,7 +3099,7 @@
       const at = viewBot ? scoutTarget : live && s.pendingBattle?.kind !== 'pve' ? s.pendingBattle?.oppIndex ?? s.bots.findIndex(b => b.name === s.pendingBattle?.oppName) : -1, bot = s.bots?.[at];
       const card = (x, hp, color) => ({ tac: x.tac, name: x.name || '상대', level: x.level || 1, hp, color });
       const own = live && livePlayer && !viewBot;
-      units3d.push(...TL.ingame.tacticians(own ? livePlayer : homeStage.d3, own ? livePlayer.view : view, own ? TL.$('#sArena .ar-field') : homeStage.field, !out && card({ tac: TL.tactician.mine(), name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', level: s.level }, s.hp, 0), bot && card(bot, bot.hp, at + 1)));
+      units3d.push(...TL.ingame.tacticians(own ? livePlayer : homeStage.d3, own ? livePlayer.view : view, own ? TL.$('#sArena .ar-field') : homeStage.field, !out && s.hp > 0 && card({ tac: TL.tactician.mine(), name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', level: s.level }, s.hp, 0), bot && (bot.alive || own) && card(bot, bot.hp, at + 1)));
     }
     if (startTrip && live && !viewBot && livePlayer) { const pb = s.pendingBattle; startTrip = false; if (pb?.go - Date.now() > 4000) pb.kind === 'pve' ? null : TL.ingame.travel(!!pb.away); }
     if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
@@ -3124,6 +3136,7 @@
     });
     TL.$$('[data-pickc]').forEach(b => b.onclick = () => { if (!s.choices.length) return; takeChoice(b.dataset.pickc); TL.save(); render(); });
     TL.$$('#sItems [data-idx]').forEach(x => { x.ondragstart = e => { TL.ingame.onItemDrag(e, x); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); }; });
+    const inv = TL.$('.hud-inv'); if (inv) { inv.ondragover = e => { if (e.dataTransfer.types.includes('text/plain')) e.preventDefault(); }; inv.ondrop = dropOnItems; }
     const us = TL.$('#sUnlockSel'); if (us) us.onchange = () => { const c = TL.data.champ(us.value); TL.$('#sUnlockCond').textContent = c ? '조건: ' + (c.unlockCondition || '미공개') : ''; };
     q('#sUnlock', () => { const id = TL.$('#sUnlockSel').value; const c = id && TL.data.champ(id); if (!c || s.unlocked[id]) return; s.unlocked[id] = true; s.guaranteed.push(id); log(`해금 처리: ${TL.data.name(c)} (다음 상점 1장 보장)`, 'sys'); showChampionUnlock(c); TL.save(); render(); });
     q('#sUnlockPreview', () => { const id = TL.$('#sUnlockSel')?.value; const c = id && TL.data.champ(id); if (!c) return TL.toast('먼저 미리 볼 챔피언을 선택해 줘.'); showChampionUnlock(c); });

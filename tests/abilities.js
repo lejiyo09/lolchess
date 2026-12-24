@@ -12,6 +12,9 @@ const { chromium } = require('playwright'); const path = require('path');
       try { const res = fight([c.id], [3, 2, 4, 9, 10, 11, 17].map(k => dummy(k, 60000, { ad: 12, as: 0.8 })), 2); const u = res.units.find(x => x.champ === c.id), n = ev(res).length; o.cast[c.id] = [Math.round(u.dealt / res.time), n]; if (!(u.dealt > 0) || !Number.isFinite(u.dealt)) o.bad.push(c.id + ': no damage'); if (!n && c.id !== 'olaf' && c.id !== 'nunu-and-willump') o.bad.push(c.id + ': nothing to see'); }
       catch (e) { o.bad.push(c.id + ': ' + e.message); } });
     const at = (res, id, t) => { const f = res.frames.filter(f => f.t <= t).pop().u.find(x => x[0] === id); return { r: f[1], c: f[2], hp: f[3] }; };
+    { // Malzahar: the beam breaks off with its target's death, and does not wander on to the next one
+      const res = fight(['malzahar'], [dummy(10, 2600), dummy(4, 60000)], 2), b = ev(res, 'beam'), c = ev(res, 'cut'), k = b.find(x => c.some(y => y.t >= x.t && y.t < x.t + 1.95)), y = k && c.find(y => y.t >= k.t), other = k && res.units.find(u => u.side === 'E' && u.id !== k.to).id;
+      o.beam = !!y && [y.t - k.t, at(res, k.to, y.t).hp, at(res, other, y.t).hp - at(res, other, y.t + 0.25).hp]; }
     { // Mordekaiser: far enemies in the claw's path are dragged in and the 4 closest take 25% more
       const res = fight(['mordekaiser'], [3, 9, 16, 22, 0, 6].map(k => dummy(k, 60000, { range: 9 })), 2), claw = ev(res, 'claw')[0], m = res.units[0].id; const d = (t, id) => TL.battle.dist(at(res, id, t), at(res, m, t)), E = res.units.filter(u => u.side === 'E');
       o.morde = { claw: !!claw, before: E.map(u => d(claw.t, u.id)), after: E.map(u => d(claw.t + 0.5, u.id)), dmg: E.map(u => at(res, u.id, claw.t + 0.3).hp - at(res, u.id, claw.t + 0.5).hp), slam: ev(res, 'mace').length, slamBefore: ev(res, 'mace').filter(x => x.t < claw.t).length }; }
@@ -22,6 +25,10 @@ const { chromium } = require('playwright'); const path = require('path');
     { const res = fight(['ahri'], [dummy(3, 90000), dummy(4, 90000)], 2), casts = res.frames.flatMap(f => f.e.filter(e => e[0] === 'c').map(() => f.t)); o.ahri = casts.slice(0, 5).map((t, i) => ev(res, 'shot').filter(s => s.t >= t && s.t < (casts[i + 1] || 999)).length); }
     { const res = fight(['locke'], [dummy(3), dummy(10)], 2); o.locke = ev(res).length > 0; }
     { const res = fight(['neeko'], [dummy(3)], 2), c = res.frames.find(f => f.e.some(e => e[0] === 'c')).t, id = res.units[1].id; o.fly = at(res, id, c).hp - at(res, id, c + 0.1).hp < 100 && at(res, id, c).hp - at(res, id, c + 1).hp > 200; }
+    { const res = fight(['xayah'], [dummy(3, 90000)], 2), t = ev(res, 'shot').filter(s => res.frames.some(f => f.e.some(e => e[0] === 'c' && f.t <= s.t && s.t - f.t < 1.2))).map(s => s.t), c = res.frames.find(f => f.e.some(e => e[0] === 'c')).t, id = res.units[1].id; o.xayah = [t.filter(x => x < c + 1.2).length, (at(res, id, c).hp - at(res, id, c + 0.75).hp) / (at(res, id, c).hp - at(res, id, c + 1.1).hp)]; }
+    { const res = fight(['wukong'], [dummy(3, 90000)], 2); o.wukong = ev(res, 'clones').length > 0; }
+    { const res = fight(['bard'], [dummy(3, 90000), dummy(24, 90000)], 2), m = ev(res, 'meeps')[0], E = res.units.filter(u => u.side === 'E'), lost = (id, t) => at(res, id, m.t).hp - at(res, id, m.t + t).hp; o.bard = m && { d: m.d, now: E.map(u => lost(u.id, 0.05)), then: E.map(u => lost(u.id, m.d + 0.2)) }; }
+    o.janna = !!TL.cdragonModel('janna');
     { const a = fight(['sett'], [dummy(3)], 1), u = a.units[0]; o.sett = u.maxHp; }
     { const r1 = fight(['mordekaiser', 'janna'], [dummy(3), dummy(9)], 2), f = TL.battle.flip(r1), g = TL.battle.flip(f); o.flip = JSON.stringify(r1.frames.flatMap(x => x.e)) === JSON.stringify(g.frames.flatMap(x => x.e)); }
     return o;
@@ -31,6 +38,8 @@ const { chromium } = require('playwright'); const path = require('path');
     ['Mordekaiser: the claw pulls enemies to him', M.claw && M.after.filter((d, i) => d < M.before[i]).length >= 2 && Math.max(...M.after.slice(0, 4)) <= 2],
     ['Mordekaiser: 4 closest take 25% more, enemies outside the claw nothing', M.dmg.filter(x => x > 100).length === 4 && M.dmg[4] < 60 && M.dmg[5] < 60],
     ['Mordekaiser: slams replace attacks only after the first cast', M.slam > 0 && M.slamBefore === 0],
+    ['Malzahar: the beam breaks off when its target dies ' + JSON.stringify(r.beam), r.beam && r.beam[0] < 1.95 && r.beam[1] <= 0 && r.beam[2] <= 0],
+    ['Xayah: 30 feathers, all landed within 0.75 s of the cast ' + JSON.stringify(r.xayah), r.xayah[0] >= 30 && r.xayah[1] > 0.85], ['Wukong: clones', r.wukong], ['Bard: the meeps deal their damage when they get there', r.bard && Math.max(...r.bard.now) < 200 && Math.max(...r.bard.then) > 250], ['Janna has a model', r.janna],
     ['Gwen: the snip hits exactly the target row', r.gwen], ['Pyke: X shape', r.pyke], ['Teemo: infected enemies come back as zombies', r.teemo],
     ['Ahri: 6, 8, 10, 12, 14 fox-fires', JSON.stringify(r.ahri) === '[6,8,10,12,14]'], ['projectiles take time to arrive', r.fly], ['effects turn with the board for the other player', r.flip], ['no JS errors', !errs.length],
   ];
