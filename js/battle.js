@@ -737,7 +737,7 @@
           one(go, base * Math.max(o.bounce.min, Math.pow(1 - o.bounce.falloff, i))); const L = foes(u).filter(v => v !== go).sort((a, b) => dist(a, go) - dist(b, go)); const nx = (L.length > 1 ? L.filter(v => v !== prev) : L)[0] || (go.alive ? go : null);
           if (nx && i + 1 < o.bounce.n) { fx('shot', u, { p: xy(go), to: nx.id, d: 0.15 }); later.push({ at: t + 0.15, u, ops: [{ op: 'call', f: () => step(nx, go, i + 1) }], tgt: nx, free: true }); } }; step(T0, null, 0); return; }
       if (o.split) base /= targets.length;
-      if (o.pierce) { targets.slice().sort((a, b) => dist(u, a) - dist(u, b)).forEach((v, i) => { o.pierceMult = Math.max(o.pierce.min / 100, 1 - o.pierce.falloff * i / 100); one(v, base); }); o.pierceMult = null; return; }
+      if (o.pierce) { targets.slice().sort((a, b) => dist(u, a) - dist(u, b)).forEach((v, i) => { o.pierceMult = Math.max(o.pierce.min / 100, 1 - o.pierce.falloff * i / 100); const m = o.pierceMult, hit1 = () => { if (!v.alive) return; o.pierceMult = m; one(v, base); o.pierceMult = null; }, w = o.wave && dist(u, v) / o.wave; w ? later.push({ at: t + w, u, ops: [{ op: 'call', f: hit1 }], tgt: v, free: true }) : hit1(); }); o.pierceMult = null; return; } // wave: it hits each when it gets there
       if (o.spread) { for (let h = 0; h < hits; h++) { const L = targets.filter(v => v.alive); if (!L.length) break; one(L[h % L.length], base); } }
       else for (let h = 0; h < hits; h++) targets.forEach(v => one(v, base * (o.ramp ? Math.pow(1 + o.ramp, h) : 1)));
       if (u.encore && !o.sub && !o.noEnc && T0 && (o.sel || 'tgt') === 'tgt') { const n2 = foes(u).filter(v => v !== T0).sort((a, b) => dist(a, T0) - dist(b, T0))[0]; if (n2) one(n2, base * u.encore / 100); } // Encore: an extra projectile with reduced effectiveness (model: every single-target ability hit)
@@ -754,6 +754,8 @@
           case 'mainOnly': if (!u.clone) exec(u, o.ops, T, ctx); break;
           case 'aimFar': { const e = pick(u, T, o.sel)[0] || T; if (e) { u.aim = aimAt(u, e); u.st.far = e; } break; }
           case 'fx': { const g = o.sel ? shapeOf(u, T && T.alive ? T : null, o.sel) : ['', {}]; if (g) fx(o.k || g[0], u, { ...(T ? { to: T.id } : {}), ...g[1], ...(o.d ? { d: o.d } : {}) }); break; }
+          case 'meeps': { const g = shapeOf(u, T && T.alive ? T : null, 'line'); if (!g) break; const { p, q } = g[1], v = [q[0] - p[0], q[1] - p[1]], far = (a, d, lo, hi) => d > 0 ? (hi - a) / d : d < 0 ? (lo - a) / d : 9; // to the edge of the board
+            const k = Math.max(0.1, Math.min(1, far(p[0], v[0], -0.4, 6.9), far(p[1], v[1], -0.4, 6.5))), e = [+(p[0] + v[0] * k).toFixed(2), +(p[1] + v[1] * k).toFixed(2)]; fx('meeps', u, { p, q: e, d: +(Math.hypot(v[0], v[1]) * k / o.spd).toFixed(2) }); break; }
           case 'aim': { // best: the line through the most enemies (fresh: only counting unpainted ones)
             const L = foes(u); if (!L.length) break; const n = e => { const a = aimAt(u, e); return inLine(u, e, 12, LINE_W, a).filter(v => !o.fresh || !isPainted(v)).length + (e === T ? 0.5 : 0); };
             const e = o.best ? L.slice().sort((a, b) => n(b) - n(a))[0] : T; if (e) { u.aim = aimAt(u, e); u.aim.top = inLine(u, e, 12, LINE_W).sort((a, b) => b.hp - a.hp).slice(0, 2); } break; }

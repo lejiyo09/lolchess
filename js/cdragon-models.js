@@ -36,6 +36,16 @@
   // Nidalee's Cougar Form: the skin Set 19 dresses her in
   MODELS['nidalee-cougar'] = { base: G + 'assets/characters/nidaleecougar/skins/skin48/', skn: 'nidaleecougar_skin48.skn', map: 'nidaleecougar_skin48_cougar_tx_cm.png', parts: hide('body_outline vfxfire'), cat: true };
   Object.entries({ component: ['component', 'a'], completed: ['completed', 'b'], artifact: ['ornn', 'c'] }).forEach(([k, [n, x]]) => { MODELS['anvil-' + k] = { base: G + 'assets/characters/', skn: `tft_armorykey${n}/skins/base/armorykey_${x}.skn`, map: 'tft_armorykeycomponent/skins/base/tft7_armorykey.png', still: true }; }); // anvils on the bench
+  // Janna wears skin 56 in Set 19 (her Set 19 effect pictures are named after it); the dragon shows only in her recall
+  { const J = 'assets/characters/janna/skins/skin56/janna_skin56'; MODELS.janna = { base: G, skn: J + '.skn', map: J + '_tx_cm.png', parts: { dragon: null },
+    // How she stands in the game: staff in one hand, the other arm down, knees bent, hair streaming back (measured on a cast of her Set 19 figure)
+    pose: [[[16], [[-12, 128, -5], [-26, 115, -6]], [[-12, 128, -5], [-22, 113, -9]]], [[27], [[-26, 115, -6], [-39, 104, -3]], [[-22, 113, -9], [-22, 111, 8]]],
+      [[28, 29, 30, 31, 32, 33, 34, 39, 40, 42, 47], [[-39, 104, -3], [-46, 94, 0]], [[-22, 111, 8], [-22, 111, 20]]], [[48], [[-78, 67, -7], [-78, 199, -7]], [[-24, 109, 15], [-32, 224, 70]]],
+      [[18], [[12, 128, -5], [26, 115, -6]], [[12, 128, -5], [19, 111, -8]]], [[19], [[26, 115, -6], [39, 104, -3]], [[19, 111, -8], [22, 95, -2]]],
+      [[20, 21, 22, 35, 36, 37, 38, 43, 44, 45, 46], [[39, 104, -3], [46, 94, 0]], [[22, 95, -2], [24, 83, 1]]],
+      [[5, 6, 7, 8, 9, 10], [[0, 154, -14], [2, 169, -72]], [[0, 154, -14], [2, 190, -62]]],
+      [[12], [[7, 98, 0], [7, 52, -4]], [[7, 98, 0], [8, 55, 14]]], [[13, 14, 41], [[7, 52, -4], [7, 10, -5]], [[8, 55, 14], [7, 24, -14]]],
+      [[23], [[-7, 98, 0], [-7, 52, -4]], [[-7, 98, 0], [-7, 53, 6]]], [[24, 25, 26], [[-7, 52, -4], [-7, 10, -5]], [[-7, 53, 6], [-7, 14, -9]]]] }; }
   MODELS['sona-k-da'].parts.sona_skin77_genre2_sphere_expression_plane_dance_mat = null;
   TL.cdragonModel = id => MODELS[id] || null;
 })(window.TL);

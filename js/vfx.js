@@ -22,7 +22,6 @@
     vayne: { bin: ['vayne', 67], ba: 'Vayne_Skin67_BA_mis', shot: 'Vayne_Skin67_R_mis', hit: 'Vayne_Skin67_Q_tar', self: 'Vayne_Skin67_R_buf_grnd' },
     vi: { bin: ['vi', 11], hit: 'Vi_Skin11_BA_Tar', bahit: 'Vi_Skin11_BA_Tar' },
     vladimir: { bin: ['vladimir', 48], shot: 'Vladimir_Skin48_Q_HealMis' },
-    xayah: { bin: ['xayah', 26], ba: 'Xayah_Skin26_BA_Mis', shot: 'Xayah_Skin26_E_mis' },
   };
 
   const lerp = (a, b, k) => a + (b - a) * k;

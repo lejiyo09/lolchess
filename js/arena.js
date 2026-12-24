@@ -26,6 +26,8 @@
       scene: 'assets/arenas/default-arena.webp', // enlarged four times (Real-ESRGAN)
       sceneCD: CD + 'loadouts/tftmapskins/square_battlefield_lg_base.png', render: { pitch: 42.076, fov: 32.839, dist: 4285.6, x: 2012.8, z: 1420.2, w: 512, h: 512 },
       floor: CD + 'maps/kitpieces/tft/textures/base/battlefield_a.png', ground: { x0: 1044.6, x1: 2955.3, z0: 1088.8, z1: 2848.2 }, light: 1.33,
+      // the game's own light on that floor: fitted between this picture and the median of 53 frames of footage (its surroundings already agree)
+      grade: [1.272, -.183, -.131, .291, 1.401, .013, -.122, -.137, .909], lift: [-.169, -.071, -.036], pale: [.01, .053, .066], // pale: added on the greenish grey stones
       outer: 'assets/arenas/default-outer.webp',
       fires: [[1036, 175, 999], [2892, 175, 995], [2971, 172, 3057], [1120, 170, 3055]],
       gold: { sheet: 'assets/ui/gold-pods.webp', w: 81, h: 58, mine: [[367.5, 496.5], [385, 436], [401.5, 378.5], [417.5, 324], [432.5, 272]], theirs: [[1355.5, 209], [1366, 257], [1377, 308], [1389, 362], [1401.5, 419]] },
@@ -80,7 +82,7 @@
      chip blend several full-screen pictures (up to 3400×2500) again for every frame: nine tenths of the work of putting a frame together. The graphics
      chip now does that once, with proper filtering, and the result is a plain picture. */
   const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
-  const FS = 'precision highp float;varying vec2 v;uniform sampler2D t;uniform mat3 m;uniform vec2 view;uniform float light,mask;void main(){vec3 p=m*vec3(v*view,1.);vec2 u=p.xy/p.z;if(p.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)discard;vec4 c=texture2D(t,u,-.7);c.rgb=min(c.rgb*light,vec3(c.a));if(mask>0.)c*=1.-smoothstep(0.,1.,clamp((length(u*2.-1.)-.74)/.04,0.,1.));gl_FragColor=c;}';
+  const FS = 'precision highp float;varying vec2 v;uniform sampler2D t;uniform mat3 m;uniform vec2 view;uniform float light,mask;uniform mat3 grade;uniform vec3 lift,pale;void main(){vec3 p=m*vec3(v*view,1.);vec2 u=p.xy/p.z;if(p.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)discard;vec4 c=texture2D(t,u,-.7);c.rgb=min(c.rgb*light,vec3(c.a));float s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)),q=(1.-smoothstep(-.03,.03,c.r-c.g))*(1.-smoothstep(.12,.18,s));c.rgb=clamp(grade*c.rgb+(lift+pale*q)*c.a,0.,c.a);if(mask>0.)c*=1.-smoothstep(0.,1.,clamp((length(u*2.-1.)-.74)/.04,0.,1.));gl_FragColor=c;}';
   function bake(w, h, V, layers) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const gl = c.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!gl) throw new Error('no WebGL');
     const pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([k, src]) => { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('shader');
@@ -90,7 +92,7 @@
     layers.forEach(l => {
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, l.img); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (fine) gl.texParameterf(gl.TEXTURE_2D, fine.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-      const [a, b, c2, d, e, f, g, i] = solve(l.to, l.from.map(([x, y]) => [x / l.w, y / l.h])); gl.uniformMatrix3fv(U('m'), false, [a, d, g, b, e, i, c2, f, 1]); gl.uniform1f(U('light'), l.light || 1); gl.uniform1f(U('mask'), l.mask ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const [a, b, c2, d, e, f, g, i] = solve(l.to, l.from.map(([x, y]) => [x / l.w, y / l.h])); gl.uniformMatrix3fv(U('m'), false, [a, d, g, b, e, i, c2, f, 1]); gl.uniform1f(U('light'), l.light || 1); gl.uniformMatrix3fv(U('grade'), false, l.grade || [1, 0, 0, 0, 1, 0, 0, 0, 1]); gl.uniform3fv(U('lift'), l.lift || [0, 0, 0]); gl.uniform3fv(U('pale'), l.pale || [0, 0, 0]); gl.uniform1f(U('mask'), l.mask ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
     });
     if (gl.getError()) throw new Error('drawing'); const flat = document.createElement('canvas'); flat.width = w; flat.height = h; flat.getContext('2d').drawImage(c, 0, 0); gl.getExtension('WEBGL_lose_context')?.loseContext(); return flat;
   }
@@ -101,7 +103,7 @@
     const A = ARENAS[skin], [scene, floor, outer] = await Promise.all([image(A.scene || A.sceneCD).catch(() => image(A.sceneCD)), A.floor ? image(A.floor).catch(() => null) : null, A.outer ? image(A.outer).catch(() => null) : null]);
     const wide = widen(scene), k = wide.width / W, { x0, x1, z0, z1 } = A.ground, corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], to = corners.map(([x, z]) => { const p = project(cam, x, 0, z); return [p.x - crop.x, p.y - crop.y]; });
     const box = (W2, H2) => [[0, 0], [W2, 0], [W2, H2], [0, H2]], layers = [{ img: wide, w: wide.width, h: wide.height, to, from: corners.map(([x, z]) => { const p = project(A.render, x, 0, z); return [(p.x + P) * k, (p.y + SKY) * k]; }), cls: 'ar-scene' }];
-    if (floor) layers.push({ img: floor, w: floor.naturalWidth, h: floor.naturalHeight, to, from: box(floor.naturalWidth, floor.naturalHeight), light: A.light, mask: true, cls: 'ar-ground' });
+    if (floor) layers.push({ img: floor, w: floor.naturalWidth, h: floor.naturalHeight, to, from: box(floor.naturalWidth, floor.naturalHeight), light: A.light, grade: A.grade, lift: A.lift, pale: A.pale, mask: true, cls: 'ar-ground' });
     if (outer) layers.push({ img: outer, w: outer.naturalWidth, h: outer.naturalHeight, to: box(cam.w, cam.h).map(([x, y]) => [x - crop.x, y - crop.y]), from: box(outer.naturalWidth, outer.naturalHeight), cls: 'ar-outer' });
     const out = { at: Date.now(), full: !A.floor || !!floor }; try { out.flat = bake(w, h, crop, layers); } catch (e) { out.layers = layers; } // no WebGL: the page puts the layers together itself
     for (const x of Object.keys(kept)) if (Object.keys(kept).length > 3) delete kept[x]; kept[key] = out; return out;

@@ -6,7 +6,22 @@ import { loadBuiltIn } from './instruments.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 async function bytes(url) { const r = await fetch(url); if (!r.ok) throw new Error('skn ' + r.status); return r.arrayBuffer(); }
-function parse(buf) {
+/* A mesh comes in its binding pose. limbs: [joint numbers, [from, to] of the limb there, [from, to] where it belongs], in the file's own units:
+   each limb is turned the shortest way and carried to its new place, vertices between two limbs follow both by their weights. */
+function limbs(list) {
+  const move = new Map(), V = p => new THREE.Vector3(...p);
+  for (const [joints, [a, b], [c, d]] of list) {
+    const q = new THREE.Quaternion().setFromUnitVectors(V(b).sub(V(a)).normalize(), V(d).sub(V(c)).normalize());
+    const m = new THREE.Matrix4().makeRotationFromQuaternion(q), at = V(a).applyMatrix4(m); m.setPosition(V(c).sub(at)); joints.forEach(j => move.set(j, m));
+  }
+  const p = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(), sp = new THREE.Vector3(), sn = new THREE.Vector3();
+  return (v, o) => {
+    const f = k => v.getFloat32(o + k, true); p.set(f(0), f(4), f(8)); n.set(f(32), f(36), f(40)); sp.set(0, 0, 0); sn.set(0, 0, 0);
+    for (let k = 0; k < 4; k++) { const w = f(16 + k * 4), m = move.get(v.getUint8(o + 12 + k)); if (!w) continue; t.copy(p); if (m) t.applyMatrix4(m); sp.addScaledVector(t, w); t.copy(n); if (m) t.transformDirection(m); sn.addScaledVector(t, w); }
+    return [sp.x, sp.y, sp.z, sn.x, sn.y, sn.z];
+  };
+}
+function parse(buf, pose) {
   const v = new DataView(buf); let o = 8; const u32 = () => { const n = v.getUint32(o, true); o += 4; return n; };
   if (v.getUint32(0, true) !== 0x112233) throw new Error('skn magic');
   const major = v.getUint16(4, true), parts = [];
@@ -20,9 +35,10 @@ function parse(buf) {
   if (major === 4) { stride = u32(); o += 44; }
   const index = new Uint16Array(buf.slice(o, o + ni * 2)); o += ni * 2;
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+  const bend = pose && limbs(pose);
   for (let i = 0; i < nv; i++, o += stride) {
-    const f = k => v.getFloat32(o + k, true);
-    pos.set([-f(0) / 100, f(4) / 100, f(8) / 100], i * 3); nor.set([-f(32), f(36), f(40)], i * 3); uv.set([f(44), f(48)], i * 2);
+    const f = k => v.getFloat32(o + k, true), [x, y, z, nx, ny, nz] = bend ? bend(v, o) : [f(0), f(4), f(8), f(32), f(36), f(40)];
+    pos.set([-x / 100, y / 100, z / 100], i * 3); nor.set([-nx, ny, nz], i * 3); uv.set([f(44), f(48)], i * 2);
   }
   for (let i = 0; i < ni; i += 3) { const t = index[i + 1]; index[i + 1] = index[i + 2]; index[i + 2] = t; } // x is mirrored
   return { parts, index, pos, nor, uv, relative };
@@ -102,9 +118,10 @@ async function loadGlb(url) {
 }
 
 /* desc: { base, skn, map: default texture, parts: { submesh: texture | { map, add, opacity } | null }, back }. Submesh names in lower case; null hides a part;
+   pose: see limbs();
    textures are relative to base; back: the mesh was modelled facing away. */
 async function loadSkn(desc) {
-  const { parts, index, pos, nor, uv, relative } = parse(await bytes(desc.base + desc.skn));
+  const { parts, index, pos, nor, uv, relative } = parse(await bytes(desc.base + desc.skn), desc.pose);
   const loader = new THREE.TextureLoader(), cache = new Map();
   const texture = file => {
     if (!cache.has(file)) cache.set(file, loader.loadAsync(desc.base + file).then(t => {

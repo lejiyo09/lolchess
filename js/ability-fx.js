@@ -195,11 +195,16 @@
       return true; };
     const burst = (champ, id, q, size, seed) => { const im = painted(champ, 'h'); if (!im) return false; const p = G(...xyOf(id), 0.55); top.globalCompositeOperation = 'lighter'; put(top, im, p, p.scale * dx * size * (0.55 + 0.6 * ease(q)), (1 - q) * 1.5, (seed % 1 - 0.5) * 0.6); top.globalCompositeOperation = 'source-over'; return true; };
 
+    // Signs are written once per colour and then stamped: setting type anew for every sign of every frame was the dearest call of the fight
+    const signs = new Map(), glyph = (g, sign, c, px) => {
+      let im = signs.get(sign + c); if (!im) { im = document.createElement('canvas'); im.width = im.height = 192; const q = im.getContext('2d'); q.font = '900 128px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = c; q.fillText(sign, 96, 96); signs.set(sign + c, im); }
+      const w = px * 1.5; g.drawImage(im, -w / 2, -w / 2, w, w);
+    };
     // ---- projectiles ----
     const SHAPE = {
-      note: (g, r, c) => { g.font = `900 ${r * 3.1}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = mix(c); g.fillText('♫', 0, 0); },
-      heart: (g, r, c) => { g.font = `900 ${r * 3}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText('♥', 0, 0); },
-      star: (g, r, c) => { g.font = `900 ${r * 3}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = mix(c); g.fillText('✦', 0, 0); },
+      note: (g, r, c) => glyph(g, '♫', mix(c), r * 3.1),
+      heart: (g, r, c) => glyph(g, '♥', c, r * 3),
+      star: (g, r, c) => glyph(g, '✦', mix(c), r * 3),
       arrow: (g, r, c) => { g.fillStyle = mix(c); g.fillRect(-r * 2.6, -r * 0.13, r * 4, r * 0.26); g.beginPath(); g.moveTo(r * 2.2, 0); g.lineTo(r * 1.1, -r * 0.5); g.lineTo(r * 1.1, r * 0.5); g.fill(); },
       feather: (g, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(r * 2, 0); g.quadraticCurveTo(0, -r * 0.75, -r * 1.7, 0); g.quadraticCurveTo(0, r * 0.75, r * 2, 0); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(r * 1.8, 0); g.lineTo(-r * 1.8, 0); g.stroke(); },
       disc: (g, r, c, t) => { g.scale(1, 0.62); g.fillStyle = '#14121c'; g.beginPath(); g.arc(0, 0, r * 1.7, 0, TAU); g.fill(); g.strokeStyle = c; g.lineWidth = r * 0.2; g.stroke(); g.lineWidth = r * 0.07; for (const q of [0.75, 1.1, 1.4]) { g.globalAlpha = 0.6; g.beginPath(); g.arc(0, 0, r * q, t * 12, t * 12 + 4.4); g.stroke(); } g.globalAlpha = 1; g.fillStyle = c; g.beginPath(); g.arc(0, 0, r * 0.45, 0, TAU); g.fill(); },
