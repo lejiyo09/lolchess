@@ -765,6 +765,7 @@
           case 'pull': pick(u, T, o.sel).sort((a, b) => dist(u, a) - dist(u, b)).slice(0, o.k || 9).forEach(v => pull(u, v)); break;
           case 'push': if (T && T.alive) { push(u, T, o.k || 1); if (u.alive && dist(u, T) > 1) moveTo(u, T); } break;
           case 'resist': u.armor += o.v; u.mr += o.v; break;
+          case 'hop': pick(u, T, o.sel).forEach(v => { fx('shot', u, { p: xy(T), to: v.id, d: o.d, hop: 1 }); later.push({ at: t + o.d, u, ops: o.ops, tgt: v, aim: aimAt(u, v), free: true }); }); break;
           case 'shot': { // projectiles: each flies to its enemy and only then takes effect
             const n = o.hitsFn ? hitsOf(u, o) : o.k || 1; let L = pick(u, T, o.sel || 'tgt'); if (!L.length) break; const list = o.spread ? Array.from({ length: n }, (_, i) => L[i % L.length]) : L.flatMap(v => Array(n).fill(v)).sort(() => 0);
             const per = o.spread || L.length === 1 ? 1 : L.length;

@@ -15,7 +15,7 @@
     illaoi: ['#ffa04a', '#4affc0', 'orb'], jax: ['#ffc05a', '#5a9bff', 'orb'], karthus: ['#ff5a2e', '#ffc04a', 'skull'], lucian: ['#ffc84a', '#ff5a5a', 'bullet'], lulu: ['#ff5ae0', '#7dff5a', 'star'], lux: ['#ff8ab8', '#fff0b0', 'orb'], nasus: ['#6a8aff', '#ffcf6a', 'orb'],
     qiyana: ['#ffd84a', '#4affc8', 'blade'], 'renata-glasc': ['#5a9bff', '#ffc46a', 'note'], renekton: ['#3aff9a', '#5ab8ff', 'blade'], samira: ['#5aa0ff', '#ffa04a', 'bullet'], seraphine: ['#ff8ad0', '#8ab8ff', 'note'], tristana: ['#ff5ab0', '#b8ff4a', 'bomb'],
     amumu: ['#8ac4ff', '#b48bff', 'bandage'], bard: ['#ffc84a', '#ff5a5a', 'note'], braum: ['#ffb84a', '#5affa0', 'orb'], briar: ['#ff6aa8', '#a0b0ff', 'heart'], draven: ['#ffa03a', '#ff4a2e', 'disc'], ekko: ['#3affd8', '#ff4a8a', 'orb'], evelynn: ['#ff5a4a', '#ff9ad8', 'blade'], galio: ['#ffcf5a', '#e8eef8', 'note'],
-    'k-sante': ['#ffcf5a', '#4affc8', 'orb'], 'kai-sa': ['#ff4a8a', '#ffd0a0', 'missile'], malzahar: ['#ffe04a', '#c84aff', 'orb'], senna: ['#3affc8', '#ff4a8a', 'bolt'], swain: ['#4affe8', '#c04aff', 'feather'], syndra: ['#4ac8ff', '#ffe04a', 'ball'], tibbers: ['#ff6a9a', '#ffd86a', 'orb'], viego: ['#ff5a2e', '#ffd86a', 'sword'],
+    'k-sante': ['#ffcf5a', '#4affc8', 'orb'], 'kai-sa': ['#ff4a8a', '#ffd0a0', 'missile'], malzahar: ['#ffe04a', '#c84aff', 'orb'], senna: ['#e6ff3a', '#f4ff4a', 'bolt'], swain: ['#4affe8', '#c04aff', 'feather'], syndra: ['#4ac8ff', '#ffe04a', 'ball'], tibbers: ['#ff6a9a', '#ffd86a', 'orb'], viego: ['#ff5a2e', '#ffd86a', 'sword'],
     ahri: ['#ff4a8a', '#ffb87a', 'fire'], alistar: ['#ffb03a', '#6ac0ff', 'orb'], alune: ['#ffb84a', '#7aa8ff', 'orb'], aurora: ['#ff8ab0', '#ffe0f0', 'orb'], garen: ['#ff3aa8', '#8a5aff', 'blade'], graves: ['#4a9bff', '#ffd84a', 'bullet'], jhin: ['#6a7aff', '#ffd08a', 'note'], jinx: ['#ff5ab0', '#4ae8ff', 'missile'],
     kayle: ['#ff8a2e', '#ffd86a', 'sword'], leona: ['#ff4aa0', '#ffd0a0', 'orb'], locke: ['#4affe0', '#b85aff', 'nail'], mel: ['#ffcf6a', '#7a9bff', 'missile'], shyvana: ['#ff8ab8', '#fff0f8', 'orb'], thresh: ['#5a8aff', '#ffcf6a', 'chain'], vayne: ['#ff4a6a', '#4affea', 'arrow'], wukong: ['#ff8a3a', '#6affd8', 'staff'],
     xayah: ['#ff6a4a', '#ffe0b0', 'feather'], yasuo: ['#4affe8', '#f0ffff', 'blade'], yone: ['#7ad0ff', '#ffcf6a', 'blade'], yorick: ['#ff7a2e', '#ffc86a', 'orb'], yuumi: ['#ff8a3a', '#4affc0', 'disc'], zac: ['#4ad0ff', '#ffe06a', 'orb'],
@@ -93,7 +93,7 @@
     'qiyana': {'p':['qiyana/vfx/textures/t_qiyana_skin51_r_decal_07','d'],'r':['qiyana/vfx/textures/t_qiyana_skin51_w_mis_earth_19']},
     'rakan': {'h':['rakan/vfx/textures/t_rakan_flash',1],'r':['rakan/vfx/textures/t_rakan_skin38_w_indicator_ring1_linework2'],'m':['rakan/vfx/textures/t_rakan_skin38_crystal_01',2,2,1]},
     'renekton': {'m':['renekton/vfx/textures/t_boom_merdragon_linearsplashes_03',2,2]},
-    'senna': {'a':['senna/vfx/textures/t_senna_skin81_p_missle_6','r'],'p':['senna/vfx/textures/t_senna_skin81_w_head_mis_3','u'],'h':['senna/vfx/textures/t_sennap_stack_2'],'r':['senna/vfx/textures/t_senna_ringpop',1]},
+    'senna': {'a':['senna/vfx/textures/t_senna_skin81_p_missle_6','r'],'p':['senna/vfx/textures/t_senna_skin81_w_head_mis_3','u'],'h':['senna/vfx/textures/t_senna_ringpop',1],'r':['senna/vfx/textures/t_senna_ringpop',1]},
     'seraphine': {'h':['seraphine/vfx/textures/t_seraphine_star2',1],'m':['seraphine/vfx/textures/t_seraphine_music',2,2,1]},
     'sett': {'h':['sett/vfx/textures/t_sett_skin41_batar'],'m':['sett/vfx/textures/t_sett_base_w_metalshards_02',2,2]},
     'shyvana': {'p':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_025','l'],'h':['shyvana/vfx/textures/t_s19_shyvana_lv000_flare_seq_012'],'r':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_032',1],'m':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_seq_031',2,2]},
@@ -165,7 +165,7 @@
       // Pictures on black are meant to be added to the scene: here black becomes clear
       try { const D = g.getImageData(0, 0, k.width, k.height), d = D.data, n = d.length, w = k.width * 4; if ([0, w - 4, n - w, n - 4].every(i => d[i + 3] > 200 && (ring || d[i] + d[i + 1] + d[i + 2] < 60))) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); im.clear = D; } } catch (e) { /* drawn as it is */ }
       if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; const own = document.createElement('canvas'); own.width = k.width; own.height = k.height; if (im.clear) own.getContext('2d').putImageData(im.clear, 0, 0); else own.getContext('2d').drawImage(im, 0, 0, k.width, k.height); g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(own, 0, 0); }
-      pics[key] = ring ? bend(k, most / 2) : k;
+      pics[key] = ring && ring !== 'dark' ? bend(k, most / 2) : k; // 'dark': the picture lies on black although its corners are not quite black
     };
     im.onerror = () => { setTimeout(() => delete pics[key], 30000); };
     im.src = link(src); return null;

@@ -15,7 +15,7 @@
         dash {to} · untarg {dur} · taunt {sel} · mana {n} · execute {n} · first {a, b} · alt {list} · every {k, a, b}
         delay {dur, ops} · hpCheck {above, a, b} · combo · replaceAtk · setEveryN · tickUp
         shot {ops, sel, k, gap, spd, wait, spread} projectiles · times {k, gap, ops, wait, ramp} · rays / burst (bullets in a fan / all round, `wait` seconds later) · aim {best, fresh}
-        through (run along the line) · hover / home / back (blink) · pull / push · drain · discs · paint · refund · fx {k, sel, d} (picture only)
+        through (run along the line) · hover / home / back (blink) · pull / push · drain · discs · paint · refund · hop (the missile goes on to another enemy) · fx {k, sel, d} (picture only)
    selections: lineN / lineNwW (N hexes long, half width W; …O without the target), coneN, semiO, row, xO, firstFar / firstTop (first enemy on the way), tgt, adj (target + 1 hex), r2 / r3 (around target), others1 / others2 (around target, not target),
         self1 / self2 (around caster), near2..near7 (closest to caster), near2o / nearOther (closest to target),
         far / far3 / far4, top (most damage dealt), all, line2hp / lineRest (2 highest Health on the line / the others) */
@@ -80,7 +80,7 @@
     malzahar: { lock: 2, chan: true, cast: [{ op: 'fx', k: 'beam', d: 2 }, times(8, 0.25, [D(0, 'tgt', { mult: 0.125, fx: 0 })]), times(4, 0.5, [{ op: 'shred', sel: 'adj', dur: 4 }, D(1, 'adj')], { wait: 0.4 })] },
     senna: { cast: [shot([{ op: 'markDet', mark: [D(0, 'tgt', P)], det: [D(1, 'tgt', { t: 'p', fx: 'boom' }), { op: 'amp', pct: 8 }] }], { spd: 16 })] },
     swain: { cast: [{ op: 'first', a: [{ op: 'hpGain', n: 0 }, { op: 'zone', n: 1, sel: 'self1', dur: 0 }], b: [heal(2), { op: 'zoneUp', n: 3 }] }] },
-    syndra: { cast: [shot([D(1, 'behindLeast'), D(0)], { spd: 9 })] },
+    syndra: { cast: [shot([D(0), { op: 'hop', sel: 'behindLeast', d: 0.3, ops: [D(1)] }], { spd: 9 })] },
     tibbers: { passive: { at: [{ pct: 30, ops: [{ op: 'hpGain', flat: 300 }, { op: 'adp', pct: 100 }, { op: 'as', pct: 200, dur: 6, decay: true }] }] }, cast: [shield(0), { op: 'refreshAs', pct: 200, dur: 6 }] },
     viego: { lock: 0.9, cast: [{ op: 'fx', k: 'swords', d: 0.9 }, at(0.9, [{ op: 'times', hitsFn: 'viego', gap: 0.03, ops: [D(0, 'tgt', { t: 'p', fx: 0 })] }])] },
     ahri: { lock: 0.8, cast: [{ op: 'flow', a: [shot([D(0)], { hitsFn: 'ahri', gap: 0.05, spd: 8 })], b: [shot([D(1, 'tgt', { fx: 'boom' })], { spd: 8 }), shot([D(0)], { sel: 'r2', hitsFn: 'ahri', gap: 0.05, spd: 8, spread: true, wait: 0.2 })] }] }, // 6, 8, 10, 12, 14 fox-fires, then the flow state
