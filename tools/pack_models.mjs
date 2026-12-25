@@ -30,6 +30,8 @@ const inv = m => { // Gauss-Jordan, column-major
 const EXTRA = { 'champions/rell': { bones: /^H_(Spine[123]|Pelvis|Rump_Helper|Tail[1-6]|[LR]_(Hip|Back_KneeLower|Back_Foot|Back_Toe|Clavicle|Shoulder|Elbow|Front_KneeLower|Front_Foot|Front_Toe)|Neck[12]?|Head|Chest|Saddle|UnderSaddle)$/, clips: /RnB(Idle|AutoAttack1|Gallop|Dance1|Mounted\w+|Spell1|Spell2\w+)$/, apart: { Armor: /^Armor_/, Horse: /^Horse/ } },
   'champions/kayn-assassin': { drop: /_Base|_Fx$|^Flipbook/ }, // the file holds the ordinary Kayn as well, and the blur of a blow
   'champions/teemo': { apart: { Mushroom: /^Mushroom$/ } }, // lies at his feet while he casts, then flies
+  'champions/k-sante': { apart: { Blades: /Weapon/ } },
+  'champions/k-sante-allout': { apart: { Ball: /^Ball$/, Blades: /Weapon/ }, drop: /^[LR]WeaponHandle$/, only: /AllOut|Spell2_Dash|Bias_Selection|Death|Dance_Loop|PrismaticCar|Trait_Activation/ }, // All Out: long blades on the other pair of grips; the basketball belongs to the clip Bias_Selection
   'champions/sett': { apart: { Shirt: /^Shirt$/ }, drop: /^Tear$/, solid: true } }; // the shirt is taken off when he becomes the Bias; Tear: the shreds of that moment. solid: the file calls everything see-through, which would draw the collar over his face
 const apart = (id, m) => Object.entries(EXTRA[id]?.apart || {}).find(([, r]) => r.test(m?.getName()))?.[0] || ''; // parts the app shows and hides on their own → a mesh of its own, <name>_all
 function join(doc, id) {
@@ -75,6 +77,7 @@ function join(doc, id) {
 const SIZES = JSON.parse(fs.readFileSync(new URL('./model-sizes.json', import.meta.url))); // height, width, ground, middle of each figure in its idle pose, measured by battle-stage.js on the unpacked file
 async function pack(file) {
   const doc = await io.read(path.join(src, file)), root = doc.getRoot();
+  const only = EXTRA[file.replace(/\.glb$/, '')]?.only; if (only) root.listAnimations().filter(a => !only.test(a.getName())).forEach(a => { a.listChannels().forEach(c => c.dispose()); a.listSamplers().forEach(s => s.dispose()); a.dispose(); });
   if (file.startsWith('tacticians/')) root.listAnimations().filter(a => /recall|finisher|classroom|homeguard/i.test(a.getName())).forEach(a => { a.listChannels().forEach(c => c.dispose()); a.listSamplers().forEach(s => s.dispose()); a.dispose(); }); // never played here
   const anims = root.listAnimations(), buffer = root.listBuffers()[0], length = new Map(anims.map(a => [a, Math.max(...a.listSamplers().map(s => s.getInput().getMax([])[0]))])); join(doc, file.replace(/\.glb$/, ''));
   const tracks = [];

@@ -220,7 +220,7 @@ class Actor {
     let next = this.mixer.clipAction(clip);
     if (this.mix.includes(next)) { const b = this.mixer.clipAction(twin(clip)); if (next === this.action || !this.mix.includes(b) || b.share < next.share) next = b; }
     next.reset(); next.setLoop(repeat ? THREE.LoopRepeat : THREE.LoopOnce); next.clampWhenFinished = !repeat; next.timeScale = rate; next.play();
-    this.mix = this.mix.filter(a => a !== next); next.share = this.mix.length ? 0 : 1; this.mix.push(next); next.setEffectiveWeight(next.share); this.action = next; this.state = state; if (state !== 'cast') this.prop(false); return true;
+    this.mix = this.mix.filter(a => a !== next); next.share = this.mix.length ? 0 : 1; this.mix.push(next); next.setEffectiveWeight(next.share); this.action = next; this.state = state; if (state !== 'cast') this.prop(false); this.ball(/bias_?selection/i.test(clip.name), clip.name); return true;
   }
   // Weights always add up to one and never jump, also when a motion is broken off in the middle of a blend
   blend(dt) {
@@ -243,6 +243,8 @@ class Actor {
     const o = this.other; this.other = { model: this.model, mixer: this.mixer, clips: this.clips, fit: this.fit, gait: this.gait, action: null, state: null, mix: [] };
     this.mixer.stopAllAction(); this.model.visible = false; Object.assign(this, o); this.model.visible = true; this.loop(); if (casting) this.cast(...casting); // the ability goes on in the new shape
   }
+  // K'Sante spins a basketball on his finger as he becomes the Bias; the clip keeps his weapons under the floor, which here is a picture that hides nothing; dancing, he has none (the client's submesh events)
+  ball(on, clip) { const m = this.model.getObjectByName('Ball_all'), w = this.model.getObjectByName('Blades_all'); if (m) m.visible = on; if (w) w.visible = !on && !/dance_?loop/i.test(clip); }
   prop(on) { const m = this.model.getObjectByName('Mushroom_all'); if (m) m.visible = on; }
   // Sett wears his shirt until he is the Bias; chosen, he tears it off (his clip BiasSelection)
   wear(bare) { const on = this.model.getObjectByName('Shirt_all'), off = this.model.getObjectByName('Recall_Body_all'); if (!on || !off) return; on.visible = !bare; off.visible = !!bare; }
@@ -510,8 +512,9 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       wanted = new Map(list.map(u => [u.id, u]));
       for (const [id, a] of actors) {
         const u = a.still && wanted.get(id); if (!a.still || (u && u.key === a.unit.key && u.side === a.unit.side)) continue;
-        a.dispose(); scene.remove(a.group); actors.delete(id);
+        leave(id); if (u && a.group.visible) leaving.set(id, a); else { a.dispose(); scene.remove(a.group); } actors.delete(id);
       }
+      leaving.forEach((_, id) => { if (!wanted.has(id)) leave(id); });
       list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; if (!(a.tear > 0)) a.wear(u.bias); a.grow = u.grow || 1; ready(u, a); if (held.has(u.id)) return; a.lift = 0; a.walking = false; a.moveTo(u.x, u.z, true); a.want = a.home; if (a.state !== 'act') a.loop(); });
       held.forEach((p, id) => { const a = actors.get(id); a?.put({ ...p, run: a.walking }); }); // a redraw never sets anybody walking
     },
@@ -525,7 +528,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     hands(id) { const a = actors.get(id); if (!a?.group.visible) return null; a.palms ||= ['R_Hand', 'L_Hand'].map(n => a.model.getObjectByName(n)).filter(Boolean); return a.palms.length ? a.palms.map(b => { b.getWorldPosition(palm).project(camera); return { x: (palm.x + 1) / 2 * crop.w, y: (1 - palm.y) / 2 * crop.h }; }) : null; },
     act(id, name, o) { actors.get(id)?.act(name, o); },
     // a clip most fights never need, found by its name and fetched with the model's other rare clips
-    async flair(id, part) { const a = actors.get(id), P = a?.proto; if (!P) return false; if (/bias/i.test(part.source)) { a.wear(false); a.tear = 9; } if (P.more) { const m = P.more; P.more = null; P.late = m(); } await P.late; const n = Object.keys(P.named).find(x => part.test(x)); if (n && !stopped) { a.act(n); if (a.tear > 0) a.tear = 1.2; } return !!n; },
+    async flair(id, part) { for (let i = 0; i < 50 && !stopped && actors.get(id)?.unit.key !== wanted.get(id)?.key; i++) await new Promise(r => setTimeout(r, 100)); /* he comes back in another model */ const a = actors.get(id), P = a?.proto; if (!P) return false; if (/bias/i.test(part.source)) { a.wear(false); a.tear = 9; } if (P.more) { const m = P.more; P.more = null; P.late = m(); } await P.late; const n = Object.keys(P.named).find(x => part.test(x)); if (n && !stopped) { a.act(n); if (a.tear > 0) a.tear = 1.2; } return !!n; },
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
@@ -540,14 +543,16 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     const left = (stars.get(id) || 0) - performance.now(); stars.delete(id); if (left < 300) return;
     a.gild(left); a.dancing = true; a.loop(); Promise.resolve(loadDance(a.proto)).then(() => { if (!stopped && a.dancing) a.loop(); });
   }
+  // The figure it had before stays in its place until the new one is there: nothing blinks
+  const leaving = new Map(), leave = id => { const a = leaving.get(id); if (a) { leaving.delete(id); a.dispose(); scene.remove(a.group); } };
   async function add(u, still) {
-    let proto; try { proto = await getProto(u.key, u.load, u.scale, u.height); } catch (e) { return; } // portrait stays
+    let proto; try { proto = await getProto(u.key, u.load, u.scale, u.height); } catch (e) { leave(u.id); return; } // portrait stays
     if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
     const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still; a.grow = a.grown = u.grow || 1;
     if (u.form && !still) getProto(u.form.key, u.form.load, u.form.scale, u.form.height).then(p => { if (!stopped && actors.get(u.id) === a) a.setForm(p); }, () => {});
     if (u.mount && !still) { const m = proto.more; if (m) { proto.more = null; proto.late = m(); } Promise.all([a.model.getObjectByName('Horse_all') ? null : getRig(u.mount), proto.late]).then(([rig]) => { if (!stopped && actors.get(u.id) === a) a.setMount(rig, u.mount); }, () => {}); }
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
-    a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
+    a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group); leave(u.id);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     if (!still && u.key.includes('wukong')) idle().then(() => { if (!stopped) a.ready6(); }); // his clones must not wait for the cast
     if (!still && !proto.warm) { proto.warm = []; idle().then(() => { if (stopped) return; const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
