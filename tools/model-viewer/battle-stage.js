@@ -238,10 +238,10 @@ class Actor {
     mixer.addEventListener('finished', e => { if (e.action === this.action && this.state !== 'death' && this.state !== 'cast') this.loop(); });
     this.other = { model, mixer, clips: proto.clips, fit: proto.fit, gait: proto.gait, action: null, state: null, mix: [] }; this.formed = false; if (this.wantForm) this.shift(true);
   }
-  shift(on) {
+  shift(on, calm) { // calm: the change is the whole of it, no ability goes on
     this.wantForm = on; if (!this.other || this.formed === on) return; this.formed = on; this.dark(); const casting = this.state === 'cast' ? this.said : null;
     const o = this.other; this.other = { model: this.model, mixer: this.mixer, clips: this.clips, fit: this.fit, gait: this.gait, action: null, state: null, mix: [] };
-    this.mixer.stopAllAction(); this.model.visible = false; Object.assign(this, o); this.model.visible = true; this.loop(); if (casting) this.cast(...casting); // the ability goes on in the new shape
+    this.mixer.stopAllAction(); this.model.visible = false; Object.assign(this, o); this.model.visible = true; this.loop(); if (casting && !calm) this.cast(...casting); // the ability goes on in the new shape
   }
   // K'Sante spins a basketball on his finger as he becomes the Bias; the clip keeps his weapons under the floor, which here is a picture that hides nothing; dancing, he has none (the client's submesh events)
   ball(on, clip) { const m = this.model.getObjectByName('Ball_all'), w = this.model.getObjectByName('Blades_all'); if (m) m.visible = on; if (w) w.visible = !on && !/dance_?loop/i.test(clip); }
@@ -272,6 +272,7 @@ class Actor {
     (this.due ||= []).push({ more, at, t: late }); if (this.due.length > 3) this.due.shift(); if (!late) this.swings(0);
   }
   swings(dt) {
+    if (this.later && (this.later.t -= dt) <= 0) { const l = this.later; this.later = null; this.cast(l.lock, l.n); }
     if (!this.due?.length) return; const list = this.due; list.forEach(d => { d.t -= dt; });
     for (; list.length;) {
       const d = list[0], gap = (this.beat || 0) > 0 ? this.clock + d.t - this.beat : 9, C = this.clips, own = d.more && C.next?.length ? C.next : C.attack; if (!this.alive || !own.length) { list.shift(); continue; }
@@ -461,8 +462,8 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       a.setAlive(!!p[3]); a.moveTo(p[1], p[2], instant);
     }
     const struck = new Set();
-    for (const [type, id, target, up, n] of events) {
-      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'line' && up.rim) actors.get(target)?.lasers(up.p, up.q); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
+    for (const [type, id, target, up, n, hold] of events) {
+      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k, up.calm); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'line' && up.rim) actors.get(target)?.lasers(up.p, up.q); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'b' && type !== 'c' && type !== 'f')) continue;
       const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, LEAD, t && [t[1], t[2]]); continue; } // b: the attack that comes in LEAD seconds
@@ -470,7 +471,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
         if (struck.has(a)) continue; struck.add(a); if (a.told > 0) { a.told--; const n = (a.due?.length || 0) - a.told; if (n > 0) for (let i = 0; i < n; i++) a.due[i].t = 0; continue; }
       }
       if (t) a.face(t[1], t[2]);
-      if (type === 'a') a.attack(up); else if (type === 'c') a.cast(up, n);
+      if (type === 'a') a.attack(up); else if (type === 'c') { if (hold) a.later = { t: hold, lock: up - hold, n }; else a.cast(up, n); }
     }
   };
   /* Rell at three stars, mounted: a herd of her horses gallops over the whole board from her side (YouTube stills yJoiS9GQeK0, H0MCQ9V1hck). Three of them move, the others are

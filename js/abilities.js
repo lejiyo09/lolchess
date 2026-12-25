@@ -28,7 +28,7 @@
   // chan: a channel on one target, it breaks off the moment that target dies
   // lock: seconds the champion is busy casting (default 0.5)
   const S = {
-    elise: { cast: [{ op: 'first', a: [{ op: 'form' }, { op: 'hpGain', n: 0 }], b: [heal(2)] }, shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', spd: 9 })] },
+    elise: { lock: 1.1, cast: [{ op: 'first', a: [{ op: 'fx', k: 'change' }, at(0.35, [{ op: 'form', calm: true }, { op: 'hpGain', n: 0 }], true), at(1, [shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', fly: 0.45 })])], b: [heal(2), at(0.4, [shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', fly: 0.45 })])] }] },
     gnar: { passive: { everyN: 3, ops: [shot([D(0, 'tgt', P)], { spd: 10 }), { op: 'as', pct: 9, dur: 0 }] } },
     katarina: { lock: 1, cast: [D(0, 'self1'), capt('self1', 8), at(0.75, [D(1), capt('tgt', 8)])] },
     kayn: { cast: [D(0, 'line2', P), { op: 'through', len: 2 }] },
@@ -74,7 +74,7 @@
     draven: { cast: [shot([D(0, 'tgt', P), { op: 'zone', n: 1, dur: 3, split: true, t: 'p', at: 'tgt', rad: 1 }], { spd: 8 })] },
     ekko: { lock: 0.6, passive: { rewind: 35 }, cast: [{ op: 'heal', n: 0, rewind: true }, at(0.3, [D(1)])] },
     evelynn: { passive: { start: [{ op: 'dash', hop: true }, { op: 'untarg', dur: 15 }, { op: 'dr', pct: 50, dur: 15, ifAllies: 3 }] }, cast: [{ op: 'fx', k: 'rose' }, at(0.2, [D(1, 'semiO', { pen: 35 }), D(0, 'tgt', { pen: 35 })])] },
-    galio: { cast: [shield(0), shot([stun('tgt', 1), D(1, 'tgt', { fx: 'boom' })], { sel: 'top', spd: 9 })] },
+    galio: { lock: 1.8, hold: 1.1, cast: [shield(0), at(1.35, [shot([stun('tgt', 1), D(1, 'tgt', { fx: 'boom' })], { sel: 'top', fly: 0.45 })])] },
     'k-sante': { lock: 0.9, cast: [shield(0), stun('line2', 1.25), { op: 'push', k: 2 }, { op: 'taunt', sel: 'self2' }, at(0.5, [D(1, 'tgt', P)])] },
     'kai-sa': { passive: { everyN: 3, keepAttack: true, ops: [shot([D(0, 'tgt', { t: 'p', sub: true })], { k: 3, gap: 0.06, spd: 10 })] }, cast: [{ op: 'as', pct: 15, dur: 0 }] },
     malzahar: { lock: 2, chan: true, cast: [{ op: 'fx', k: 'beam', d: 2 }, times(8, 0.25, [D(0, 'tgt', { mult: 0.125, fx: 0 })]), times(4, 0.5, [{ op: 'shred', sel: 'adj', dur: 4 }, D(1, 'adj')], { wait: 0.4 })] },
