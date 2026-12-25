@@ -13,7 +13,7 @@ const PLAY = {
   aurora: { cast: ['Spell4_E=', 'Crit:.6'] },
   briar: { cast: ['Spell4_Dash_Enter:.35', 'Spell4_Dash_Exit'], next: ['Attack1_Frenzy', 'Attack2_Frenzy', 'Attack3_Frenzy'] },
   camille: { cast: ['Spell20', 'Spell2toIdle'] },
-  'dr-mundo': { cast: ['Spell4Idle'] },
+  'dr-mundo': { cast: ['Spell4Idle'] }, 'dr-mundo-pumped': { cast: ['Spell4Idle'] },
   evelynn: { cast: ['KDA3Spell4', 'Spell4OUT'] },
   ezreal: { cast: ['EL2Spell1', 'EL2Spell2', 'Spell2toIdle'] },
   gragas: { cast: ['Spell2Loop:.5', 'Spell2Winddown'], next: ['AttackPassive'] },

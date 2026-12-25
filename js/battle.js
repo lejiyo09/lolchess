@@ -1057,7 +1057,7 @@
           if (z.heal != null) allies(u).forEach(a => { if (a !== u && dist(a, z.at || u) <= z.rad) heal(a, NV(u, z.heal)); }); // "allies within the field heal"
           L.forEach(e => { if (z.capt && e.maxHp < u.maxHp) captivate(u, e, 1.2); hit(u, e, v, dtype(u, z), true, true); }); });
         if (u.rw) { u.rw = u.rw.filter(x => { heal(u, x.v); return --x.k > 0; }); } // Ekko: 35% of the damage taken comes back over 4 seconds
-        if (u.pump) { const on = u.maxHp >= u.pump.hp; if (on && !u.pump.on) { u.pump.on = true; u.maxHp *= 1 + u.pump.pct / 100; u.hp *= 1 + u.pump.pct / 100; fx('haste', u, { d: 2 }); } }
+        if (u.pump) { const on = u.maxHp >= u.pump.hp; if (on && !u.pump.on) { u.pump.on = true; u.maxHp *= 1 + u.pump.pct / 100; u.hp *= 1 + u.pump.pct / 100; if (rec) ev.push(['v', 'form', u.id, { k: 1, calm: 1 }]); fx('haste', u, { d: 2 }); } }
         if (u.discs && u.discs.length) u.mr = Math.max(0, u.mr - 1);
         if (u.tick && sec % u.tick.every === 0) { if (u.tick.cast) { const tg = u.target && u.target.alive ? u.target : pickTarget(u); if (tg) { u.target = tg; cast(u); } } else exec(u, u.tick.ops.map(o => o.op === 'dmg' && u.tickMult ? { ...o, mult: (o.mult || 1) * u.tickMult } : o), u.target); }
         if (u.drain) { direct(u, u, u.maxHp * u.drain / 100); if (!u.alive) return; }
