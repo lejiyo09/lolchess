@@ -185,8 +185,9 @@
   TL.abilityFx = function (field, view, res) {
     const W = view.crop.w, H = view.crop.h, k = Math.min(1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, devicePixelRatio || 1)));
     // Two layers: light on the ground lies under the units, everything in the air over them
-    const layers = ['ar-vlow', 'ar-vtop'].map(cls => { const c = document.createElement('canvas'); c.className = cls; c.width = Math.round(W * k); c.height = Math.round(H * k); const at = cls === 'ar-vlow' && field.querySelector(':scope > .ar-grid'); at ? at.after(c) : field.append(c); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); ['drawImage', 'fill', 'stroke', 'fillRect', 'fillText'].forEach(f => { const own = g[f]; g[f] = function (...a) { g.used = true; return own.apply(g, a); }; }); return g; });
+    const layers = ['ar-vlow', 'ar-vtop'].map(cls => { const c = document.createElement('canvas'); c.className = cls; c.style.visibility = 'hidden'; c.width = Math.round(W * k); c.height = Math.round(H * k); const at = cls === 'ar-vlow' && field.querySelector(':scope > .ar-grid'); at ? at.after(c) : field.append(c); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); ['drawImage', 'fill', 'stroke', 'fillRect', 'fillText'].forEach(f => { const own = g[f]; g[f] = function (...a) { g.used = true; return own.apply(g, a); }; }); return g; });
     const wipe = g => { if (g.used) { g.clearRect(0, 0, W, H); g.used = false; } }; // a layer nobody drew on stays as it is and costs nothing
+    const show = g => { if (!!g.used !== !!g.seen) g.canvas.style.visibility = (g.seen = g.used) ? '' : 'hidden'; }; // empty, it need not be laid over the field either
     res.units.forEach(u => { if (u.champ) { const b = ownBA(u.champ); pic(b.a[0], b.a[2] ? look(u.champ)[0] : null); pic(b.t, null, false, 256); } });
     res.units.forEach(u => 'pahrm'.split('').forEach(k => painted(u.champ, k)));
     const [low, top] = layers, U = Object.fromEntries(res.units.map(u => [u.id, u])), at = {}, list = [];
@@ -196,7 +197,7 @@
     const casts = {}, red = {}; let now = 0, then = 0, speed = 1, raf = 0, stop = false;
     // the client's own particle systems, for the champions whose definitions are published (js/vfx.js): they take the place of what is drawn below
     const V = TL.vfx?.attach(field, view, field.querySelector(':scope > .ar-grid')), own = {}, W3 = (x, y, h = 0) => [o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz], face = (p, q) => Math.atan2((q[1] - p[1]) / 0.8660254 * dz, (q[0] - p[0]) * dx);
-    res.units.forEach(u => { if (V && TL.vfx.entry(u.champ)) TL.vfx.load(u.champ).then(b => { if (b) own[u.champ] = b; }); });
+    res.units.forEach(u => { if (V && TL.vfx.entry(u.champ)) TL.vfx.load(u.champ).then(b => { if (b && !own[u.champ]) { own[u.champ] = b; V.ready(b); } }); });
     const system = (id, part) => own[U[id]?.champ]?.[part]?.[0], play = (id, part, o) => { const s = system(id, part); return s ? V.play(s, { B: own[U[id].champ].B, ...o }) : null; }, standing = (id, h) => () => W3(...xyOf(id), h);
 
     const path = (g, pts) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); };
@@ -378,6 +379,7 @@
       top.globalAlpha = 1; top.globalCompositeOperation = 'source-over'; } };
     const own2 = TL.abilityScenes?.({ low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, tail, base: DRAW, play: (id, part, o) => play(id, part, o), W3 }) || {}, drawn = (kind, u) => own2[U[u]?.champ]?.[kind] || DRAW[kind];
     if (TL.abilityScenes && res.units.some(u => own2[u.champ])) TL.abilityScenes.ART.forEach(a => res.units.some(u => own2[u.champ] && (a.startsWith((({ 'twisted-fate': 'twisted_fate', 'nunu-and-willump': 'nunu', 'akali-k-da': 'akali_kda', 'akali-true-damage': 'akali_truedamage' })[u.champ] || (/^sona-/.test(u.champ) ? 'sona' : u.champ.replace(/-/g, ''))) + '/') || a.includes('_' + u.champ + '_'))) && pic(a, null, /aoe_ring00/.test(a), 512));
+    [...new Set(res.units.map(u => own2._warm?.(u.champ)).filter(Boolean))].forEach(make => { let n = 30; const go = () => { if (!stop && !make() && n--) setTimeout(later, 300); }, later = () => window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go(); later(); });
     function theirs(e) { // true: the client's own system shows this event
       const u = e.u, ids = e.ids || (e.to ? [e.to] : []);
       if (e.kind === 'shot' && !e.sky) { const part = e.ba ? 'ba' : 'shot'; if (!system(u, part)) return false; const a = e.p, pos = q => { const b = xyOf(e.to); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; }, s = { pt: 0 }; e.sys = s;
@@ -400,6 +402,7 @@
       for (let i = 0; i < list.length; i++) { const e = list[i], t = now - e.t0; if (t < 0) continue; if (e.run) { e.run(); e.run = null; } if (t >= e.life || (e.own && !e.sys && !own2[U[e.u]?.champ]?.[e.kind] ? false : drawn(e.kind, e.u).f(e, t / e.life, t) === true)) list.splice(i--, 1); }
       if (V) { V.step(dt); V.draw(); }
       if (list.length || V?.count()) raf = requestAnimationFrame(tick); else layers.forEach(wipe);
+      layers.forEach(show);
     }
     return {
       frame(f, sp) {

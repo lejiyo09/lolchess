@@ -2240,15 +2240,26 @@
     beatDropCheck(); combatTick();
     endRound();
   }
+  /* The other players' fights are worked out while the player plans, one at a time when the page has nothing to do; worked out all at once when the player's own fight ended,
+     they held the picture up at that moment. Used only if nobody's board, level or augments changed since */
+  let ahead = null;
+  const duelOf = (a, b) => { const s = S(), A = botBoard(a), B = botBoard(b); return { sig: JSON.stringify([s.stage, s.round, s.collab || [], A, a.augs || [], a.level, B, b.augs || [], b.level]), run: () => TL.battle.run(A, B, { stage: s.stage, collab: s.collab || [], record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level }) }; };
+  function foresee() {
+    const s = S(), skip = s.nextOpp; ahead = null; if (mpOn() || s.phase !== 'planning' || skip == null || E.roundType(s.stage, s.round) !== 'pvp' || !window.TL.battle || !window.requestIdleCallback || !decks().length) return;
+    const own = {}, me = ahead = { s, r: rid(), skip }, die = () => crypto.getRandomValues(new Uint32Array(1))[0] >>> 1; // its own dice: a seeded game is not disturbed
+    TL.battle.seeded(die(), () => { me.idx = TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip)); const last = me.idx[me.idx.length - 1]; if (me.idx.length % 2) me.ghost = TL.pick(s.bots.map((x, i) => i).filter(i => i !== last && s.bots[i].alive)) ?? last; }); me.fights = {};
+    const go = k => requestIdleCallback(d => { if (ahead !== me || S() !== s || rid() !== me.r || s.phase !== 'planning' || k >= me.idx.length) return; if (d.timeRemaining() < 6 && !d.didTimeout) return go(k); const f = duelOf(s.bots[me.idx[k]], s.bots[me.idx[k + 1] ?? me.ghost]); me.fights[k] = { sig: f.sig, res: TL.battle.seeded(die(), f.run) }; go(k + 2); }, { timeout: 4000 });
+    setTimeout(() => go(0), 1500); // after the redraw of the new round
+  }
   function botsCombat(skip) {
-    const s = S();
+    const s = S(), pre = ahead && ahead.s === s && ahead.r === rid() && ahead.skip === skip && ahead.idx.length === s.bots.filter((b, i) => b.alive && i !== skip).length && ahead.idx.every(i => s.bots[i].alive) ? ahead : null; ahead = null;
     const hurt = (b, n) => { botResult(b, false); b.hp -= E.stageDamage(s.stage) + Math.max(1, n); if (b.hp <= 0 && b.alive) botOut(b); };
-    const idx = TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip));
+    const idx = pre ? pre.idx : TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip));
     if (!window.TL.battle || !decks().length) { idx.forEach(i => { if (Math.random() < 0.5) hurt(s.bots[i], 1 + TL.rand(Math.min(9, 2 + s.stage))); }); return; }
     for (let k = 0; k < idx.length; k += 2) {
       const a = s.bots[idx[k]], bi = idx[k + 1];
-      const b = bi != null ? s.bots[bi] : s.bots[TL.pick(s.bots.map((x, i) => i).filter(i => i !== idx[k] && s.bots[i].alive)) ?? idx[k]]; // odd → ghost board
-      const r = TL.battle.run(botBoard(a), botBoard(b), { stage: s.stage, collab: s.collab || [], record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level });
+      const b = bi != null ? s.bots[bi] : pre && s.bots[pre.ghost]?.alive ? s.bots[pre.ghost] : s.bots[TL.pick(s.bots.map((x, i) => i).filter(i => i !== idx[k] && s.bots[i].alive)) ?? idx[k]]; // odd → ghost board
+      const f = duelOf(a, b), was = pre?.fights[k], r = was?.sig === f.sig ? was.res : f.run();
       if (r.winner !== 'P') hurt(a, r.survivors.E); else botResult(a, true);
       botCombatProgress(a, r.stats?.P, r.units, 'P');
       if (bi != null) {
@@ -2298,7 +2309,7 @@
     else startPlanning(false);
     if (E.roundType(s.stage, s.round) === 'pvp') s.nextOpp = mpOn() ? null : pickOpp();
     if (mpOn() && s.mp.host) mpHostPhase();
-    sel = null; TL.save(); render();
+    sel = null; TL.save(); render(); foresee();
   }
   function gameOver() {
     const s = S(); const alive = s.bots.filter(b => b.alive).length; s.placement = s.hp > 0 ? 1 : alive + 1; s.phase = 'over'; sel = null; s.hp = Math.max(0, s.hp);

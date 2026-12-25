@@ -82,23 +82,35 @@
     void main(){vec4 q=texture2D(a,vt.xy);if(has.w>0.)q.rgb=texture2D(l,vec2(clamp(q.r,.01,.99),.5)).rgb;if(has.x>0.)q*=texture2D(m,vt.zw);q*=vc;if(has.z>0.)q*=texture2D(r,vx.yz);
     if(has.y>0.){float e=dot(texture2D(w,vt.xy),mixer);q.a*=vx.x<=0.?1.:clamp((e-vx.x)/max(fe.x,.004),0.,1.);q.a*=clamp((vx.x+fe.z-e)/max(fe.y,.004),0.,1.);}
     q.a=clamp(q.a,0.,1.);gl_FragColor=vec4(q.rgb*q.a,add>0.?0.:q.a);}`;
+  // Painters are kept from one fight to the next, with the pictures they have sent to the graphics card
+  const spare = {}, HIDE = 'hidden';
   function painter(cls, field, view, before) {
-    const W = view.crop.w, H = view.crop.h, k = Math.min(1, Math.max(.5, (field.clientWidth || W) / W)), c = document.createElement('canvas'); c.className = cls; c.width = Math.round(W * k); c.height = Math.round(H * k);
-    const gl = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return null; before ? before.after(c) : field.append(c);
-    const pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }); ['p', 't', 'c', 'x'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { c.remove(); return null; } gl.useProgram(pr);
-    const U = n => gl.getUniformLocation(pr, n), C = view.camera, a = C.pitch * RAD, s = Math.sin(a), co = Math.cos(a); gl.uniform4f(U('cam'), C.x, C.dist * s, C.z - C.dist * co, C.h / 2); gl.uniform4f(U('lens'), co, s, C.w / 2, C.h / 2 / Math.tan(C.fov * RAD / 2)); gl.uniform4f(U('crop'), view.crop.x, view.crop.y, W, H);
+    const W = view.crop.w, H = view.crop.h, wide = (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W, k = Math.min(1, Math.max(.5, wide / W)), old = spare[cls]; delete spare[cls];
+    const o = old && !old.lost() ? old : brush(cls); if (!o) return null; o.fit(view, Math.round(W * k), Math.round(H * k)); before ? before.after(o.canvas) : field.append(o.canvas); return o;
+  }
+  function brush(cls) {
+    const c = document.createElement('canvas'); c.className = cls; c.style.visibility = HIDE;
+    const gl = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return null;
+    const pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }); ['p', 't', 'c', 'x'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+    const U = n => gl.getUniformLocation(pr, n);
     ['a', 'm', 'w', 'r', 'l'].forEach((n, i) => gl.uniform1i(U(n), i)); const has = U('has'), mixer = U('mixer'), fe = U('fe'), add = U('add'), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); [[3, 0], [4, 12], [4, 28], [4, 44]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 60, o); });
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.viewport(0, 0, c.width, c.height);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     const own = {}, tex = (src, clamp) => { const key = src + (clamp ? '|c' : ''); if (own[key]) return own[key]; const im = picture(src); if (!im.done) return null; const t = own[key] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im.img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(x => gl.texParameteri(gl.TEXTURE_2D, x, clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT)); return t; };
-    let used = false;
+    let used = false, seen = false, room = new Float32Array(9000);
     return {
-      canvas: c, wipe() { if (used) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); used = false; } },
+      canvas: c, tex, lost: () => gl.isContextLost(),
+      fit(view, w, h) {
+        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } gl.viewport(0, 0, w, h);
+        const C = view.camera, a = C.pitch * RAD, s = Math.sin(a), co = Math.cos(a); gl.uniform4f(U('cam'), C.x, C.dist * s, C.z - C.dist * co, C.h / 2); gl.uniform4f(U('lens'), co, s, C.w / 2, C.h / 2 / Math.tan(C.fov * RAD / 2)); gl.uniform4f(U('crop'), view.crop.x, view.crop.y, view.crop.w, view.crop.h);
+      },
+      show() { if (seen !== used) c.style.visibility = (seen = used) ? '' : HIDE; }, // an empty picture over the whole field is work for the graphics card too
+      wipe() { if (used) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); used = false; } },
       draw(e, data) {
         const set = [[e.tex, e.clamp], [e.mult, e.mClamp], [e.worn, e.clamp], [e.ramp, true], [e.pal, true]].map(([s, cl]) => s && picture(s).bad ? 0 : s ? tex(s, cl) : 0); if (!set[0] || set.includes(null)) return; // not here yet
         set.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t || set[0]); }); gl.uniform4f(has, +!!set[1], +!!set[2], +!!set[3], +!!set[4]); gl.uniform4f(mixer, ...e.mix); gl.uniform4f(fe, e.wIn, e.wOut, e.wide, 0); gl.uniform1f(add, e.add ? 1 : 0);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, data.length / 15); used = true;
+        if (room.length < data.length) room = new Float32Array(data.length * 2); room.set(data); gl.bufferData(gl.ARRAY_BUFFER, room.subarray(0, data.length), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, data.length / 15); used = true;
       },
-      free() { gl.getExtension('WEBGL_lose_context')?.loseContext(); c.remove(); },
+      free() { this.wipe(); this.show(); c.remove(); if (spare[cls] || this.lost()) gl.getExtension('WEBGL_lose_context')?.loseContext(); else spare[cls] = this; },
     };
   }
   const pictures = {}, picture = src => pictures[src] || (pictures[src] = (() => { const p = { done: false, bad: false }, i = p.img = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { p.done = true; }; i.onerror = () => { p.bad = true; }; i.src = src; return p; })());
@@ -173,10 +185,19 @@
       const any = groups.size || extra.length; if (!any && !drew) return; drew = any; // nothing now, nothing before: the canvases stay clear
       P?.wipe(); G?.wipe(); for (const [e, g] of [...groups].sort((x, y) => x[0].pass - y[0].pass)) if (g.length) { if (e.ground) (G || (G = painter('ar-vfx ar-vfxlow', field, view, before) || off)).draw(e, g); else (P || (P = painter('ar-vfx', field, view) || off)).draw(e, g); }
       for (const [e, g, low] of extra.splice(0)) if (g.length) (low ? G || (G = painter('ar-vfx ar-vfxlow', field, view, before) || off) : P || (P = painter('ar-vfx', field, view) || off)).draw(e, g);
+      P?.show(); G?.show();
     }
-    const off = { draw() {}, wipe() {}, free() {} };
-    return { play, step, draw, put: (e, g, low) => extra.push([e, g, low]), // put: triangles of js/arena-cast.js for the next draw
-      count: () => live.length, clear() { live.length = extra.length = 0; P?.free(); G?.free(); P = G = null; } };
+    const off = { draw() {}, wipe() {}, show() {}, free() {}, tex() {} };
+    // Gets the painters and the pictures of a champion's systems ready while the page has nothing else to do, not at the first blow
+    let gone = false; const rest = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60);
+    function ready(o) {
+      const list = [], seen = new Set(), take = s => { if (!s || seen.has(s)) return; seen.add(s); s.list.forEach(e => { if (e.kind !== 'none' && e.tex) [[e.tex, e.clamp], [e.mult, e.mClamp], [e.worn, e.clamp], [e.ramp, true], [e.pal, true]].forEach(([src, cl]) => src && list.push([e.ground, src, cl])); e.kids.forEach(k => take(o.B.get(k))); }); };
+      for (const k in o) if (k !== 'B') o[k].forEach(take); let left = 40;
+      const go = () => { if (gone) return; const i = list.findIndex(([, src]) => picture(src).done); if (i < 0) { if (list.length && left--) setTimeout(() => rest(go), 250); return; } const [low, src, cl] = list.splice(i, 1)[0]; (low ? G ||= painter('ar-vfx ar-vfxlow', field, view, before) || off : P ||= painter('ar-vfx', field, view) || off).tex(src, cl); rest(go); };
+      rest(go);
+    }
+    return { play, step, draw, ready, put: (e, g, low) => extra.push([e, g, low]), // put: triangles of js/arena-cast.js for the next draw
+      count: () => live.length, clear() { gone = true; live.length = extra.length = 0; P?.free(); G?.free(); P = G = null; } };
   }
   const art = () => [...new Set(Object.values(USE).map(E => `${CD}data/characters/${E.bin[0]}/skins/skin${E.bin[1]}.bin.json`))];
   // For playing without internet: every definition in use and the pictures it names

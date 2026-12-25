@@ -173,7 +173,7 @@
       const near = !!root?.classList.contains('ig-port');
       if (!home.field || home.near !== near) {
         home.d3?.stop(); home.near = near; home.view = TL.arena.view(near);
-        const f = home.field = document.createElement('div'); f.className = 'ar-field'; f.innerHTML = home.view.hexes(); home.view.paint(f);
+        const f = home.field = document.createElement('div'); f.className = 'ar-field'; f.innerHTML = home.view.hexes(); home.view.paint(f, true);
         home.d3 = TL.battle3d.attach(f, home.view, null, {}, null);
       }
       if (home.field.parentNode !== el) el.prepend(home.field); if (live) home.d3.stop();
