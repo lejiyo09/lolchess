@@ -11,7 +11,6 @@
   const USE = {
     amumu: { bin: ['amumu', 3], shot: 'Amumu_Skin03_Q_mis' },
     illaoi: { bin: ['illaoi', 0], line: 'Illaoi_Base_Q_cas' },
-    locke: { bin: ['locke', 0], cast: 'Locke_Base_R_Cas', hit: 'Locke_Base_Q_NailStack_3_Tar' },
     mordekaiser: { bin: ['mordekaiser', 54], hit: 'Mordekaiser_Skin54_BA_tar_R2L', bahit: 'Mordekaiser_Skin54_BA_tar_R2L' },
     qiyana: { bin: ['qiyana', 51], dash: 'Qiyana_Skin51_W_Mis_Earth' },
     samira: { bin: ['samira', 33], hit: 'Samira_Skin33_BATar', bahit: 'Samira_Skin33_BATar' },
@@ -42,8 +41,8 @@
   const file = p => p ? CD + p.toLowerCase().replace(/\.(tex|dds|tga)$/, '.png') : null;
   const HARD = /Mesh$/; // shapes that are not published
 
-  function emitter(e) {
-    const kind = (e.primitive?.__type || 'VfxPrimitiveBillboard').replace('VfxPrimitive', ''); if (e.disabled || !e.texture && !e.childParticleSetDefinition || HARD.test(kind) || kind === 'Beam' || e.distortionDefinition) return null;
+  function emitter(e, all) { // all: also the shapes js/vendor/model-viewer.min.js can draw (tools/model-viewer/show.js)
+    const kind = (e.primitive?.__type || 'VfxPrimitiveBillboard').replace('VfxPrimitive', ''); if (e.disabled || !e.texture && !e.childParticleSetDefinition && !(all && kind === 'AttachedMesh') || HARD.test(kind) && !all || kind === 'Beam' || e.distortionDefinition) return null;
     const s = e.SpawnShape || {}, m = e.textureMult, er = e.alphaErosionDefinition, tr = e.primitive?.mTrail, off = Array.isArray(s.emitOffset) ? { constantValue: s.emitOffset } : s.emitOffset;
     return {
       kind: kind === 'NonRenderable' ? 'none' : /Trail/.test(kind) ? 'trail' : kind === 'ArbitraryQuad' ? 'quad' : kind === 'Ray' ? 'ray' : 'board', flat: kind === 'ArbitraryTrail',
@@ -182,5 +181,5 @@
   const art = () => [...new Set(Object.values(USE).map(E => `${CD}data/characters/${E.bin[0]}/skins/skin${E.bin[1]}.bin.json`))];
   // For playing without internet: every definition in use and the pictures it names
   const keep = async () => { await Promise.all(Object.keys(USE).map(load)); for (let i = 0; i < 100 && Object.values(pictures).some(p => !p.done && !p.bad); i++) await new Promise(ok => setTimeout(ok, 200)); };
-  TL.vfx = { keep, USE, entry, load, picture, book, attach, ready, art, pictures: () => Object.keys(pictures) };
+  TL.vfx = { emitter, value, born, sum, about, euler, mul, keep, USE, entry, load, picture, book, attach, ready, art, pictures: () => Object.keys(pictures) };
 })(window.TL);

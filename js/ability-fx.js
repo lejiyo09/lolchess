@@ -15,7 +15,7 @@
     illaoi: ['#ffa04a', '#4affc0', 'orb'], jax: ['#ffc05a', '#5a9bff', 'orb'], karthus: ['#ff5a2e', '#ffc04a', 'skull'], lucian: ['#ffc84a', '#ff5a5a', 'bullet'], lulu: ['#ff5ae0', '#7dff5a', 'star'], lux: ['#ff8ab8', '#fff0b0', 'orb'], nasus: ['#6a8aff', '#ffcf6a', 'orb'],
     qiyana: ['#ffd84a', '#4affc8', 'blade'], 'renata-glasc': ['#5a9bff', '#ffc46a', 'note'], renekton: ['#3aff9a', '#5ab8ff', 'blade'], samira: ['#5aa0ff', '#ffa04a', 'bullet'], seraphine: ['#ff8ad0', '#8ab8ff', 'note'], tristana: ['#ff5ab0', '#b8ff4a', 'bomb'],
     amumu: ['#8ac4ff', '#b48bff', 'bandage'], bard: ['#ffc84a', '#ff5a5a', 'note'], braum: ['#ffb84a', '#5affa0', 'orb'], briar: ['#ff6aa8', '#a0b0ff', 'heart'], draven: ['#ffa03a', '#ff4a2e', 'disc'], ekko: ['#3affd8', '#ff4a8a', 'orb'], evelynn: ['#ff5a4a', '#ff9ad8', 'blade'], galio: ['#ffcf5a', '#e8eef8', 'note'],
-    'k-sante': ['#ffcf5a', '#4affc8', 'orb'], 'kai-sa': ['#ff4a8a', '#ffd0a0', 'missile'], malzahar: ['#ffe04a', '#c84aff', 'orb'], senna: ['#3affc8', '#ff4a8a', 'bolt'], swain: ['#4affe8', '#c04aff', 'feather'], syndra: ['#4ac8ff', '#ffe04a', 'ball'], tibbers: ['#ff6a9a', '#ffd86a', 'orb'], viego: ['#ff5a2e', '#ffd86a', 'sword'],
+    'k-sante': ['#ffcf5a', '#4affc8', 'orb'], 'kai-sa': ['#ff4a8a', '#ffd0a0', 'missile'], malzahar: ['#ffe04a', '#c84aff', 'orb'], senna: ['#e6ff3a', '#f4ff4a', 'bolt'], swain: ['#4affe8', '#c04aff', 'feather'], syndra: ['#4ac8ff', '#ffe04a', 'ball'], tibbers: ['#ff6a9a', '#ffd86a', 'orb'], viego: ['#ff5a2e', '#ffd86a', 'sword'],
     ahri: ['#ff4a8a', '#ffb87a', 'fire'], alistar: ['#ffb03a', '#6ac0ff', 'orb'], alune: ['#ffb84a', '#7aa8ff', 'orb'], aurora: ['#ff8ab0', '#ffe0f0', 'orb'], garen: ['#ff3aa8', '#8a5aff', 'blade'], graves: ['#4a9bff', '#ffd84a', 'bullet'], jhin: ['#6a7aff', '#ffd08a', 'note'], jinx: ['#ff5ab0', '#4ae8ff', 'missile'],
     kayle: ['#ff8a2e', '#ffd86a', 'sword'], leona: ['#ff4aa0', '#ffd0a0', 'orb'], locke: ['#4affe0', '#b85aff', 'nail'], mel: ['#ffcf6a', '#7a9bff', 'missile'], shyvana: ['#ff8ab8', '#fff0f8', 'orb'], thresh: ['#5a8aff', '#ffcf6a', 'chain'], vayne: ['#ff4a6a', '#4affea', 'arrow'], wukong: ['#ff8a3a', '#6affd8', 'staff'],
     xayah: ['#ff6a4a', '#ffe0b0', 'feather'], yasuo: ['#4affe8', '#f0ffff', 'blade'], yone: ['#7ad0ff', '#ffcf6a', 'blade'], yorick: ['#ff7a2e', '#ffc86a', 'orb'], yuumi: ['#ff8a3a', '#4affc0', 'disc'], zac: ['#4ad0ff', '#ffe06a', 'orb'],
@@ -93,7 +93,7 @@
     'qiyana': {'p':['qiyana/vfx/textures/t_qiyana_skin51_r_decal_07','d'],'r':['qiyana/vfx/textures/t_qiyana_skin51_w_mis_earth_19']},
     'rakan': {'h':['rakan/vfx/textures/t_rakan_flash',1],'r':['rakan/vfx/textures/t_rakan_skin38_w_indicator_ring1_linework2'],'m':['rakan/vfx/textures/t_rakan_skin38_crystal_01',2,2,1]},
     'renekton': {'m':['renekton/vfx/textures/t_boom_merdragon_linearsplashes_03',2,2]},
-    'senna': {'a':['senna/vfx/textures/t_senna_skin81_p_missle_6','r'],'p':['senna/vfx/textures/t_senna_skin81_w_head_mis_3','u'],'h':['senna/vfx/textures/t_sennap_stack_2'],'r':['senna/vfx/textures/t_senna_ringpop',1]},
+    'senna': {'a':['senna/vfx/textures/t_senna_skin81_p_missle_6','r'],'p':['senna/vfx/textures/t_senna_skin81_w_head_mis_3','u'],'h':['senna/vfx/textures/t_senna_ringpop',1],'r':['senna/vfx/textures/t_senna_ringpop',1]},
     'seraphine': {'h':['seraphine/vfx/textures/t_seraphine_star2',1],'m':['seraphine/vfx/textures/t_seraphine_music',2,2,1]},
     'sett': {'h':['sett/vfx/textures/t_sett_skin41_batar'],'m':['sett/vfx/textures/t_sett_base_w_metalshards_02',2,2]},
     'shyvana': {'p':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_025','l'],'h':['shyvana/vfx/textures/t_s19_shyvana_lv000_flare_seq_012'],'r':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_com_032',1],'m':['shyvana/vfx/textures/t_s19_shyvana_lv000_other_seq_031',2,2]},
@@ -101,7 +101,7 @@
     'taric': {'r':['taric/vfx/textures/t_taric_thumbsdown_radial_01',1]},
     'teemo': {'h':['teemo/vfx/textures/t_ezreal_skin21_e_star_1_256',1],'m':['teemo/vfx/textures/t_jagged_bits3',2,2,1]},
     'tibbers': {'p':['tibbers/vfx/textures/t_base_slash','u',1]},
-    'tristana': {'h':['tristana/vfx/textures/t_petchibitristana_skin3_emote_lux_magma_flash'],'m':['tristana/vfx/textures/t_base_ground_splashes',2,2,1]},
+    'tristana': {'m':['tristana/vfx/textures/t_base_ground_splashes',2,2,1]},
     'twisted-fate': {'p':['twisted_fate/vfx/textures/t_twistedfate_base_z_cardbacktxt','s'],'h':['twisted_fate/vfx/textures/t_twistedfate_motes'],'r':['twisted_fate/vfx/textures/t_twistedfate_border_light',1]},
     'varus': {'r':['varus/vfx/textures/t_3161_base_deflectionripples_big',1],'h':['varus/vfx/textures/t_base_stardust']},
     'vayne': {'p':['vayne/vfx/textures/t_vayne_skin67_ba_mis_bullet','u']},
@@ -143,7 +143,7 @@
     g.globalCompositeOperation = 'source-in'; const d = g.createLinearGradient(0, 0, w, 0); d.addColorStop(0, rgba(c, 0)); d.addColorStop(0.6, rgba(c, 0.8)); d.addColorStop(1, c2); g.fillStyle = d; g.fillRect(0, 0, w, h); return tails[key] = o;
   }
   const art = id => ART[id] || ART[Object.keys(ART).find(k => String(id).startsWith(k + '-'))];
-  const link = p => (p[0] === '/' ? SRC.replace('/set_19/content/champions/', '') : SRC) + p + '.png';
+  const link = p => p.startsWith('assets/') ? p : (p[0] === '/' ? SRC.replace('/set_19/content/champions/', '') : SRC) + p + '.png';
   const pics = {}, HEAD = { r: 0, b: 0, u: Math.PI / 2, d: -Math.PI / 2, l: Math.PI, q: Math.PI * 0.75 };
   // One picture in one colour, at most 192 px: drawn many times in a frame
   // A strip of light bent into a ring: its top edge becomes the outside
@@ -165,7 +165,7 @@
       // Pictures on black are meant to be added to the scene: here black becomes clear
       try { const D = g.getImageData(0, 0, k.width, k.height), d = D.data, n = d.length, w = k.width * 4; if ([0, w - 4, n - w, n - 4].every(i => d[i + 3] > 200 && (ring || d[i] + d[i + 1] + d[i + 2] < 60))) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); im.clear = D; } } catch (e) { /* drawn as it is */ }
       if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; const own = document.createElement('canvas'); own.width = k.width; own.height = k.height; if (im.clear) own.getContext('2d').putImageData(im.clear, 0, 0); else own.getContext('2d').drawImage(im, 0, 0, k.width, k.height); g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(own, 0, 0); }
-      pics[key] = ring ? bend(k, most / 2) : k;
+      pics[key] = ring && ring !== 'dark' ? bend(k, most / 2) : k; // 'dark': the picture lies on black although its corners are not quite black
     };
     im.onerror = () => { setTimeout(() => delete pics[key], 30000); };
     im.src = link(src); return null;
@@ -174,7 +174,9 @@
   const look = id => LOOK[id] || LOOK[Object.keys(LOOK).find(k => String(id).startsWith(k + '-'))] || ['#cfe0ff', '#ffffff', 'orb'];
   const TAU = Math.PI * 2, sprites = {};
   const rgba = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
-  function glow(c) { if (sprites[c]) return sprites[c]; const s = document.createElement('canvas'); s.width = s.height = 64; const g = s.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.18, rgba(c, 0.95)); r.addColorStop(0.5, rgba(c, 0.32)); r.addColorStop(1, rgba(c, 0)); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return (sprites[c] = s); }
+// Light in the client's own soft round picture and, for lines, its own soft beam: white in the middle, the colour around it. Until they are here nothing is drawn
+  const DOT = '/vfx_shared/content/textures/glows/t_aura_self', RAY = 'leona/vfx/textures/t_leona_mask2', BLANK = typeof document === 'undefined' ? null : Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+  function glow(c) { if (sprites[c]) return sprites[c]; const a = pic(DOT, c, false, 128), b = pic(DOT, null, false, 128); if (!a || !b) return BLANK; const s = document.createElement('canvas'); s.width = s.height = 64; const g = s.getContext('2d'); g.drawImage(a, 0, 0, 64, 64); g.drawImage(b, 22, 22, 20, 20); return (sprites[c] = s); }
   const ease = k => 1 - (1 - k) * (1 - k), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
   /* attach(field, view, res) → { frame(f, speed), clear() } */
@@ -191,14 +193,14 @@
     const o0 = view.centre(0, 0), dx = view.centre(0, 1)[0] - o0[0], dz = view.centre(1, 0)[1] - o0[1];
     const G = (x, y, h = 0) => view.at(o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz); // board plane + height in hexes → screen
     const xyOf = id => at[id] || [3.25, 3], C3 = TL.arenaCast?.SCENE;
-    const casts = {}; let now = 0, then = 0, speed = 1, raf = 0, stop = false;
+    const casts = {}, red = {}; let now = 0, then = 0, speed = 1, raf = 0, stop = false;
     // the client's own particle systems, for the champions whose definitions are published (js/vfx.js): they take the place of what is drawn below
     const V = TL.vfx?.attach(field, view, field.querySelector(':scope > .ar-grid')), own = {}, W3 = (x, y, h = 0) => [o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz], face = (p, q) => Math.atan2((q[1] - p[1]) / 0.8660254 * dz, (q[0] - p[0]) * dx);
     res.units.forEach(u => { if (V && TL.vfx.entry(u.champ)) TL.vfx.load(u.champ).then(b => { if (b) own[u.champ] = b; }); });
     const system = (id, part) => own[U[id]?.champ]?.[part]?.[0], play = (id, part, o) => { const s = system(id, part); return s ? V.play(s, { B: own[U[id].champ].B, ...o }) : null; }, standing = (id, h) => () => W3(...xyOf(id), h);
 
     const path = (g, pts) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); };
-    const neon = (g, pts, c, w, a, close) => { path(g, pts); if (close) g.closePath(); g.lineJoin = g.lineCap = 'round'; [[3.2, 0.16], [1.7, 0.35], [0.7, 0.95]].forEach(([m, al], i) => { g.lineWidth = w * m; g.strokeStyle = i === 2 ? mix(c) : rgba(c, 1); g.globalAlpha = a * al; g.stroke(); }); g.globalAlpha = 1; };
+    const neon = (g, pts, c, w, a, close) => { const im = pic(RAY, c), wh = pic(RAY, null); if (!im || !wh) return; const P = close ? [...pts, pts[0]] : pts, x = im.width * 0.45, X = im.width * 0.1; g.save(); [[im, 5, 1], [wh, 1.6, 0.75]].forEach(([k, m, al]) => { g.globalAlpha = clamp(a * al); for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], L = Math.hypot(B.x - A.x, B.y - A.y), W = w * m; if (L < 0.2) continue; g.save(); g.translate(A.x, A.y); g.rotate(Math.atan2(B.y - A.y, B.x - A.x)); g.drawImage(k, x, 0, X, k.height, 0, -W / 2, L + 0.6, W); g.restore(); } }); g.restore(); };
     const mixes = {}; const mix = c => mixes[c] || (mixes[c] = (() => { const n = parseInt(c.slice(1), 16), f = v => Math.round(v + (255 - v) * 0.55); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; })());
     const spot = (g, p, c, r, a = 1) => { g.globalAlpha = a; g.drawImage(glow(c), p.x - r, p.y - r, r * 2, r * 2); g.globalAlpha = 1; };
     const circle = (x, y, r, h = 0, n = 44) => Array.from({ length: n }, (_, i) => G(x + Math.cos(i / n * TAU) * r, y + Math.sin(i / n * TAU) * r, h));
@@ -297,7 +299,7 @@
       ring: { d: () => 0.6, f: (e, q) => blast(...e.p, e.r, e.c, e.c2, q, e.s, U[e.u]?.champ) },
       boom: { d: () => 0.6, f: (e, q) => { const p = e.r ? e.p : xyOf(e.to); blast(...p, e.r || 0.9, e.c, e.c2, q, e.s, U[e.u]?.champ); } },
       slam: { d: () => 0.6, f: (e, q) => { const p = xyOf(e.to2 || e.to), r = e.u && U[e.u]?.champ === 'mordekaiser' ? 2.4 : 1.4; blast(...p, r, e.c, e.c2, q, e.s, U[e.u]?.champ); const im = pic(VS + 'decals/t_galio_base_r_cracks_v04', null, false, 256); if (im) lay(im, ...p, r * ease(clamp(q * 3)), 1.4 * (1 - q), e.s); } },
-      line: { d: () => 0.65, f: (e, q, t) => { if (V && U[e.u]?.champ === 'zeri') { C3.laser(V, W3, t, e.life, e); return; } const s = ease(clamp(q * 2)), a = clamp(2.2 - q * 2.2), w = e.w; const src = BEAM[U[e.u]?.champ], im = src === null ? null : pic(src || STRIP, e.c); low.globalCompositeOperation = 'lighter'; if (im) stretch(im, e.p, e.q, w * 1.25, s, a); low.globalCompositeOperation = 'source-over'; if (src === null) return;
+      line: { d: () => 0.65, f: (e, q, t) => { const s = ease(clamp(q * 2)), a = clamp(2.2 - q * 2.2), w = e.w; const src = BEAM[U[e.u]?.champ], im = src === null ? null : pic(src || STRIP, e.c); low.globalCompositeOperation = 'lighter'; if (im) stretch(im, e.p, e.q, w * 1.25, s, a); low.globalCompositeOperation = 'source-over'; if (src === null) return;
         if (q < 0.55) { const h = [e.p[0] + (e.q[0] - e.p[0]) * s, e.p[1] + (e.q[1] - e.p[1]) * s], p = G(...h, 0.3); top.globalCompositeOperation = 'lighter'; spot(top, p, e.c, p.scale * dx * w * 1.2, 0.8); top.globalCompositeOperation = 'source-over'; } } },
       cone: { d: () => 0.55, f: (e, q) => { const s = ease(clamp(q * 2)), a = clamp(2 - q * 2), F = fan(e.p, e.q, e.r * s, e.deg); low.globalCompositeOperation = 'lighter'; low.save(); path(low, F); low.closePath(); low.clip(); const p = G(...e.p), R = p.scale * dx * e.r; spot(low, p, e.c, R * 1.4, a); spot(low, p, e.c2, R * s, a * 0.6); const im = ringOf(U[e.u]?.champ, e.c); if (im) lay(im, ...e.p, e.r * s, a, 0); low.restore(); low.globalCompositeOperation = 'source-over'; } },
       cross: { d: () => 0.7, f: (e, q) => { [[0.5, 0.866], [0.5, -0.866]].forEach(([x, y]) => DRAW.line.f({ ...e, p: [e.p[0] - x * e.r, e.p[1] - y * e.r], q: [e.p[0] + x * e.r, e.p[1] + y * e.r], w: 0.34 }, q)); } },
@@ -308,7 +310,7 @@
         low.globalCompositeOperation = 'source-over'; } },
       shield: { d: e => Math.min(e.d, 60), f: (e, q, t) => { const id = e.on || e.u, h = at[id]; if (!h || h.dead) return true; if (t > 0.35 && h.sh === 0) e.end ??= t; const im = ball(e.kda), out = Math.min(1, (e.d - t) * 5, e.end == null ? 1 : 1 - (t - e.end) * 6); if (out <= 0) return true; if (!im) return;
         const p = G(h[0], h[1], e.kda ? 0.42 : 0.52), S = p.scale * dx * (e.kda ? 1.1 : 0.98), on = clamp((t - 0.08) / 0.2); put(top, im, p, S * (0.86 + 0.14 * ease(clamp(t / 0.25))), on * out);
-        if (t < 0.45) { const spin = pic(BALL.spin, e.kda ? '#ff2fc0' : '#e8fbff'), k = Math.sin(Math.PI * clamp(t / 0.45)); top.globalCompositeOperation = 'lighter'; if (spin) put(top, spin, p, S * (e.kda ? 1.7 - t : 1.38), k, t * (e.kda ? 13 : 9)); spot(top, p, e.kda ? '#ff2fa8' : '#6fe8f4', S * 0.62, k * 0.7); top.globalCompositeOperation = 'source-over'; }
+        if (t < 0.45) { const spin = pic(BALL.spin, e.kda ? '#ff2fc0' : '#e8fbff'), k = Math.sin(Math.PI * clamp(t / 0.45)); top.globalCompositeOperation = 'lighter'; if (spin) put(top, spin, p, S * (e.kda ? 1.7 - t : 1.38), k, t * (e.kda ? 13 : 9)); if (e.kda) spot(top, p, '#ff2fa8', S * 0.62, k * 0.7); top.globalCompositeOperation = 'source-over'; }
         else if (e.kda) { const b = pic(BALL.bits), w = b && b.width / 2; if (b) for (let i = 0; i < 6; i++) { const u = (t * 0.45 + i * 0.37) % 1, a = i * 2.4 + t * 0.3, r = S * 0.36 * Math.sqrt((i + 1) / 6); top.globalAlpha = Math.sin(Math.PI * u) * out; top.drawImage(b, i % 2 * w, (i >> 1) % 2 * w, w, w, p.x + Math.cos(a) * r - S * 0.06, p.y + Math.sin(a) * r - u * S * 0.12 - S * 0.06, S * 0.12, S * 0.12); } top.globalAlpha = 1; } } },
       heal: { d: () => 0, f: () => true }, // the green number says it
       haste: { d: () => 0, f: () => true },
@@ -344,17 +346,19 @@
         top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 14; i++) { const u = (q * 2 + i * 0.137) % 1, k = O(D - 0.4 + (i * 0.37) % 2, ((i * 0.71) % 2.4) - 1.2, 0.1 + u * 1.2); spot(top, k, i % 2 ? e.c : e.c2, k.scale * dx * 0.07, a * (1 - u)); }
         top.globalCompositeOperation = 'lighter'; const c = O(D + 0.6, 0, 1.1 + lift); spot(top, c, e.c, c.scale * dx * 0.9, 0.5 * a); top.globalCompositeOperation = 'source-over'; top.globalAlpha = 1; } },
       clones: { d: () => 0.9, f: (e, q) => { const p = xyOf(e.u), r = e.r * Math.sin(Math.PI * q); top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3, h = G(p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, 0.5), S = h.scale * dx; neon(top, [G(...p, 0.4), h], e.c, 3, 0.5 * (1 - q)); spot(top, h, i % 2 ? e.c : e.c2, S * 0.42, 0.9); } top.globalCompositeOperation = 'source-over'; } },
-      chandelier: { d: e => e.d + 1.3, f: (e, q, t) => { if (V) { C3.chandelier(V, W3, t, e.d, e); return; } const s = clamp(t / e.d), p = G(...e.p, 6 * (1 - s * s) + 0.3), S = p.scale * dx; if (s < 1) { neon(low, circle(...e.p, 1.6), e.c, 4, s, true); top.save(); top.translate(p.x, p.y); top.strokeStyle = '#ffd98a'; top.fillStyle = '#ffd98a'; top.lineWidth = S * 0.05; top.beginPath(); top.moveTo(0, -S * 6); top.lineTo(0, -S * 0.7); top.stroke(); [[0.95, 0], [0.6, -0.32]].forEach(([w, y]) => { top.beginPath(); top.ellipse(0, S * y, S * w, S * w * 0.32, 0, 0, TAU); top.stroke(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; spot(top, { x: Math.cos(a) * S * w, y: S * y + Math.sin(a) * S * w * 0.32 - S * 0.1 }, '#ffd98a', S * 0.16); } }); top.restore(); } else { const z = (t - e.d) / 0.5; blast(...e.p, 6, e.c, '#ffd98a', z, 1); blast(...e.p, 2, '#ffd98a', e.c, z, 4); } } },
-      cards: { d: () => 3.4, f: (e, q, t) => { if (V) C3.cards(V, W3, t, e.life, e); } },
-      gale: { d: e => e.d, f: (e, q, t) => { if (V) { C3.gale(V, W3, t, e.d); return; } const a = Math.min(1, t) * Math.min(1, e.d - t) * 0.55; top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const y = (i * 0.77 + 0.2) % 6.4, x0 = -1.5 + ((t * (1.6 + i % 3 * 0.5) + i * 1.3) % 10), n = 14; neon(top, Array.from({ length: n }, (_, j) => G(x0 + j * 0.16, y + Math.sin(j * 0.5 + t * 3 + i) * 0.16, 0.5 + (i % 3) * 0.35)), i % 2 ? e.c : e.c2, 2.4, a); } top.globalCompositeOperation = 'source-over'; } },
+      chandelier: { d: e => e.d + 2.3, f: (e, q, t) => { if (V) { C3.chandelier(V, W3, t, e.d, e); return; } const s = clamp(t / e.d), p = G(...e.p, 6 * (1 - s * s) + 0.3), S = p.scale * dx; if (s < 1) { neon(low, circle(...e.p, 1.6), e.c, 4, s, true); top.save(); top.translate(p.x, p.y); top.strokeStyle = '#ffd98a'; top.fillStyle = '#ffd98a'; top.lineWidth = S * 0.05; top.beginPath(); top.moveTo(0, -S * 6); top.lineTo(0, -S * 0.7); top.stroke(); [[0.95, 0], [0.6, -0.32]].forEach(([w, y]) => { top.beginPath(); top.ellipse(0, S * y, S * w, S * w * 0.32, 0, 0, TAU); top.stroke(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; spot(top, { x: Math.cos(a) * S * w, y: S * y + Math.sin(a) * S * w * 0.32 - S * 0.1 }, '#ffd98a', S * 0.16); } }); top.restore(); } else { const z = (t - e.d) / 0.5; blast(...e.p, 6, e.c, '#ffd98a', z, 1); blast(...e.p, 2, '#ffd98a', e.c, z, 4); } } },
+      cards: { d: () => 1e9, f: (e, q, t) => { if (V && e.fell.length) C3.cards(V, W3, now, e.fell, e.go == null ? 0 : now - e.go); } },
+      gale: { d: e => e.d, f: (e, q, t) => { if (V) { C3.gale(V, W3, t, e.d, e, xyOf(e.u)); return; } const a = Math.min(1, t) * Math.min(1, e.d - t) * 0.55; top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const y = (i * 0.77 + 0.2) % 6.4, x0 = -1.5 + ((t * (1.6 + i % 3 * 0.5) + i * 1.3) % 10), n = 14; neon(top, Array.from({ length: n }, (_, j) => G(x0 + j * 0.16, y + Math.sin(j * 0.5 + t * 3 + i) * 0.16, 0.5 + (i % 3) * 0.35)), i % 2 ? e.c : e.c2, 2.4, a); } top.globalCompositeOperation = 'source-over'; } },
       flowers: { d: () => 0.7, f: (e, q) => { for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + e.s, p = [e.p[0] + Math.cos(a) * 0.8, e.p[1] + Math.sin(a) * 0.8]; blast(...p, 0.95, i % 2 ? e.c : e.c2, '#ffffff', q, i); } } },
-      zombie: { d: e => e.d, f: (e, q, t) => { const b = xyOf(e.to), x = e.p[0] + (b[0] - e.p[0]) * q, y = e.p[1] + (b[1] - e.p[1]) * q, p = G(x, y, 0.35 + 0.1 * Math.abs(Math.sin(t * 9))), S = p.scale * dx; top.save(); top.translate(p.x, p.y); top.rotate(Math.sin(t * 9) * 0.2); top.globalAlpha = 0.95; top.fillStyle = '#3f7a2a'; top.beginPath(); top.arc(0, -S * 0.22, S * 0.17, 0, TAU); top.fill(); top.fillRect(-S * 0.13, -S * 0.08, S * 0.26, S * 0.34); top.fillStyle = '#d8ff7a'; top.fillRect(-S * 0.09, -S * 0.26, S * 0.05, S * 0.05); top.fillRect(S * 0.04, -S * 0.26, S * 0.05, S * 0.05); top.restore(); top.globalCompositeOperation = 'lighter'; spot(top, p, e.c, S * 0.6, 0.5); top.globalCompositeOperation = 'source-over'; } },
+      zombie: { d: () => 0, f: () => true }, // Teemo's zombie is the fallen figure itself: battle-stage.js
       wave: { d: () => 1.3, f: (e, q) => { const p = xyOf(e.u); low.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const s = clamp(q * 1.5 - i * 0.14); if (s > 0 && s < 1) neon(low, circle(...p, 8 * ease(s), 0, 64), i % 2 ? e.c : e.c2, 10, 1 - s, true); } low.globalCompositeOperation = 'source-over'; } },
       orchestra: { d: () => 2.6, f: (e, q, t) => { DRAW.wave.f(e, (t % 0.9) / 0.9); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t, p = G(e.p[0] + Math.cos(a) * 1.4, e.p[1] + Math.sin(a) * 1.2, 0.7 + 0.2 * Math.sin(t * 6 + i)); top.save(); top.globalAlpha = 1 - q; top.translate(p.x, p.y); SHAPE.note(top, p.scale * dx * 0.17, i % 2 ? e.c : e.c2, t); top.restore(); } } },
       violins: { d: () => 0.5, f: (e, q) => { const a = xyOf(e.u), b = xyOf(e.to); top.globalCompositeOperation = 'lighter'; for (let i = 0; i < e.n; i++) { const g = (i - (e.n - 1) / 2) * 0.7, s = G(a[0] + g, a[1] + 0.25, 1), z = G(...b, 0.5); spot(top, s, e.c, s.scale * dx * 0.26, 1 - q); neon(top, [s, { x: s.x + (z.x - s.x) * clamp(q * 2), y: s.y + (z.y - s.y) * clamp(q * 2) }], i % 2 ? e.c2 : e.c, 2.6, 1 - q); } top.globalCompositeOperation = 'source-over'; } },
-      stun: { d: e => e.d, f: (e, q, t) => { const h = at[e.u]; if (!h || h.dead) return true; const st = pic(VS + 'other/t_stun_slicestar', '#ffb43a'), tr = pic(VS + 'trails/t_stun_new_startrail', '#ffc65a', true), p = G(h[0], h[1], 1.02), S = p.scale * dx, a = clamp(t * 8) * clamp((e.d - t) * 6);
-        if (tr) { top.save(); top.translate(p.x, p.y); top.scale(1, 0.42); top.rotate(t * 6); top.globalAlpha = a * 0.7; top.drawImage(tr, -S * 0.33, -S * 0.33, S * 0.66, S * 0.66); top.restore(); }
-        if (st) for (let i = 0; i < 3; i++) { const g = i / 3 * TAU + t * 6; put(top, st, { x: p.x + Math.cos(g) * S * 0.27, y: p.y + Math.sin(g) * S * 0.115 }, S * (0.17 + 0.03 * Math.sin(g)), a, Math.sin(t * 5 + i) * 0.3); } } },
+      // Stunned (the live game, BV1UrmZzjEMj 5:08.8 and 5:12.4): an orange glare over the whole figure, then a thin golden ring round the shoulders with two five-pointed stars on it, wide at first and drawing in
+      stun: { d: e => e.d, f: (e, q, t) => { const h = at[e.u]; if (!h || h.dead) return true; const st = pic(VS + 'other/t_stun_slicestar', '#ffe06a'), gl = pic(VS + 'glows/t_backdrop', '#ffa21e'), p = G(h[0], h[1], 0.78), S = p.scale * dx, a = clamp(t * 12) * clamp((e.d - t) * 6), R = S * (0.27 + 0.22 * (1 - ease(clamp(t / 0.4)))), w = t * 6.5;
+        if (t < 0.32) { const k = 1 - t / 0.32; top.globalCompositeOperation = 'lighter'; spot(top, G(h[0], h[1], 0.6), '#ff9a1e', S * (1.15 - 0.4 * t), 0.9 * k); if (gl) put(top, gl, G(h[0], h[1], 0.65), S * 0.95, 0.55 * k); top.globalCompositeOperation = 'source-over'; }
+        top.save(); top.translate(p.x, p.y); top.scale(1, 0.42); top.rotate(w); top.lineCap = 'round'; for (const o of [0, Math.PI]) for (let i = 0; i < 10; i++) { top.globalAlpha = a * (1 - i / 11); top.strokeStyle = i < 4 ? '#fff0a0' : '#ffc23a'; top.lineWidth = S * 0.035 * (1 - i / 16); top.beginPath(); top.arc(0, 0, R, o - (i + 1) * 0.3, o - i * 0.3 + 0.03); top.stroke(); } top.restore();
+        if (st) for (const o of [0, Math.PI]) { const g = w + o; put(top, st, { x: p.x + Math.cos(g) * R, y: p.y + Math.sin(g) * R * 0.42 }, S * (0.2 + 0.04 * Math.sin(g)), a, Math.sin(t * 5 + o) * 0.3); } } },
       // Every basic attack that lands, whoever strikes (footage 6:27, 47:37): a jagged grey-white star with a puff of grey smoke behind it. No arc of light follows the weapon
       strike: { d: () => 0.32, f: (e, q) => { const p = G(...xyOf(e.to), 0.55), S = p.scale * dx, sm = pic(VS + 'flipbooks/t_smoke_2x2', '#9b9a97'), st = pic(VS + 'impacts/caitlyn_skin06_z_flash_01', '#f3f0e6');
         if (sm) { const w = sm.width / 2; for (let i = 0; i < 2; i++) { const z = S * (0.34 + 0.4 * ease(q)), k = (Math.floor(e.s * 3) + i) % 4; top.save(); top.globalAlpha = 0.75 * clamp((1 - q) * 1.8); top.translate(p.x + (i ? 0.07 : -0.05) * S, p.y - (i ? 0.03 : 0.1) * S * (1 + q)); top.rotate(e.s + i * 2); top.drawImage(sm, k % 2 * w, (k >> 1) * w, w, w, -z / 2, -z / 2, z, z); top.restore(); } }
@@ -373,7 +377,7 @@
         if (e.n === 1 && st && t < 0.24) put(top, st, p, S * (0.42 + 0.4 * Math.sin(Math.PI * t / 0.24)), 1.6 * (1 - t / 0.24)); });
       top.globalAlpha = 1; top.globalCompositeOperation = 'source-over'; } };
     const own2 = TL.abilityScenes?.({ low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, tail, base: DRAW, play: (id, part, o) => play(id, part, o), W3 }) || {}, drawn = (kind, u) => own2[U[u]?.champ]?.[kind] || DRAW[kind];
-    if (TL.abilityScenes && res.units.some(u => own2[u.champ])) TL.abilityScenes.ART.forEach(a => res.units.some(u => own2[u.champ] && (a.startsWith(u.champ.replace(/-/g, '') + '/') || a.includes('_' + u.champ + '_'))) && pic(a, null, /aoe_ring00/.test(a), 512));
+    if (TL.abilityScenes && res.units.some(u => own2[u.champ])) TL.abilityScenes.ART.forEach(a => res.units.some(u => own2[u.champ] && (a.startsWith((({ 'twisted-fate': 'twisted_fate', 'nunu-and-willump': 'nunu', 'akali-k-da': 'akali_kda', 'akali-true-damage': 'akali_truedamage' })[u.champ] || (/^sona-/.test(u.champ) ? 'sona' : u.champ.replace(/-/g, ''))) + '/') || a.includes('_' + u.champ + '_'))) && pic(a, null, /aoe_ring00/.test(a), 512));
     function theirs(e) { // true: the client's own system shows this event
       const u = e.u, ids = e.ids || (e.to ? [e.to] : []);
       if (e.kind === 'shot' && !e.sky) { const part = e.ba ? 'ba' : 'shot'; if (!system(u, part)) return false; const a = e.p, pos = q => { const b = xyOf(e.to); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; }, s = { pt: 0 }; e.sys = s;
@@ -399,18 +403,20 @@
     }
     return {
       frame(f, sp) {
-        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; p.sh = sh; at[id] = p; });
+        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; p.sh = sh; at[id] = p;
+          if (p.dead && red[id] && U[id]?.champ) { const [when, by] = red[id]; delete red[id]; if (now - when < .4) { let k = list.find(x => x.kind === 'cards'); if (!k) { add('cards', by, { fell: [] }); k = list.find(x => x.kind === 'cards'); } if (k) k.fell.push([U[id].champ, p[0], p[1], now]); } } });
+        const won = list.find(x => x.kind === 'cards' && x.go == null); if (won && f.u.every(([id, , , , , , al]) => !al || U[id]?.side === U[won.u].side)) won.go = now + 4;
         if (sp > 8) return;
         if (!worn) { worn = true; res.units.forEach(u => own2[u.champ]?.aura && at[u.id] && add('aura', u.id, {})); } // what a champion wears for the whole fight
         f.e.forEach(e => {
           if (e[0] === 'c') casts[e[1]] = e[4] || (casts[e[1]] || 0) + 1;
-          if (e[0] === 'v') add(e[1], e[2], e[3]);
-          else if (e[0] === 'c' && U[e[1]]?.champ === 'twisted-fate' && U[e[1]].star >= 3) { if (!list.some(x => x.kind === 'cards')) add('cards', e[1], { p: xyOf(e[1]).slice(0, 2) }); }
+          if (e[0] === 'v') { add(e[1], e[2], e[3]); if (e[1] === 'hit' && e[3] && !e[3].ba && U[e[2]]?.champ === 'twisted-fate' && U[e[2]].star >= 3) (e[3].ids || [e[3].to]).forEach(id => { red[id] = [now, e[2]]; }); }
           else if (e[0] === 'c' && system(e[1], 'cast')) { play(e[1], 'cast', { at: standing(e[1], 0.02), end: 1.5 }); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }
           else if (e[0] === 's' && e[2]) add('stun', e[1], { d: e[2] });
           else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; const up = e[3], ch = U[e[1]].champ; if (ch === 'gnar' && up) return; /* his third attack is the boulder alone */ if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, up, n: casts[e[1]] || 0, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); if (far && painted(ch, 'h') || system(e[1], 'bahit')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); add('strike', e[1], { to: e[2], up, wait: far ? 0.2 : 0.06 }); }
         });
       },
+      end() { const k = list.filter(x => x.kind === 'cards' || x.kind === 'aura' && U[x.u]?.champ === 'twisted-fate'); if (!k.some(x => x.kind === 'cards')) return this.clear(); list.length = 0; list.push(...k); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }, // the fight is over: only the cards of a 3-star Twisted Fate go on
       clear() { stop = true; cancelAnimationFrame(raf); layers.forEach(g => g.canvas.remove()); V?.clear(); },
       count: () => list.length,
     };

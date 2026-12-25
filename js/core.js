@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.62.0';
+  const APP_VERSION = '2.66.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -133,7 +133,9 @@ window.TL = window.TL || {};
     arena(id) { return (window.TFT_MODELS || {}).arenas?.[String(id)] || null; },
     tactician(id) { return (window.TFT_MODELS || {}).tacticians?.[String(id)] || null; },
     // Bytes of a packed model: once fetched they stay in the browser, for all later versions of the app too (until assets/models/index.js gets a new v)
-    bytes(url, low) { // low: fetched ahead, gives way to what the screen waits for
+    // A packed model that was made anew has another address, or the old one would stay for good
+    fresh: url => /\/(rell|sett|teemo)\.(\w+\.)?glb$/.test(url) ? url + '?2' : url,
+    bytes(url, low) { url = TL.models.fresh(url); // low: fetched ahead, gives way to what the screen waits for
       if (!low) { TL.models.urgent++; const done = () => { if (!--TL.models.urgent) TL.preload?.pump(); }; const p = TL.models.bytes(url, true); p.then(done, done); return p; }
       const busy = TL.models.busy; if (busy.has(url)) return busy.get(url).then(b => b.slice(0));
       const p = (async () => {
@@ -145,7 +147,7 @@ window.TL = window.TL || {};
       busy.set(url, p); p.finally(() => busy.delete(url)).catch(() => {}); return p.then(b => b.slice(0));
     },
     busy: new Map(), urgent: 0,
-    async kept(url) { try { return !!await (await caches.open('tft-models-' + ((window.TFT_MODELS || {}).v || 1))).match(url); } catch (e) { return false; } },
+    async kept(url) { try { return !!await (await caches.open('tft-models-' + ((window.TFT_MODELS || {}).v || 1))).match(TL.models.fresh(url)); } catch (e) { return false; } },
     file(kind, id) { return location.protocol === 'file:' ? null : (window.TFT_MODELS || {})[kind]?.[String(id)] || null; },
     champion(id) { return (window.TFT_MODELS || {}).champions?.[String(id)] || null; },
     expected(kind, id) { return `assets/models/${kind}/${id}.glb`; },

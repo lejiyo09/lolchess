@@ -1,7 +1,7 @@
 /* TFT Lab — props and effects a trait adds to the arena, as seen in Set 19 footage (links: docs/CHANGES.md, 2.48.0).
    Hyperpop: the device by the right gold column with "now / next level", and the glowing orbs that fly into it after a player combat.
    True Damage: the record player by the left gold column with its bling. Ionic Spark: the star stage with cheering fans.
-   Pentakill: cracked lava under its units. Nunu's mirror ball. One Monster Band: the ring of notes.
+   Pentakill: cracked lava under its units. (Nunu's mirror ball: ability-scenes.js.) (One Monster Band's ribbon: there too.)
    Set 19's own models are not published, so the props are pictures; everything is placed with the arena camera. */
 'use strict';
 (function (TL) {
@@ -114,7 +114,7 @@
 
     /* Effects of a running battle. on(event) and frame(f) are called by the playback. */
     battle(field, view, res) {
-      const under = layer(field, 'ar-under', true), over = layer(field, 'ar-over'), need = (TL.data.traits().find(t => t.name === 'Pentakill')?.tiers || [])[0]?.min || 2, ball = {}, floor = {};
+      const under = layer(field, 'ar-under', true), over = layer(field, 'ar-over'), need = (TL.data.traits().find(t => t.name === 'Pentakill')?.tiers || [])[0]?.min || 2, floor = {};
       const units = {}; ['P', 'E'].forEach(s => { const m = res.units.filter(u => u.side === s && !u.monster && has(u, 'Pentakill')); if (new Set(m.map(u => u.champ)).size >= need) m.forEach(u => { const i = document.createElement('i'); i.className = 'fx-lava'; under.append(i); units[u.id] = i; }); });
       under.insertAdjacentHTML('afterbegin', marks(view, { inst: (res.insts || []).map(h => view.centre(h.r, h.c)), spot: (res.spots || []).map(h => view.centre(h.r, h.c)) }));
       const hearts = {}; (res.biases || []).forEach(id => { const g = document.createElement('div'); g.className = 'fx-hearts'; under.append(g); hearts[id] = { g, at: '' }; });
@@ -126,15 +126,6 @@
           const sx = over.clientWidth / view.crop.w, sy = over.clientHeight / view.crop.h, dx = (b.x - a.x) * sx, dy = (b.y - a.y) * sy, key = [a.x, a.y, b.x, b.y].map(Math.round).join(); if (n.dataset.at === key) return; n.dataset.at = key;
           n.style.cssText = `left:${pct(a.x, view.crop.w)};top:${pct(a.y, view.crop.h)};width:${Math.hypot(dx, dy).toFixed(1)}px;--h:${(64 * (a.scale + b.scale) / 2 * sx).toFixed(1)}px;transform:rotate(${Math.atan2(dy, dx).toFixed(4)}rad)`;
         });
-      }
-      function band() {
-        over.querySelector('.fx-band')?.remove(); under.querySelector('.fx-band')?.remove();
-        const R = 1130, arc = (y, a0, a1, r = R) => Array.from({ length: 41 }, (_, i) => { const a = a0 + (a1 - a0) * i / 40; return view.at(2000 + r * Math.cos(a), y, 2000 + r * 0.9 * Math.sin(a)); });
-        const half = (a0, a1, front) => { const lines = [60, 95, 130, 165, 200].map(y => `<polyline class="ln" points="${pts(arc(y, a0, a1))}"/>`).join(''), path = 'M' + arc(120, front ? a1 : a0, front ? a0 : a1).map(p => p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('L');
-          const notes = Array.from({ length: 9 }, (_, i) => `<text class="nt" font-size="${(front ? 58 : 42) + i % 3 * 8}">${'♪♫♩♬𝄞'[Symbol.iterator] ? [...'♪♫♩♬'][i % 4] : '♪'}<animateMotion dur="6s" begin="${-(i * 6 / 9).toFixed(2)}s" repeatCount="indefinite" path="${path}"/></text>`).join('');
-          return svg(view, 'fx-band', `<polygon class="wall" points="${pts([...arc(0, a0, a1), ...arc(260, a1, a0)])}"/>${lines}${notes}`); };
-        under.insertAdjacentHTML('beforeend', half(0, Math.PI, false)); over.insertAdjacentHTML('beforeend', half(Math.PI, Math.PI * 2, true));
-        clearTimeout(floor.t); floor.t = setTimeout(() => field.querySelectorAll('.fx-band').forEach(x => x.remove()), 5200);
       }
       const where = {}, spotOf = id => { const p = where[id]; if (!p) return null; const [x, z] = view.centre(p[0], p[1]); return view.at(x, 95, z); };
       // A ricochet's streak or a rose, from one unit to another
@@ -150,7 +141,6 @@
       }
       return {
         on(e) {
-          if (e[1] === 'omb') band();
           if (e[1] === 'ricochet') fly(e[2], e[3], 'fx-ric', 260); if (e[1] === 'rose') fly(e[2], e[3], 'fx-rose', 620); if (e[1] === 'fans') rush(e[2]);
         },
         frame(f) {
@@ -158,9 +148,6 @@
           if (ties.length) tie(f);
           f.u.forEach(([id, r, c, , , , al]) => { const n = units[id]; if (n) { n.style.cssText = view.box(view.centre(r, c), 300); n.style.opacity = al ? '' : 0; } });
           Object.entries(hearts).forEach(([id, h]) => { const x = f.u.find(y => y[0] === id), at = x && x[6] ? x[1] + ',' + x[2] : 'gone'; if (at === h.at) return; h.at = at; h.g.innerHTML = at === 'gone' ? '' : heart(view, view.centre(x[1], x[2])); });
-          (f.b || []).forEach(([id, r, c]) => { let n = ball[id]; if (!n) { n = ball[id] = document.createElement('div'); n.className = 'fx-ball'; n.innerHTML = '<i></i><b></b>'; under.append(n); /* it stands among the figures: it must not hide them */ }
-            const [x, z] = view.centre(r, c), p = view.at(x, 0, z), d = 330 * p.scale; n.style.cssText = `left:${pct(p.x - d / 2, view.crop.w)};top:${pct(p.y - d * 0.86, view.crop.h)};width:${pct(d, view.crop.w)};height:${pct(d, view.crop.h)};z-index:${2 + r}`; });
-          Object.keys(ball).forEach(id => { ball[id].hidden = !(f.b || []).some(x => String(x[0]) === id); });
         },
       };
     },

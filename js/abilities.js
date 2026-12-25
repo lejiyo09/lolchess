@@ -15,9 +15,9 @@
         dash {to} · untarg {dur} · taunt {sel} · mana {n} · execute {n} · first {a, b} · alt {list} · every {k, a, b}
         delay {dur, ops} · hpCheck {above, a, b} · combo · replaceAtk · setEveryN · tickUp
         shot {ops, sel, k, gap, spd, wait, spread} projectiles · times {k, gap, ops, wait, ramp} · rays / burst (bullets in a fan / all round, `wait` seconds later) · aim {best, fresh}
-        through (run along the line) · hover / home / back (blink) · pull / push · drain · discs · paint · refund · fx {k, sel, d} (picture only)
+        through (run along the line) · hover / home / back (blink) · pull / push · drain · discs · paint · refund · hop (the missile goes on to another enemy) · fx {k, sel, d} (picture only)
    selections: lineN / lineNwW (N hexes long, half width W; …O without the target), coneN, semiO, row, xO, firstFar / firstTop (first enemy on the way), tgt, adj (target + 1 hex), r2 / r3 (around target), others1 / others2 (around target, not target),
-        self1 / self2 (around caster), near2..near7 (closest to caster), near2o / nearOther (closest to target),
+        self1 / self2 (around caster), near2..near7 (closest to caster), near2o / nearOther / other0, other1 (closest to target),
         far / far3 / far4, top (most damage dealt), all, line2hp / lineRest (2 highest Health on the line / the others) */
 'use strict';
 (function (TL) {
@@ -28,9 +28,9 @@
   // chan: a channel on one target, it breaks off the moment that target dies
   // lock: seconds the champion is busy casting (default 0.5)
   const S = {
-    elise: { cast: [{ op: 'fx', k: 'form' }, { op: 'first', a: [{ op: 'hpGain', n: 0 }], b: [heal(2)] }, shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', spd: 9 })] },
+    elise: { lock: 1.1, cast: [{ op: 'first', a: [{ op: 'fx', k: 'change' }, at(0.35, [{ op: 'form', calm: true }, { op: 'hpGain', n: 0 }], true), at(1, [shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', fly: 0.45 })])], b: [heal(2), at(0.4, [shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', fly: 0.45 })])] }] },
     gnar: { passive: { everyN: 3, ops: [shot([D(0, 'tgt', P)], { spd: 10 }), { op: 'as', pct: 9, dur: 0 }] } },
-    katarina: { lock: 0.7, cast: [D(0, 'self1'), capt('self1', 8), at(0.4, [D(1), capt('tgt', 8)])] },
+    katarina: { lock: 1, cast: [D(0, 'self1'), capt('self1', 8), at(0.75, [D(1), capt('tgt', 8)])] },
     kayn: { cast: [D(0, 'line2', P), { op: 'through', len: 2 }] },
     kennen: { passive: { flatRed: 0, tick: { every: 1, ops: [D(1, 'self1', { sub: true }), { op: 'fx', k: 'zap', sel: 'self1' }] } } },
     kobuko: { cast: [{ op: 'hot', n: 0, dur: 8 }] },
@@ -66,43 +66,43 @@
     seraphine: { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })])] },
     'seraphine-rising-star': { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })]), shot([D(1)], { sel: 'near3', k: 6, gap: 0.4, spread: true, spd: 8 })] },
     'seraphine-superstar': { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })]), shot([D(1)], { sel: 'near3', k: 6, gap: 0.4, spread: true, spd: 8 }), shot([D(2)], { sel: 'all', spd: 7 })] },
-    tristana: { cast: [shot([D(0, 'tgt', P)], { sel: 'near2o', spd: 7 }), shot([D(1, 'tgt', { t: 'p', fx: 'boom' })], { spd: 7, wait: 0.25 })] },
+    tristana: { lock: 0.6, cast: [{ op: 'fx', k: 'leap' }, ...[0, 1].map(i => shot([{ op: 'fx', k: 'bomb', i: 0, d: 0.4 + i * 0.65 }, at(0.4 + i * 0.65, [D(0, 'tgt', P)], true)], { sel: 'other' + i, wait: 0.22, fly: 0.35 })), shot([{ op: 'fx', k: 'bomb', i: 1, d: 1.7 }, at(1.7, [D(1, 'tgt', { t: 'p', fx: 'boom' })], true)], { wait: 0.22, fly: 0.35, as: 'big' })] }, // the bombs stick and go off one after another, the big one last
     amumu: { cast: [heal(0), shot([D(1), stun('tgt', 1.25)], { sel: 'near4', spd: 9 })] },
-    bard: { cast: [{ op: 'meeps', spd: 7 }, D(0, 'line', { pierce: { falloff: 30, min: 25 }, wave: 7, fx: 0 })] },
+    bard: { cast: [{ op: 'meeps', spd: 4.3 }, D(0, 'line', { pierce: { falloff: 30, min: 25 }, wave: 4.3, fx: 0 })] },
     braum: { lock: 0.8, cast: [shield(0), at(0.4, [D(1, 'self1'), stun('self1', 1)])] },
     briar: { lock: 0.8, cast: [heal(0), dash('far3'), at(0.3, [D(1, 'adj', P)]), { op: 'next', k: 3, as: 200, ops: [D(2, 'tgt', P)] }] },
     draven: { cast: [shot([D(0, 'tgt', P), { op: 'zone', n: 1, dur: 3, split: true, t: 'p', at: 'tgt', rad: 1 }], { spd: 8 })] },
     ekko: { lock: 0.6, passive: { rewind: 35 }, cast: [{ op: 'heal', n: 0, rewind: true }, at(0.3, [D(1)])] },
-    evelynn: { passive: { start: [{ op: 'dash', hop: true }, { op: 'untarg', dur: 15 }, { op: 'dr', pct: 50, dur: 15, ifAllies: 3 }] }, cast: [D(1, 'semiO', { pen: 35 }), D(0, 'tgt', { pen: 35 })] },
-    galio: { cast: [shield(0), shot([stun('tgt', 1), D(1, 'tgt', { fx: 'boom' })], { sel: 'top', spd: 9 })] },
+    evelynn: { passive: { start: [{ op: 'dash', hop: true }, { op: 'untarg', dur: 15 }, { op: 'dr', pct: 50, dur: 15, ifAllies: 3 }] }, cast: [{ op: 'fx', k: 'rose' }, at(0.2, [D(1, 'semiO', { pen: 35 }), D(0, 'tgt', { pen: 35 })])] },
+    galio: { lock: 1.8, hold: 1.1, cast: [shield(0), at(1.35, [shot([stun('tgt', 1), D(1, 'tgt', { fx: 'boom' })], { sel: 'top', fly: 0.45 })])] },
     'k-sante': { lock: 0.9, cast: [shield(0), stun('line2', 1.25), { op: 'push', k: 2 }, { op: 'taunt', sel: 'self2' }, at(0.5, [D(1, 'tgt', P)])] },
     'kai-sa': { passive: { everyN: 3, keepAttack: true, ops: [shot([D(0, 'tgt', { t: 'p', sub: true })], { k: 3, gap: 0.06, spd: 10 })] }, cast: [{ op: 'as', pct: 15, dur: 0 }] },
     malzahar: { lock: 2, chan: true, cast: [{ op: 'fx', k: 'beam', d: 2 }, times(8, 0.25, [D(0, 'tgt', { mult: 0.125, fx: 0 })]), times(4, 0.5, [{ op: 'shred', sel: 'adj', dur: 4 }, D(1, 'adj')], { wait: 0.4 })] },
     senna: { cast: [shot([{ op: 'markDet', mark: [D(0, 'tgt', P)], det: [D(1, 'tgt', { t: 'p', fx: 'boom' }), { op: 'amp', pct: 8 }] }], { spd: 16 })] },
     swain: { cast: [{ op: 'first', a: [{ op: 'hpGain', n: 0 }, { op: 'zone', n: 1, sel: 'self1', dur: 0 }], b: [heal(2), { op: 'zoneUp', n: 3 }] }] },
-    syndra: { cast: [shot([D(1, 'behindLeast'), D(0)], { spd: 9 })] },
+    syndra: { cast: [shot([D(0), { op: 'hop', sel: 'behindLeast', d: 0.3, ops: [D(1)] }], { spd: 9 })] },
     tibbers: { passive: { at: [{ pct: 30, ops: [{ op: 'hpGain', flat: 300 }, { op: 'adp', pct: 100 }, { op: 'as', pct: 200, dur: 6, decay: true }] }] }, cast: [shield(0), { op: 'refreshAs', pct: 200, dur: 6 }] },
-    viego: { lock: 0.9, cast: [{ op: 'fx', k: 'swords', d: 0.9 }, at(0.9, [{ op: 'times', hitsFn: 'viego', gap: 0.03, ops: [D(0, 'tgt', { t: 'p', fx: 0 })] }])] },
-    ahri: { lock: 0.8, cast: [{ op: 'flow', a: [shot([D(0)], { hitsFn: 'ahri', gap: 0.05, spd: 8 })], b: [shot([D(1, 'tgt', { fx: 'boom' })], { spd: 8 }), shot([D(0)], { sel: 'r2', hitsFn: 'ahri', gap: 0.05, spd: 8, spread: true, wait: 0.2 })] }] }, // 6, 8, 10, 12, 14 fox-fires, then the flow state
+    viego: { lock: 1.05, cast: [{ op: 'fx', k: 'swords', d: 1.05 }, at(1.05, [{ op: 'times', hitsFn: 'viego', gap: 0.03, ops: [D(0, 'tgt', { t: 'p', fx: 0 })] }])] },
+    ahri: { lock: 0.8, cast: [{ op: 'flow', a: [shot([D(0)], { hitsFn: 'ahri', gap: 0.05, spd: 10 })], b: [{ op: 'fx', k: 'gather', d: 0.5 }, shot([D(1, 'tgt', { fx: 'boom' }), shot([D(0)], { sel: 'r2', hitsFn: 'ahri', gap: 0.02, fly: 0.5, spread: true, off: true })], { spd: 9, wait: 0.5, as: 'heart' })] }] }, // 6, 8, 10, 12, 14 fox-fires, then the flow state: the heart carries them all to the target, where they break away
     alistar: { lock: 0.8, cast: [{ op: 'heal', n: 0, missing: true }, at(0.35, [D(1, 'r3'), stun('r3', 1.5, true)])] },
-    alune: { lock: 0.7, cast: [{ op: 'fx', k: 'spot', sel: 'r2', d: 1 }, at(0.5, [D(1, 'r2', { split: true }), D(0, 'tgt', { excess: 2, fx: 0 })])] },
+    alune: { lock: 0.7, cast: [at(0.25, [{ op: 'fx', k: 'spot', sel: 'r2', d: 1 }]), at(0.5, [D(1, 'r2', { split: true }), D(0, 'tgt', { excess: 2, fx: 0 })])] },
     aurora: { lock: 0.8, cast: [{ op: 'home' }, { op: 'hover' }, { op: 'aim', best: true }, at(0.25, [D(1, 'lineRest', { fx: 0 }), D(0, 'line2hp'), { op: 'fx', k: 'line', sel: 'line' }]), at(0.6, [{ op: 'back' }])] },
-    garen: { cast: [heal(0), D(1, 'line', P), { op: 'weaken', sel: 'line', pct: 10, dur: 4 }] },
+    garen: { cast: [heal(0), D(1, 'line', { ...P, pierce: { falloff: 0, min: 100 }, wave: 8.5, mark: 1 }), { op: 'weaken', sel: 'line', pct: 10, dur: 4 }] },
     graves: { cast: [{ op: 'next', k: 2, as: 125, ops: [dash(), { op: 'rays', k: 5, len: 3, deg: 24, ops: [D(0, 'tgt', { t: 'p', nextOnKill: 1, fx: 0 })] }] }] },
     jhin: { passive: { violins: true, captOnHit: 4 } },
     jinx: { lock: 1, cast: [shot([D(0, 'tgt', { t: 'p', fx: 'boom' })], { sel: 'r2', hitsFn: 'jinx', spread: true, gap: 0.07, spd: 9 })] },
     kayle: { passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'as', pct: 80, dur: 4.5 }, { op: 'range', k: 8, dur: 4.5 }, at(4.5, [{ op: 'fx', k: 'swordrain', sel: 'r2' }, at(0.4, [D(1, 'r2'), D(2, 'tgt', { hitsFn: 'kayle', fx: 0 })])])] },
-    leona: { lock: 0.9, cast: [shield(0), times(7, 0.12, [D(1, 'randSelf2', { resist: 4, fx: 'sunbeam' })])] },
-    locke: { lock: 0.8, passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'aimFar', sel: 'far4' }, times(3, 0.12, [D(1, 'line4', { nail: true })]), at(0.5, [{ op: 'dash', to: 'far4', hop: true }, D(2)])] },
+    leona: { lock: 0.9, cast: [shield(0), times(7, 0.32, [D(1, 'randSelf2', { resist: 4, fx: 'sunbeam' })])] },
+    locke: { lock: 1.15, passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'aimFar', sel: 'far4' }, times(3, 0.32, [D(1, 'line4', { nail: true })]), at(1.0, [{ op: 'dash', to: 'far4', hop: true }, D(2)])] },
     mel: { lock: 1.6, cast: [shot([D(0, 'tgt', { blues: true, fx: 0 })], { sel: 'near3', k: 30, gap: 0.05, spread: true, spd: 9 })] },
-    shyvana: { passive: { at: [{ pct: 70, ops: [{ op: 'hpGain', flat: 250 }, { op: 'as', pct: 150, dur: 0 }, { op: 'setEveryN', k: 3, ops: [D(0, 'adj', { sub: true }), { op: 'fx', k: 'boom', sel: 'adj' }] }] }] }, cast: [shield(1)] },
+    shyvana: { passive: { at: [{ pct: 70, ops: [{ op: 'form' }, { op: 'hpGain', flat: 250 }, { op: 'as', pct: 150, dur: 0 }, { op: 'setEveryN', k: 3, ops: [D(0, 'adj', { sub: true }), { op: 'fx', k: 'boom', sel: 'adj' }] }] }] }, cast: [shield(1)] },
     thresh: { passive: { captEvery: 6 }, cast: [heal(0), { op: 'drain', n: 1, sel: 'near3', dur: 3 }, { op: 'dr', pct: 15, dur: 3 }] },
     vayne: { passive: { tumble: { pct: 40 } }, cast: [{ op: 'tumble' }, { op: 'next', k: 3, as: 0, ops: [shot([D(0, 'tgt', { t: 'p', pctHpTrue: 1.5 })], { spd: 16 })] }] },
     wukong: { lock: 0.8, cast: [heal(0), { op: 'fx', k: 'clones', sel: 'self2' }, D(1, 'self2', { t: 'p', steal: 5, fx: 0 })] },
-    xayah: { lock: 1.2, cast: [shot([D(0, 'tgt', { t: 'p', resist: 1, resistType: 'armor', fx: 0 })], { k: 30, gap: 0.012, fly: 0.2 })] },
-    yasuo: { cast: [{ op: 'every', k: 3, a: [stun('tgt', 1, true), D(1, 'tgt', P), at(0.6, [D(2, 'adj', P)])], b: [D(0, 'line3', P), { op: 'through', len: 3 }] }] },
-    yone: { lock: 1.2, passive: { onhit: { n: 0, t: 'p' } }, cast: [times(10, 0.08, [D(1, 'adj3', P)]), at(0.95, [D(2, 'tgt', { t: 'p', fx: 'bigslash' })])] },
-    yorick: { lock: 0.8, cast: [heal(0), { op: 'zone', n: 1, dur: 4, at: 'self', rad: 2 }, at(4, [D(2, 'self2'), { op: 'slow', sel: 'self2', pct: 20, dur: 4 }])] },
+    xayah: { lock: 1.5, cast: [{ op: 'fx', k: 'wings', d: 1.55 }, shot([D(0, 'tgt', { t: 'p', resist: 1, resistType: 'armor', fx: 0 })], { k: 30, wait: 0.95, gap: 0.017, fly: 0.2 })] },
+    yasuo: { cast: [{ op: 'every', k: 3, a: [stun('tgt', 1, true), D(1, 'tgt', P), at(0.95, [D(2, 'adj', P)])], b: [D(0, 'line3', P), { op: 'through', len: 3 }] }] },
+    yone: { lock: 1.7, passive: { onhit: { n: 0, t: 'p' } }, cast: [{ op: 'fx', k: 'flurry', on: 'adj3', d: 1.35 }, times(10, 0.13, [D(1, 'adj3', P)]), at(1.5, [D(2, 'tgt', { t: 'p', fx: 'bigslash' })])] },
+    yorick: { lock: 0.8, cast: [heal(0), { op: 'zone', n: 1, dur: 2, at: 'self', rad: 2 }, at(2, [{ op: 'fx', k: 'bolts', on: 'self2' }, D(2, 'self2', { fx: 0 }), { op: 'slow', sel: 'self2', pct: 20, dur: 4 }])] },
     yuumi: { cast: [shot([D(0, 'tgt', { disc: true }), { op: 'discs' }], { spd: 9 })] },
     zac: { lock: 2.2, cast: [{ op: 'dr', pct: 15, dur: 2 }, heal(0), at(2, [{ op: 'dash', hop: true }, D(1, 'adj'), stun('adj', 0.75, true)])] },
     'akali-k-da': { lock: 0.6, cast: [{ op: 'aim', best: true, fresh: true }, D(0, 'line', P), { op: 'paint' }, { op: 'through' }, { op: 'every', k: 3, a: [at(0.4, [{ op: 'fx', k: 'ignite' }, D(1, 'painted', P)])], b: [] }] },
@@ -110,7 +110,7 @@
     aphelios: { passive: { chakram: { every: 4, max: 15, n: 0 } }, cast: [{ op: 'as', pct: 75, dur: 4 }, shot([D(1, 'tgt', P), { op: 'burst', k: 16, len: 3, wait: 0.4, ops: [D(2, 'tgt', { t: 'p', fx: 0 })] }], { sel: 'near3', fly: 0.3 })] },
     'dr-mundo': { passive: { pumped: { hp: 3000, pct: 25, n: 0 } }, cast: [{ op: 'hot', n: 1, dur: 5, total: true }, { op: 'zone', n: 2, sel: 'self2', dur: 5 }] },
     gwen: { lock: 0.8, passive: { onhit: { n: 0, t: 'm' }, onhit2: { n: 1, t: 'm', sel: 'cone2O' }, dashNew: true }, cast: [{ op: 'fx', k: 'scissors', sel: 'row', d: 0.6 }, at(0.6, [{ op: 'count', sel: 'row' }, D(3, 'row', { split: true, fx: 0 }), D(2, 'row'), { op: 'refund', sel: 'row', max: 1, v: 50 }])] },
-    janna: { cast: [shot([D(0)], { sel: 'near3', spd: 8 }), { op: 'every', k: 4, once: true, a: [{ op: 'fx', k: 'gale', d: 45 }, { op: 'dot', n: 1, sel: 'all', dur: 45 }], b: [] }] },
+    janna: { cast: [shot([D(0)], { sel: 'near3', fly: 0.7, gap: 0.2, k: 3, spread: true }), { op: 'every', k: 4, once: true, a: [{ op: 'fx', k: 'gale', d: 45 }, { op: 'dot', n: 1, sel: 'all', dur: 45 }], b: [] }] },
     'lee-sin': { cast: [{ op: 'combo', n0: 0, moves: [[D(1, 'others2', { mult: 0.4 }), D(1, 'tgt', { fx: 0 })], [D(2, 'others1', { mult: 0.5 }), D(2, 'tgt', { fx: 0 }), stun('tgt', 1, true)], [D(3, 'tgt', { markTrue: 4, fx: 'boom' })]] }] },
     'miss-fortune': { cast: [shot([D(0, 'tgt', { t: 'p', bounce: { n: 12, falloff: 0.3, min: 0.2 } })], { spd: 9 })] },
     // The claw drags the 4 closest of the enemies it hits to him; from the first cast on he slams instead of attacking
@@ -119,13 +119,13 @@
     nidalee: { lock: 1.3, cast: [{ op: 'hpCheck', above: 75, a: [times(4, 0.3, [{ op: 'dash', hop: true }, D(0)], { ramp: 0.4 })], b: [heal(1), shot([D(2)], { spd: 12 }), at(1, [D(3, 'adj'), { op: 'fx', k: 'flowers', sel: 'adj' }], true)] }] },
     'nunu-and-willump': { passive: { manaRegen: 10, ball: { n: 0 } }, cast: [{ op: 'ballUp', pct: 30 }] }, // disco ball rolls into enemies (battle.js)
     pyke: { passive: { pyke: true }, cast: [D(2, 'xO', P), D(1, 'tgt', { t: 'p', fx: 0 }), { op: 'fx', k: 'cross', sel: 'xO' }, { op: 'execute', n: 3 }] },
-    rell: { cast: [{ op: 'ifFlag', f: 'mounted', a: [{ op: 'dash', hop: true }, D(3, 'r2', { split: true }), D(2, 'tgt', { fx: 0 })], b: [shield(0), { op: 'zone', n: 1, sel: 'self3', dur: 4 }] }] }, // Beat Master: Metal Pony Club while mounted
+    rell: { cast: [{ op: 'ifFlag', f: 'mounted', a: [{ op: 'fx', k: 'herd', star: 3 }, { op: 'dash', hop: true }, D(3, 'r2', { split: true }), D(2, 'tgt', { fx: 0 })], b: [shield(0), { op: 'zone', n: 1, sel: 'self3', dur: 4 }] }] }, // Beat Master: Metal Pony Club while mounted
     taliyah: { cast: [{ op: 'every', k: 3, a: [D(1, 'line'), D(2, 'line', { pctHp: true, fx: 0 }), stun('line', 0.75, true), { op: 'through' }], b: [shot([D(0)], { k: 3, gap: 0.2, spd: 9 })] }] },
     teemo: { passive: { onhitDot: { n: 0, dur: 15 } }, cast: [shot([D(2, 'r3', { falloff: 20 }), { op: 'dot', n: 0, sel: 'r3', dur: 15, viral: true }], { spd: 6 })] },
     'twisted-fate': { cast: [{ op: 'next', k: 5, as: 100, ops: [shot([D(0)], { spd: 12 }), shot([D(1)], { sel: 'near2o', spd: 12 })] }] },
-    vi: { lock: 1.4, cast: [shield(0, 2), { op: 'shieldAllies', n: 1, k: 2, dur: 4 }, times(5, 0.25, [D(3, 'others2', P), D(2, 'tgt', { t: 'p', fx: 'slam' })])] },
-    vladimir: { passive: { vamp: 30, captDebuffed: true }, cast: [shot([D(0), capt('tgt', 3)], { sel: 'near3', spd: 10 }), { op: 'every', k: 5, a: [{ op: 'fx', k: 'chandelier', sel: 'r3', d: 0.7 }, at(0.7, [D(1, 'all', { falloff: 10, fx: 0 })])], b: [] }] },
-    zeri: { lock: 1.4, cast: [times(6, 0.22, [{ op: 'hover' }, D(0, 'line', { t: 'p', pen: 35 })])] },
+    vi: { lock: 2.6, cast: [shield(0, 2), { op: 'shieldAllies', n: 1, k: 2, dur: 4 }, times(5, 0.53, [D(3, 'others2', P), D(2, 'tgt', { t: 'p', fx: 'slam' })])] },
+    vladimir: { passive: { vamp: 30, captDebuffed: true }, cast: [shot([D(0), capt('tgt', 3)], { sel: 'near3', spd: 10 }), { op: 'every', k: 5, a: [{ op: 'fx', k: 'chandelier', sel: 'r3', d: 1.2 }, at(1.2, [D(1, 'all', { falloff: 10, fx: 0 })])], b: [] }] },
+    zeri: { lock: 1.4, cast: [times(6, 0.25, [{ op: 'laser', n: 0, t: 'p', pen: 35 }])] },
     'baron-nashor': { passive: { unstoppable: true }, cast: [stun('all', 1, true), D(0, 'all', { t: 'p', split: true }), D(1, 'all', { split: true })] }, // castBaronEnsemble in battle.js
     rakan: { lock: 0.8, cast: [dash(), shot([D(0)], { sel: 'adj', k: 8, gap: 0.05, spread: true, spd: 8 }), { op: 'mainOnly', ops: [stun('r2', 0.75, true), { op: 'fx', k: 'ring', sel: 'r2' }] }] },
     smeech: { passive: { castEvery: 4, beats: [1, 4] }, lock: 1.1, cast: [shield(0, 3), D(1, 'self2', P), times(4, 0.2, [D(2, 'tgt', { t: 'p', beats: true })], { wait: 0.2 }), at(0.9, [{ op: 'call', f: 'spendBeats' }])] },

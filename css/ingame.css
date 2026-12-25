@@ -332,7 +332,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 /* ---- trait props and effects (js/trait-fx.js) ---- */
 .ar-under,.ar-props,.ar-over{position:absolute;inset:0;pointer-events:none}.ar-props{z-index:2}.ar-over{z-index:3}.ar-gather{position:absolute;inset:0;width:100%;height:100%;z-index:14;pointer-events:none}
 .ar-under svg,.ar-over svg,.ar-props svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.fx-device,.fx-table,.fx-fan,.fx-num,.fx-ball,.fx-lava{position:absolute}
+.fx-device,.fx-table,.fx-fan,.fx-num,.fx-lava{position:absolute}
 .fx-device{background:url(../assets/ui/fx-hype.webp) center bottom/contain no-repeat;transform-origin:50% 90%;transition:transform .12s;filter:drop-shadow(0 .3em .3em #0009)}
 .fx-table{background:url(../assets/ui/fx-turntable.webp) center bottom/contain no-repeat;filter:drop-shadow(0 .3em .3em #0009)}
 .fx-num{container-type:inline-size;display:flex;justify-content:center;align-items:flex-start;white-space:nowrap}.fx-num b{font-size:24cqw;line-height:1;color:#fff;text-shadow:0 .08em .12em #000,0 0 .2em #000}
@@ -340,11 +340,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .fx-pad .p0{fill:#3f2d70ee}.fx-pad .ln{fill:none;stroke:#efe2b8;stroke-width:2.2;stroke-linejoin:round}.fx-pad .s0{fill:#f7a0a8}.fx-pad .s1{fill:#ffeaa6}.fx-pad .s2{fill:#fffbe0}.fx-pad :is(.s0,.s1,.s2){stroke:inherit;filter:drop-shadow(0 0 12px #ffd98acc)}
 .fx-fan i{position:absolute;inset:0;background:center bottom/contain no-repeat;animation:fxFan .62s ease-in-out infinite alternate}.fx-fan.f1 i{background-image:url(../assets/ui/fx-fan1.webp)}.fx-fan.f2 i{background-image:url(../assets/ui/fx-fan2.webp)}@keyframes fxFan{from{transform:rotate(-7deg)}to{transform:translateY(-16%) rotate(8deg)}}
 @keyframes fxIn{from{opacity:0}}
-.fx-ball{transition:left .42s linear,top .42s linear;border-radius:50%;filter:drop-shadow(0 0 14px #ff8bf0)}.fx-ball[hidden]{display:none}
-.fx-ball i{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:repeating-linear-gradient(90deg,#fff0 0 11%,#5a2a8a88 11% 12.5%),repeating-linear-gradient(0deg,#fff0 0 11%,#5a2a8a88 11% 12.5%),conic-gradient(#ffd9f6,#c9a2ff,#fff,#ff9be6,#b7d7ff,#fff2c8,#d58bff,#ffd9f6);animation:fxRoll 2.2s linear infinite}@keyframes fxRoll{to{background-position:0 100%,0 100%,0 0;rotate:360deg}}
-.fx-ball b{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fffffff0 0 7%,#ffffff55 22%,#fff0 45%),radial-gradient(circle at 50% 50%,#fff0 52%,#5b1b86b0 100%)}
-.fx-band{animation:fxIn .35s}.fx-band .wall{fill:#5a1f96a8}.fx-band .ln{fill:none;stroke:#ffc23d;stroke-width:3;opacity:.9;filter:drop-shadow(0 0 4px #ff9d00)}.fx-band .nt{fill:#ffd65a;font-weight:700;text-anchor:middle;filter:drop-shadow(0 0 6px #ff9d00)}
-@media (prefers-reduced-motion:reduce){.fx-fan i,.fx-ball i,.fx-lava{animation:none}}
+@media (prefers-reduced-motion:reduce){.fx-fan i,.fx-lava{animation:none}}
 
 /* ---- client windows: shared ---- */
 .modal:is(.planner-modal,.settings-modal){--t-plan:url(https://raw.communitydragon.org/16.24/game/assets/ux/tft/teamplanner/tft_teamplanner_atlas_pc.png);flex:none;zoom:var(--win,1);max-width:none;max-height:none;padding:0;overflow:visible;border:0;border-radius:0;background:none;color:#f0e6d2}

@@ -1,6 +1,6 @@
 /* 3D layer over the battle board, through the same camera as js/arena.js. World units are hex widths, origin at the board centre. */
 import * as THREE from 'three';
-import { loadModel, loadClips } from './skn.js';
+import { loadModel, loadClips, loadRig } from './skn.js';
 import { pickClips, repick } from './clips.js';
 import { clone as cloneAll } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
@@ -118,7 +118,7 @@ const smooth = g => {
   g.setAttribute('normal', new THREE.BufferAttribute(out, 3));
 };
 // The parts of a figure that get the light: the solid ones, or all of them when none is
-const solid = model => { const l = []; model.traverse(o => { if (o.isMesh && o.visible && !o.userData.light) l.push(o); }); const s = l.filter(o => !o.material.transparent); (s.length ? s : l).forEach(o => smooth(o.geometry)); return s.length ? s : l; };
+const solid = model => { const l = []; model.traverse(o => { if (o.isMesh && o.visible && !o.userData.light) l.push(o); }); const size = q => q.reduce((n, o) => n + (o.geometry.index || o.geometry.attributes.position).count, 0); let s = l.filter(o => !o.material.transparent); if (size(s) * 2 < size(l)) s = []; /* Sett's body itself is marked see-through */ (s.length ? s : l).forEach(o => smooth(o.geometry)); return s.length ? s : l; };
 /* The game lights its figures: bright from above, dark underneath, and drawn sharply. The exported models are flat ("unlit") pictures, which looked hazy next to the
    recording (93:20, eleven champions side by side). Normals are made here; the texture is read one step finer than usual. */
 const LIT = { sun: { value: new THREE.Vector3(0.3, 0.86, 0.42).normalize() }, k: { value: new THREE.Vector4(0.6, 1.16, 1.12, 1.1) } }; // in view space; dark side, bright side, contrast, colour
@@ -179,6 +179,26 @@ const gildMaterial = () => {
   m.customProgramCacheKey = () => 'gild'; return m;
 };
 
+/* Teemo's Viral (YouTube still SD_yJvj41u4): lime green climbs up the figure from the ground; whatever is low, a hand as well as the legs, takes it first */
+const stainMaterial = (map, front) => { // the picture only says where the figure has holes
+  const m = new THREE.MeshBasicMaterial({ map, alphaTest: map ? .4 : 0, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.front = front;
+  m.onBeforeCompile = s => {
+    s.uniforms.front = m.front;
+    s.vertexShader = 'varying float gY; varying vec3 gN;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      gY = (modelMatrix * vec4(transformed, 1.)).y;
+      #ifdef USE_SKINNING
+        gN = normalMatrix * objectNormal;
+      #else
+        gN = normalMatrix * normal;
+      #endif`);
+    s.fragmentShader = 'varying float gY; varying vec3 gN; uniform float front;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a = opacity * .86 * smoothstep(front, front - .3, gY); outgoingLight = vec3(.27, 1., .006) * (.72 + .4 * smoothstep(-.2, .9, normalize(gN).y));\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'stain'; return m;
+};
+
+const rigs = new Map(); // address of a mesh → Promise<rig>
+const getRig = d => { const k = d.base + d.skn; if (!rigs.has(k)) { const p = loadRig(d).then(r => { lit(r.material); return r; }); p.catch(() => rigs.delete(k)); rigs.set(k, p); } return rigs.get(k); };
+const onBones = (rig, model) => new THREE.Skeleton(rig.bones.map(n => model.getObjectByName(n)), rig.inverses.map(m => m.clone()));
 class Actor {
   constructor(proto, unit) {
     this.unit = unit; this.proto = proto; this.clips = proto.clips; this.named = proto.named; this.fit = proto.fit;
@@ -193,14 +213,14 @@ class Actor {
     this.home = unit.side === 'P' && (!unit.x || unit.tactician) ? Math.PI : 0; // in a fight toward the opposing half; between fights and on the bench toward the player (footage 93:20, 101:00)
     this.angle = this.want = this.home; this.body.rotation.y = this.angle;
     this.pos = null; this.way = []; this.alive = true; this.swing = 0; this.busy = 0; this.moving = 0; this.gone = 0; this.dancing = false; this.queue = []; this.left = 0;
-    this.play('idle', this.clips.idle, true);
+    this.play('idle', this.clips.idle, true); this.wear(unit.bias); this.prop(false);
   }
   play(state, clip, repeat, rate = 1) {
     if (!clip) return false;
     let next = this.mixer.clipAction(clip);
     if (this.mix.includes(next)) { const b = this.mixer.clipAction(twin(clip)); if (next === this.action || !this.mix.includes(b) || b.share < next.share) next = b; }
     next.reset(); next.setLoop(repeat ? THREE.LoopRepeat : THREE.LoopOnce); next.clampWhenFinished = !repeat; next.timeScale = rate; next.play();
-    this.mix = this.mix.filter(a => a !== next); next.share = this.mix.length ? 0 : 1; this.mix.push(next); next.setEffectiveWeight(next.share); this.action = next; this.state = state; return true;
+    this.mix = this.mix.filter(a => a !== next); next.share = this.mix.length ? 0 : 1; this.mix.push(next); next.setEffectiveWeight(next.share); this.action = next; this.state = state; if (state !== 'cast') this.prop(false); this.ball(/bias_?selection/i.test(clip.name), clip.name); return true;
   }
   // Weights always add up to one and never jump, also when a motion is broken off in the middle of a blend
   blend(dt) {
@@ -218,10 +238,26 @@ class Actor {
     mixer.addEventListener('finished', e => { if (e.action === this.action && this.state !== 'death' && this.state !== 'cast') this.loop(); });
     this.other = { model, mixer, clips: proto.clips, fit: proto.fit, gait: proto.gait, action: null, state: null, mix: [] }; this.formed = false; if (this.wantForm) this.shift(true);
   }
-  shift(on) {
-    this.wantForm = on; if (!this.other || this.formed === on) return; this.formed = on; this.dark();
+  shift(on, calm) { // calm: the change is the whole of it, no ability goes on
+    this.wantForm = on; if (!this.other || this.formed === on) return; this.formed = on; this.dark(); const casting = this.state === 'cast' ? this.said : null;
     const o = this.other; this.other = { model: this.model, mixer: this.mixer, clips: this.clips, fit: this.fit, gait: this.gait, action: null, state: null, mix: [] };
-    this.mixer.stopAllAction(); this.model.visible = false; Object.assign(this, o); this.model.visible = true; this.loop();
+    this.mixer.stopAllAction(); this.model.visible = false; Object.assign(this, o); this.model.visible = true; this.loop(); if (casting && !calm) this.cast(...casting); // the ability goes on in the new shape
+  }
+  // K'Sante spins a basketball on his finger as he becomes the Bias; the clip keeps his weapons under the floor, which here is a picture that hides nothing; dancing, he has none (the client's submesh events)
+  ball(on, clip) { const m = this.model.getObjectByName('Ball_all'), w = this.model.getObjectByName('Blades_all'); if (m) m.visible = on; if (w) w.visible = !on && !/dance_?loop/i.test(clip); }
+  prop(on) { const m = this.model.getObjectByName('Mushroom_all'); if (m) m.visible = on; }
+  // Sett wears his shirt until he is the Bias; chosen, he tears it off (his clip BiasSelection)
+  wear(bare) { const on = this.model.getObjectByName('Shirt_all'), off = this.model.getObjectByName('Recall_Body_all'); if (!on || !off) return; on.visible = !bare; off.visible = !!bare; }
+  /* Beat Master: a horse under her (js/cdragon-models.js 'rell-horse': the clips, and a horse for a file without one). The horse hangs on bones of her own figure; mounted, she plays the clips made for it */
+  setMount(rig, desc) {
+    const own = this.model.getObjectByName('Horse_all'); if (own) rig = { geometry: own.geometry, material: own.material, bones: own.skeleton.bones.map(b => b.name), inverses: own.skeleton.boneInverses };
+    const find = part => Object.entries(this.named).find(([n]) => n.endsWith(part))?.[1], C = desc.clips, clip = Object.fromEntries(Object.keys(C).map(k => [k, find(C[k])])); if (!clip.idle || !clip.run || !clip.attack) return;
+    const mesh = own || new THREE.SkinnedMesh(rig.geometry, rig.material); if (!own) { mesh.bind(onBones(rig, this.model), new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; this.model.add(mesh); }
+    this.horse = { rig, mesh, clip, armour: this.model.getObjectByName(desc.hide), clips: { ...this.clips, idle: clip.idle, run: clip.run, attack: [clip.attack], after: new Map(), next: [], third: null, cast: clip.cast && [{ clip: clip.cast, how: '', sec: 0 }], death: clip.death, dance: clip.dance } }; if (this.riding) this.mount();
+  }
+  mount() {
+    this.riding = true; const h = this.horse; if (!h || this.clips === h.clips) return; this.dark(); h.mesh.visible = true; if (h.armour) h.armour.visible = false; this.clips = h.clips; if (!this.alive) return;
+    this.queue = []; if (h.clip.up && !(this.moving > 0)) this.play('act', h.clip.up, false); else this.loop();
   }
   // Held by the pointer or walking on its own: { x, z, y: height, run, angle }
   put(p) {
@@ -236,6 +272,7 @@ class Actor {
     (this.due ||= []).push({ more, at, t: late }); if (this.due.length > 3) this.due.shift(); if (!late) this.swings(0);
   }
   swings(dt) {
+    if (this.later && (this.later.t -= dt) <= 0) { const l = this.later; this.later = null; this.cast(l.lock, l.n); }
     if (!this.due?.length) return; const list = this.due; list.forEach(d => { d.t -= dt; });
     for (; list.length;) {
       const d = list[0], gap = (this.beat || 0) > 0 ? this.clock + d.t - this.beat : 9, C = this.clips, own = d.more && C.next?.length ? C.next : C.attack; if (!this.alive || !own.length) { list.shift(); continue; }
@@ -248,10 +285,10 @@ class Actor {
   /* The ability: its clips one after another (clips.js), once per cast. lock: how long the champion does nothing else; what is left after that gives way to the next attack or step */
   release() { if (this.alive && this.state === 'cast') { this.busy = 0; this.queue = []; this.loop(); } } // its channel broke off
   cast(lock = 0.5, n = 1) {
-    if (!this.alive) return; const C = this.clips, list = C.third && n % 3 === 0 ? C.third : C.cast || C.attack.slice(0, 1).map(clip => ({ clip, how: '', sec: 0 })); if (!list.length) return;
+    if (!this.alive) return; this.said = [lock, n]; const C = this.clips, list = C.third && n % 3 === 0 ? C.third : C.cast || C.attack.slice(0, 1).map(clip => ({ clip, how: '', sec: 0 })); if (!list.length) return;
     const own = s => s.how === '=' ? s.sec : s.how === ':' ? Math.min(s.sec, s.clip.duration) : s.how === '~' ? 0 : s.clip.duration, open = s => s.how === '~' || s.how === '=' && !s.sec, all = list.reduce((t, s) => t + own(s), 0);
     this.queue = list.map(s => { const sec = open(s) ? Math.max(0.3, lock - (list.length > 1 && s.how === '~' ? all : 0)) : list.length === 1 && !s.how ? Math.min(s.clip.duration, Math.max(1.4, lock)) : own(s); return { clip: s.clip, loop: s.how === '~', sec, rate: s.how === '~' || s.how === ':' ? 1 : s.clip.duration / sec }; });
-    this.busy = Math.max(lock, 0.5); this.left = 0; this.state = 'cast'; this.follow();
+    this.busy = Math.max(lock, 0.5); this.left = 0; this.state = 'cast'; this.follow(); this.prop(true);
   }
   follow() { const s = this.queue.shift(); if (!s) return this.loop(); this.left += s.sec; this.play('cast', s.clip, s.loop, s.rate); }
   // Wukong's clones: six copies of the figure run out in a ring and straight back (SPLIT seconds, the same path as the clouds in js/ability-scenes.js)
@@ -259,7 +296,7 @@ class Actor {
     this.ready6(); this.twinT = 0; this.twinR = r || 2.4;
   }
   ready6() {
-    if (!this.twins) this.twins = Array.from({ length: 6 }, (_, i) => { const model = cloneSkinned(this.proto.root), g = new THREE.Group(), mixer = new THREE.AnimationMixer(model); model.position.set(-this.proto.cx, -this.proto.floor, -this.proto.cz); g.add(model); mixer.clipAction(this.clips.run || this.clips.idle).play(); return { g, mixer, a: i / 6 * Math.PI * 2 + 0.3 }; });
+    if (!this.twins) this.twins = Array.from({ length: 6 }, (_, i) => { const model = cloneSkinned(this.proto.root), g = new THREE.Group(), mixer = new THREE.AnimationMixer(model); if (this.unit.key.includes('wukong')) model.traverse(o => { if (o.isMesh) o.material = [].concat(o.material).map(m => { m = m.clone(); m.color?.set(0xb8a060); m.emissive?.set(0xa07a20); m.emissiveIntensity = 0.9; m.transparent = true; m.opacity = 0.82; return m; })[0]; }); model.position.set(-this.proto.cx, -this.proto.floor, -this.proto.cz); g.add(model); mixer.clipAction(this.clips.run || this.clips.idle).play(); return { g, mixer, a: i / 6 * Math.PI * 2 + 0.3 }; });
   }
   spread(dt) {
     if (this.twinT == null) return; this.twinT += dt; const q = this.twinT / SPLIT, on = q < 1 && this.alive, d = this.twinR * Math.sin(Math.PI * q), s = this.fit * starSize(this.unit) * this.grown;
@@ -276,25 +313,32 @@ class Actor {
     this.fans.forEach(w => { if (!on) return w.g.removeFromParent(); if (!w.g.parent) this.group.add(w.g); const x = w.side * 0.62, z = -0.18; w.g.position.set(Math.cos(a) * x + Math.sin(a) * z, 0, -Math.sin(a) * x + Math.cos(a) * z); w.g.rotation.y = a; w.g.scale.setScalar(Math.max(s, 1e-3)); w.mixer.update(dt); });
     if (!on) this.fanT = null;
   }
-  // Bard's meeps: a crowd runs from him along the line (w.v: its whole way, w.s: seconds), hopping, each a little beside and behind the other
-  crowd(w) {
-    const P = this.helper, field = this.group.parent; if (!P || !field) return; const L = Math.hypot(...w.v) || 1, n = [w.v[0] / L, w.v[1] / L];
-    const l = Array.from({ length: 9 }, (_, i) => { const g = new THREE.Group(), b = new THREE.Group(), model = cloneSkinned(P.root); model.position.set(-P.cx, -P.floor, -P.cz); b.add(model); b.scale.setScalar(P.fit * (0.85 + (i * 7 % 4) * 0.08)); g.add(b); g.rotation.y = Math.atan2(n[0], n[1]); field.add(g); return { g, b, side: [0, -0.42, 0.4, -0.16, 0.24, -0.46, 0.06, 0.46, -0.24][i], late: [0, 0.04, 0.06, 0.12, 0.15, 0.17, 0.22, 0.24, 0.29][i], hop: i * 1.7 }; });
-    (this.crowds ||= []).push({ l, n, L, s: w.s, t: 0, x: this.pos.x, y: this.pos.y });
+  /* Yone's flurry (footage 1:52:38): red shades of him stand round whoever he strikes, one after the other, cut once and are gone; w.on: the actors struck, w.d: seconds */
+  shades(on, d) {
+    if (!this.alive || !on.length) return; this.ghosts ||= Array.from({ length: 4 }, () => { const model = cloneSkinned(this.proto.root), g = new THREE.Group(), mixer = new THREE.AnimationMixer(model), mat = new THREE.MeshBasicMaterial({ color: 0xe8332f, transparent: true, opacity: 0, depthWrite: false }); model.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; } }); model.position.set(-this.proto.cx, -this.proto.floor, -this.proto.cz); g.add(model); return { g, mixer, mat, t: 9 }; });
+    this.shadeRun = { on, d, t: 0, n: 0 };
   }
-  herd(dt) {
-    this.crowds = this.crowds.filter(c => { c.t += dt; let on = false; c.l.forEach(m => {
-      const q = (c.t - m.late) / c.s, k = Math.min(1, Math.max(0, q * 9), Math.max(0, (1.06 - q) * 12)); m.g.visible = q > 0 && k > 0; if (q < 1.06) on = true; if (!m.g.visible) return;
-      const d = Math.min(1, q) * c.L; m.g.position.set(c.x + c.n[0] * d - c.n[1] * m.side, Math.abs(Math.sin(c.t * 13 + m.hop)) * 0.2, c.y + c.n[1] * d + c.n[0] * m.side); m.g.scale.setScalar(k); m.b.rotation.x = 0.18 + 0.16 * Math.sin(c.t * 13 + m.hop); });
-      if (!on) c.l.forEach(m => m.g.removeFromParent()); return on; });
-    if (!this.crowds.length) this.crowds = null;
+  shadeOut(dt) {
+    const R = this.shadeRun; if (!R) return; R.t += dt; const field = this.group.parent, k = this.fit * starSize(this.unit) * this.grown;
+    while (field && this.alive && R.n < R.d / 0.13 && R.t >= R.n * 0.13) { const w = this.ghosts[R.n % 4], v = R.on[R.n % R.on.length], a = R.n * 2.4 + 0.6, r = 0.85, clip = this.clips.attack[R.n % this.clips.attack.length] || this.clips.idle; R.n++; if (!v.pos) continue;
+      w.t = 0; field.add(w.g); w.g.position.set(v.pos.x + Math.cos(a) * r, 0, v.pos.y + Math.sin(a) * r); w.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); w.g.scale.setScalar(k); w.mixer.stopAllAction(); const c = w.mixer.clipAction(clip); c.reset().play(); c.timeScale = 2.2; w.mixer.setTime(0.12); }
+    let on = R.n < R.d / 0.13 && this.alive; this.ghosts.forEach(w => { w.t += dt; const q = w.t / 0.32; if (q >= 1) return w.g.removeFromParent(); on = true; w.mat.opacity = 0.62 * Math.min(1, q * 6, (1 - q) * 2.4); w.mixer.update(dt); }); if (!on) this.shadeRun = null;
+  }
+  /* Zeri's shades (Riot's video NCaLi3NL4Cw): she herself, dark violet with a yellow line round her, stands at the rim of the arena and shoots; from x, y toward tx, ty. she flashes yellow as she fires */
+  lasers([x, y], [tx, ty]) {
+    const field = this.group.parent; if (!field || !this.alive) return; this.guns ||= [];
+    let w = this.guns.find(g => g.t > 1.1); if (!w) { const model = cloneSkinned(this.proto.root), g = new THREE.Group(), mixer = new THREE.AnimationMixer(model), mat = new THREE.MeshBasicMaterial({ color: 0x24087e, transparent: true }), rim = rimMaterial(); solid(model).forEach(o => { o.material = mat; o.castShadow = false; const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, rim) : new THREE.Mesh(o.geometry, rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.userData.light = true; o.add(n); }); model.traverse(o => { if (o.isMesh && o.material !== mat && o.material !== rim) o.visible = false; }); model.position.set(-this.proto.cx, -this.proto.floor, -this.proto.cz); g.add(model); this.guns.push(w = { g, mixer, mat, rim }); }
+    const clip = this.clips.attack[0] || this.clips.idle; w.t = 0; w.mixer.stopAllAction(); w.mixer.clipAction(clip).reset().play(); w.mixer.setTime(Math.min(.3, clip.duration / 2)); w.g.position.set(x, 0, y); w.g.rotation.y = Math.atan2(tx - x, ty - y); w.g.scale.setScalar(this.fit * starSize(this.unit) * this.grown); field.add(w.g);
+  }
+  gunning(dt, w, h) {
+    const px = Math.max(1.2, h / 420); this.guns?.forEach(g => { if (g.t > 1.1) return; g.t += dt; if (g.t > 1.1) return g.g.removeFromParent(); g.mixer.update(dt * .4); const k = Math.min(1, (1.1 - g.t) * 6); g.mat.opacity = g.rim.opacity = k; if (g.t > .15 && g.t < .24) g.mat.color.setHex(0xfff000); else g.mat.color.setHex(0x24087e); g.rim.rim.value.set(2 * px / w, 2 * px / h); });
   }
   setAlive(alive) {
     if (alive === this.alive) return;
     this.alive = alive; this.gone = 0; this.busy = 0;
     if (alive) { if (this.field && !this.group.parent) this.field.add(this.group); this.state = null; this.group.visible = true; this.loop(); }
     else if (this.clips.death) this.play('death', this.clips.death, false, 1);
-    if (alive) this.whole();
+    if (alive) { this.whole(); this.undead = null; }
   }
   // Half gone: every part of the figure wears a copy of its material with holes in it
   melt(k) {
@@ -311,6 +355,7 @@ class Actor {
   }
   face(x, y, from = this.to) { const dx = x - from.x, dz = y - from.y; if (dx || dz) this.want = Math.atan2(dx, dz); }
   update(dt, speed) {
+    if (this.tear > 0 && (this.tear -= dt) <= 0) this.wear(this.unit.bias);
     if (!this.alive && this.gone > 1.8) { if (this.group.parent) { this.field = this.group.parent; this.group.removeFromParent(); } return; } // broken up and gone: nothing left to move
     if (this.walking && ++this.quiet > 5) { this.walking = false; if (this.state === 'run') this.loop(); } // walking is told anew every frame; when nobody does any more (the view changed, it arrived), it stands
     this.busy -= dt * speed; if (this.state === 'cast' && (this.left -= dt * speed) <= 0) this.follow(); if (this.air > 0) this.air -= dt * speed;
@@ -331,9 +376,9 @@ class Actor {
     if (this.grown !== this.grow) { const d2 = this.grow - this.grown; this.grown = Math.abs(d2) < 0.002 ? this.grow : this.grown + d2 * Math.min(1, dt * 5); }
     if (this.gait) { this.gait.t.value += dt * speed; const k = this.state === 'run' ? 1 : this.air > 0 || this.state === 'cast' ? 0.6 : 0; this.gait.k.value += (k - this.gait.k.value) * Math.min(1, dt * 10); }
   }
-  glow(ms) {
+  glow(ms, colour) {
     this.until = performance.now() + ms; if (this.rim) return; const l = solid(this.model);
-    this.rim = rimMaterial(); this.rims = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.rim) : new THREE.Mesh(o.geometry, this.rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 5; n.userData.light = true; o.add(n); return n; });
+    this.rim = rimMaterial(); if (colour != null) this.rim.color.setHex(colour); this.rims = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.rim) : new THREE.Mesh(o.geometry, this.rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 5; n.userData.light = true; o.add(n); return n; });
   }
   glowing(w, h) {
     if (!this.rim) return; const left = this.until - performance.now(), px = Math.max(1.5, h / 330); if (left <= 0) return this.dark();
@@ -343,10 +388,24 @@ class Actor {
     this.gildEnd = performance.now() + ms; this.gildFor = ms; if (this.gold) return; const l = solid(this.model);
     this.gold = gildMaterial(); if (colour != null) this.gold.color.setHex(colour); this.golds = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.gold) : new THREE.Mesh(o.geometry, this.gold); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 4; n.userData.light = true; o.add(n); return n; });
   }
+  stain() {
+    if (this.ill || !this.alive && !this.undead) return; solid(this.model); const l = [], front = { value: 0 }, mats = []; this.model.traverse(o => { if (o.isMesh && o.visible && !o.userData.light && ![].concat(o.material).some(m => m.blending !== THREE.NormalBlending)) l.push(o); }); this.ill = { mats, front, t: 0, l: l.map(o => { smooth(o.geometry); const mat = stainMaterial([].concat(o.material)[0].map, front); mats.push(mat); const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, mat) : new THREE.Mesh(o.geometry, mat); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 4; n.userData.light = true; o.add(n); return n; }) };
+  }
+  stained(dt) {
+    const I = this.ill; if (!I) return; I.t += dt; const top = this.proto.height * this.fit * starSize(this.unit) * this.grown + .4; I.front.value = this.undead ? 9 : Math.min(1, I.t / .7) * top; const op = this.undead ? .8 : Math.min(1, Math.max(0, (1.15 - I.t) / .4)); I.mats.forEach(m => { m.opacity = op; }); if (!this.undead && I.t > 1.15) this.clean();
+  }
+  clean() { this.ill?.l.forEach(n => n.removeFromParent()); this.ill?.mats.forEach(m => m.dispose()); this.ill = null; }
+  // An infected figure that falls gets up again at once and runs, green all over, at its nearest friend, where it bursts
+  rise(to, d) {
+    if (this.alive || !this.pos) return; this.whole(); this.clean(); this.undead = { to, d, t: 0, x: this.pos.x, y: this.pos.y }; this.gone = 0; this.group.visible = true; this.stain(); this.play('run', this.clips.run || this.clips.idle, true);
+  }
+  shamble(dt) {
+    const Z = this.undead; if (!Z) return; Z.t += dt; const q = Math.min(1, Z.t / Z.d), p = Z.to.pos || Z; this.gone = 0; this.pos.x = Z.x + (p.x - Z.x) * q; this.pos.y = Z.y + (p.y - Z.y) * q; if (q < .9) this.face(p.x, p.y, this.pos); if (q >= 1) { this.undead = null; this.clean(); this.gone = 9; this.group.visible = false; }
+  }
   gilded() { if (!this.gold) return; const left = this.gildEnd - performance.now(); if (left <= 0) return this.ungild(); this.gold.opacity = Math.min(1, (this.gildFor - left) / 200, left / (this.gildFor * .6)); }
   ungild() { this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.golds = this.gold = null; this.dancing = false; this.loop(); }
   dark() { this.rims?.forEach(n => n.removeFromParent()); this.rim?.dispose(); this.rims = this.rim = null; }
-  dispose() { this.dark(); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); this.crowds?.forEach(c => c.l.forEach(m => m.g.removeFromParent())); this.crowds = null; [...this.twins || [], ...this.fans || []].forEach(w => { w.mixer.stopAllAction(); w.g.traverse(o => o.skeleton?.dispose()); }); }
+  dispose() { this.dark(); this.clean(); this.ghosts?.forEach(w => { w.g.removeFromParent(); w.mat.dispose(); }); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); this.horse?.mesh.skeleton.dispose(); this.crowds?.forEach(c => c.l.forEach(m => m.g.removeFromParent())); this.crowds = null; [...this.twins || [], ...this.fans || []].forEach(w => { w.mixer.stopAllAction(); w.g.traverse(o => o.skeleton?.dispose()); }); }
 }
 
 const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30));
@@ -403,8 +462,8 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       a.setAlive(!!p[3]); a.moveTo(p[1], p[2], instant);
     }
     const struck = new Set();
-    for (const [type, id, target, up, n] of events) {
-      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'revive') actors.get(target)?.cast(0.6); else if (id === 'meeps' && up.way) actors.get(target)?.crowd(up.way); continue; }
+    for (const [type, id, target, up, n, hold] of events) {
+      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k, up.calm); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'line' && up.rim) actors.get(target)?.lasers(up.p, up.q); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'b' && type !== 'c' && type !== 'f')) continue;
       const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, LEAD, t && [t[1], t[2]]); continue; } // b: the attack that comes in LEAD seconds
@@ -412,9 +471,28 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
         if (struck.has(a)) continue; struck.add(a); if (a.told > 0) { a.told--; const n = (a.due?.length || 0) - a.told; if (n > 0) for (let i = 0; i < n; i++) a.due[i].t = 0; continue; }
       }
       if (t) a.face(t[1], t[2]);
-      if (type === 'a') a.attack(up); else if (type === 'c') a.cast(up, n);
+      if (type === 'a') a.attack(up); else if (type === 'c') { if (hold) a.later = { t: hold, lock: up - hold, n }; else a.cast(up, n); }
     }
   };
+  /* Rell at three stars, mounted: a herd of her horses gallops over the whole board from her side (YouTube stills yJoiS9GQeK0, H0MCQ9V1hck). Three of them move, the others are
+     the same three drawn elsewhere */
+  let herd = null; const RUSH = 11; // hexes a second
+  const stampede = a => {
+    if (!a?.horse || herd) return; const { rig, clip } = a.horse, g = new THREE.Group(), dir = a.unit.side === 'P' ? -1 : 1, gang = [0, .37, .71].map(o => { const m = cloneAll(a.proto.root), off = []; m.traverse(x => { if (x.isMesh) off.push(x); }); off.forEach(x => { x.skeleton?.dispose(); x.removeFromParent(); }); const mixer = new THREE.AnimationMixer(m); mixer.clipAction(clip.gallop).play(); mixer.setTime(o * clip.gallop.duration); return { m, mixer, bones: onBones(rig, m) }; });
+    const s = a.fit * starSize(a.unit); for (let i = 0; i < 25; i++) { const c = i % 5, r = Math.floor(i / 5), w = new THREE.SkinnedMesh(rig.geometry, rig.material); w.bindMode = 'detached'; w.bind(gang[i % 3].bones, new THREE.Matrix4()); w.frustumCulled = false; w.castShadow = true; w.scale.setScalar(s); w.rotation.y = dir < 0 ? Math.PI : 0; w.position.set((c - 2) * 1.55 + ((i * 37) % 10 / 10 - .5) * .8, 0, -dir * (6 + r * 2.1 + ((i * 53) % 10) / 10 * 1.5)); g.add(w); }
+    scene.add(g); herd = { g, gang, dir, t: 0 };
+  };
+  /* Teemo's mushroom: a green skull with a fuse. It lies at his feet, he swings his blowgun at it like a golf club, and it flies, as wide as a hex (YouTube stills 22WtAnm0wEo, QcbT9ODgst4) */
+  const skulls = [];
+  const skullOf = proto => {
+    if (proto.skull !== undefined) return proto.skull; const src = proto.root.getObjectByName('Mushroom_all'); if (!src) return proto.skull = null;
+    const g = src.geometry.clone(), P = g.attributes.position, p = new Float32Array(P.count * 3), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).toArray(p, i * 3);
+    ['skinIndex', 'skinWeight'].forEach(n => g.deleteAttribute(n)); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), z = g.boundingBox.getSize(new THREE.Vector3()), k = 1 / Math.max(z.x, z.z, 1e-3); g.translate(-c.x, -c.y, -c.z); g.scale(k, k, k);
+    return proto.skull = { g, m: src.material };
+  };
+  const skull = (a, b, d) => { const s = a?.pos && b?.pos && skullOf(a.proto); if (!s) return; const o = new THREE.Mesh(s.g, s.m); o.castShadow = true; o.frustumCulled = false; scene.add(o); a.prop(false); skulls.push({ o, a: { ...a.pos }, b, d, t: 0 }); };
+  const toss = dt => { for (let i = skulls.length; i--;) { const k = skulls[i], q = (k.t += dt) / k.d; if (q >= 1) { k.o.removeFromParent(); skulls.splice(i, 1); continue; } const e = k.b.pos; k.o.position.set(k.a.x + (e.x - k.a.x) * q, .75 + 4 * .5 * q * (1 - q), k.a.y + (e.y - k.a.y) * q); k.o.scale.setScalar(1.15 * Math.min(1, .35 + q * 5)); k.o.rotation.set(.25 * Math.sin(q * 7), Math.atan2(k.a.x - e.x, k.a.y - e.y) - Math.PI / 2 + .5 * Math.sin(q * 5), 0); } };
+  const gallop = dt => { if (!herd) return; herd.t += dt; herd.g.position.z = herd.dir * herd.t * RUSH; herd.gang.forEach(x => { x.mixer.update(dt); x.m.updateMatrixWorld(true); }); if (herd.t * RUSH > 23) { herd.g.removeFromParent(); herd.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; } };
   const party = () => actors.forEach(a => { if (a.alive && !a.still && !a.dancing) { a.dancing = true; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
   // On a slow device: fewer pixels, then a smaller shadow map. Judged by the average time between frames; remembered for a day.
   let spent = 0, seen = 0; const ease = dt => {
@@ -430,8 +508,8 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
     gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
-    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); if (a.crowds) a.herd(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); });
-    gl.render(scene, camera);
+    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
+    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); gl.render(scene, camera);
   };
   const stage = {
     keys: () => [...actors.values()].map(a => a.unit.key),
@@ -444,9 +522,10 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       wanted = new Map(list.map(u => [u.id, u]));
       for (const [id, a] of actors) {
         const u = a.still && wanted.get(id); if (!a.still || (u && u.key === a.unit.key && u.side === a.unit.side)) continue;
-        a.dispose(); scene.remove(a.group); actors.delete(id);
+        leave(id); if (u && a.group.visible) leaving.set(id, a); else { a.dispose(); scene.remove(a.group); } actors.delete(id);
       }
-      list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; a.grow = u.grow || 1; ready(u, a); if (held.has(u.id)) return; a.lift = 0; a.walking = false; a.moveTo(u.x, u.z, true); a.want = a.home; if (a.state !== 'act') a.loop(); });
+      leaving.forEach((_, id) => { if (!wanted.has(id)) leave(id); });
+      list.forEach(u => { const a = actors.get(u.id); if (!a) return add(u, true); a.unit = u; if (!(a.tear > 0)) a.wear(u.bias); a.grow = u.grow || 1; ready(u, a); if (held.has(u.id)) return; a.lift = 0; a.walking = false; a.moveTo(u.x, u.z, true); a.want = a.home; if (a.state !== 'act') a.loop(); });
       held.forEach((p, id) => { const a = actors.get(id); a?.put({ ...p, run: a.walking }); }); // a redraw never sets anybody walking
     },
     put(id, p) { if (p) held.set(id, p); else held.delete(id); const a = actors.get(id); if (a && p) a.put(p); },
@@ -459,11 +538,11 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     hands(id) { const a = actors.get(id); if (!a?.group.visible) return null; a.palms ||= ['R_Hand', 'L_Hand'].map(n => a.model.getObjectByName(n)).filter(Boolean); return a.palms.length ? a.palms.map(b => { b.getWorldPosition(palm).project(camera); return { x: (palm.x + 1) / 2 * crop.w, y: (1 - palm.y) / 2 * crop.h }; }) : null; },
     act(id, name, o) { actors.get(id)?.act(name, o); },
     // a clip most fights never need, found by its name and fetched with the model's other rare clips
-    async flair(id, part) { const a = actors.get(id), P = a?.proto; if (!P) return false; if (P.more) { const m = P.more; P.more = null; P.late = m(); } await P.late; const n = Object.keys(P.named).find(x => part.test(x)); if (n && !stopped) a.act(n); return !!n; },
+    async flair(id, part) { for (let i = 0; i < 50 && !stopped && actors.get(id)?.unit.key !== wanted.get(id)?.key; i++) await new Promise(r => setTimeout(r, 100)); /* he comes back in another model */ const a = actors.get(id), P = a?.proto; if (!P) return false; if (/bias/i.test(part.source)) { a.wear(false); a.tear = 9; } if (P.more) { const m = P.more; P.more = null; P.late = m(); } await P.late; const n = Object.keys(P.named).find(x => part.test(x)); if (n && !stopped) { a.act(n); if (a.tear > 0) a.tear = 1.2; } return !!n; },
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
-      gl.setAnimationLoop(null); sizer.disconnect(); actors.forEach(a => a.dispose()); actors.clear();
+      gl.setAnimationLoop(null); sizer.disconnect(); skulls.length = 0; herd?.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; actors.forEach(a => a.dispose()); actors.clear();
       ground.geometry.dispose(); ground.material.dispose(); sun.dispose(); disc.dispose(); Object.values(discMat).forEach(m => m.dispose()); canvas.remove();
     },
   };
@@ -474,18 +553,20 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     const left = (stars.get(id) || 0) - performance.now(); stars.delete(id); if (left < 300) return;
     a.gild(left); a.dancing = true; a.loop(); Promise.resolve(loadDance(a.proto)).then(() => { if (!stopped && a.dancing) a.loop(); });
   }
+  // The figure it had before stays in its place until the new one is there: nothing blinks
+  const leaving = new Map(), leave = id => { const a = leaving.get(id); if (a) { leaving.delete(id); a.dispose(); scene.remove(a.group); } };
   async function add(u, still) {
-    let proto; try { proto = await getProto(u.key, u.load, u.scale, u.height); } catch (e) { return; } // portrait stays
+    let proto; try { proto = await getProto(u.key, u.load, u.scale, u.height); } catch (e) { leave(u.id); return; } // portrait stays
     if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
     const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still; a.grow = a.grown = u.grow || 1;
     if (u.form && !still) getProto(u.form.key, u.form.load, u.form.scale, u.form.height).then(p => { if (!stopped && actors.get(u.id) === a) a.setForm(p); }, () => {});
-    if (u.helper && !still) getProto(u.helper.key, u.helper.load, u.helper.scale, u.helper.height).then(p => { a.helper = p; }, () => {});
+    if (u.mount && !still) { const m = proto.more; if (m) { proto.more = null; proto.late = m(); } Promise.all([a.model.getObjectByName('Horse_all') ? null : getRig(u.mount), proto.late]).then(([rig]) => { if (!stopped && actors.get(u.id) === a) a.setMount(rig, u.mount); }, () => {}); }
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
-    a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
+    a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group); leave(u.id);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     if (!still && u.key.includes('wukong')) idle().then(() => { if (!stopped) a.ready6(); }); // his clones must not wait for the cast
     if (!still && !proto.warm) { proto.warm = []; idle().then(() => { if (stopped) return; const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
-    ready(u, a); if (stars.has(u.id)) shine(u.id, a);
+    ready(u, a); if (stars.has(u.id)) shine(u.id, a); if (u.line != null) a.glow(Infinity, u.line);
     if (u.tactician && proto.more) { const m = proto.more; proto.more = null; idle().then(m); }
     if (!still && proto.clips.short && proto.more) { const m = proto.more; proto.more = null; idle().then(m); } // the rest of its ability
     if (!still && proto.dance) setTimeout(() => { if (!stopped) Promise.resolve(loadDance(proto)).then(() => { if (a.dancing) a.loop(); }); }, 1500);

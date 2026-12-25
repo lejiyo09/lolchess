@@ -23,6 +23,7 @@ const PLAY = {
   jhin: { next: ['Attack4'] },
   jinx: { cast: ['Spell_Intro=.35', 'Spell_Loop~', 'Spell_Exit'] },
   'k-sante': { cast: ['Spell2_Enter=.25', 'Spell2_Dash:.4', '2Spell1A'] },
+  'k-sante-allout': { cast: ['Spell2_Enter_AllOut=.25', 'Spell2_Dash:.4', 'Spell1_A_AllOut'] },
   katarina: { cast: ['katarinaspell4:.45', 'katarinaattack2:.6'] }, // she twirls, then stabs
   kayle: { cast: ['kaylespell4', 'SpelltoIdle:.6'] },
   'lee-sin': { cast: ['AS_Spell4=.4', 'AS_Spell1=.4', 'AS_Spell3:.5', 'AS_Spell2:.4'] },
@@ -30,6 +31,7 @@ const PLAY = {
   malzahar: { cast: ['06spell4~'] },
   mel: { cast: ['RnBSpell'] },
   mordekaiser: { cast: ['Spell3Cast=1.6'] },
+  'nidalee-cougar': { cast: ['Spell2=.3', 'Spell2=.3', 'Spell2=.3', 'Spell2=.4'] }, // four pounces
   'nunu-and-willump': { cast: ['Spell2In'] },
   pyke: { cast: ['QuellerSpell4'] },
   qiyana: { cast: ['BaseSpell2'] },
