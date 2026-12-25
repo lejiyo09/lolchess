@@ -110,7 +110,7 @@
     aphelios: { passive: { chakram: { every: 4, max: 15, n: 0 } }, cast: [{ op: 'as', pct: 75, dur: 4 }, shot([D(1, 'tgt', P), { op: 'burst', k: 16, len: 3, wait: 0.4, ops: [D(2, 'tgt', { t: 'p', fx: 0 })] }], { sel: 'near3', fly: 0.3 })] },
     'dr-mundo': { passive: { pumped: { hp: 3000, pct: 25, n: 0 } }, cast: [{ op: 'hot', n: 1, dur: 5, total: true }, { op: 'zone', n: 2, sel: 'self2', dur: 5 }] },
     gwen: { lock: 0.8, passive: { onhit: { n: 0, t: 'm' }, onhit2: { n: 1, t: 'm', sel: 'cone2O' }, dashNew: true }, cast: [{ op: 'fx', k: 'scissors', sel: 'row', d: 0.6 }, at(0.6, [{ op: 'count', sel: 'row' }, D(3, 'row', { split: true, fx: 0 }), D(2, 'row'), { op: 'refund', sel: 'row', max: 1, v: 50 }])] },
-    janna: { cast: [shot([D(0)], { sel: 'near3', spd: 8 }), { op: 'every', k: 4, once: true, a: [{ op: 'fx', k: 'gale', d: 45 }, { op: 'dot', n: 1, sel: 'all', dur: 45 }], b: [] }] },
+    janna: { cast: [shot([D(0)], { sel: 'near3', fly: 0.7, gap: 0.2, k: 3, spread: true }), { op: 'every', k: 4, once: true, a: [{ op: 'fx', k: 'gale', d: 45 }, { op: 'dot', n: 1, sel: 'all', dur: 45 }], b: [] }] },
     'lee-sin': { cast: [{ op: 'combo', n0: 0, moves: [[D(1, 'others2', { mult: 0.4 }), D(1, 'tgt', { fx: 0 })], [D(2, 'others1', { mult: 0.5 }), D(2, 'tgt', { fx: 0 }), stun('tgt', 1, true)], [D(3, 'tgt', { markTrue: 4, fx: 'boom' })]] }] },
     'miss-fortune': { cast: [shot([D(0, 'tgt', { t: 'p', bounce: { n: 12, falloff: 0.3, min: 0.2 } })], { spd: 9 })] },
     // The claw drags the 4 closest of the enemies it hits to him; from the first cast on he slams instead of attacking
@@ -123,7 +123,7 @@
     taliyah: { cast: [{ op: 'every', k: 3, a: [D(1, 'line'), D(2, 'line', { pctHp: true, fx: 0 }), stun('line', 0.75, true), { op: 'through' }], b: [shot([D(0)], { k: 3, gap: 0.2, spd: 9 })] }] },
     teemo: { passive: { onhitDot: { n: 0, dur: 15 } }, cast: [shot([D(2, 'r3', { falloff: 20 }), { op: 'dot', n: 0, sel: 'r3', dur: 15, viral: true }], { spd: 6 })] },
     'twisted-fate': { cast: [{ op: 'next', k: 5, as: 100, ops: [shot([D(0)], { spd: 12 }), shot([D(1)], { sel: 'near2o', spd: 12 })] }] },
-    vi: { lock: 1.4, cast: [shield(0, 2), { op: 'shieldAllies', n: 1, k: 2, dur: 4 }, times(5, 0.25, [D(3, 'others2', P), D(2, 'tgt', { t: 'p', fx: 'slam' })])] },
+    vi: { lock: 2.6, cast: [shield(0, 2), { op: 'shieldAllies', n: 1, k: 2, dur: 4 }, times(5, 0.53, [D(3, 'others2', P), D(2, 'tgt', { t: 'p', fx: 'slam' })])] },
     vladimir: { passive: { vamp: 30, captDebuffed: true }, cast: [shot([D(0), capt('tgt', 3)], { sel: 'near3', spd: 10 }), { op: 'every', k: 5, a: [{ op: 'fx', k: 'chandelier', sel: 'r3', d: 1.2 }, at(1.2, [D(1, 'all', { falloff: 10, fx: 0 })])], b: [] }] },
     zeri: { lock: 1.4, cast: [times(6, 0.25, [{ op: 'laser', n: 0, t: 'p', pen: 35 }])] },
     'baron-nashor': { passive: { unstoppable: true }, cast: [stun('all', 1, true), D(0, 'all', { t: 'p', split: true }), D(1, 'all', { split: true })] }, // castBaronEnsemble in battle.js
