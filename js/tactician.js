@@ -39,7 +39,7 @@
     }
     g.putImageData(im, 0, 0); return sand = `url(${c.toDataURL('image/jpeg', .9)})`;
   }
-  if (window.requestIdleCallback) setTimeout(() => requestIdleCallback(clouds), 2500); // before the first portal opens
+  if (window.requestIdleCallback) setTimeout(() => requestIdleCallback(clouds, { timeout: 3000 }), 2500); // before the first portal opens
   /* A portal lying on the ground at [x, z]; opens at once, closes by itself after `stay` ms */
   function portal(into, view, [x, z], stay, r = R) {
     const n = document.createElement('i'), p = view.at(x, 0, z), a = view.at(x, 0, z + r).y, b = view.at(x, 0, z - r).y, w = 2 * r * p.scale; n.className = 'tac-portal';

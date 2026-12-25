@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { loadModel, loadClips, loadRig } from './skn.js';
 import { pickClips, repick } from './clips.js';
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { clone as cloneAll } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const HEX_T = 212 / 550, LEAP = 0.42; // seconds for one hex (550 units a second, as in js/battle.js) and for a dash of any length
@@ -17,7 +18,8 @@ const twin = c => { let t = twins.get(c); if (!t) twins.set(c, t = new THREE.Ani
 const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept ready; about 6 MB each
 const protos = new Map(); // key → Promise<proto>, oldest first
 let renderer = null, active = null, quality = 1, raised = 0; // starts without the extra dots; a device that runs freely gets them within a few seconds
-try { const [q, at] = (localStorage.getItem('tftLab19.3dq3') || '1:0').split(':'); if (Date.now() - at < 864e5) quality = Math.min(3, +q || 0), raised = quality ? 2 : 1; } catch (e) { /* storage blocked */ }
+try { const [q, at] = (localStorage.getItem('tftLab19.3dq3') || '1:0').split(':'); if (Date.now() - at < 864e5) quality = Math.min(4, +q || 0), raised = quality ? 2 : 1; } catch (e) { /* storage blocked */ }
+const lean = () => document.documentElement.classList.toggle('lean', quality > 2); lean();
 // More picture dots than the screen has keep the small figures crisp; a device that cannot keep up steps down by itself (ease)
 const ratio = () => { const d = window.devicePixelRatio || 1; return quality ? Math.max(1, Math.min(2, d) * (quality > 1 ? 0.8 : 0.9)) : Math.min(2, Math.max(1.6, d)); };
 
@@ -75,11 +77,21 @@ async function loadProto(url, scale = 1, height = 0, id = '') {
   const more = () => Promise.all(['.more', '.dance'].filter(x => also.includes(x)).map(x => loadClips(url, x).then(l => l.forEach(c => { named[c.name] = c; })).catch(() => {}))).then(() => repick(clips, Object.values(named), id));
   return { root, clips, dance, named, more, gait: gltf.gait, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
 }
+/* On a slow device a figure is drawn with fewer triangles: corners are left out only where that moves the surface by less than half a hundredth of its size, which is less than one dot on the screen.
+   All copies of a figure share the list of corners, so those already standing there change along */
+const thin = async p => {
+  if (p.thinned) return; p.thinned = true; await MeshoptSimplifier.ready; const l = []; p.root.traverse(o => { if (o.isMesh) l.push(o.geometry); });
+  for (const g of new Set(l)) {
+    const v = g.attributes.position, uv = g.attributes.uv, ix = g.index; if (!ix || ix.count < 900 || g.groups.length > 1) continue; const n = v.count, P = new Float32Array(n * 3), T = new Float32Array(n * 2), I = new Uint32Array(ix.count);
+    for (let i = 0; i < n; i++) { P[i * 3] = v.getX(i); P[i * 3 + 1] = v.getY(i); P[i * 3 + 2] = v.getZ(i); if (uv) { T[i * 2] = uv.getX(i); T[i * 2 + 1] = uv.getY(i); } } for (let i = 0; i < I.length; i++) I[i] = ix.getX(i);
+    try { const [r] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, T, 2, [.5, .5], null, 3, .005); if (r.length > 2 && r.length < I.length * .9) g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(r) : r, 1)); } catch (e) { /* stays as it is */ }
+  }
+};
 function getProto(key, load, scale, height) {
   let p = protos.get(key);
   if (p) protos.delete(key);
   else {
-    p = (async () => { const { url, release } = await load(); try { return await loadProto(url, scale, height, key.match(/([\w-]+)(?:\.glb[^/]*)?$/)?.[1]); } finally { release?.(); } })();
+    p = (async () => { const { url, release } = await load(); try { const r = await loadProto(url, scale, height, key.match(/([\w-]+)(?:\.glb[^/]*)?$/)?.[1]); if (quality > 1) await thin(r); return r; } finally { release?.(); } })();
     p.catch(() => protos.delete(key));
   }
   protos.set(key, p);
@@ -430,6 +442,7 @@ let warming = 0;
 window.TFT_BATTLE_WARM = async function warm(list) {
   const turn = ++warming;
   for (const u of list.slice(0, CACHE_MAX - 14)) {
+    while (window.TL?.current === 'sim' && window.TL.state?.sim?.phase === 'combat' && turn === warming) await new Promise(ok => setTimeout(ok, 500)); // not while a fight runs
     if (turn !== warming) return; if (protos.has(u.key)) continue;
     await idle(); if (turn !== warming) return;
     try { const p = await getProto(u.key, u.load, u.scale, u.height); if (renderer) { await idle(); p.root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map) renderer.initTexture(m.map); }); } } catch (e) { /* its portrait stays */ }
@@ -441,12 +454,13 @@ window.TFT_BATTLE_WARM = async function warm(list) {
    frame(positions, events, speed): positions = [[id, x, z, alive]] in hex widths (the unit's feet). view: from TL.arena.view() */
 window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, onMove } = {}) {
   active?.fail(); // whoever drew before shows its portraits again and reopens by itself
+  if (renderer && !units.length && renderer.fine !== (quality < 4)) { const old = renderer; renderer = null; old.dispose(); old.forceContextLoss(); } // smoothed edges are settled when a drawing surface is made; a new one takes a moment, so not when a fight begins
   if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.debug.checkShaderErrors = false; // asking makes the page wait for the graphics driver
+    renderer = new THREE.WebGLRenderer({ antialias: quality < 4, alpha: true, powerPreference: 'high-performance' });
+    renderer.fine = quality < 4; const mine = renderer; renderer.debug.checkShaderErrors = false; // asking makes the page wait for the graphics driver
     renderer.setPixelRatio(ratio()); renderer.shadowMap.autoUpdate = false;
     renderer.domElement.className = 'ar-3d'; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.domElement.addEventListener('webglcontextlost', () => { const a = active; renderer = null; protos.clear(); a?.fail(); });
+    renderer.domElement.addEventListener('webglcontextlost', () => { if (renderer !== mine) return; const a = active; renderer = null; protos.clear(); a?.fail(); });
   }
   const gl = renderer, canvas = gl.domElement; field.appendChild(canvas);
   const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x8888aa, 2.5));
@@ -521,14 +535,15 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   const gallop = dt => { if (!herd) return; herd.t += dt; herd.g.position.z = herd.dir * herd.t * RUSH; herd.gang.forEach(x => { x.mixer.update(dt); x.m.updateMatrixWorld(true); }); if (herd.t * RUSH > 23) { herd.g.removeFromParent(); herd.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; } };
   const party = () => actors.forEach(a => { if (a.alive && !a.still && !a.dancing) { a.dancing = true; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
   /* On a slow device the figures never get fewer dots than the screen shows (they looked hazy): the extra dots go first, then the fine shadow map, then every third frame is enough for
-     shadows. Judged by the middle one of the times between frames, so that a hitch while something loads does not count, twice in a row; a device that then runs freely gets one step back */
-  let slow = 0, free = 0; const gaps = []; const step = q => {
-    quality = q; settle = 1; slow = free = 0; try { localStorage.setItem('tftLab19.3dq3', q + ':' + Date.now()); } catch (e) { /* storage blocked */ }
+     shadows, and last, from the next field on, the smoothing of the edges, which costs a third of a picture. Judged by the middle one of the times between frames, so that a hitch while something loads does not count, twice in a row; a device that then runs freely gets one step back */
+  let slow = 0, free = 0, spent = 0; const gaps = []; const step = q => {
+    quality = q; settle = 1; slow = free = 0; try { localStorage.setItem('tftLab19.3dq3', q + ':' + Date.now()); } catch (e) { /* storage blocked */ } lean();
+    if (q > 1) protos.forEach(p => p.then(thin, () => {}));
     const m = q > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; } gl.setPixelRatio(ratio()); W = 0;
   };
   const ease = dt => {
-    if (dt > 0.4) return; gaps.push(dt); if (gaps.length < 40) return; const mid = gaps.sort((a, b) => a - b)[20]; gaps.length = 0; if (settle > 0) { settle--; return; }
-    if (mid > 1 / 48) { free = 0; if (++slow > 1 && quality < 3) { if (raised) raised = 2; step(mid > 1 / 24 ? 3 : quality + 1); } return; } slow = 0;
+    if (dt > 0.4) return; gaps.push(dt); spent += dt; if (gaps.length < 40 && (spent < 1.5 || gaps.length < 9)) return; const mid = gaps.sort((a, b) => a - b)[gaps.length >> 1]; gaps.length = spent = 0; if (settle > 0) { settle--; return; }
+    if (mid > 1 / 48) { free = 0; if (++slow > 1 && quality < (mid > 1 / 24 ? 4 : 3)) { if (raised) raised = 2; step(mid > 1 / 24 ? Math.max(3, quality + 1) : quality + 1); } return; } slow = 0;
     if (quality && mid < 1 / 55 && raised < 1 && ++free > 5) { raised = 1; step(quality - 1); }
   };
   let settle = 1, turn = 0; const sizer = new ResizeObserver(() => { fit = true; }); let fit = true; sizer.observe(field);

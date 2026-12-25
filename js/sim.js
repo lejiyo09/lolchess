@@ -2079,7 +2079,19 @@
   }
   /* The running fight can be played out again with an item put on in the middle: same boards, same seed */
   let bout = null;
-  function playOut(mine, theirs, opts) { bout = { r: rid(), mine: TL.clone(mine), theirs: TL.clone(theirs), opts, seed: TL.rand(2 ** 31), equips: [] }; return replay(); }
+  function playOut(mine, theirs, opts) {
+    bout = { r: rid(), mine: TL.clone(mine), theirs: TL.clone(theirs), opts, seed: TL.rand(2 ** 31), equips: [] }; const g = guess; guess = null;
+    if (!g?.res || g.run !== TL.battle.run || g.sig !== JSON.stringify([mine, theirs, opts])) return replay(); bout.seed = g.seed; return g.res;
+  }
+  /* The player's next fight is worked out on a second thread (js/ahead.js) whenever the boards have stood still for a moment. It counts only if nothing changed until the fight begins */
+  let guess = null, guessing = 0;
+  function guessFight() {
+    clearTimeout(guessing); guessing = setTimeout(() => {
+      const s = S(), ob = s?.bots?.[s.nextOpp]; if (!s || mpOn() || s.phase !== 'planning' || s.combatMode !== 'battle' || !ob?.alive || !s.board.length || E.roundType(s.stage, s.round) !== 'pvp' || !TL.ahead?.on) return;
+      const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1; let a; try { a = TL.battle.seeded(seed, () => [battleBoard(s.board), botBoard(ob), { pBuffs: augBuffs(s.augments), pLevel: s.level, eBuffs: augBuffs(ob.augs), eLevel: ob.level, ...myBattleOpts() }]); } catch (e) { return; }
+      const sig = JSON.stringify(a); if (guess?.sig === sig) return; const g = guess = { sig, seed, run: TL.battle.run }; TL.ahead.ask(seed, ...a).then(res => { g.res = res; });
+    }, 350);
+  }
   const replay = () => TL.battle.seeded(bout.seed, () => TL.battle.run(TL.clone(bout.mine), TL.clone(bout.theirs), { ...bout.opts, equips: bout.equips }));
   function wearNow(u, was) { // → true when the fight on screen goes on with the item
     const s = S(), pb = s.pendingBattle; if (s.phase !== 'combat' || !pb || pb.mp || !bout || bout.r !== rid() || !livePlayer || livePlayer.over()) return false;
@@ -2243,12 +2255,12 @@
   /* The other players' fights are worked out while the player plans, one at a time when the page has nothing to do; worked out all at once when the player's own fight ended,
      they held the picture up at that moment. Used only if nobody's board, level or augments changed since */
   let ahead = null;
-  const duelOf = (a, b) => { const s = S(), A = botBoard(a), B = botBoard(b); return { sig: JSON.stringify([s.stage, s.round, s.collab || [], A, a.augs || [], a.level, B, b.augs || [], b.level]), run: () => TL.battle.run(A, B, { stage: s.stage, collab: s.collab || [], record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level }) }; };
+  const duelOf = (a, b) => { const s = S(), A = botBoard(a), B = botBoard(b); const o = { stage: s.stage, collab: s.collab || [], record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level }; return { args: [A, B, o], sig: JSON.stringify([s.stage, s.round, s.collab || [], A, a.augs || [], a.level, B, b.augs || [], b.level]), run: () => TL.battle.run(A, B, o) }; };
   function foresee() {
     const s = S(), skip = s.nextOpp; ahead = null; if (mpOn() || s.phase !== 'planning' || skip == null || E.roundType(s.stage, s.round) !== 'pvp' || !window.TL.battle || !window.requestIdleCallback || !decks().length) return;
     const own = {}, me = ahead = { s, r: rid(), skip }, die = () => crypto.getRandomValues(new Uint32Array(1))[0] >>> 1; // its own dice: a seeded game is not disturbed
     TL.battle.seeded(die(), () => { me.idx = TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip)); const last = me.idx[me.idx.length - 1]; if (me.idx.length % 2) me.ghost = TL.pick(s.bots.map((x, i) => i).filter(i => i !== last && s.bots[i].alive)) ?? last; }); me.fights = {};
-    const go = k => requestIdleCallback(d => { if (ahead !== me || S() !== s || rid() !== me.r || s.phase !== 'planning' || k >= me.idx.length) return; if (d.timeRemaining() < 6 && !d.didTimeout) return go(k); const f = duelOf(s.bots[me.idx[k]], s.bots[me.idx[k + 1] ?? me.ghost]); me.fights[k] = { sig: f.sig, res: TL.battle.seeded(die(), f.run) }; go(k + 2); }, { timeout: 4000 });
+    const go = k => requestIdleCallback(d => { if (ahead !== me || S() !== s || rid() !== me.r || s.phase !== 'planning' || k >= me.idx.length) return; if (d.timeRemaining() < 6 && !d.didTimeout) return go(k); const f = duelOf(s.bots[me.idx[k]], s.bots[me.idx[k + 1] ?? me.ghost]); const seed = die(), put = res => { me.fights[k] = { sig: f.sig, res: res || TL.battle.seeded(seed, f.run) }; go(k + 2); }; if (TL.ahead?.on) TL.ahead.ask(seed, ...f.args).then(put); else put(); }, { timeout: 4000 });
     setTimeout(() => go(0), 1500); // after the redraw of the new round
   }
   function botsCombat(skip) {
@@ -2638,7 +2650,7 @@
     const el = TL.$('#view-sim');
     document.body.classList.toggle('sim-imm', !!S() && simImm() && TL.current === 'sim');
     if (!S()) { TL.ingame.closeHome(); TL.preload.start(); return renderStart(el); }
-    TL.preload.start(); queueMicrotask(() => { const s = S(); if (s && TL.current === 'sim') TL.preload.near(s, s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve' ? pveBoard() : []); });
+    TL.preload.start(); guessFight(); queueMicrotask(() => { const s = S(); if (s && TL.current === 'sim') TL.preload.near(s, s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve' ? pveBoard() : []); });
     const s = S(); const R = TL.data.rules();
     // Refresh stale saved offers after a data update; never show a disabled or wrong-round augment.
     if (s.phase === 'augment') {
