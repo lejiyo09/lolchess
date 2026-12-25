@@ -604,6 +604,7 @@
 
     /* ---------- shapes, movement and timing of abilities ---------- */
     const RIM = [[4.25, -3.62], [-1.98, 2.2], [8.59, 3.86], [7.78, 8.17], [.78, -1.85], [7.63, -2.18]]; // where Zeri's shades stand, measured in Riot's video NCaLi3NL4Cw through the arena's camera
+    const ROUND = [2, 3, 1, 4, 0, 5]; // the way she runs past them: the right side first, then the front (BV1YkkHzGERo 0:38.2)
     const LINE_W = 0.56, px = h => ({ x: h.c + (h.r & 1 ? 0.5 : 0), y: h.r * 0.8660254 }); // board plane, 1 = one hex
     const fx = (kind, u, o) => { if (rec) ev.push(['v', kind, u.id, o]); };
     const xy = h => { const q = h.x != null ? h : px(h); return [+q.x.toFixed(2), +q.y.toFixed(2)]; };
@@ -626,12 +627,13 @@
     function pull(u, v) { if (unstoppable(v) || dist(u, v) <= 1) return; place(v, freeHex(h => dist(h, u) < dist(v, u), h => dist(h, u) * 3 + dist(h, v) * 0.5), 'pulled'); v.atkCd = Math.max(v.atkCd, 0.4); }
     function push(u, v, n) { if (unstoppable(v)) return; const a = u.aim || aimAt(u, v), d0 = rel(a, v).d; place(v, freeHex(h => dist(h, v) <= n && rel(a, h).d > d0 + 0.3, h => { const q = rel(a, h); return Math.abs(q.d - d0 - n) + q.w * 1.5; }), 'pulled'); }
     const isPainted = v => { const P = SIDE[v.side === 'P' ? 'E' : 'P'].paint; return !!P && (P.units.has(v.id) || P.hexes.has(v.r * 7 + v.c)); };
+    const xTurn = (u, C) => { const a = px(u), b = px(C), x = b.x - a.x, y = b.y - a.y; return Math.hypot(x, y) < 0.1 ? 0 : Math.atan2(y, x); }; // the X stands at 45° to the way Pyke faces (BV12yCYzYE6Y 1:13.6)
     const shapeOf = (u, T, sel) => { let m; // what the ground effect of a selection looks like
       const C = T || (u.aim && u.aim.hex), a = u.aim || (T && aimAt(u, T));
       if ((m = sel.match(/^line(\d+)?(?:w([\d.]+))?/)) && a) { const dx = a.t.x - a.o.x, dy = a.t.y - a.o.y, L = Math.hypot(dx, dy) || 1, n = Math.min(+(m[1] || 9) + 0.5, 9); return ['line', { p: xy(a.o), q: xy({ x: a.o.x + dx / L * n, y: a.o.y + dy / L * n }), w: +(m[2] || LINE_W) }]; }
       if ((m = sel.match(/^cone(\d)?|^semi/)) && a) return ['cone', { p: xy(a.o), q: xy(a.t), r: m[0] === 'semi' ? 1.5 : +(m[1] || 2) + 0.4, deg: m[0] === 'semi' ? 95 : 36 }];
       if (sel === 'row' && C) return ['line', { p: [-0.6, +px(C).y.toFixed(2)], q: [7.1, +px(C).y.toFixed(2)], w: 0.5 }];
-      if (sel === 'xO' && C) return ['cross', { p: xy(C), r: 3 }];
+      if (sel === 'xO' && C) return ['cross', { p: xy(C), r: 3, g: xTurn(u, C) }];
       if ((sel === 'adj' || /^(r|others)\d$/.test(sel)) && C) return ['ring', { p: xy(C), r: sel === 'adj' ? 1.4 : +sel.slice(-1) + 0.4 }];
       if (/^self\d$/.test(sel)) return ['ring', { p: xy(u), r: +sel[4] + 0.4 }];
       return null; };
@@ -658,7 +660,7 @@
       if ((m = s.match(/^cone(\d)?(O)?$/))) return inCone(u, T, +(m[1] || 2), 36).filter(v => !m[2] || v !== T);
       if (s === 'semiO') return inCone(u, T, 1, 95).filter(v => v !== T);
       if (s === 'row') return C ? F.filter(v => v.r === C.r) : [];
-      if (s === 'xO') return C ? F.filter(v => { if (v === T) return false; const a = cube(v.r, v.c), b = cube(C.r, C.c); return v.r !== C.r && (a[0] === b[0] || a[2] === b[2]) && dist(v, C) <= 4; }) : [];
+      if (s === 'xO') { if (!C) return []; const o = px(C), g = xTurn(u, C) + Math.PI / 4; return F.filter(v => { if (v === T) return false; const b = px(v), X = b.x - o.x, Y = b.y - o.y, m = X * Math.cos(g) + Y * Math.sin(g), n = Y * Math.cos(g) - X * Math.sin(g); return Math.min(Math.abs(m), Math.abs(n)) < 0.55 && Math.max(Math.abs(m), Math.abs(n)) <= 4.2; }); }
       if (s === 'firstFar' || s === 'firstTop') { const e = pick(u, T, s === 'firstFar' ? 'far' : 'top')[0]; return e ? inLine(u, e, 14, LINE_W, { o: px(u), t: px(e) }).slice(0, 1) : []; } // first enemy on the way
       if (s === 'line2hp') return inLine(u, T, 12, LINE_W).sort((a, b) => b.hp - a.hp).slice(0, 2);
       if (s === 'lineRest') { const h = u.aim?.top || []; return inLine(u, T, 12, LINE_W).filter(v => !h.includes(v)); }
@@ -790,6 +792,7 @@
           case 'gold': stats[u.side].augGold += o.v; break;
           case 'refreshAs': if ((u.atList || []).some(x => x.done)) { (u.temps || []).filter(x => x.key === 'asB' && x.decay).forEach(x => { u.asB += x.v - x.cur; x.cur = x.v; x.until = t + x.dur; }); if (!(u.temps || []).some(x => x.key === 'asB' && x.decay)) temp(u, 'asB', o.pct, o.dur, true); setAs(u); } break;
           /* Zeri: she stays on her hex; a shade of her shoots from the rim of the arena, each time from another side, through the target and a little further (Riot's own video of the Goth trait, NCaLi3NL4Cw) */
+          case 'rim': { const V = T?.alive ? T : foes(u)[0]; if (V) fx('rim', u, { to: V.id, q: xy(V), n: ROUND, pts: ROUND.map(i => RIM[i]).map(([x, y]) => u.side === 'P' ? [x, y] : [+(6.5 - x).toFixed(2), +(6.06 - y).toFixed(2)]), g: o.g, w: o.w }); break; }
           case 'laser': { const V = T?.alive ? T : foes(u).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (!V) break; const [x, y] = RIM[(u.rim = (u.rim ?? -1) + 1) % 6], p = u.side === 'P' ? { x, y } : { x: 6.5 - x, y: 6.06 - y }, c = px(V), a = { o: p, t: c }, L = Math.hypot(c.x - p.x, c.y - p.y) || 1, far = L + 1.7, H = inLine(u, V, far - .45, LINE_W, a);
             fx('line', u, { p: xy(p), q: xy({ x: p.x + (c.x - p.x) / L * far, y: p.y + (c.y - p.y) / L * far }), w: LINE_W, ids: H.map(v => v.id), rim: 1 }); plan(.16, u, [{ ...o, op: 'beam', H }], V); break; }
           case 'beam': u.penNow = o.pen; o.H.forEach(v => { if (v.alive) hit(u, v, NV(u, o.n), 'physical', true); }); u.penNow = 0; break;
@@ -1056,7 +1059,7 @@
           if (z.heal != null) allies(u).forEach(a => { if (a !== u && dist(a, z.at || u) <= z.rad) heal(a, NV(u, z.heal)); }); // "allies within the field heal"
           L.forEach(e => { if (z.capt && e.maxHp < u.maxHp) captivate(u, e, 1.2); hit(u, e, v, dtype(u, z), true, true); }); });
         if (u.rw) { u.rw = u.rw.filter(x => { heal(u, x.v); return --x.k > 0; }); } // Ekko: 35% of the damage taken comes back over 4 seconds
-        if (u.pump) { const on = u.maxHp >= u.pump.hp; if (on && !u.pump.on) { u.pump.on = true; u.maxHp *= 1 + u.pump.pct / 100; u.hp *= 1 + u.pump.pct / 100; fx('haste', u, { d: 2 }); } }
+        if (u.pump) { const on = u.maxHp >= u.pump.hp; if (on && !u.pump.on) { u.pump.on = true; u.maxHp *= 1 + u.pump.pct / 100; u.hp *= 1 + u.pump.pct / 100; if (rec) ev.push(['v', 'form', u.id, { k: 1, calm: 1 }]); fx('haste', u, { d: 2 }); } }
         if (u.discs && u.discs.length) u.mr = Math.max(0, u.mr - 1);
         if (u.tick && sec % u.tick.every === 0) { if (u.tick.cast) { const tg = u.target && u.target.alive ? u.target : pickTarget(u); if (tg) { u.target = tg; cast(u); } } else exec(u, u.tick.ops.map(o => o.op === 'dmg' && u.tickMult ? { ...o, mult: (o.mult || 1) * u.tickMult } : o), u.target); }
         if (u.drain) { direct(u, u, u.maxHp * u.drain / 100); if (!u.alive) return; }

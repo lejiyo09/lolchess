@@ -403,7 +403,7 @@
     }
     return {
       frame(f, sp) {
-        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; p.sh = sh; at[id] = p;
+        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; if (!al) p.fell = at[id]?.dead ? at[id].fell : performance.now(); p.sh = sh; at[id] = p;
           if (p.dead && red[id] && U[id]?.champ) { const [when, by] = red[id]; delete red[id]; if (now - when < .4) { let k = list.find(x => x.kind === 'cards'); if (!k) { add('cards', by, { fell: [] }); k = list.find(x => x.kind === 'cards'); } if (k) k.fell.push([U[id].champ, p[0], p[1], now]); } } });
         const won = list.find(x => x.kind === 'cards' && x.go == null); if (won && f.u.every(([id, , , , , , al]) => !al || U[id]?.side === U[won.u].side)) won.go = now + 4;
         if (sp > 8) return;
@@ -416,7 +416,8 @@
           else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; const up = e[3], ch = U[e[1]].champ; if (ch === 'gnar' && up) return; /* his third attack is the boulder alone */ if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, up, n: casts[e[1]] || 0, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); if (far && painted(ch, 'h') || system(e[1], 'bahit')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); add('strike', e[1], { to: e[2], up, wait: far ? 0.2 : 0.06 }); }
         });
       },
-      end() { const k = list.filter(x => x.kind === 'cards' || x.kind === 'aura' && U[x.u]?.champ === 'twisted-fate'); if (!k.some(x => x.kind === 'cards')) return this.clear(); list.length = 0; list.push(...k); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }, // the fight is over: only the cards of a 3-star Twisted Fate go on
+      end() { // the fight is over: what is under way runs out (the balls of a 3-star Miss Fortune bounce on), what is worn or lasts goes with it; only a 3-star Twisted Fate keeps his aura
+        const tf = list.some(x => x.kind === 'cards'), k = list.filter(x => x.kind === 'cards' || (x.kind === 'aura' ? tf && U[x.u]?.champ === 'twisted-fate' : x.t0 + x.life - now < 5.5 && x.kind !== 'mist')); if (!k.length) return this.clear(); list.length = 0; list.push(...k); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } },
       clear() { stop = true; cancelAnimationFrame(raf); layers.forEach(g => g.canvas.remove()); V?.clear(); },
       count: () => list.length,
     };

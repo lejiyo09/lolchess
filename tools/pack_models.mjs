@@ -28,6 +28,7 @@ const inv = m => { // Gauss-Jordan, column-major
    and draws each figure once or twice instead of up to nine times. Bones that move nothing go. Quantized parts each have a space of their own, hidden in their
    inverse bind matrices; a bone two parts share tells how the spaces relate. */
 const EXTRA = { 'champions/rell': { bones: /^H_(Spine[123]|Pelvis|Rump_Helper|Tail[1-6]|[LR]_(Hip|Back_KneeLower|Back_Foot|Back_Toe|Clavicle|Shoulder|Elbow|Front_KneeLower|Front_Foot|Front_Toe)|Neck[12]?|Head|Chest|Saddle|UnderSaddle)$/, clips: /RnB(Idle|AutoAttack1|Gallop|Dance1|Mounted\w+|Spell1|Spell2\w+)$/, apart: { Armor: /^Armor_/, Horse: /^Horse/ } },
+  'champions/dr-mundo-pumped': { drop: /^(Phone|Weapon)$/ }, // Pumped Up: the shirt and the golden case; the trousers (Body) belong to both. The upper half of the suit is not in that file, so the suit is packed from another one
   'champions/kayn-assassin': { drop: /_Base|_Fx$|^Flipbook/ }, // the file holds the ordinary Kayn as well, and the blur of a blow
   'champions/teemo': { apart: { Mushroom: /^Mushroom$/ } }, // lies at his feet while he casts, then flies
   'champions/k-sante': { apart: { Blades: /Weapon/ } },

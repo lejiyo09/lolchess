@@ -15,6 +15,7 @@
 "champions/briar": {"height":1.8089,"width":1.1885,"floor":0.007,"cx":0.0096,"cz":0.0744},
 "champions/camille": {"height":2.0087,"width":0.5487,"floor":0.0565,"cx":0.0417,"cz":0.1038},
 "champions/dr-mundo": {"height":2.7383,"width":2.2813,"floor":0.0065,"cx":0.2575,"cz":-0.5051},
+"champions/dr-mundo-pumped": {"height":2.7383,"width":2.2813,"floor":0.0065,"cx":0.2575,"cz":-0.5051},
 "champions/draven": {"height":1.8361,"width":2.2274,"floor":0.0034,"cx":0.0803,"cz":0.0462},
 "champions/ekko": {"height":1.3479,"width":1.4366,"floor":0.0059,"cx":-0.0332,"cz":0.0495},
 "champions/elise": {"height":1.9094,"width":0.9435,"floor":0.0722,"cx":0.0123,"cz":-0.0875},

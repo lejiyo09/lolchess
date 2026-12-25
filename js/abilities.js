@@ -116,19 +116,19 @@
     // The claw drags the 4 closest of the enemies it hits to him; from the first cast on he slams instead of attacking
     mordekaiser: { lock: 0.9, cast: [{ op: 'dr', pct: 40, dur: 0.75 }, { op: 'fx', k: 'claw', sel: 'line9w1.5', d: 0.9 }, at(0.4, [D(0, 'line9w1.5', { closest: { k: 4, pct: 25 }, fx: 0 }), { op: 'pull', sel: 'line9w1.5', k: 4 }]),
       { op: 'first', a: [{ op: 'vamp', pct: 20 }, { op: 'range', k: 1, dur: 0 }, { op: 'replaceAtk', ops: [D(2, 'others2', { fx: 'slam' }), D(1, 'tgt', { fx: 'mace' })] }], b: [] }] },
-    nidalee: { lock: 1.3, cast: [{ op: 'hpCheck', above: 75, a: [times(4, 0.3, [{ op: 'dash', hop: true }, D(0)], { ramp: 0.4 })], b: [heal(1), shot([D(2)], { spd: 12 }), at(1, [D(3, 'adj'), { op: 'fx', k: 'flowers', sel: 'adj' }], true)] }] },
+    nidalee: { lock: 2, cast: [{ op: 'hpCheck', above: 75, a: [times(4, 0.5, [{ op: 'dash', hop: true }, D(0)], { ramp: 0.4 })], b: [heal(1), shot([D(2)], { spd: 12 }), at(1, [D(3, 'adj'), { op: 'fx', k: 'flowers', sel: 'adj' }], true)] }] },
     'nunu-and-willump': { passive: { manaRegen: 10, ball: { n: 0 } }, cast: [{ op: 'ballUp', pct: 30 }] }, // disco ball rolls into enemies (battle.js)
-    pyke: { passive: { pyke: true }, cast: [D(2, 'xO', P), D(1, 'tgt', { t: 'p', fx: 0 }), { op: 'fx', k: 'cross', sel: 'xO' }, { op: 'execute', n: 3 }] },
+    pyke: { lock: 0.9, passive: { pyke: true }, cast: [{ op: 'fx', k: 'cross', sel: 'xO' }, at(0.55, [D(2, 'xO', P), D(1, 'tgt', { t: 'p', fx: 0 }), { op: 'execute', n: 3 }], true)] },
     rell: { cast: [{ op: 'ifFlag', f: 'mounted', a: [{ op: 'fx', k: 'herd', star: 3 }, { op: 'dash', hop: true }, D(3, 'r2', { split: true }), D(2, 'tgt', { fx: 0 })], b: [shield(0), { op: 'zone', n: 1, sel: 'self3', dur: 4 }] }] }, // Beat Master: Metal Pony Club while mounted
     taliyah: { cast: [{ op: 'every', k: 3, a: [D(1, 'line'), D(2, 'line', { pctHp: true, fx: 0 }), stun('line', 0.75, true), { op: 'through' }], b: [shot([D(0)], { k: 3, gap: 0.2, spd: 9 })] }] },
     teemo: { passive: { onhitDot: { n: 0, dur: 15 } }, cast: [shot([D(2, 'r3', { falloff: 20 }), { op: 'dot', n: 0, sel: 'r3', dur: 15, viral: true }], { spd: 6 })] },
     'twisted-fate': { cast: [{ op: 'next', k: 5, as: 100, ops: [shot([D(0)], { spd: 12 }), shot([D(1)], { sel: 'near2o', spd: 12 })] }] },
     vi: { lock: 2.6, cast: [shield(0, 2), { op: 'shieldAllies', n: 1, k: 2, dur: 4 }, times(5, 0.53, [D(3, 'others2', P), D(2, 'tgt', { t: 'p', fx: 'slam' })])] },
     vladimir: { passive: { vamp: 30, captDebuffed: true }, cast: [shot([D(0), capt('tgt', 3)], { sel: 'near3', spd: 10 }), { op: 'every', k: 5, a: [{ op: 'fx', k: 'chandelier', sel: 'r3', d: 1.2 }, at(1.2, [D(1, 'all', { falloff: 10, fx: 0 })])], b: [] }] },
-    zeri: { lock: 1.4, cast: [times(6, 0.25, [{ op: 'laser', n: 0, t: 'p', pen: 35 }])] },
+    zeri: { lock: 1.4, cast: [{ op: 'rim', g: .2, w: 1.7 }, times(6, 0.25, [{ op: 'laser', n: 0, t: 'p', pen: 35 }], { wait: 1.7 })] },
     'baron-nashor': { passive: { unstoppable: true }, cast: [stun('all', 1, true), D(0, 'all', { t: 'p', split: true }), D(1, 'all', { split: true })] }, // castBaronEnsemble in battle.js
-    rakan: { lock: 0.8, cast: [dash(), shot([D(0)], { sel: 'adj', k: 8, gap: 0.05, spread: true, spd: 8 }), { op: 'mainOnly', ops: [stun('r2', 0.75, true), { op: 'fx', k: 'ring', sel: 'r2' }] }] },
-    smeech: { passive: { castEvery: 4, beats: [1, 4] }, lock: 1.1, cast: [shield(0, 3), D(1, 'self2', P), times(4, 0.2, [D(2, 'tgt', { t: 'p', beats: true })], { wait: 0.2 }), at(0.9, [{ op: 'call', f: 'spendBeats' }])] },
+    rakan: { lock: 0.9, cast: [dash(), { op: 'mainOnly', ops: [stun('r2', 0.75, true), { op: 'fx', k: 'ring', sel: 'r2' }] }, at(0.45, [shot([D(0)], { sel: 'adj', k: 8, gap: 0.03, spread: true, fly: 0.16 })])] },
+    smeech: { passive: { castEvery: 4, beats: [1, 4] }, lock: 2.5, cast: [shield(0, 3), { op: 'fx', k: 'start' }, at(0.45, [D(1, 'self2', P)], true), times(4, 0.47, [D(2, 'tgt', { t: 'p', beats: true })], { wait: 1 }), at(2.42, [{ op: 'call', f: 'spendBeats' }])] },
     sona: { passive: { noAttack: true, unstoppable: true, tick: { every: 3, ops: [{ op: 'mana', n: 0 }, shot([D(1, 'tgt', { sub: true })], { sel: 'near3', spd: 8 }), { op: 'shieldAllies', n: 2, k: 2, dur: 3 }] } }, cast: [{ op: 'fx', k: 'wave' }, D(3, 'all', { split: true, fx: 0 }), stun('all', 2), { op: 'shieldAllies', n: 4, k: 9, dur: 5, split: true }] },
   };
   ['sona-heartsteel', 'sona-ionic-spark', 'sona-k-da', 'sona-pentakill', 'sona-true-damage'].forEach(id => { S[id] = S.sona; });
