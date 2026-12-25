@@ -28,7 +28,7 @@
   // chan: a channel on one target, it breaks off the moment that target dies
   // lock: seconds the champion is busy casting (default 0.5)
   const S = {
-    elise: { cast: [{ op: 'fx', k: 'form' }, { op: 'first', a: [{ op: 'hpGain', n: 0 }], b: [heal(2)] }, shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', spd: 9 })] },
+    elise: { cast: [{ op: 'first', a: [{ op: 'form' }, { op: 'hpGain', n: 0 }], b: [heal(2)] }, shot([D(1), stun('tgt', 1.5)], { sel: 'firstTop', spd: 9 })] },
     gnar: { passive: { everyN: 3, ops: [shot([D(0, 'tgt', P)], { spd: 10 }), { op: 'as', pct: 9, dur: 0 }] } },
     katarina: { lock: 1, cast: [D(0, 'self1'), capt('self1', 8), at(0.75, [D(1), capt('tgt', 8)])] },
     kayn: { cast: [D(0, 'line2', P), { op: 'through', len: 2 }] },
@@ -95,7 +95,7 @@
     leona: { lock: 0.9, cast: [shield(0), times(7, 0.32, [D(1, 'randSelf2', { resist: 4, fx: 'sunbeam' })])] },
     locke: { lock: 1.15, passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'aimFar', sel: 'far4' }, times(3, 0.32, [D(1, 'line4', { nail: true })]), at(1.0, [{ op: 'dash', to: 'far4', hop: true }, D(2)])] },
     mel: { lock: 1.6, cast: [shot([D(0, 'tgt', { blues: true, fx: 0 })], { sel: 'near3', k: 30, gap: 0.05, spread: true, spd: 9 })] },
-    shyvana: { passive: { at: [{ pct: 70, ops: [{ op: 'hpGain', flat: 250 }, { op: 'as', pct: 150, dur: 0 }, { op: 'setEveryN', k: 3, ops: [D(0, 'adj', { sub: true }), { op: 'fx', k: 'boom', sel: 'adj' }] }] }] }, cast: [shield(1)] },
+    shyvana: { passive: { at: [{ pct: 70, ops: [{ op: 'form' }, { op: 'hpGain', flat: 250 }, { op: 'as', pct: 150, dur: 0 }, { op: 'setEveryN', k: 3, ops: [D(0, 'adj', { sub: true }), { op: 'fx', k: 'boom', sel: 'adj' }] }] }] }, cast: [shield(1)] },
     thresh: { passive: { captEvery: 6 }, cast: [heal(0), { op: 'drain', n: 1, sel: 'near3', dur: 3 }, { op: 'dr', pct: 15, dur: 3 }] },
     vayne: { passive: { tumble: { pct: 40 } }, cast: [{ op: 'tumble' }, { op: 'next', k: 3, as: 0, ops: [shot([D(0, 'tgt', { t: 'p', pctHpTrue: 1.5 })], { spd: 16 })] }] },
     wukong: { lock: 0.8, cast: [heal(0), { op: 'fx', k: 'clones', sel: 'self2' }, D(1, 'self2', { t: 'p', steal: 5, fx: 0 })] },
@@ -119,7 +119,7 @@
     nidalee: { lock: 1.3, cast: [{ op: 'hpCheck', above: 75, a: [times(4, 0.3, [{ op: 'dash', hop: true }, D(0)], { ramp: 0.4 })], b: [heal(1), shot([D(2)], { spd: 12 }), at(1, [D(3, 'adj'), { op: 'fx', k: 'flowers', sel: 'adj' }], true)] }] },
     'nunu-and-willump': { passive: { manaRegen: 10, ball: { n: 0 } }, cast: [{ op: 'ballUp', pct: 30 }] }, // disco ball rolls into enemies (battle.js)
     pyke: { passive: { pyke: true }, cast: [D(2, 'xO', P), D(1, 'tgt', { t: 'p', fx: 0 }), { op: 'fx', k: 'cross', sel: 'xO' }, { op: 'execute', n: 3 }] },
-    rell: { cast: [{ op: 'ifFlag', f: 'mounted', a: [{ op: 'dash', hop: true }, D(3, 'r2', { split: true }), D(2, 'tgt', { fx: 0 })], b: [shield(0), { op: 'zone', n: 1, sel: 'self3', dur: 4 }] }] }, // Beat Master: Metal Pony Club while mounted
+    rell: { cast: [{ op: 'ifFlag', f: 'mounted', a: [{ op: 'fx', k: 'herd', star: 3 }, { op: 'dash', hop: true }, D(3, 'r2', { split: true }), D(2, 'tgt', { fx: 0 })], b: [shield(0), { op: 'zone', n: 1, sel: 'self3', dur: 4 }] }] }, // Beat Master: Metal Pony Club while mounted
     taliyah: { cast: [{ op: 'every', k: 3, a: [D(1, 'line'), D(2, 'line', { pctHp: true, fx: 0 }), stun('line', 0.75, true), { op: 'through' }], b: [shot([D(0)], { k: 3, gap: 0.2, spd: 9 })] }] },
     teemo: { passive: { onhitDot: { n: 0, dur: 15 } }, cast: [shot([D(2, 'r3', { falloff: 20 }), { op: 'dot', n: 0, sel: 'r3', dur: 15, viral: true }], { spd: 6 })] },
     'twisted-fate': { cast: [{ op: 'next', k: 5, as: 100, ops: [shot([D(0)], { spd: 12 }), shot([D(1)], { sel: 'near2o', spd: 12 })] }] },

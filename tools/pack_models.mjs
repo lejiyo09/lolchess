@@ -12,23 +12,12 @@ import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { 
 const need = createRequire(path.join(process.cwd(), 'x.js')), use = n => import(pathToFileURL(need.resolve(n)).href);
 const { NodeIO, PropertyType } = await use('@gltf-transform/core'), { ALL_EXTENSIONS, EXTMeshoptCompression } = await use('@gltf-transform/extensions'), { prune, dedup } = await use('@gltf-transform/functions'), { MeshoptDecoder, MeshoptEncoder } = await use('meshoptimizer');
 const { pickClips, clipsOf } = await import('./model-viewer/clips.js');
+const { rows, near, lerp, thin } = await import('./thin.mjs');
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const [src, out, ...only] = process.argv.slice(2);
 const TOL = { translation: 4e-4, rotation: 1.1e-3, scale: 1e-3 }; // metres, quaternion parts, factor (values are also rounded to 1/2048 and 1/8192, which packs better): far below a pixel on the board
 
-const rows = a => { const out = [], n = a.getCount(); for (let i = 0; i < n; i++) out.push(a.getElement(i, [])); return out; };
-const near = (a, b, t) => a.every((v, i) => Math.abs(v - b[i]) <= t);
-const lerp = (a, b, k, quat) => { const s = quat && a.reduce((x, v, i) => x + v * b[i], 0) < 0 ? -1 : 1, r = a.map((v, i) => v + (s * b[i] - v) * k); if (!quat) return r; const l = Math.hypot(...r) || 1; return r.map(v => v / l); };
-function thin(t, v, tol, quat) { // greedy: the longest stretch whose inner keys all lie on the line
-  const T = [t[0]], V = [v[0]]; let from = 0;
-  for (let i = 2; i <= t.length; i++) {
-    let ok = i < t.length;
-    for (let k = from + 1; ok && k < i; k++) { const p = lerp(v[from], v[i], (t[k] - t[from]) / (t[i] - t[from]), quat); const q = quat && p.reduce((x, y, n) => x + y * v[k][n], 0) < 0 ? p.map(x => -x) : p; ok = near(q, v[k], tol); }
-    if (!ok) { from = i - 1; T.push(t[from]); V.push(v[from]); }
-  }
-  return [T, V];
-}
 const mul = (a, b) => Array.from({ length: 16 }, (_, i) => { const c = i >> 2, r = i & 3; return a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; });
 const inv = m => { // Gauss-Jordan, column-major
   const a = [0, 1, 2, 3].map(r => [0, 1, 2, 3, 4, 5, 6, 7].map(c => c < 4 ? m[c * 4 + r] : +(c - 4 === r)));
@@ -38,9 +27,12 @@ const inv = m => { // Gauss-Jordan, column-major
 /* One skeleton for the whole figure and one mesh per kind of material, where the file has a mesh and a skeleton for every part: the browser then works out
    and draws each figure once or twice instead of up to nine times. Bones that move nothing go. Quantized parts each have a space of their own, hidden in their
    inverse bind matrices; a bone two parts share tells how the spaces relate. */
-function join(doc) {
+const EXTRA = { 'champions/rell': { bones: /^H_(Spine[123]|Pelvis|Rump_Helper|Tail[1-6]|[LR]_(Hip|Back_KneeLower|Back_Foot|Back_Toe|Clavicle|Shoulder|Elbow|Front_KneeLower|Front_Foot|Front_Toe)|Neck[12]?|Head|Chest|Saddle|UnderSaddle)$/, clips: /RnB(Idle|AutoAttack1|Gallop|Dance1|Mounted\w+|Spell1|Spell2\w+)$/, apart: /^Armor_/ },
+  'champions/sett': { apart: /^Shirt$/, drop: /^Tear$/, solid: true } }; // the shirt is taken off when he becomes the Bias; Tear: the shreds of that moment. solid: the file calls everything see-through, which would draw the collar over his face
+function join(doc, id) {
+  if (EXTRA[id]?.solid) doc.getRoot().listMaterials().forEach(m => m.setAlphaMode('MASK').setAlphaCutoff(.3));
   const root = doc.getRoot(), buffer = root.listBuffers()[0], scene = root.listScenes()[0], parts = [];
-  for (const n of root.listNodes()) { const mesh = n.getMesh(), skin = n.getSkin(); if (!mesh) continue; if (!skin) throw new Error('mesh without skin');
+  for (const n of root.listNodes()) { const mesh = n.getMesh(), skin = n.getSkin(); if (!mesh || EXTRA[id]?.drop?.test(mesh.listPrimitives()[0].getMaterial()?.getName())) continue; if (!skin) throw new Error('mesh without skin');
     const ibm = rows(skin.getInverseBindMatrices()), joints = skin.listJoints(); for (const p of mesh.listPrimitives()) { if (p.getMode() !== 4 || p.listTargets().length) throw new Error('kind of mesh'); parts.push({ n, p, mesh, ibm: new Map(joints.map((j, i) => [j, ibm[i]])), joints }); } }
   const bodies = []; let left = parts.slice();
   while (left.length) {
@@ -60,17 +52,20 @@ function join(doc) {
     }
     const mid = lo.map((v, k) => (v + hi[k]) / 2), half = Math.max(...lo.map((v, k) => (hi[k] - v) / 2)) || 1, D = [half, 0, 0, 0, 0, half, 0, 0, 0, 0, half, 0, ...mid, 1];
     const skin = doc.createSkin().setInverseBindMatrices(acc(new Float32Array([...used.keys()].flatMap(j => mul(body.ibm.get(j), D))), 'MAT4')); used.forEach((_, j) => { skin.addJoint(j); for (let x = j; x; x = x.getParentNode()) needed.add(x); });
-    const kinds = new Map(); body.parts.forEach(x => { const m = x.p.getMaterial(), k = !m || /^(Body|Eyes)$/.test(m.getName()) && !m.getBaseColorTexture() ? parts.indexOf(x) : JSON.stringify([root.listTextures().indexOf(m.getBaseColorTexture()), m.getAlphaMode(), m.getAlphaCutoff(), m.getDoubleSided(), m.getBaseColorFactor(), m.listExtensions().map(e => e.extensionName), !!x.uv]); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(x); });
+    const kinds = new Map(); body.parts.forEach(x => { const m = x.p.getMaterial(), k = (EXTRA[id]?.apart?.test(m?.getName()) ? 'apart' : '') + (!m || /^(Body|Eyes)$/.test(m.getName()) && !m.getBaseColorTexture() ? parts.indexOf(x) : JSON.stringify([root.listTextures().indexOf(m.getBaseColorTexture()), m.getAlphaMode(), m.getAlphaCutoff(), m.getDoubleSided(), m.getBaseColorFactor(), m.listExtensions().map(e => e.extensionName), !!x.uv])); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(x); });
     for (const list of kinds.values()) {
       const idx = [], pos = [], uv = [], j = [], w = []; for (const x of list) { const at = pos.length; [...x.p.getIndices()?.getArray() || x.pos.keys()].forEach(i => idx.push(i + at)); for (const [a, b] of [[pos, x.pos], [uv, x.uv || []], [j, x.j], [w, x.w]]) b.forEach(v => a.push(v)); }
       const flat = uv.flat(), prim = doc.createPrimitive().setMaterial(list[0].p.getMaterial()).setIndices(acc(pos.length > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 'SCALAR'));
       prim.setAttribute('POSITION', acc(new Int16Array(pos.flatMap(v => v.map((c, k) => Math.round((c - mid[k]) / half * 32767)))), 'VEC3').setNormalized(true));
       if (uv.length) prim.setAttribute('TEXCOORD_0', flat.every(v => v >= 0 && v <= 1) ? acc(new Uint16Array(flat.map(v => Math.round(v * 65535))), 'VEC2').setNormalized(true) : acc(new Float32Array(flat), 'VEC2'));
       prim.setAttribute('JOINTS_0', acc(used.size > 255 ? new Uint16Array(j.flat()) : new Uint8Array(j.flat()), 'VEC4')); prim.setAttribute('WEIGHTS_0', acc(new Uint8Array(w.flatMap(v => { const s = v.reduce((a, b) => a + b, 0) || 1, q = v.map(x => Math.round(x / s * 255)); q[q.indexOf(Math.max(...q))] += 255 - q.reduce((a, b) => a + b, 0); return q; })), 'VEC4').setNormalized(true));
-      scene.addChild(doc.createNode(list[0].n.getName() + '_all').setMesh(doc.createMesh(list[0].mesh.getName()).addPrimitive(prim)).setSkin(skin)); prim.fresh = true;
+      scene.addChild(doc.createNode((EXTRA[id]?.apart?.test(list[0].p.getMaterial()?.getName()) ? 'Armor' : list[0].n.getName()) + '_all').setMesh(doc.createMesh(list[0].mesh.getName()).addPrimitive(prim)).setSkin(skin)); prim.fresh = true;
     }
   });
   const fresh = new Set(root.listNodes().filter(n => n.getMesh()?.listPrimitives()[0].fresh)); parts.forEach(x => { x.n.setMesh(null).setSkin(null); });
+  // Bones that carry something the file has no mesh for (Rell's horse, drawn from the client: js/cdragon-models.js). They stay, and move only in the clips that show it
+  const own = EXTRA[id], idle = new Set(); if (own?.bones) root.listNodes().filter(n => own.bones.test(n.getName())).forEach(n => { for (let x = n; x; x = x.getParentNode()) { if (!needed.has(x)) idle.add(x); needed.add(x); } });
+  if (own?.clips) root.listAnimations().filter(a => !own.clips.test(a.getName())).forEach(a => a.listChannels().forEach(c => { if (idle.has(c.getTargetNode())) { c.getSampler()?.dispose(); c.dispose(); } }));
   root.listAnimations().forEach(a => a.listChannels().forEach(c => { const n = c.getTargetNode(); if (!n || !needed.has(n)) { c.getSampler()?.dispose(); c.dispose(); } }));
   root.listNodes().forEach(n => { if (!needed.has(n) && !fresh.has(n)) n.dispose(); });
 }
@@ -78,7 +73,7 @@ const SIZES = JSON.parse(fs.readFileSync(new URL('./model-sizes.json', import.me
 async function pack(file) {
   const doc = await io.read(path.join(src, file)), root = doc.getRoot();
   if (file.startsWith('tacticians/')) root.listAnimations().filter(a => /recall|finisher|classroom|homeguard/i.test(a.getName())).forEach(a => { a.listChannels().forEach(c => c.dispose()); a.listSamplers().forEach(s => s.dispose()); a.dispose(); }); // never played here
-  const anims = root.listAnimations(), buffer = root.listBuffers()[0], length = new Map(anims.map(a => [a, Math.max(...a.listSamplers().map(s => s.getInput().getMax([])[0]))])); join(doc);
+  const anims = root.listAnimations(), buffer = root.listBuffers()[0], length = new Map(anims.map(a => [a, Math.max(...a.listSamplers().map(s => s.getInput().getMax([])[0]))])); join(doc, file.replace(/\.glb$/, ''));
   const tracks = [];
   anims.forEach(a => a.listChannels().forEach(c => { const s = c.getSampler(), path = c.getTargetPath(), quat = path === 'rotation'; if (!c.getTargetNode() || s.getInterpolation() !== 'LINEAR') return;
     const t = [...s.getInput().getArray()], v = rows(s.getOutput()); if (v.length !== t.length) throw new Error('keys'); tracks.push({ a, c, s, path, node: c.getTargetNode(), quat, t, v, still: v.every(x => near(x, v[0], TOL[path] / 3)) }); }));

@@ -1139,7 +1139,7 @@
   function battleBoard(B) { // board copy with the per-unit extras the battle engine reads (u.fx)
     syncHeartsteelBias(); const T = trk(); const mundo = (B || []).filter(u => u.champ === 'dr-mundo').sort((a, b) => b.star - a.star)[0];
     return (B || []).map(u => { const fx = {};
-      if (u.champ === 'twisted-fate' && B === S().board) fx.hand = (S().shop || []).map(id => typeof id === 'string' && TL.data.champ(id)?.cost).filter(Boolean); // the cards over his head: one for each champion in the shop as the fight starts
+      if (u.champ === 'twisted-fate' && B === S().board) fx.drawn = (S().shop || []).filter(id => typeof id === 'string' && TL.data.champ(id)); if (u.champ === 'twisted-fate' && B === S().board) fx.hand = (S().shop || []).map(id => typeof id === 'string' && TL.data.champ(id)?.cost).filter(Boolean); // the cards over his head: one for each champion in the shop as the fight starts
       if (u.contract) fx.contract = true; if (u.bias) fx.bias = true; if (u.gifts) fx.gifts = { ...u.gifts }; if (u.scroll) fx.scroll = u.scroll; if (u.noScoutStacks) fx.noScoutStacks = u.noScoutStacks;
       if (S().augFlags?.itsMeBaby && u.pos === 27) { fx.itsMeBaby = true; fx.itsMeKills = T.itsMeKills || 0; }
       if (u === mundo && T.mundoHp) fx.permHp = T.mundoHp; if (u.takedowns) fx.viego = u.takedowns; if (u.permAp) fx.permAp = u.permAp; if ((u.fame || 0) >= 175) fx.platinum = true;

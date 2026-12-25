@@ -26,7 +26,7 @@
     const units = [...shop, ...opp.map(u => u.champ), ...(s.board || []).map(u => u.champ), ...(s.bench || []).filter(Boolean).map(u => u.champ)].map(champ => ({ champ }));
     const word = [...monsters.map(m => m.name), ...units.map(u => u.champ)].join(); if (word === said) return; said = word;
     shop.slice().reverse().forEach(id => picture(TL.img.champSplash(id), false, true)); pump();
-    clearTimeout(timer); timer = setTimeout(() => TL.battle3d.warm([{ tactician: true }, ...monsters, ...units]), 60);
+    clearTimeout(timer); timer = setTimeout(() => TL.battle3d.warm([{ tactician: true }, ...monsters, ...units, ...units.filter(u => TL.battle3d.FORMS[u.champ]).map(u => ({ champ: TL.battle3d.FORMS[u.champ] }))]), 60);
   }
   /* Everything a game without internet needs: the app's own pictures, the models, and the pictures from Riot and CommunityDragon.
      all: also what only the collection shows (every arena). */
@@ -42,7 +42,7 @@
       const m = TL.cdragonModel?.(c.id); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); });
     { const m = TL.cdragonModel('meep'); add(m.base + m.skn, m.base + m.map, TL.img.item(TL.HORN), TL.img.INSTRUMENT); }
     (TL.data.items() || []).forEach(i => add(TL.img.item(i.id))); (TL.data.augs?.() || []).forEach(a => add(TL.img.aug(a.id)));
-    { const m = TL.cdragonModel('nidalee-cougar'); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); }
+    { const m = !TL.models.file('champions', 'nidalee-cougar') && TL.cdragonModel('nidalee-cougar'); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); }
     add(TL.img.TACICON, TL.tactician.face(), TL.img.tactician('1'), ...TL.tactician.list().map(TL.tactician.face), ...(TL.abilityFx?.ART || []), ...(TL.traitFx?.STAR_ART || []), ...(TL.mixer?.ART || []), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art(), ...(TL.arenaCast?.ART || []), ...(TL.vfx?.art?.() || []), ...(TL.traitOn?.ART || []));
     for (const st of ['current', 'upcoming', 'defeat', 'victory']) { ['minions', 'krugs', 'wolves', 'raptors', 'dragon', 'elder', 'herald', 'swords'].forEach(n => add(`${UX}stageicons/${n}${st}.png`));
       add(`${UX}stageicons/augment_${st === 'upcoming' ? 'up_coming' : st}.png`); if (st !== 'victory') add(`${UX}stageicons/draft${st}.png`); if (st !== 'defeat') add(`${UX}stageicons/encounter_${st}.png`); }
@@ -54,7 +54,7 @@
   const canKeep = () => location.protocol !== 'file:' && 'caches' in window && 'serviceWorker' in navigator;
   async function missing(all) { // → { total, todo }
     const have = new Set(); for (const k of (await caches.keys()).filter(k => /^tft-(lab|art|models)-/.test(k))) (await (await caches.open(k)).keys()).forEach(r => have.add(r.url));
-    const l = await list(all); return { total: l.length, todo: l.filter(x => !have.has(x.url) && !gone.has(x.url)) };
+    const l = await list(all); return { total: l.length, todo: l.filter(x => !have.has(x.model ? new URL(TL.models.fresh(x.model), location.href).href : x.url) && !gone.has(x.url)) };
   }
   const gone = new Set(); // not published (any more): nothing to wait for
   async function grab(x) { // the service worker keeps what passes through it; before it is in charge the page does it
@@ -85,6 +85,7 @@
     if (!thrifty()) {
       champs.forEach(c => { picture(TL.img.champIcon(c.id)); picture(TL.img.ability(c.id)); });
       champs.forEach(c => { picture(TL.img.champSplash(c.id)); if (!TL.localModels.has('champions', c.id)) model(url('champions', c.id)); });
+      Object.values(TL.battle3d.FORMS).forEach(id => model(url('champions', id)));
       Object.values(packed && M.monsters || {}).forEach(model);
       (TL.data.augs?.() || []).forEach(a => picture(TL.img.aug(a.id)));
     }

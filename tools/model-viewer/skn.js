@@ -21,7 +21,7 @@ function limbs(list) {
     return [sp.x, sp.y, sp.z, sn.x, sn.y, sn.z];
   };
 }
-function parse(buf, pose) {
+function parse(buf, pose, rigged) {
   const v = new DataView(buf); let o = 8; const u32 = () => { const n = v.getUint32(o, true); o += 4; return n; };
   if (v.getUint32(0, true) !== 0x112233) throw new Error('skn magic');
   const major = v.getUint16(4, true), parts = [];
@@ -35,13 +35,14 @@ function parse(buf, pose) {
   if (major === 4) { stride = u32(); o += 44; }
   const index = new Uint16Array(buf.slice(o, o + ni * 2)); o += ni * 2;
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
-  const bend = pose && limbs(pose);
+  const bend = pose && limbs(pose), bones = rigged && new Uint8Array(nv * 4), weights = rigged && new Float32Array(nv * 4);
   for (let i = 0; i < nv; i++, o += stride) {
     const f = k => v.getFloat32(o + k, true), [x, y, z, nx, ny, nz] = bend ? bend(v, o) : [f(0), f(4), f(8), f(32), f(36), f(40)];
-    pos.set([-x / 100, y / 100, z / 100], i * 3); nor.set([-nx, ny, nz], i * 3); uv.set([f(44), f(48)], i * 2);
+    if (rigged) { pos.set([z / 100, y / 100, x / 100], i * 3); nor.set([nz, ny, nx], i * 3); for (let k = 0; k < 4; k++) { bones[i * 4 + k] = v.getUint8(o + 12 + k); weights[i * 4 + k] = f(16 + k * 4); } } // the space the packed models' skeletons are bound in
+    else { pos.set([-x / 100, y / 100, z / 100], i * 3); nor.set([-nx, ny, nz], i * 3); } uv.set([f(44), f(48)], i * 2);
   }
   for (let i = 0; i < ni; i += 3) { const t = index[i + 1]; index[i + 1] = index[i + 2]; index[i + 2] = t; } // x is mirrored
-  return { parts, index, pos, nor, uv, relative };
+  return { parts, index, pos, nor, uv, relative, bones, weights };
 }
 
 // Moves of the 'Pose' node: [name, seconds, [[time 0..1, up, tilt forward, turn, lean sideways], …]]
@@ -146,4 +147,17 @@ async function loadSkn(desc) {
   }));
   if (desc.back) scene.rotation.y = Math.PI;
   return desc.still ? { scene, animations: [] } : { ...posed(scene, desc.cat ? CAT : CLIPS), gait };
+}
+
+/* Parts of a client mesh for a packed figure whose file keeps the bones but not the mesh (Rell's horse). desc: { base, skn, map, color, parts: names, bones: { joint number: [bone, its inverse bind matrix without the last row, column by column] } } */
+export async function loadRig(desc) {
+  const m = parse(await bytes(desc.base + desc.skn), null, true), take = m.parts.filter(p => desc.parts.test(p.name)), ids = new Map(), idx = [], names = Object.keys(desc.bones).map(Number), slot = new Map(names.map((j, i) => [j, i]));
+  for (const p of take) for (let i = 0; i < p.count; i++) { const k = m.index[p.start + i] + (m.relative ? p.first : 0); if (!ids.has(k)) ids.set(k, ids.size); idx.push(ids.get(k)); }
+  const n = ids.size, g = new THREE.BufferGeometry(), pick = (src, w) => { const out = new Float32Array(n * w); ids.forEach((to, from) => out.set(src.subarray(from * w, from * w + w), to * w)); return new THREE.BufferAttribute(out, w); }, joints = new Uint8Array(n * 4);
+  ids.forEach((to, from) => { for (let k = 0; k < 4; k++) joints[to * 4 + k] = slot.get(m.bones[from * 4 + k]) ?? 0; });
+  g.setAttribute('position', pick(m.pos, 3)); g.setAttribute('normal', pick(m.nor, 3)); g.setAttribute('uv', pick(m.uv, 2)); g.setAttribute('skinWeight', pick(m.weights, 4)); g.setAttribute('skinIndex', new THREE.BufferAttribute(joints, 4)); g.setIndex(idx);
+  const map = await new THREE.TextureLoader().loadAsync(desc.base + desc.map); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }); if (desc.color) material.color.setRGB(...desc.color); material.name = 'Horse';
+  const inverses = names.map(j => { const [, a, b, c, d, e, f, h, i, k, x, y, z] = desc.bones[j]; return new THREE.Matrix4().set(a, d, h, x, b, e, i, y, c, f, k, z, 0, 0, 0, 1); });
+  return { geometry: g, material, bones: names.map(j => desc.bones[j][0]), inverses };
 }

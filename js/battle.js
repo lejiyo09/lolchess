@@ -395,7 +395,7 @@
       if (u.marks) Object.keys(u.marks).forEach(id => { const m = all.find(x => x.id === id); if (m && m.alive && m.champ === 'senna') m.amp += 8; }); // "On detonation or killing a marked enemy"
       if (u.discs && u.discs.length) { const n = all.filter(v => v.alive && v !== u && v.side === u.side).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (n) { n.discs = (n.discs || []).concat(u.discs).slice(0, 4); const y = all.find(v => v.champ === 'yuumi' && v.side !== u.side); if (y) fx('pile', y, { on: n.id, n: n.discs.length }); } u.discs = null; } // Yuumi: the discs pass to another enemy
       if (u.viral && (u.dots || []).some(d => d.src === u.viral && d.until > t)) { const m = u.viral, n = all.filter(v => v.alive && v !== u && v.side === u.side).sort((a, b) => ((a.dots || []).some(d => d.src === m && d.until > t) ? 1 : 0) - ((b.dots || []).some(d => d.src === m && d.until > t) ? 1 : 0) || dist(a, u) - dist(b, u))[0]; // Teemo: infected enemies become zombies that seek out an unaffected one and explode
-        if (n) { const fly = 0.6 + dist(u, n) * 0.25; fx('zombie', m, { p: xy(u), to: n.id, d: +fly.toFixed(2) }); later.push({ at: t + fly, u: m, tgt: n, aim: aimAt(u, n), free: true, ops: [{ op: 'dmg', n: 1, sel: 'adj', sub: true, fx: 'boom' }, { op: 'dot', n: 0, sel: 'adj', dur: 15, viral: true }] }); } }
+        if (n) { const fly = 0.6 + dist(u, n) * 0.25; fx('zombie', m, { p: xy(u), from: u.id, to: n.id, d: +fly.toFixed(2) }); later.push({ at: t + fly, u: m, tgt: n, aim: aimAt(u, n), free: true, ops: [{ op: 'dmg', n: 1, sel: 'adj', sub: true, fx: 'boom' }, { op: 'dot', n: 0, sel: 'adj', dur: 15, viral: true }] }); } }
       if (isCapt(u)) { const C = SIDE[u.capt.side].classical; if (C && C.tier >= 1) { const a = SIDE[u.capt.side].units.filter(x => x.alive && x.classicalMem).sort((x, y) => hpPct(x) - hpPct(y))[0]; if (a) { heal(a, a.maxHp * 0.08); if (rec) ev.push(['x', 'rose', u.id, a.id]); } }
         if (C && C.tier >= 2 && u.champ && Math.random() < 0.15) stats[u.capt.side].captJoin.push(u.champ); }
     }
@@ -420,7 +420,7 @@
       const bm = T('beat-master'); if (bm) { const m = bm.eff.match(/(\d+)\/(\d+)\/(\d+)%/); mem(bm.name).forEach(u => { u.beat = { pct: m ? [+m[1], +m[2], +m[3]] : [70, 105, 500] }; }); }
       const co = T('country'); if (co) { const m = nums(co.eff); const a = best(co.name); if (a && a.maxHp - a.hpBase > (m[0] || 450)) a.drBase0 += m[1] || 15; }
       const emo = T('emo'); if (emo) { const m = emo.eff.match(/(\d+)\/(\d+)\/(\d+)/); mem(emo.name).forEach(u => { if (!allies(u).some(a => a !== u && dist(a, u) <= 1)) { const v = m ? +m[Math.min(3, u.star)] : 25; u.armor += v; u.mr += v; } }); }
-      const mh = T('melodic-heart'); if (mh) { const g = best(mh.name); const m = nums(mh.eff); if (g) { g.mist = m[0] || 12; X.mist = { u: g, until: m[0] || 12, dr: m[1] || 10 }; } }
+      const mh = T('melodic-heart'); if (mh) { const g = best(mh.name); const m = nums(mh.eff); if (g) { g.mist = m[0] || 12; X.mist = { u: g, until: m[0] || 12, dr: m[1] || 10 }; if (rec) ev.push(['v', 'mist', g.id, { d: g.mist }]); } }
       const wb = T('windblessed'); if (wb) { const j = best(wb.name); const m = wb.eff.match(/([\d.]+)\/([\d.]+)\/([\d.]+) seconds/); if (j) foes(j).filter(v => v.c === j.c && !unstoppable(v)).forEach(v => { v.stun = Math.max(v.stun, m ? +m[Math.min(3, j.star)] : 1.25); if (rec) ev.push(['s', v.id]); }); }
       const mg = T('manager'); if (mg) { const h = on({ pos: 27 }); X.spotAt = h; const sp = objs ? U.find(u => u.r === h.r && u.c === h.c) :  U.slice().sort((a, b) => b.items.length - a.items.length || b.cost * b.star - a.cost * a.star)[0]; X.spot = sp; spotlight(S); }
       const bp = T('beach-pop'); if (bp) { // instruments: a bot's stand on the empty hex next to the most allies (Beach Pop first) — model
@@ -528,7 +528,7 @@
       const eon = iv(u, 'edge-of-night', 0.15, 1); if (!f.eon && eon && p <= 0.4) { f.eon = true; u.untarg = t + 1; u.stun = 0; u.deb = {}; heal(u, (u.maxHp - u.hp) * eon); all.forEach(v => { if (v.target === u) v.target = null; }); }
       const vow = iv(u, 'protectors-vow', 0.2, 0.5); if (!f.vow && vow && p <= 0.4) { f.vow = true; gainMana(u, vow > 0.2 ? 30 : 15); addShield(u, u.maxHp * vow, 99); }
       if (u.synth && !f.synth && p <= u.synth.at) { f.synth = true; addShield(u, (u.recv || 0) * u.synth.pct, u.synth.dur); }
-      if (u.beat && !f.mounted && p <= 0.5) { f.mounted = true; u.mounted = true; u.maxMana = Math.max(0, u.maxMana - 45); (u.hots = u.hots || []).push({ v: u.maxHp / 1.5, until: t + 1.5 }); }
+      if (u.beat && !f.mounted && p <= 0.5) { f.mounted = true; u.mounted = true; fx('mount', u, {}); u.maxMana = Math.max(0, u.maxMana - 45); (u.hots = u.hots || []).push({ v: u.maxHp / 1.5, until: t + 1.5 }); }
       if (u.atList) u.atList.forEach(a => { if (!a.done && p * 100 <= a.pct) { a.done = true; exec(u, a.ops, u.target); } });
       if (u.bias && u.champ === 'kayn' && !f.shadow && p <= 0.7) { f.shadow = true; u.kaynShadow = true; u.untarg = t + 0.75; all.forEach(v => { if (v.target === u) v.target = null; }); } // Kayn Bias: Shadow Assassin at 70% Health
       if (u.mariachi) { if (p > 0.5) f.leapt = false; else if (!f.leapt) { f.leapt = true; const e = foes(u).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (e) { const oc = occ(); const far = nbrs(u.r, u.c).flatMap(([y, x]) => [[y, x], ...nbrs(y, x)]).filter(([y, x]) => !oc.has(y * 7 + x)).sort((a, b) => dist({ r: b[0], c: b[1] }, e) - dist({ r: a[0], c: a[1] }, e))[0]; if (far) { u.r = far[0]; u.c = far[1]; } } } } // Mariachi: below 50% Health Nidalee leaps away (2 hexes — model) and is back in Human form
@@ -754,7 +754,7 @@
           case 'flow': exec(u, 6 + 2 * (u.st.casts - 1) > 14 ? o.b : o.a, T, ctx); break; // Ahri: once all 14 fox-fires have been gathered
           case 'mainOnly': if (!u.clone) exec(u, o.ops, T, ctx); break;
           case 'aimFar': { const e = pick(u, T, o.sel)[0] || T; if (e) { u.aim = aimAt(u, e); u.st.far = e; } break; }
-          case 'fx': { const g = o.sel ? shapeOf(u, T && T.alive ? T : null, o.sel) : ['', {}]; if (g) fx(o.k || g[0], u, { ...(T ? { to: T.id } : {}), ...g[1], ...(o.d ? { d: o.d } : {}), ...(o.on ? { ids: pick(u, T && T.alive ? T : null, o.on).map(v => v.id) } : {}), ...(o.i != null ? { i: o.i, g: o.g } : {}) }); break; }
+          case 'fx': { if (o.star && u.star < o.star) break; const g = o.sel ? shapeOf(u, T && T.alive ? T : null, o.sel) : ['', {}]; if (g) fx(o.k || g[0], u, { ...(T ? { to: T.id } : {}), ...g[1], ...(o.d ? { d: o.d } : {}), ...(o.on ? { ids: pick(u, T && T.alive ? T : null, o.on).map(v => v.id) } : {}), ...(o.i != null ? { i: o.i, g: o.g } : {}) }); break; }
           case 'meeps': { const g = shapeOf(u, T && T.alive ? T : null, 'line'); if (!g) break; const { p, q } = g[1], v = [q[0] - p[0], q[1] - p[1]], far = (a, d, lo, hi) => d > 0 ? (hi - a) / d : d < 0 ? (lo - a) / d : 9; // to the edge of the board
             const k = Math.max(0.1, Math.min(1, far(p[0], v[0], -0.4, 6.9), far(p[1], v[1], -0.4, 6.5))), e = [+(p[0] + v[0] * k).toFixed(2), +(p[1] + v[1] * k).toFixed(2)]; fx('meeps', u, { p, q: e, d: +(Math.hypot(v[0], v[1]) * k / o.spd).toFixed(2) }); break; }
           case 'aim': { // best: the line through the most enemies (fresh: only counting unpainted ones)
@@ -807,7 +807,7 @@
           case 'shred': pick(u, T, o.sel).forEach(v => { v.deb.shred = Math.max(v.deb.shred || 0, t + o.dur); }); break;
           case 'sunder': pick(u, T, o.sel).forEach(v => { v.deb.sunder = Math.max(v.deb.sunder || 0, t + o.dur); }); break;
           case 'burn': pick(u, T, o.sel).forEach(v => { v.deb.burn = { until: t + o.dur, src: u, pct: 1 }; v.deb.wound = Math.max(v.deb.wound || 0, t + o.dur); }); break;
-          case 'dot': { const tot = NV(u, o.n) * (o.mult || 1); pick(u, T, o.sel).forEach(v => { (v.dots = v.dots || []).push({ src: u, per: tot / o.dur, until: t + o.dur, type: u.defType }); if (o.viral) v.viral = u; }); break; }
+          case 'dot': { const tot = NV(u, o.n) * (o.mult || 1); pick(u, T, o.sel).forEach(v => { (v.dots = v.dots || []).push({ src: u, per: tot / o.dur, until: t + o.dur, type: u.defType }); if (o.viral) { if (v.viral !== u) fx('viral', u, { to: v.id }); v.viral = u; } }); break; }
           case 'zone': { const C = o.at === 'self' ? u : o.at === 'tgt' ? T : null; if (C) fx('zone', u, { p: xy(C), r: o.rad + 0.4, d: o.dur || 30 }); else if (/^self/.test(o.sel)) fx('zone', u, { on: u.id, r: +o.sel[4] + 0.4, d: o.dur || 30 });
             (u.zones = u.zones || []).push({ n: o.n, sel: o.sel, until: o.dur ? t + o.dur : 99, split: o.split, t: o.t, tgt: T, bonus: 0, rad: o.rad, heal: o.heal, at: C ? { r: C.r, c: C.c } : null, capt: o.capt }); break; }
           case 'zoneUp': (u.zones || []).forEach(z => { z.bonus += NV(u, o.n); }); break;
@@ -826,6 +826,7 @@
           case 'first': exec(u, u.st.casts === 1 ? o.a : o.b, T); break;
           case 'alt': exec(u, o.list[(u.st.casts - 1) % o.list.length], T); break;
           case 'every': { const hitK = u.st.casts % o.k === 0 && !(o.once && u.st['once' + o.k]); if (hitK && o.once) u.st['once' + o.k] = true; exec(u, hitK ? o.a : o.b, T); break; }
+          case 'form': if (rec) ev.push(['v', 'form', u.id, { k: 1 }]); break; // for the rest of the round: Elise a spider from the first cast, Shyvana the dragon
           case 'hpCheck': { const up = hpPct(u) * 100 > o.above; if (rec && u.champ === 'nidalee') ev.push(['v', 'form', u.id, { k: up ? 1 : 0 }]); exec(u, up ? o.a : o.b, T); break; }
           case 'delay': plan(o.dur, u, o.ops, T, o.free); u.st.kayle0 = u.st.atk; break;
           case 'times': for (let i = 0, n = hitsOf(u, o); i < n; i++) { const ops = o.ops.map(q => ({ ...q, ...(o.ramp ? { mult: (q.mult || 1) * Math.pow(1 + o.ramp, i) } : {}), ...(i ? { noEnc: true } : {}) })); if (i || o.wait) plan((o.wait || 0) + i * o.gap, u, ops, T); else exec(u, ops, T, ctx); } break; // strikes one after another
@@ -951,7 +952,7 @@
       if (u.pump && u.pump.on && tg.alive) hit(u, tg, NV(u, u.pump.n), 'magic', false, true);
       if (u.chakram && u.chakram.have && tg.alive) hit(u, tg, NV(u, u.chakram.n) * u.chakram.have, 'physical', false, true);
       if (u.onhit2) pick(u, tg, u.onhit2.sel).forEach(v => hit(u, v, NV(u, u.onhit2.n), 'magic', false, true));
-      if (u.onhitDot && tg.alive) (tg.dots = tg.dots || []).push({ src: u, per: NV(u, u.onhitDot.n) / u.onhitDot.dur, until: t + u.onhitDot.dur, type: 'magic' }), tg.viral = u;
+      if (u.onhitDot && tg.alive) (tg.dots = tg.dots || []).push({ src: u, per: NV(u, u.onhitDot.n) / u.onhitDot.dur, until: t + u.onhitDot.dur, type: 'magic' }), tg.viral !== u && fx('viral', u, { to: tg.id }), tg.viral = u;
       if (u.onAtkHealN != null) heal(u, NV(u, u.onAtkHealN));
       if (u.captOnHit && tg.alive) captivate(u, tg, u.captOnHit);
       if (u.bias && u.champ === 'k-sante' && tg.alive) hit(u, tg, NV(u, 2), 'physical', false, true); // K'Sante Bias: Armor/MR-scaled bonus physical damage on attack
@@ -1180,7 +1181,7 @@
     const hpf = side => { const l = all.filter(u => u.side === side); return TL.sum(l.filter(u => u.alive).map(u => u.hp)) / Math.max(1, TL.sum(l.map(u => u.maxHp))); };
     const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : !pa.length && !ea.length ? (Math.random() < 0.5 ? 'P' : 'E') : hpf('P') >= hpf('E') ? 'P' : 'E';
     if (rec) snap(t);
-    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).map(s => ({ side: s, ...SIDE[s].spotAt })), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.fx?.hand ? { cards: u.fx.hand } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
+    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).map(s => ({ side: s, ...SIDE[s].spotAt })), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.fx?.hand ? { cards: u.fx.hand, drawn: u.fx.drawn } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
   }
 
 

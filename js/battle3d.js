@@ -11,7 +11,7 @@
   }
   // Size of each champion on the board: metres of its model × this = 100 game units. From the scales of recent TFT sets (CommunityDragon) × 0.89, the
   // factor that fits a Set 19 game video; alune, annie, bard, dr-mundo, ezreal, galio, garen, gragas, jax, lucian, mel, sett, viego, vladimir were measured there one by one. A champion's forms have their own entry.
-  const SCALE = { ahri: 0.803, 'akali-k-da': 0.784, 'akali-true-damage': 0.784, alistar: 1.008, alune: 0.649, amumu: 1.348, annie: 0.913, aphelios: 0.828, ashe: 0.866, aurora: 0.734, bard: 0.57, 'baron-nashor': 0.773, braum: 0.888, briar: 0.888, camille: 0.996, 'dr-mundo': 0.651, draven: 0.848, ekko: 0.866, elise: 0.966, evelynn: 0.695, ezreal: 0.874, galio: 0.722, garen: 0.952, gnar: 0.725, gragas: 0.817, graves: 0.927, gwen: 0.809, illaoi: 1.004, jax: 0.66, jhin: 0.917, jinx: 0.756, 'k-sante': 0.787, 'kai-sa': 0.825, karthus: 0.734, katarina: 0.966, kayle: 0.854, kayn: 0.825, kennen: 0.774, kobuko: 0.623, 'lee-sin': 0.773, leona: 1.085, lillia: 1.046, locke: 0.773, lucian: 0.825, lulu: 0.848, lux: 1.199, malzahar: 0.898, mel: 0.791, 'miss-fortune': 0.945, mordekaiser: 0.714, nasus: 0.95, neeko: 0.85, nidalee: 1.043, 'nunu-and-willump': 0.773, olaf: 0.931, pyke: 0.733, qiyana: 0.828, rakan: 0.989, rell: 0.804, 'renata-glasc': 0.773, renekton: 1.29, samira: 0.776, senna: 0.765, seraphine: 0.848, 'seraphine-rising-star': 0.848, 'seraphine-superstar': 0.848, sett: 0.85, shyvana: 0.88, smeech: 0.773, sona: 0.859, 'sona-heartsteel': 0.859, 'sona-ionic-spark': 0.859, 'sona-k-da': 0.859, 'sona-pentakill': 0.859, 'sona-true-damage': 0.859, swain: 0.733, syndra: 0.828, taliyah: 1.081, taric: 0.763, teemo: 0.803, thresh: 0.763, tibbers: 0.773, tristana: 0.748, 'twisted-fate': 0.734, varus: 1.182, vayne: 0.855, vi: 0.836, viego: 0.692, vladimir: 1.267, wukong: 0.927, xayah: 0.957, yasuo: 0.747, yone: 0.702, yorick: 0.831, yunara: 0.839, yuumi: 0.824, zac: 0.756, zeri: 0.85, ziggs: 0.801, zoe: 0.781 };
+  const SCALE = { ahri: 0.803, 'akali-k-da': 0.784, 'akali-true-damage': 0.784, alistar: 1.008, alune: 0.649, amumu: 1.348, annie: 0.913, aphelios: 0.828, ashe: 0.866, aurora: 0.734, bard: 0.57, 'baron-nashor': 0.773, braum: 0.888, briar: 0.888, camille: 0.996, 'dr-mundo': 0.651, draven: 0.848, ekko: 0.866, elise: 0.966, evelynn: 0.695, ezreal: 0.874, galio: 0.722, garen: 0.952, gnar: 0.725, gragas: 0.817, graves: 0.927, gwen: 0.809, illaoi: 1.004, jax: 0.66, jhin: 0.917, jinx: 0.756, 'k-sante': 0.787, 'kai-sa': 0.825, karthus: 0.734, katarina: 0.966, kayle: 0.854, kayn: 0.825, kennen: 0.774, kobuko: 0.623, 'lee-sin': 0.773, leona: 1.085, lillia: 1.046, locke: 0.773, lucian: 0.825, lulu: 0.848, lux: 1.199, malzahar: 0.898, mel: 0.791, 'miss-fortune': 0.945, mordekaiser: 0.714, nasus: 0.95, neeko: 0.85, nidalee: 1.043, 'nunu-and-willump': 0.773, olaf: 0.931, pyke: 0.733, qiyana: 0.828, rakan: 0.989, rell: 0.804, 'renata-glasc': 0.773, renekton: 1.29, samira: 0.776, senna: 0.765, seraphine: 0.848, 'seraphine-rising-star': 0.848, 'seraphine-superstar': 0.848, sett: 0.85, shyvana: 0.88, 'shyvana-dragon': 0.396, smeech: 0.773, sona: 0.859, 'sona-heartsteel': 0.859, 'sona-ionic-spark': 0.859, 'sona-k-da': 0.859, 'sona-pentakill': 0.859, 'sona-true-damage': 0.859, swain: 0.733, syndra: 0.828, taliyah: 1.081, taric: 0.763, teemo: 0.803, thresh: 0.763, tibbers: 0.773, tristana: 0.748, 'twisted-fate': 0.734, varus: 1.182, vayne: 0.855, vi: 0.836, viego: 0.692, vladimir: 1.267, wukong: 0.927, xayah: 0.957, yasuo: 0.747, yone: 0.702, yorick: 0.831, yunara: 0.839, yuumi: 0.824, zac: 0.756, zeri: 0.85, ziggs: 0.801, zoe: 0.781 };
   const scaleOf = id => SCALE[id] || SCALE[Object.keys(SCALE).find(k => id.startsWith(k + '-'))] || 1;
   const tall = id => id === '1' ? .62 : .72; // of a tactician, in hexes: the River Sprite and a Little Legend's or chibi champion's, from the video
   function source(u) {
@@ -25,12 +25,14 @@
   }
   // Champions whose own kit gives them maximum Health grow with it (the ability texts: Kobuko, Renekton "grow larger", Swain's and Shyvana's forms …).
   // How much is not published: the 0.35th power of the gain, at most 1.4 times
+  const FORMS = { nidalee: 'nidalee-cougar', elise: 'elise-spider', shyvana: 'shyvana-dragon' }; // what they turn into in a fight
   const GROWS = new Set(['kobuko', 'renekton', 'swain', 'tibbers', 'shyvana', 'thresh', 'dr-mundo']);
   const growth = (champ, star, maxHp) => { const b = GROWS.has(champ) && TL.data.champ(champ)?.stats?.hp, base = (Array.isArray(b) ? b[0] : b) * Math.pow(1.8, (star || 1) - 1); return b && maxHp > base ? Math.min(1.4, Math.pow(maxHp / base, 0.35)) : 1; };
   const enabled = () => TL.state.settings.battle3d !== false;
   let fresh = true; // switching the models off holds until the app is opened again
 
   TL.battle3d = {
+    FORMS,
     grows: id => GROWS.has(id), growth,
     // Opens the models of these units ahead of time ([{ champ } | { name, monster } | { tactician }], most urgent first)
     async warm(units) {
@@ -40,7 +42,7 @@
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
       let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];
-      const units = res ? res.units.map(u => { const s = source(u); if (!s) return null; const form = u.champ === 'nidalee' ? source({ champ: 'nidalee-cougar' }) : null; return { id: u.id, side: u.side, star: u.star, grow: growth(u.champ, u.star, u.maxHp), form, ...s }; }).filter(Boolean) : [];
+      const units = res ? res.units.map(u => { const s = source(u); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: growth(u.champ, u.star, u.maxHp), form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
       const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
       const off = n => n && n.classList.remove('is3d');
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
@@ -80,7 +82,7 @@
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
-          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, grow: u.grow, x, z, at: u.at, node: u.node }; }).filter(Boolean);
+          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, bias: u.bias, grow: u.grow, x, z, at: u.at, node: u.node }; }).filter(Boolean);
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go

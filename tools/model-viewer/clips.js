@@ -30,6 +30,7 @@ const PLAY = {
   malzahar: { cast: ['06spell4~'] },
   mel: { cast: ['RnBSpell'] },
   mordekaiser: { cast: ['Spell3Cast=1.6'] },
+  'nidalee-cougar': { cast: ['Spell2=.3', 'Spell2=.3', 'Spell2=.3', 'Spell2=.4'] }, // four pounces
   'nunu-and-willump': { cast: ['Spell2In'] },
   pyke: { cast: ['QuellerSpell4'] },
   qiyana: { cast: ['BaseSpell2'] },

@@ -26,6 +26,17 @@
   }
   const disc = (W, r, tint, edge) => { const o = [], N = 40, at = (g, k) => W(MID[0] + Math.cos(g) * k, MID[1] + Math.sin(g) * k * .82, .01), z = [...tint.slice(0, 3), 0]; for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; v(o, W(...MID, .01), .5, .5, tint); v(o, at(a, r), .5, .5, tint); v(o, at(b, r), .5, .5, tint); const p = [at(a, r), at(b, r), at(b, edge), at(a, edge)]; [[0, tint], [1, tint], [2, z], [0, tint], [2, z], [3, z]].forEach(([k, c]) => v(o, p[k], .5, .5, c)); } return o; };
 
+  // Cards as one picture: every champion's art, the band of its cost below, a pale edge round it
+  const COST = { 1: ['#2c3a4e', '#4a5a70'], 2: ['#0f4a30', '#1c7a4c'], 3: ['#122a5c', '#2450a0'], 4: ['#4c0a5e', '#a01cae'], 5: ['#8a4a08', '#e8a01e'], 7: ['#8a2a08', '#f0702a'] }, decks = {};
+  const dealt = ids => {
+    const L = ids.slice(0, 5), k = L.join(); if (decks[k]) return decks[k]; const D = decks[k] = { n: 1, mat: M.card }; if (!L.length) return D;
+    Promise.all(L.map(id => new Promise(ok => { const im = new Image(), u = TL.img.champSplash(id); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); u ? im.src = u : ok(null); }))).then(ims => {
+      const w = 160, h = 252, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w * L.length; c.height = h;
+      ims.forEach((im, i) => { const x = i * w, top = 198, [lo, hi] = COST[TL.data.champ(L[i])?.cost] || COST[1], b = g.createLinearGradient(x, top, x + w, h); b.addColorStop(0, lo); b.addColorStop(1, hi); g.fillStyle = b; g.fillRect(x, 0, w, h); if (im) { const s = Math.max(w / im.width, top / im.height), sw = w / s, sh = top / s; g.drawImage(im, (im.width - sw) * .62, 0, sw, sh, x, 0, w, top); } g.strokeStyle = '#efe6d2'; g.lineWidth = 5; g.strokeRect(x + 2.5, 2.5, w - 5, top); g.strokeStyle = hi; g.lineWidth = 3; g.strokeRect(x + 1.5, top + 1.5, w - 3, h - top - 3); });
+      try { const m = mat(c.toDataURL('image/webp', .9), false, true); D.mat = m; D.n = L.length; } catch (err) { /* opened from a file: the plain card */ }
+    }); return D;
+  };
+
   const SCENE = {
     // Heaven's Gale: orange wind bursts out of Janna, two dragons rush in from the sides, then clouds and hills close into a ring around the board and the dragons keep circling it, once in 3 s
     gale(V, W, t, d, e, c) {
@@ -54,17 +65,29 @@
         [[.5, 2.6], [3.4, 2.9], [5.1, 3.1]].forEach(([m, r]) => plate(cx + Math.cos(m) * r * out, cy + Math.sin(m) * r * out * TILT, .4, .02, .05, m, 1.6, .9));
         if (u < .3) { const o = [], f = clamp((.3 - u) * 6); for (let i = 0; i < 16; i++) { const g0 = i / 16 * TAU + .2 * (i % 3), L = 2.5 + 3 * ((i * 7 % 5) / 4), r0 = u * 6; quad(o, ...flatAt(cx, cy, g0, .3 + r0 * .5, L + r0, .16 + .1 * (i % 2), .3, .8), [0, 0, 1, 1], [1, .82, .25, f]); } V.put(M.spike, o); }
         if (u > .06 && u < .75) { const z = ease(clamp((u - .06) / .22)), o = [], f = clamp((.75 - u) * 5), hole = clamp((u - .3) / .4) * 4; for (let i = 0; i < 13; i++) { const g0 = i / 13 * TAU + .13 * (i % 4), L = (3.6 + 1.7 * ((i * 5 % 7) / 6)) * z, c4 = i % 4; quad(o, ...flatAt(cx, cy, g0, Math.min(hole, L * .9), L + hole * .5, (.75 + .25 * (i % 3)) * (1 - hole * .14), .05, .05), [c4 % 2 * .5 + .04, (c4 >> 1) * .5 + .04, c4 % 2 * .5 + .46, (c4 >> 1) * .5 + .46], [1, .9, .36, f]); } V.put(M.shape, o, true); }
-        const gr = ease(clamp((u - .1) / .35)), fa = clamp((u - .1) * 6) * clamp((1.45 - u) * 3); if (fa) { const o = []; for (let i = 0; i < 9; i++) { const g0 = i / 9 * TAU + .35, L = (3.4 + .9 * (i % 3)) * gr, m = i % 2, B = flatAt(cx, cy, g0, .9, .9 + L, 1.15 * gr, .15, 1.1 + .5 * (i % 2)); quad(o, ...B, m ? [1, 1, 0, 0] : [0, 1, 1, 0], [4.2, 2.9, .28, fa]); } V.put(M.scroll, o); }
-        const fb = clamp((u - .2) * 5) * clamp((end - t) / .6); if (fb) { const o = [], R = 2.75 * (.6 + .4 * ease(clamp((u - .2) / .4))); [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, y]) => { const p = (i, j) => W(MID[0] + x * (i + 1.35), MID[1] + y * (j + .9) * TILT, .02), C = [1.25, 1.25, 1.25, fb]; v(o, p(0, 0), 0, 1, C); v(o, p(R, 0), 0, 0, C); v(o, p(R, R), 1, 0, C); v(o, p(0, 0), 0, 1, C); v(o, p(R, R), 1, 0, C); v(o, p(0, R), 1, 1, C); }); V.put(M.scroll, o, true); }
+        const gr = ease(clamp((u - .1) / .35)), fa = clamp((u - .1) * 6) * clamp((1.45 - u) * 3); if (fa) { // still 3IEkkmVTv9w: thick golden scrolls sweep out from under the plates in an S, end in a curl and carry smaller curls on their sides
+          const o = [], vine = (x, y, h, dir, L, w, side, up, bow = 1.5, roll = 5.6) => { const N = 34, K = 21, P = []; let g = dir + side * bow * .45, px = x, py = y; for (let i = 0; i <= N; i++) { const s = i / N, m = Math.min(1, i / K), c = Math.max(0, i - K) / (N - K); P.push([px, py, h + up * Math.sin(m * 1.9), g, w * (.12 + .88 * Math.sin(Math.PI * Math.min(1, .06 + s * .98))) * (1 - .35 * c)]); g += i < K ? -side * bow / K : side * roll / (N - K) * (.55 + .9 * c); const st = L / N * (i < K ? 1.35 : 1.05 * (1 - .72 * c)); px += Math.cos(g) * st; py += Math.sin(g) * st; }
+            for (let i = 0; i < N; i++) { const [a, b, ha, ga, wa] = P[i], [c2, d2, hb, gb, wb] = P[i + 1], q = (X, Y, H, G2, z) => W(cx + X - Math.sin(G2) * z, cy + (Y + Math.cos(G2) * z) * TILT, H); [[-1, -.35, .7, .55], [-.35, .35, 1.2, 1], [.35, .75, 1.02, .8], [.75, 1, .72, .5]].forEach(([m, n, k, bl]) => quad(o, q(a, b, ha, ga, wa * m), q(c2, d2, hb, gb, wb * m), q(c2, d2, hb, gb, wb * n), q(a, b, ha, ga, wa * n), [i * .02, .1, i * .02 + .02, .3], [1.12 * k, .96 * k, .52 * k * bl, fa])); } return P; };
+          for (let i = 0; i < 6; i++) { const dir = [.42, 1.35, 2.75, 3.75, 4.75, 5.75][i], sd = i % 2 ? 1 : -1, L = (4.6 + .6 * (i % 3)) * gr, P = vine(Math.cos(dir) * .8, Math.sin(dir) * .8, .25, dir, L, .2 * gr, sd, .5); [[8, -sd, 1.7], [13, sd, 1.9], [19, -sd, 1.5]].forEach(([n, z, l]) => { const q = P[n]; vine(q[0], q[1], q[2] + .02, q[3] + z * .5, l * gr, .13 * gr, z, .06, .9, 5); }); }
+          V.put(M.gold, o); }
+        { // the wheel of its lowest tier, thrown up on its edge and lying over the plates
+          const o = [], r0 = 1.45, ti = .5, C = [1.02, .86, .5, k], at = (q, r) => W(cx + .1 + Math.cos(q) * r, cy - .1 + Math.sin(q) * r * TILT, .55 - Math.sin(q) * r * ti + .8 * Math.sin(Math.PI * clamp(u / .45))), rim = (a, b) => { for (let i = 0; i < 40; i++) { const p = i / 40 * TAU, q = (i + 1) / 40 * TAU; quad(o, at(p, b), at(q, b), at(q, a), at(p, a), [i * .1, 0, i * .1 + .1, .12], C); } };
+          rim(r0 - .09, r0 + .03); rim(.62, .72); for (let i = 0; i < 10; i++) { const p = i / 10 * TAU + .2, z = .035; quad(o, at(p - z / r0, r0 - .06), at(p + z / r0, r0 - .06), at(p + z / .7, .7), at(p - z / .7, .7), [0, 0, .1, .6], C); } V.put(M.gold, o); }
+        const fb = clamp((u - .2) * 5) * clamp((end - t) / .6); if (fb) { const o = [], R = 3.5 * (.6 + .4 * ease(clamp((u - .2) / .4))); [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, y]) => { const p = (i, j) => W(MID[0] + x * (i + 1), MID[1] + y * (j + .55) * TILT, .02), C = [1.55, 1.5, 1.35, fb]; v(o, p(0, 0), 0, 1, C); v(o, p(R, 0), 0, 0, C); v(o, p(R, R), 1, 0, C); v(o, p(0, 0), 0, 1, C); v(o, p(R, R), 1, 0, C); v(o, p(0, R), 1, 1, C); }); V.put(M.scroll, o, true); }
         if (u < 1.2) { const o = [], f = clamp((1.2 - u) * 3); for (let i = 0; i < 26; i++) { const g0 = i * 2.4, r = (1 + (i * 7 % 10) / 2.4) * ease(clamp(u / .7)), x = cx + Math.cos(g0) * r, y = cy + Math.sin(g0) * r * TILT, h = .3 + 2 * (i % 5 / 4) * Math.sin(Math.PI * clamp(u / 1.2)), z = .09 + .05 * (i % 3), c4 = i % 4, cs = Math.cos(u * 4 + i) * z, sn = Math.sin(u * 4 + i) * z; quad(o, W(x - cs, y, h + sn + z), W(x + sn, y, h + cs + z), W(x + cs, y, h - sn + z), W(x - sn, y, h - cs + z), [c4 % 2 * .5, (c4 >> 1) * .5, c4 % 2 * .5 + .5, (c4 >> 1) * .5 + .5], i % 3 ? [1, 1, .95, f] : [.85, .06, .12, f]); } V.put(M.glass, o); }
       }
       V.put(M.gold, g);
     },
-    // a won game of cards: runs of cards leap across the arena and leave every card standing where it was
+    /* A won game of cards (YouTube stills zig1aS-cJXE, klw_sTia0PU, 3Qp4g6P0E3s): the champions of the shop, each a tall card with its picture over a band in the colour of its cost, leap
+       across the arena one run after the other and leave every card standing where it was */
     cards(V, W, t, d, e) {
-      const a = clamp((d - t) / .6), all = [], T = [[1.75, .5, 1.05], [1.5, 1.05, .32], [1.15, 1.15, 1.3]];
-      for (let r = 0; r < 6; r++) { const g = r / 6 * TAU + .4, gx = Math.cos(g), gy = Math.sin(g) * .82, n = Math.min(74, Math.floor((t - r * .12) * 62)), hop = 2.1 + (r % 3) * .45, top = 2.2 + (r % 2) * .7; for (let i = 0; i < n; i++) { const s = i * .085, k = (s % hop) / hop, m = Math.floor(s / hop), h = top * Math.pow(.78, m) * 4 * k * (1 - k); all.push([e.p[0] + gx * s, e.p[1] + gy * s, h, T[r % 3], .82 + .18 * (i % 2)]); } }
-      all.sort((x, y) => y[1] - x[1] || x[2] - y[2]); const o = []; for (const [x, y, h, c, l] of all) { const b = (u, z) => W(x + u, y - z * .12, h + z); quad(o, b(-.42, 1.15), b(.42, 1.15), b(.42, 0), b(-.42, 0), [.235, .11, .765, .89], [c[0] * l, c[1] * l, c[2] * l, a]); } V.put(M.card, o);
+      const deck = e.deck ||= dealt(e.hand || []), n0 = deck.n, a = clamp((d - t) / .5), all = [];
+      for (let r = 0; r < 9; r++) {
+        const side = r % 2 ? -1 : 1, x0 = e.p[0], y0 = e.p[1] - .1 + (r % 3 - 1) * .5, vx = side * (1.25 + (r * 37 % 10) / 9), fall = 1.95 + (r % 3) * .35, from = r * .24, n = Math.min(62, Math.floor((t - from) * 46)); // the run's own speed sideways, and how high it starts
+        for (let i = 0; i < n; i++) { const s = i / 26; let h = fall, v = 0, left = s; const T0 = Math.sqrt(2 * fall / 6.5); if (left < T0) h = fall - 3.25 * left * left; else { left -= T0; let up = Math.sqrt(2 * 6.5 * fall) * .86; while (left > 2 * up / 6.5) { left -= 2 * up / 6.5; up *= .86; } h = up * left - 3.25 * left * left; } const x = x0 + vx * s; if (x < -2.2 || x > 8.6) break; all.push([x, y0, Math.max(0, h), r, i]); }
+      }
+      all.sort((p, q) => p[1] - q[1] || p[3] - q[3] || p[4] - q[4]); const o = [];
+      for (const [x, y, h, r] of all) { const b = (u, z) => W(x + u, y - z * .3, h + z), c = r % n0; quad(o, b(-.4, 1.26), b(.4, 1.26), b(.4, 0), b(-.4, 0), [(c + .004) / n0, .004, (c + .996) / n0, .996], [1, 1, 1, a]); } V.put(deck.mat, o);
     },
   };
   TL.arenaCast = { SCENE, M, ART: [...new Set(Object.values(M).map(m => m.tex).filter(u => u !== PLAIN))] };
