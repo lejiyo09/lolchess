@@ -165,7 +165,7 @@
     if (typeof Image === 'undefined') return null;
     const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
     const make = () => {
-      const s = Math.min(1, most / Math.max(im.width, im.height)), w = Math.max(1, Math.floor(im.width * s)), h = Math.max(1, Math.floor(im.height * s)), k = sheet(w, h), g = k.getContext('2d');
+      const s = Math.min(1, (TL.state.settings.gfx === 'high' ? Math.max(1024, most) : most) / Math.max(im.width, im.height)), w = Math.max(1, Math.floor(im.width * s)), h = Math.max(1, Math.floor(im.height * s)), k = sheet(w, h), g = k.getContext('2d');
       // Pictures on black are meant to be added to the scene: here black becomes clear
       try {
         desk ||= sheet(512, 512).getContext('2d', { willReadFrequently: true }); if (desk.canvas.width < w || desk.canvas.height < h) { desk.canvas.width = Math.max(w, desk.canvas.width); desk.canvas.height = Math.max(h, desk.canvas.height); }
@@ -206,7 +206,7 @@
   const wide = (field, W) => (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W;
   TL.abilityFx = function (field, view, res) {
     forget();
-    const W = view.crop.w, H = view.crop.h, k = Math.min(1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, devicePixelRatio || 1)));
+    const W = view.crop.w, H = view.crop.h, k = Math.min(TL.state.settings.gfx === 'high' ? 2.5 : 1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, Math.max(TL.state.settings.gfx === 'high' ? 1.5 : 0, devicePixelRatio || 1))));
     // Two layers: light on the ground lies under the units, everything in the air over them
     const layers = ['ar-vlow', 'ar-vtop'].map(cls => { const c = document.createElement('canvas'); c.className = cls; c.style.visibility = 'hidden'; c.width = Math.round(W * k); c.height = Math.round(H * k); const at = cls === 'ar-vlow' && field.querySelector(':scope > .ar-grid'); at ? at.after(c) : field.append(c); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); ['drawImage', 'fill', 'stroke', 'fillRect', 'fillText'].forEach(f => { const own = g[f]; g[f] = function (...a) { g.used = true; return own.apply(g, a); }; }); return g; });
     const wipe = g => { if (g.used) { g.clearRect(0, 0, W, H); g.used = false; } }; // a layer nobody drew on stays as it is and costs nothing
@@ -448,6 +448,7 @@
       count: () => list.length,
     };
   };
+  TL.abilityFx.renew = () => [raws, pics].forEach(l => Object.keys(l).forEach(k => { if (l[k]) delete l[k]; })); // read again in the size the setting asks for
   TL.abilityFx.prep = prep; TL.abilityFx.look = look; TL.abilityFx.LOOK = LOOK;
   TL.abilityFx.ART = [...new Set([...Object.values(BA).flatMap(b => [link(b.a[0]), link(b.t)]), ...Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))), ...['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8', 'seraphine/vfx/textures/t_seraphine_star2', ...['rings/t_radialgradient_soft', 'shape/t_z_glowstar_02', 'rings/t_hwei_base_glow_ring_edge', 'rings/t_shieldring', 'shape/t_rengar_base_slash', 'flipbooks/t_smoke_2x2', 'impacts/caitlyn_skin06_z_flash_01', 'other/t_stun_slicestar', 'trails/t_stun_new_startrail', 'decals/t_galio_base_r_cracks_v04'].map(n => '/vfx_shared/content/textures/' + n), '/set_19/content/traits/kda/trait/vfx/textures/t_tft19_kda_shield_decal', '/set_19/content/traits/kda/trait/vfx/textures/t_garden_sparkles_2x2', 'yasuo/vfx/textures/t_yasuo_skin97_q_sword', 'yasuo/vfx/textures/t_yasuo_skin77_glowtrail_02', 'locke/vfx/textures/t_locke_line', 'akali_kda/vfx/textures/t_akalispraypaint_2x2', 'leona/vfx/textures/t_leona_ring4', 'rell/vfx/textures/rell_speaker', ...(TL.abilityScenes?.ART || [])].map(link)])];
 })(window.TL);

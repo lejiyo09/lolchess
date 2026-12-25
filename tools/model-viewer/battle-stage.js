@@ -17,11 +17,14 @@ const whole = (clip, rest) => {
 const twin = c => { let t = twins.get(c); if (!t) twins.set(c, t = new THREE.AnimationClip(c.name + "'", c.duration, c.tracks, c.blendMode)); return t; };
 const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept ready; about 6 MB each
 const protos = new Map(); // key → Promise<proto>, oldest first
+/* Settings, Graphics: with 'high' nothing below is ever left out, whatever the device makes of it */
+const high = () => window.TL?.state?.settings?.gfx === 'high';
 let renderer = null, active = null, quality = 1, raised = 0; // starts without the extra dots; a device that runs freely gets them within a few seconds
-try { const [q, at] = (localStorage.getItem('tftLab19.3dq3') || '1:0').split(':'); if (Date.now() - at < 864e5) quality = Math.min(4, +q || 0), raised = quality ? 2 : 1; } catch (e) { /* storage blocked */ }
+const recall = () => { quality = 1; raised = 0; if (high()) { quality = 0; return; } try { const [q, at] = (localStorage.getItem('tftLab19.3dq3') || '1:0').split(':'); if (Date.now() - at < 864e5) quality = Math.min(4, +q || 0), raised = quality ? 2 : 1; } catch (e) { /* storage blocked */ } };
+recall();
 const lean = () => document.documentElement.classList.toggle('lean', quality > 2); lean();
 // More picture dots than the screen has keep the small figures crisp; a device that cannot keep up steps down by itself (ease)
-const ratio = () => { const d = window.devicePixelRatio || 1; return quality ? Math.max(1, Math.min(2, d) * (quality > 1 ? 0.8 : 0.9)) : Math.min(2, Math.max(1.6, d)); };
+const ratio = () => { const d = window.devicePixelRatio || 1; if (high()) return Math.min(3, Math.max(2, d)); return quality ? Math.max(1, Math.min(2, d) * (quality > 1 ? 0.8 : 0.9)) : Math.min(2, Math.max(1.6, d)); };
 
 /* Shadows only need the outline. A figure without cut-out holes has the same one in one plain material, which nothing ever changes: the usual shared one is set anew
    for every part (picture on, picture off, holes on, holes off) and had the page put its shader's description together again and again, in every frame with shadows */
@@ -80,13 +83,16 @@ async function loadProto(url, scale = 1, height = 0, id = '') {
 /* On a slow device a figure is drawn with fewer triangles: corners are left out only where that moves the surface by less than half a hundredth of its size, which is less than one dot on the screen.
    All copies of a figure share the list of corners, so those already standing there change along */
 const thin = async p => {
-  if (p.thinned) return; p.thinned = true; await MeshoptSimplifier.ready; const l = []; p.root.traverse(o => { if (o.isMesh) l.push(o.geometry); });
+  if (p.thinned) return; p.thinned = true; await MeshoptSimplifier.ready; if (high()) { p.thinned = false; return; } const l = []; p.root.traverse(o => { if (o.isMesh) l.push(o.geometry); });
   for (const g of new Set(l)) {
     const v = g.attributes.position, uv = g.attributes.uv, ix = g.index; if (!ix || ix.count < 900 || g.groups.length > 1) continue; const n = v.count, P = new Float32Array(n * 3), T = new Float32Array(n * 2), I = new Uint32Array(ix.count);
     for (let i = 0; i < n; i++) { P[i * 3] = v.getX(i); P[i * 3 + 1] = v.getY(i); P[i * 3 + 2] = v.getZ(i); if (uv) { T[i * 2] = uv.getX(i); T[i * 2 + 1] = uv.getY(i); } } for (let i = 0; i < I.length; i++) I[i] = ix.getX(i);
-    try { const [r] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, T, 2, [.5, .5], null, 3, .005); if (r.length > 2 && r.length < I.length * .9) g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(r) : r, 1)); } catch (e) { /* stays as it is */ }
+    try { const [r] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, T, 2, [.5, .5], null, 3, .005); if (r.length > 2 && r.length < I.length * .9) g.userData.full = ix, g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(r) : r, 1)); } catch (e) { /* stays as it is */ }
   }
 };
+const refill = p => { if (!p.thinned) return; p.thinned = false; p.root.traverse(o => { const g = o.isMesh && o.geometry; if (g?.userData.full) { g.setIndex(g.userData.full); delete g.userData.full; } }); };
+// The setting was changed: the figures change at once, the smoothing of the edges with the next field
+window.TFT_BATTLE_QUALITY = () => { recall(); lean(); protos.forEach(p => p.then(quality > 1 ? thin : refill, () => {})); active?.regrade(); };
 function getProto(key, load, scale, height) {
   let p = protos.get(key);
   if (p) protos.delete(key);
@@ -537,11 +543,12 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   /* On a slow device the figures never get fewer dots than the screen shows (they looked hazy): the extra dots go first, then the fine shadow map, then every third frame is enough for
      shadows, and last, from the next field on, the smoothing of the edges, which costs a third of a picture. Judged by the middle one of the times between frames, so that a hitch while something loads does not count, twice in a row; a device that then runs freely gets one step back */
   let slow = 0, free = 0, spent = 0; const gaps = []; const step = q => {
-    quality = q; settle = 1; slow = free = 0; try { localStorage.setItem('tftLab19.3dq3', q + ':' + Date.now()); } catch (e) { /* storage blocked */ } lean();
+    quality = q; settle = 1; slow = free = 0; if (!high()) try { localStorage.setItem('tftLab19.3dq3', q + ':' + Date.now()); } catch (e) { /* storage blocked */ } lean();
     if (q > 1) protos.forEach(p => p.then(thin, () => {}));
     const m = q > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; } gl.setPixelRatio(ratio()); W = 0;
   };
   const ease = dt => {
+    if (high()) return;
     if (dt > 0.4) return; gaps.push(dt); spent += dt; if (gaps.length < 40 && (spent < 1.5 || gaps.length < 9)) return; const mid = gaps.sort((a, b) => a - b)[gaps.length >> 1]; gaps.length = spent = 0; if (settle > 0) { settle--; return; }
     if (mid > 1 / 48) { free = 0; if (++slow > 1 && quality < (mid > 1 / 24 ? 4 : 3)) { if (raised) raised = 2; step(mid > 1 / 24 ? Math.max(3, quality + 1) : quality + 1); } return; } slow = 0;
     if (quality && mid < 1 / 55 && raised < 1 && ++free > 5) { raised = 1; step(quality - 1); }
@@ -553,11 +560,12 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     // The combat panel is briefly detached when the simulator re-renders around it.
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
-    const cast = gl.shadowMap.needsUpdate = !(turn++ % (quality > 2 ? 3 : 2)); // shadows move every other frame
+    const cast = gl.shadowMap.needsUpdate = !(turn++ % (high() ? 1 : quality > 2 ? 3 : 2)); // shadows move every other frame
     actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
     gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); scene.updateMatrixWorld(); if (cast) shade(); gl.render(scene, camera);
   };
   const stage = {
+    regrade: () => step(quality),
     keys: () => [...actors.values()].map(a => a.unit.key),
     swings: () => Object.fromEntries([...actors].map(([id, a]) => [id, [a.state, a.action?.getClip().name || '', +(a.action?.time || 0).toFixed(3), a.action?.timeScale || 0, a.swing, +(a.clock || 0).toFixed(3), a.beat]])), // the same in detail
     moves: () => Object.fromEntries([...actors].map(([id, a]) => [id, a.state])), // who does what just now (tests/battle3d.js)
