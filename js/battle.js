@@ -1239,7 +1239,7 @@
       if (!done) view3d?.frame(f, speed, i ? res.frames[i + 2] : null); // i is already one on
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
-    function finish() { if (done) return; done = true; clearTimeout(wait); clearInterval(timer); vfx?.clear(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
+    function finish() { if (done) return; done = true; clearTimeout(wait); clearInterval(timer); vfx?.end(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
     function start() { // ten frames a second by the clock: a slow device catches up instead of falling behind the round timer
       clearInterval(timer); const from = i, t0 = performance.now(); timer = setInterval(() => { const due = from + (performance.now() - t0) / 100 * speed; for (let n = 0; n < 8 && i < due && !done; n++) step(); }, 50 / speed);
     }

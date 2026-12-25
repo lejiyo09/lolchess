@@ -1,5 +1,5 @@
 /* TFT Lab — abilities that take over the whole arena, built from the pictures Set 19 publishes for them:
-   Janna's Heaven's Gale (clouds, hills, notes and dragons circling the arena), Vladimir's chandelier,   and the cards a 3-star Twisted Fate deals across the board. The shapes are read off recordings of the game, since its meshes are not published.
+   Janna's Heaven's Gale (clouds, hills, notes and dragons circling the arena), Vladimir's chandelier,   and the cards the victims of a 3-star Twisted Fate turn into. The shapes are read off recordings of the game, since its meshes are not published.
    Every scene hands triangles to the painter of js/vfx.js: V.put(material, vertices, low). Lengths are hexes; W turns them into game units. */
 'use strict';
 (function (TL) {
@@ -26,14 +26,15 @@
   }
   const disc = (W, r, tint, edge) => { const o = [], N = 40, at = (g, k) => W(MID[0] + Math.cos(g) * k, MID[1] + Math.sin(g) * k * .82, .01), z = [...tint.slice(0, 3), 0]; for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; v(o, W(...MID, .01), .5, .5, tint); v(o, at(a, r), .5, .5, tint); v(o, at(b, r), .5, .5, tint); const p = [at(a, r), at(b, r), at(b, edge), at(a, edge)]; [[0, tint], [1, tint], [2, z], [0, tint], [2, z], [3, z]].forEach(([k, c]) => v(o, p[k], .5, .5, c)); } return o; };
 
-  // Cards as one picture: every champion's art, the band of its cost below, a pale edge round it
-  const COST = { 1: ['#2c3a4e', '#4a5a70'], 2: ['#0f4a30', '#1c7a4c'], 3: ['#122a5c', '#2450a0'], 4: ['#4c0a5e', '#a01cae'], 5: ['#8a4a08', '#e8a01e'], 7: ['#8a2a08', '#f0702a'] }, decks = {};
+  // Cards as one picture: a beaten champion's portrait over a band in the colour of its cost (YouTube stills AjqBAxm1O30, GHPUI_H5sSk, KpGIfwjNqSk)
+  const COST = { 1: ['#39414c', '#59636f'], 2: ['#0c3f28', '#176143'], 3: ['#153576', '#2c5cb4'], 4: ['#6e0a6c', '#a0149a'], 5: ['#a87516', '#dba63a'], 7: ['#a24a10', '#e08030'] }, decks = {};
   const dealt = ids => {
-    const L = ids.slice(0, 5), k = L.join(); if (decks[k]) return decks[k]; const D = decks[k] = { n: 1, mat: M.card }; if (!L.length) return D;
+    const L = ids.slice(0, 10), k = L.join(); if (decks[k]) return decks[k]; const D = decks[k] = { n: 0, mat: M.card }; if (!L.length) return D;
     Promise.all(L.map(id => new Promise(ok => { const im = new Image(), u = TL.img.champSplash(id); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); u ? im.src = u : ok(null); }))).then(ims => {
-      const w = 160, h = 252, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w * L.length; c.height = h;
-      ims.forEach((im, i) => { const x = i * w, top = 198, [lo, hi] = COST[TL.data.champ(L[i])?.cost] || COST[1], b = g.createLinearGradient(x, top, x + w, h); b.addColorStop(0, lo); b.addColorStop(1, hi); g.fillStyle = b; g.fillRect(x, 0, w, h); if (im) { const s = Math.max(w / im.width, top / im.height), sw = w / s, sh = top / s; g.drawImage(im, (im.width - sw) * .62, 0, sw, sh, x, 0, w, top); } g.strokeStyle = '#efe6d2'; g.lineWidth = 5; g.strokeRect(x + 2.5, 2.5, w - 5, top); g.strokeStyle = hi; g.lineWidth = 3; g.strokeRect(x + 1.5, top + 1.5, w - 3, h - top - 3); });
-      try { const m = mat(c.toDataURL('image/webp', .9), false, true); D.mat = m; D.n = L.length; } catch (err) { /* opened from a file: the plain card */ }
+      const w = 160, h = 248, top = 200, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w * L.length; c.height = h;
+      ims.forEach((im, i) => { const x = i * w, [lo, hi] = COST[TL.data.champ(L[i])?.cost] || COST[1], b = g.createLinearGradient(x, 0, x + w, 0); b.addColorStop(0, hi); b.addColorStop(1, lo); g.fillStyle = b; g.fillRect(x, 0, w, h);
+        if (im) { const s = Math.max(w / im.width, top / im.height), sw = w / s, sh = top / s; g.drawImage(im, (im.width - sw) * .62, 0, sw, sh, x, 0, w, top); } g.strokeStyle = 'rgba(205,205,214,.9)'; g.lineWidth = 2.5; g.strokeRect(x + 1, 1, w - 2, top); g.strokeStyle = hi; g.strokeRect(x + 1, top + 1, w - 2, h - top - 2); });
+      try { const m = mat(c.toDataURL('image/webp', .9), false, true); D.mat = m; D.n = L.length; } catch (err) { /* opened from a file: no pictures */ }
     }); return D;
   };
 
@@ -78,16 +79,18 @@
       }
       V.put(M.gold, g);
     },
-    /* A won game of cards (YouTube stills zig1aS-cJXE, klw_sTia0PU, 3Qp4g6P0E3s): the champions of the shop, each a tall card with its picture over a band in the colour of its cost, leap
-       across the arena one run after the other and leave every card standing where it was */
-    cards(V, W, t, d, e) {
-      const deck = e.deck ||= dealt(e.hand || []), n0 = deck.n, a = clamp((d - t) / .5), all = [];
-      for (let r = 0; r < 9; r++) {
-        const side = r % 2 ? -1 : 1, x0 = e.p[0], y0 = e.p[1] - .1 + (r % 3 - 1) * .5, vx = side * (1.25 + (r * 37 % 10) / 9), fall = 1.95 + (r % 3) * .35, from = r * .24, n = Math.min(62, Math.floor((t - from) * 46)); // the run's own speed sideways, and how high it starts
-        for (let i = 0; i < n; i++) { const s = i / 26; let h = fall, v = 0, left = s; const T0 = Math.sqrt(2 * fall / 6.5); if (left < T0) h = fall - 3.25 * left * left; else { left -= T0; let up = Math.sqrt(2 * 6.5 * fall) * .86; while (left > 2 * up / 6.5) { left -= 2 * up / 6.5; up *= .86; } h = up * left - 3.25 * left * left; } const x = x0 + vx * s; if (x < -2.2 || x > 8.6) break; all.push([x, y0, Math.max(0, h), r, i]); }
+    /* A 3-star Twisted Fate (Bilibili BV1PwSFz1EKD 37–48 s and the YouTube stills above): whoever his red card kills stands there as a card. Four seconds after the last enemy fell the cards leap off one after the other,
+       bounce across the arena as in a won game of solitaire and leave every card standing where it was. L: [champion, x, y, when it died]; go: seconds since they began to leap */
+    cards(V, W, now, L, go) {
+      const all0 = dealt(L.map(c => c[0])); if (all0.n) L.deck = all0; const deck = L.deck, o = [], all = []; if (!deck) return; const n = deck.n; if (L.length > n) L = L.slice(0, n); // until the new picture is there the old one stays
+      const b = (x, y, h, z, tilt) => W(x + z[0] + tilt * z[1], y - z[1] * .3, h + z[1]), card = (c, x, y, h, w, a, tilt = 0) => { const k = w * 1.55; quad(o, b(x, y, h, [-w / 2, k], tilt), b(x, y, h, [w / 2, k], tilt), b(x, y, h, [w / 2, 0], tilt), b(x, y, h, [-w / 2, 0], tilt), [(c + .004) / n, .003, (c + .996) / n, .997], [1, 1, 1, a]); };
+      const RUN = .34, G0 = 12, UP = 10.6, order = L.map((c, i) => i).sort((p, q) => L[q][1] - L[p][1]);
+      L.map((c, i) => [c, i]).sort((p, q) => p[0][2] - q[0][2]).forEach(([c, i]) => { if (go > order.indexOf(i) * RUN) return; const t = now - c[3]; card(i, c[1], c[2], .02, .9, clamp(t * 5), .06); });
+      if (go > 0) for (let r = 0; r < Math.max(14, L.length); r++) {
+        const i = order[r % L.length], c = L[i], from = r * RUN, side = r % 2 ? 1 : -1, vx = side * (1.1 + (r * 37 % 10) / 14), vy = .3 + (r * 53 % 10) / 14, m = Math.min(300, Math.floor((go - from) * 60));
+        for (let j = 0; j < m; j++) { let s = j / 60, up = UP, T0 = 2 * up / G0; const x = c[1] + vx * s, y = c[2] + vy * s; while (s > T0) { s -= T0; up *= .9; T0 = 2 * up / G0; } if (x < -4 || x > 10.5 || y > 9) break; const h = up * s - G0 / 2 * s * s; if (h < 9) all.push([from + j / 60, i, x, y, h]); }
       }
-      all.sort((p, q) => p[1] - q[1] || p[3] - q[3] || p[4] - q[4]); const o = [];
-      for (const [x, y, h, r] of all) { const b = (u, z) => W(x + u, y - z * .3, h + z), c = r % n0; quad(o, b(-.4, 1.26), b(.4, 1.26), b(.4, 0), b(-.4, 0), [(c + .004) / n0, .004, (c + .996) / n0, .996], [1, 1, 1, a]); } V.put(deck.mat, o);
+      all.sort((p, q) => p[0] - q[0]); for (const [, i, x, y, h] of all) card(i, x, y, Math.max(0, h), .8, 1); V.put(deck.mat, o);
     },
   };
   TL.arenaCast = { SCENE, M, ART: [...new Set(Object.values(M).map(m => m.tex).filter(u => u !== PLAIN))] };

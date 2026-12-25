@@ -193,7 +193,7 @@
     const o0 = view.centre(0, 0), dx = view.centre(0, 1)[0] - o0[0], dz = view.centre(1, 0)[1] - o0[1];
     const G = (x, y, h = 0) => view.at(o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz); // board plane + height in hexes → screen
     const xyOf = id => at[id] || [3.25, 3], C3 = TL.arenaCast?.SCENE;
-    const casts = {}; let now = 0, then = 0, speed = 1, raf = 0, stop = false;
+    const casts = {}, red = {}; let now = 0, then = 0, speed = 1, raf = 0, stop = false;
     // the client's own particle systems, for the champions whose definitions are published (js/vfx.js): they take the place of what is drawn below
     const V = TL.vfx?.attach(field, view, field.querySelector(':scope > .ar-grid')), own = {}, W3 = (x, y, h = 0) => [o0[0] + x * dx, h * dx, o0[1] + y / 0.8660254 * dz], face = (p, q) => Math.atan2((q[1] - p[1]) / 0.8660254 * dz, (q[0] - p[0]) * dx);
     res.units.forEach(u => { if (V && TL.vfx.entry(u.champ)) TL.vfx.load(u.champ).then(b => { if (b) own[u.champ] = b; }); });
@@ -347,7 +347,7 @@
         top.globalCompositeOperation = 'lighter'; const c = O(D + 0.6, 0, 1.1 + lift); spot(top, c, e.c, c.scale * dx * 0.9, 0.5 * a); top.globalCompositeOperation = 'source-over'; top.globalAlpha = 1; } },
       clones: { d: () => 0.9, f: (e, q) => { const p = xyOf(e.u), r = e.r * Math.sin(Math.PI * q); top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3, h = G(p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, 0.5), S = h.scale * dx; neon(top, [G(...p, 0.4), h], e.c, 3, 0.5 * (1 - q)); spot(top, h, i % 2 ? e.c : e.c2, S * 0.42, 0.9); } top.globalCompositeOperation = 'source-over'; } },
       chandelier: { d: e => e.d + 2.3, f: (e, q, t) => { if (V) { C3.chandelier(V, W3, t, e.d, e); return; } const s = clamp(t / e.d), p = G(...e.p, 6 * (1 - s * s) + 0.3), S = p.scale * dx; if (s < 1) { neon(low, circle(...e.p, 1.6), e.c, 4, s, true); top.save(); top.translate(p.x, p.y); top.strokeStyle = '#ffd98a'; top.fillStyle = '#ffd98a'; top.lineWidth = S * 0.05; top.beginPath(); top.moveTo(0, -S * 6); top.lineTo(0, -S * 0.7); top.stroke(); [[0.95, 0], [0.6, -0.32]].forEach(([w, y]) => { top.beginPath(); top.ellipse(0, S * y, S * w, S * w * 0.32, 0, 0, TAU); top.stroke(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; spot(top, { x: Math.cos(a) * S * w, y: S * y + Math.sin(a) * S * w * 0.32 - S * 0.1 }, '#ffd98a', S * 0.16); } }); top.restore(); } else { const z = (t - e.d) / 0.5; blast(...e.p, 6, e.c, '#ffd98a', z, 1); blast(...e.p, 2, '#ffd98a', e.c, z, 4); } } },
-      cards: { d: () => 4.6, f: (e, q, t) => { if (V) C3.cards(V, W3, t, e.life, e); } },
+      cards: { d: () => 1e9, f: (e, q, t) => { if (V && e.fell.length) C3.cards(V, W3, now, e.fell, e.go == null ? 0 : now - e.go); } },
       gale: { d: e => e.d, f: (e, q, t) => { if (V) { C3.gale(V, W3, t, e.d, e, xyOf(e.u)); return; } const a = Math.min(1, t) * Math.min(1, e.d - t) * 0.55; top.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const y = (i * 0.77 + 0.2) % 6.4, x0 = -1.5 + ((t * (1.6 + i % 3 * 0.5) + i * 1.3) % 10), n = 14; neon(top, Array.from({ length: n }, (_, j) => G(x0 + j * 0.16, y + Math.sin(j * 0.5 + t * 3 + i) * 0.16, 0.5 + (i % 3) * 0.35)), i % 2 ? e.c : e.c2, 2.4, a); } top.globalCompositeOperation = 'source-over'; } },
       flowers: { d: () => 0.7, f: (e, q) => { for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + e.s, p = [e.p[0] + Math.cos(a) * 0.8, e.p[1] + Math.sin(a) * 0.8]; blast(...p, 0.95, i % 2 ? e.c : e.c2, '#ffffff', q, i); } } },
       zombie: { d: () => 0, f: () => true }, // Teemo's zombie is the fallen figure itself: battle-stage.js
@@ -401,18 +401,20 @@
     }
     return {
       frame(f, sp) {
-        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; p.sh = sh; at[id] = p; });
+        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; p.sh = sh; at[id] = p;
+          if (p.dead && red[id] && U[id]?.champ) { const [when, by] = red[id]; delete red[id]; if (now - when < .4) { let k = list.find(x => x.kind === 'cards'); if (!k) { add('cards', by, { fell: [] }); k = list.find(x => x.kind === 'cards'); } if (k) k.fell.push([U[id].champ, p[0], p[1], now]); } } });
+        const won = list.find(x => x.kind === 'cards' && x.go == null); if (won && f.u.every(([id, , , , , , al]) => !al || U[id]?.side === U[won.u].side)) won.go = now + 4;
         if (sp > 8) return;
         if (!worn) { worn = true; res.units.forEach(u => own2[u.champ]?.aura && at[u.id] && add('aura', u.id, {})); } // what a champion wears for the whole fight
         f.e.forEach(e => {
           if (e[0] === 'c') casts[e[1]] = e[4] || (casts[e[1]] || 0) + 1;
-          if (e[0] === 'v') add(e[1], e[2], e[3]);
-          else if (e[0] === 'c' && U[e[1]]?.champ === 'twisted-fate' && U[e[1]].star >= 3) { if (!list.some(x => x.kind === 'cards')) add('cards', e[1], { p: xyOf(e[1]).slice(0, 2), hand: U[e[1]].drawn || res.units.filter(v => v.side === U[e[1]].side && !v.monster && !v.summon).map(v => v.champ).slice(0, 5) }); }
+          if (e[0] === 'v') { add(e[1], e[2], e[3]); if (e[1] === 'hit' && e[3] && !e[3].ba && U[e[2]]?.champ === 'twisted-fate' && U[e[2]].star >= 3) (e[3].ids || [e[3].to]).forEach(id => { red[id] = [now, e[2]]; }); }
           else if (e[0] === 'c' && system(e[1], 'cast')) { play(e[1], 'cast', { at: standing(e[1], 0.02), end: 1.5 }); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }
           else if (e[0] === 's' && e[2]) add('stun', e[1], { d: e[2] });
           else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; const up = e[3], ch = U[e[1]].champ; if (ch === 'gnar' && up) return; /* his third attack is the boulder alone */ if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d: 0.18, big: 0.55, ba: 1, up, n: casts[e[1]] || 0, shape: { note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' }[look(U[e[1]].champ)[2]] || 'orb' }); if (far && painted(ch, 'h') || system(e[1], 'bahit')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? 0.18 : 0.06 }); add('strike', e[1], { to: e[2], up, wait: far ? 0.2 : 0.06 }); }
         });
       },
+      end() { const k = list.filter(x => x.kind === 'cards' || x.kind === 'aura' && U[x.u]?.champ === 'twisted-fate'); if (!k.some(x => x.kind === 'cards')) return this.clear(); list.length = 0; list.push(...k); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }, // the fight is over: only the cards of a 3-star Twisted Fate go on
       clear() { stop = true; cancelAnimationFrame(raf); layers.forEach(g => g.canvas.remove()); V?.clear(); },
       count: () => list.length,
     };
