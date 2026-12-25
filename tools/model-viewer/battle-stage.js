@@ -295,7 +295,7 @@ class Actor {
     this.ready6(); this.twinT = 0; this.twinR = r || 2.4;
   }
   ready6() {
-    if (!this.twins) this.twins = Array.from({ length: 6 }, (_, i) => { const model = cloneSkinned(this.proto.root), g = new THREE.Group(), mixer = new THREE.AnimationMixer(model); model.position.set(-this.proto.cx, -this.proto.floor, -this.proto.cz); g.add(model); mixer.clipAction(this.clips.run || this.clips.idle).play(); return { g, mixer, a: i / 6 * Math.PI * 2 + 0.3 }; });
+    if (!this.twins) this.twins = Array.from({ length: 6 }, (_, i) => { const model = cloneSkinned(this.proto.root), g = new THREE.Group(), mixer = new THREE.AnimationMixer(model); if (this.unit.key.includes('wukong')) model.traverse(o => { if (o.isMesh) o.material = [].concat(o.material).map(m => { m = m.clone(); m.color?.set(0xb8a060); m.emissive?.set(0xa07a20); m.emissiveIntensity = 0.9; m.transparent = true; m.opacity = 0.82; return m; })[0]; }); model.position.set(-this.proto.cx, -this.proto.floor, -this.proto.cz); g.add(model); mixer.clipAction(this.clips.run || this.clips.idle).play(); return { g, mixer, a: i / 6 * Math.PI * 2 + 0.3 }; });
   }
   spread(dt) {
     if (this.twinT == null) return; this.twinT += dt; const q = this.twinT / SPLIT, on = q < 1 && this.alive, d = this.twinR * Math.sin(Math.PI * q), s = this.fit * starSize(this.unit) * this.grown;
