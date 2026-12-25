@@ -127,7 +127,7 @@
   // Basic attacks from afar: [head, way it points, 1 = takes the colour] and the trail behind it. No head: the one every TFT missile shares
   const GEN = '/vfx_shared/content/textures/other/t_base_tft_genericspells_aamissile_bullet', SOFT = '/vfx_shared/content/textures/trails/t_basic_soft_trail', at19 = (c, l) => l && l.map((x, i) => i || x[0] === '/' ? x : c + '/vfx/textures/' + x);
   const BA = Object.fromEntries(Object.entries({
-    alune: [['t_alune_skin41_ba_mis5', 'r'], 't_alune_ba_mis32'], aphelios: [['t_aphelios_skin41_ba_mis51', 'r']], ashe: [['t_ashe_skin43_ba_arrowtex7', 'd', 1]], aurora: [['t_s19_aurora_lv000_other_com_002', 'r'], 't_tft19_aurora_aa_trail'],
+    alune: [['t_alune_skin41_ba_mis5', 'r'], 't_alune_ba_mis32'], aphelios: [['t_aphelios_skin41_ba_mis51', 'r']], ashe: [['/set_19/content/champions/ashe/vfx/textures_/t_ashe_skin43_ba_arrowtex7', 'd', 1]], aurora: [['t_s19_aurora_lv000_other_com_002', 'r'], 't_tft19_aurora_aa_trail'],
     bard: [null, '/character_tft10_bard_base/content/vfx/textures/t_jhin_base_ba_pentagram_02_blured'], ezreal: [['t_ezreal_skin78_q_mis_head_inner_07', 'r']], gnar: [['t_gnar_base_missile_head_2', 'u', 1], 't_gnar_base_ba_mis_smoketrail'], jhin: [['t_set19_jhin_base_ba_projectilehead_01', 'u', 1], 't_set19_jhin_base_mis'],
     'kai-sa': [['t_tft19_kaisa_spark_05', 'u', 1], 't_tft19_kaisa_trail_09'], karthus: [['/character_karthus_pentakill/content/vfx/textures/t_karthus_base_aa_core', '0']], kayle: [['t_kayle_ba_mis_decal', 'u'], 't_kayle_ba_trails'], lucian: [['t_tft19_lucian_spark_05', 'u'], 't_tft19_lucian_trail_02'], lulu: [null, 't_set19_lulu_trail_01'],
     lux: [['t_s19_lux_lv000_trail_com_001', 'r', 1]], malzahar: [['t_malzahar_kin28_ba_bolt', 'u', 1]], mel: [null, 't_mel_trail3'], 'miss-fortune': [['t_missfortune_arrow3', 'u'], 't_missfortune_skin10_ba_trail'], neeko: [['t_neeko_genericspells_aamissile_bullet', 'u', 1], 't_neeko_skin1_emote_skin42_mis_trail'], nidalee: [null, 't_nidalee_set19_trail089'],
@@ -155,20 +155,42 @@
     for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * Math.PI * 2); g.drawImage(a, i / n * w, y0, w / n, y1 - y0, -Math.PI * R / n - .4, -R, 2 * Math.PI * R / n + .8, len); g.restore(); }
     return k;
   };
-  function pic(src, c, ring, most = 192) {
-    const key = src + (c || '') + (most > 192 ? '@' + most : ''); if (key in pics) return pics[key]; pics[key] = null;
+  /* A picture is made ready in two steps. raw: loaded, made small, black turned to clear; that needs its dots, so it is done one at a time between frames and, for the
+     units that will fight next, while the player still plans (prep). pic: in the colour asked for, which the graphics chip does by itself. Both are let go when two fights passed without them */
+  const raws = {}, stamp = {}, chores = []; let gen = 0, busy = false, desk = null;
+  const chore = () => { const t = performance.now(); while (chores.length && performance.now() - t < 4) chores.shift()(); busy = chores.length > 0; if (busy) setTimeout(chore, 12); };
+  const sheet = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; };
+  function raw(src, ring, most) {
+    const key = src + (ring ? '!' : '') + '@' + most; stamp[key] = gen; if (key in raws) return raws[key]; raws[key] = null;
     if (typeof Image === 'undefined') return null;
-    const im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = () => {
-      const s = Math.min(1, most / Math.max(im.width, im.height)), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.max(1, im.width * s); k.height = Math.max(1, im.height * s);
-      g.drawImage(im, 0, 0, k.width, k.height);
+    const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+    const make = () => {
+      const s = Math.min(1, most / Math.max(im.width, im.height)), w = Math.max(1, Math.floor(im.width * s)), h = Math.max(1, Math.floor(im.height * s)), k = sheet(w, h), g = k.getContext('2d');
       // Pictures on black are meant to be added to the scene: here black becomes clear
-      try { const D = g.getImageData(0, 0, k.width, k.height), d = D.data, n = d.length, w = k.width * 4; if ([0, w - 4, n - w, n - 4].every(i => d[i + 3] > 200 && (ring || d[i] + d[i + 1] + d[i + 2] < 60))) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); im.clear = D; } } catch (e) { /* drawn as it is */ }
-      if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; const own = document.createElement('canvas'); own.width = k.width; own.height = k.height; if (im.clear) own.getContext('2d').putImageData(im.clear, 0, 0); else own.getContext('2d').drawImage(im, 0, 0, k.width, k.height); g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(own, 0, 0); }
-      pics[key] = ring && ring !== 'dark' ? bend(k, most / 2) : k; // 'dark': the picture lies on black although its corners are not quite black
+      try {
+        desk ||= sheet(512, 512).getContext('2d', { willReadFrequently: true }); if (desk.canvas.width < w || desk.canvas.height < h) { desk.canvas.width = Math.max(w, desk.canvas.width); desk.canvas.height = Math.max(h, desk.canvas.height); }
+        desk.clearRect(0, 0, w, h); desk.drawImage(im, 0, 0, w, h); const D = desk.getImageData(0, 0, w, h), d = D.data, n = d.length, r = w * 4;
+        if ([0, r - 4, n - r, n - 4].every(i => d[i + 3] > 200 && (ring || d[i] + d[i + 1] + d[i + 2] < 60))) for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; }
+        g.putImageData(D, 0, 0);
+      } catch (e) { g.drawImage(im, 0, 0, w, h); /* drawn as it is */ }
+      raws[key] = k;
     };
-    im.onerror = () => { setTimeout(() => delete pics[key], 30000); };
+    im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { chores.push(make); if (!busy) { busy = true; setTimeout(chore); } }); };
+    im.onerror = () => { setTimeout(() => delete raws[key], 30000); };
     im.src = link(src); return null;
+  }
+  function pic(src, c, ring, most = 192) {
+    const key = src + (c || '') + (most > 192 ? '@' + most : ''); stamp[key] = gen; if (pics[key]) return pics[key]; const r = raw(src, ring, most); if (!r) return null; let k = r;
+    if (c) { k = sheet(r.width, r.height); const g = k.getContext('2d'); g.drawImage(r, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = c; g.fillRect(0, 0, k.width, k.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(r, 0, 0); }
+    return pics[key] = ring && ring !== 'dark' ? bend(k, most / 2) : k; // 'dark': the picture lies on black although its corners are not quite black
+  }
+  const forget = () => { gen++; if (Object.keys(raws).length + Object.keys(pics).length > 160) [raws, pics].forEach(l => Object.keys(l).forEach(k => { if (l[k] && stamp[k] < gen - 2) delete l[k]; })); Object.keys(stamp).forEach(k => { if (!(k in raws) && !(k in pics)) delete stamp[k]; }); };
+  const FOLDER = { 'twisted-fate': 'twisted_fate', 'nunu-and-willump': 'nunu', 'akali-k-da': 'akali_kda', 'akali-true-damage': 'akali_truedamage' };
+  function prep(champs) { // everything these units may draw
+    [...new Set(champs)].filter(Boolean).forEach(ch => {
+      const b = ownBA(ch), f = (FOLDER[ch] || (/^sona-/.test(ch) ? 'sona' : ch.replace(/-/g, ''))) + '/'; raw(b.a[0], false, 192); raw(b.t, false, 256); 'pahrm'.split('').forEach(k => { const a = art(ch)?.[k]; if (a) raw(a[0], k === 'r' && a[1] === 'w', 192); });
+      TL.abilityScenes?.ART.forEach(a => { if (a.startsWith(f) || a.includes('_' + ch + '_')) raw(a, /aoe_ring00/.test(a), 512); });
+    });
   }
   const painted = (champ, part) => { const a = art(champ)?.[part]; if (!a) return null; const c = a[a.length - 1] === 1 && (part !== 'm' || a.length === 4) ? look(champ)[part === 'h' ? 1 : 0] : null; return pic(a[0], c, part === 'r' && a[1] === 'w'); };
   const look = id => LOOK[id] || LOOK[Object.keys(LOOK).find(k => String(id).startsWith(k + '-'))] || ['#cfe0ff', '#ffffff', 'orb'];
@@ -183,6 +205,7 @@
   // The field is as wide as the last one in the same window; asking the page would make it lay itself out in the middle of a redraw
   const wide = (field, W) => (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W;
   TL.abilityFx = function (field, view, res) {
+    forget();
     const W = view.crop.w, H = view.crop.h, k = Math.min(1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, devicePixelRatio || 1)));
     // Two layers: light on the ground lies under the units, everything in the air over them
     const layers = ['ar-vlow', 'ar-vtop'].map(cls => { const c = document.createElement('canvas'); c.className = cls; c.style.visibility = 'hidden'; c.width = Math.round(W * k); c.height = Math.round(H * k); const at = cls === 'ar-vlow' && field.querySelector(':scope > .ar-grid'); at ? at.after(c) : field.append(c); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); ['drawImage', 'fill', 'stroke', 'fillRect', 'fillText'].forEach(f => { const own = g[f]; g[f] = function (...a) { g.used = true; return own.apply(g, a); }; }); return g; });
@@ -378,7 +401,7 @@
         if (e.n === 1 && st && t < 0.24) put(top, st, p, S * (0.42 + 0.4 * Math.sin(Math.PI * t / 0.24)), 1.6 * (1 - t / 0.24)); });
       top.globalAlpha = 1; top.globalCompositeOperation = 'source-over'; } };
     const own2 = TL.abilityScenes?.({ low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, tail, base: DRAW, play: (id, part, o) => play(id, part, o), W3 }) || {}, drawn = (kind, u) => own2[U[u]?.champ]?.[kind] || DRAW[kind];
-    if (TL.abilityScenes && res.units.some(u => own2[u.champ])) TL.abilityScenes.ART.forEach(a => res.units.some(u => own2[u.champ] && (a.startsWith((({ 'twisted-fate': 'twisted_fate', 'nunu-and-willump': 'nunu', 'akali-k-da': 'akali_kda', 'akali-true-damage': 'akali_truedamage' })[u.champ] || (/^sona-/.test(u.champ) ? 'sona' : u.champ.replace(/-/g, ''))) + '/') || a.includes('_' + u.champ + '_'))) && pic(a, null, /aoe_ring00/.test(a), 512));
+    prep(res.units.map(u => u.champ));
     [...new Set(res.units.map(u => own2._warm?.(u.champ)).filter(Boolean))].forEach(make => { let n = 30; const go = () => { if (!stop && !make() && n--) setTimeout(later, 300); }, later = () => window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go(); later(); });
     function theirs(e) { // true: the client's own system shows this event
       const u = e.u, ids = e.ids || (e.to ? [e.to] : []);
@@ -425,6 +448,6 @@
       count: () => list.length,
     };
   };
-  TL.abilityFx.look = look; TL.abilityFx.LOOK = LOOK;
+  TL.abilityFx.prep = prep; TL.abilityFx.look = look; TL.abilityFx.LOOK = LOOK;
   TL.abilityFx.ART = [...new Set([...Object.values(BA).flatMap(b => [link(b.a[0]), link(b.t)]), ...Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))), ...['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8', 'seraphine/vfx/textures/t_seraphine_star2', ...['rings/t_radialgradient_soft', 'shape/t_z_glowstar_02', 'rings/t_hwei_base_glow_ring_edge', 'rings/t_shieldring', 'shape/t_rengar_base_slash', 'flipbooks/t_smoke_2x2', 'impacts/caitlyn_skin06_z_flash_01', 'other/t_stun_slicestar', 'trails/t_stun_new_startrail', 'decals/t_galio_base_r_cracks_v04'].map(n => '/vfx_shared/content/textures/' + n), '/set_19/content/traits/kda/trait/vfx/textures/t_tft19_kda_shield_decal', '/set_19/content/traits/kda/trait/vfx/textures/t_garden_sparkles_2x2', 'yasuo/vfx/textures/t_yasuo_skin97_q_sword', 'yasuo/vfx/textures/t_yasuo_skin77_glowtrail_02', 'locke/vfx/textures/t_locke_line', 'akali_kda/vfx/textures/t_akalispraypaint_2x2', 'leona/vfx/textures/t_leona_ring4', 'rell/vfx/textures/rell_speaker', ...(TL.abilityScenes?.ART || [])].map(link)])];
 })(window.TL);

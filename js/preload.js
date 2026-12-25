@@ -5,7 +5,8 @@
   const keep = []; // small pictures the game shows all the time stay decoded
   const lane = (atOnce, wait) => { const jobs = []; let running = 0; return { jobs, get left() { return jobs.length + running; },
     pump() { while (running < atOnce && jobs.length && !wait()) { running++; jobs.shift()().catch(() => {}).then(() => { running--; this.pump(); }); } } }; };
-  const pictures = lane(4, () => false), models = lane(3, () => TL.models.urgent > 0); // two hosts, two queues
+  const fighting = () => TL.current === 'sim' && TL.state?.sim?.phase === 'combat'; // nothing is fetched or opened for later while a fight runs
+  const pictures = lane(4, fighting), models = lane(3, () => TL.models.urgent > 0 || fighting()); // two hosts, two queues
   const pump = () => { pictures.pump(); models.pump(); };
   let started = false;
   const seen = new Set();
@@ -24,6 +25,7 @@
     if (!s || !Array.isArray(s.shop)) return;
     const shop = s.shop.filter(id => TL.data.champ(id)), opp = s.bots?.[s.nextOpp]?.board || [];
     const units = [...shop, ...opp.map(u => u.champ), ...(s.board || []).map(u => u.champ), ...(s.bench || []).filter(Boolean).map(u => u.champ)].map(champ => ({ champ }));
+    if (!s.phase || s.phase === 'planning') TL.abilityFx?.prep?.([...opp, ...(s.board || [])].map(u => u.champ)); if (fighting()) return; pump();
     const word = [...monsters.map(m => m.name), ...units.map(u => u.champ)].join(); if (word === said) return; said = word;
     shop.slice().reverse().forEach(id => picture(TL.img.champSplash(id), false, true)); pump();
     clearTimeout(timer); timer = setTimeout(() => TL.battle3d.warm([{ tactician: true }, ...monsters, ...units, ...units.flatMap(u => [TL.battle3d.FORMS[u.champ], TL.battle3d.BIAS[u.champ]]).filter(Boolean).map(champ => ({ champ }))]), 60);
@@ -68,7 +70,7 @@
   let saving = null;
   const save = (say = () => {}, all = true) => saving ||= (async () => {
     navigator.storage?.persist?.().catch(() => {}); const { total, todo } = await missing(all); let done = total - todo.length, k = 0; const failed = []; say(done, total);
-    await Promise.all(Array.from({ length: 6 }, async () => { while (k < todo.length) { const x = todo[k++]; try { await grab(x); } catch (e) { if (!gone.has(x.url)) failed.push(x.url); } say(++done - failed.length, total); } }));
+    await Promise.all(Array.from({ length: 6 }, async () => { while (k < todo.length) { while (fighting()) await new Promise(r => setTimeout(r, 800)); const x = todo[k++]; try { await grab(x); } catch (e) { if (!gone.has(x.url)) failed.push(x.url); } say(++done - failed.length, total); } }));
     await TL.vfx?.keep?.(); return failed;
   })().finally(() => { saving = null; });
 

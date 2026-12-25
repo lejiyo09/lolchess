@@ -41,6 +41,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig .ub>.ar-hp{height:calc(5.5 * var(--p));border-top:calc(1.5 * var(--p)) solid #00111f;border-bottom:calc(1 * var(--p)) solid #00111f;box-shadow:none}
 .ig .ub>.ar-mp{height:calc(3 * var(--p));border-bottom:calc(2 * var(--p)) solid #00111f}
 .ub>span>i,.ub>span>b{position:absolute;left:calc(2 * var(--p));top:0;bottom:0;max-width:calc(62 * var(--p));display:block;transition:width .12s linear}
+.lean .ub>span>i,.lean .ub>span>b{transition:none} /* a device that cannot keep up: the bars move with the fight's own ten steps a second */
 .ub>.ar-hp>i{height:auto;background:linear-gradient(#12a512,#5cff5f 22%,#5cff5f 40%,#2cc22e 44%,#2cc22e 70%,#248131 74%)}
 .ar-u.en .ub>.ar-hp>i,.ig-scout .gf-board .ub>.ar-hp>i{background:linear-gradient(#a51512,#ff7f6c 22%,#ff7f6c 40%,#dc3a2c 44%,#dc3a2c 70%,#8a2320 74%)}
 .ub>.ar-hp>b{left:auto;right:calc(2 * var(--p));background:linear-gradient(#fff,#c4ccd0)}

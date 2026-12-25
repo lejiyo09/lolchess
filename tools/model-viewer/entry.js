@@ -1,5 +1,5 @@
 /* Source of js/vendor/model-viewer.min.js. Rebuild:
-   npm i three@0.180.0 esbuild && npx esbuild tools/model-viewer/entry.js --bundle --minify --format=iife --outfile=js/vendor/model-viewer.min.js */
+   npm i three@0.180.0 meshoptimizer@1.2.0 esbuild && npx esbuild tools/model-viewer/entry.js --bundle --minify --format=iife --outfile=js/vendor/model-viewer.min.js */
 import './battle-stage.js';
 import * as THREE from 'three';
 import { loadModel, loadClips } from './skn.js';
