@@ -414,12 +414,12 @@
       if (X.classical) mem(X.classical.name).forEach(u => { u.classical = true; u.classicalMem = true; });
       const hype = S === 'P' ? opts.pHype : opts.eHype; if (hype) { const k = U.filter(u => u.champ === 'kobuko').sort((a, b) => b.star - a.star)[0]; if (k) { k.maxHp += hype * 0.75; k.hp += hype * 0.75; } } // Kobuko passive
       const en = T('encore'); if (en) { const m = en.eff.match(/(\d+)%/); mem(en.name).forEach(u => { u.encore = m ? +m[1] : 25; }); }
-      const tg = T('tango'); if (tg) { const tf = best(tg.name); const pr = tf && U.filter(a => a !== tf).sort((a, b) => dist(a, tf) - dist(b, tf))[0]; if (pr) { pr.tango = true; pr.asB += 15; setAs(pr); } }
+      const tg = T('tango'); if (tg) { const tf = best(tg.name); const pr = tf && U.filter(a => a !== tf).sort((a, b) => dist(a, tf) - dist(b, tf))[0]; if (pr) { pr.tango = tf.dances = true; pr.asB += 15; setAs(pr); } }
       const go = T('goth'); if (go) { const z = best(go.name); if (z) z.goth = true; }
       const sy = T('synthwave'); if (sy) { const m = nums(sy.eff); mem(sy.name).forEach(u => { u.synth = { at: (m[0] || 35) / 100, dur: m[1] || 4, pct: (m[2] || 40) / 100 }; }); }
       const bm = T('beat-master'); if (bm) { const m = bm.eff.match(/(\d+)\/(\d+)\/(\d+)%/); mem(bm.name).forEach(u => { u.beat = { pct: m ? [+m[1], +m[2], +m[3]] : [70, 105, 500] }; }); }
       const co = T('country'); if (co) { const m = nums(co.eff); const a = best(co.name); if (a && a.maxHp - a.hpBase > (m[0] || 450)) a.drBase0 += m[1] || 15; }
-      const emo = T('emo'); if (emo) { const m = emo.eff.match(/(\d+)\/(\d+)\/(\d+)/); mem(emo.name).forEach(u => { if (!allies(u).some(a => a !== u && dist(a, u) <= 1)) { const v = m ? +m[Math.min(3, u.star)] : 25; u.armor += v; u.mr += v; } }); }
+      const emo = T('emo'); if (emo) { const m = emo.eff.match(/(\d+)\/(\d+)\/(\d+)/); mem(emo.name).forEach(u => { if (!allies(u).some(a => a !== u && dist(a, u) <= 1)) { const v = m ? +m[Math.min(3, u.star)] : 25; u.armor += v; u.mr += v; u.alone = true; } }); }
       const mh = T('melodic-heart'); if (mh) { const g = best(mh.name); const m = nums(mh.eff); if (g) { g.mist = m[0] || 12; X.mist = { u: g, until: m[0] || 12, dr: m[1] || 10 }; if (rec) ev.push(['v', 'mist', g.id, { d: g.mist }]); } }
       const wb = T('windblessed'); if (wb) { const j = best(wb.name); const m = wb.eff.match(/([\d.]+)\/([\d.]+)\/([\d.]+) seconds/); if (j) foes(j).filter(v => v.c === j.c && !unstoppable(v)).forEach(v => { v.stun = Math.max(v.stun, m ? +m[Math.min(3, j.star)] : 1.25); if (rec) ev.push(['s', v.id]); }); }
       const mg = T('manager'); if (mg) { const h = on({ pos: 27 }); X.spotAt = h; const sp = objs ? U.find(u => u.r === h.r && u.c === h.c) :  U.slice().sort((a, b) => b.items.length - a.items.length || b.cost * b.star - a.cost * a.star)[0]; X.spot = sp; spotlight(S); }
@@ -603,6 +603,7 @@
     }
 
     /* ---------- shapes, movement and timing of abilities ---------- */
+    const RIM = [[4.25, -3.62], [-1.98, 2.2], [8.59, 3.86], [7.78, 8.17], [.78, -1.85], [7.63, -2.18]]; // where Zeri's shades stand, measured in Riot's video NCaLi3NL4Cw through the arena's camera
     const LINE_W = 0.56, px = h => ({ x: h.c + (h.r & 1 ? 0.5 : 0), y: h.r * 0.8660254 }); // board plane, 1 = one hex
     const fx = (kind, u, o) => { if (rec) ev.push(['v', kind, u.id, o]); };
     const xy = h => { const q = h.x != null ? h : px(h); return [+q.x.toFixed(2), +q.y.toFixed(2)]; };
@@ -788,6 +789,10 @@
           case 'count': u.st.rowHit = pick(u, T, o.sel).length; break;
           case 'gold': stats[u.side].augGold += o.v; break;
           case 'refreshAs': if ((u.atList || []).some(x => x.done)) { (u.temps || []).filter(x => x.key === 'asB' && x.decay).forEach(x => { u.asB += x.v - x.cur; x.cur = x.v; x.until = t + x.dur; }); if (!(u.temps || []).some(x => x.key === 'asB' && x.decay)) temp(u, 'asB', o.pct, o.dur, true); setAs(u); } break;
+          /* Zeri: she stays on her hex; a shade of her shoots from the rim of the arena, each time from another side, through the target and a little further (Riot's own video of the Goth trait, NCaLi3NL4Cw) */
+          case 'laser': { const V = T?.alive ? T : foes(u).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (!V) break; const [x, y] = RIM[(u.rim = (u.rim ?? -1) + 1) % 6], p = u.side === 'P' ? { x, y } : { x: 6.5 - x, y: 6.06 - y }, c = px(V), a = { o: p, t: c }, L = Math.hypot(c.x - p.x, c.y - p.y) || 1, far = L + 1.7, H = inLine(u, V, far - .45, LINE_W, a);
+            fx('line', u, { p: xy(p), q: xy({ x: p.x + (c.x - p.x) / L * far, y: p.y + (c.y - p.y) / L * far }), w: LINE_W, ids: H.map(v => v.id), rim: 1 }); plan(.16, u, [{ ...o, op: 'beam', H }], V); break; }
+          case 'beam': u.penNow = o.pen; o.H.forEach(v => { if (v.alive) hit(u, v, NV(u, o.n), 'physical', true); }); u.penNow = 0; break;
           case 'hover': { const g = freeHex(h => T && dist(h, T) <= u.range && dist(h, T) >= 2, () => Math.random()); place(u, g, 'dash'); if (T) u.aim = aimAt(u, T); break; }
           case 'dmg': dmgOp(u, T, o); break;
           case 'shield': addShield(u, o.flat ?? NV(u, o.n), o.dur || 4); break;
@@ -1181,7 +1186,7 @@
     const hpf = side => { const l = all.filter(u => u.side === side); return TL.sum(l.filter(u => u.alive).map(u => u.hp)) / Math.max(1, TL.sum(l.map(u => u.maxHp))); };
     const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : !pa.length && !ea.length ? (Math.random() < 0.5 ? 'P' : 'E') : hpf('P') >= hpf('E') ? 'P' : 'E';
     if (rec) snap(t);
-    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).map(s => ({ side: s, ...SIDE[s].spotAt })), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.fx?.hand ? { cards: u.fx.hand, drawn: u.fx.drawn } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
+    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).map(s => ({ side: s, ...SIDE[s].spotAt })), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.alone ? { alone: 1 } : {}), ...(u.tango || u.dances ? { tango: 1 } : {}), ...(u.fx?.hand ? { cards: u.fx.hand, drawn: u.fx.drawn } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
   }
 
 

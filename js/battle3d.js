@@ -33,7 +33,7 @@
   let fresh = true; // switching the models off holds until the app is opened again
 
   TL.battle3d = {
-    FORMS,
+    FORMS, BIAS,
     grows: id => GROWS.has(id), growth,
     // Opens the models of these units ahead of time ([{ champ } | { name, monster } | { tactician }], most urgent first)
     async warm(units) {
@@ -43,10 +43,12 @@
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
       let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];
-      const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: growth(u.champ, u.star, u.maxHp), form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
+      const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: growth(u.champ, u.star, u.maxHp), line: u.alone ? 0x7a1cff : null /* Amumu, Emo: a violet line round him as long as he fights alone (Riot's video nnTuD221moQ) */, form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
       const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
       const off = n => n && n.classList.remove('is3d');
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
+      const at0 = view.spot(0, 0), atX = view.spot(0, 1), atY = view.spot(2, 0), onto = ([x, y]) => [0, 1].map(i => at0[i] + (atX[i] - at0[i]) * x + (atY[i] - at0[i]) / 1.7320508 * y); // a point given in hexes
+      const shades = l => l.map(e => e[0] === 'v' && e[1] === 'line' && e[3].rim ? [e[0], e[1], e[2], { ...e[3], p: onto(e[3].p), q: onto(e[3].q) }] : e);
       const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...view.spot(r, c), al]);
       const lit = new Map(), stars = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
@@ -79,7 +81,7 @@
       return {
         frame(f, sp, soon) { // soon: the frame in 0.3 s. Its attacks begin now, so that blow and damage fall together
           last = f; speed = sp; const seen = new Set(), next = (soon?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', ...e.slice(1)]);
-          stage?.frame(conv(f), [...f.e, ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) stage?.size(id, growth(u.champ, u.star, hp)); }); },
+          stage?.frame(conv(f), [...shades(f.e), ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) stage?.size(id, growth(u.champ, u.star, hp)); }); },
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {

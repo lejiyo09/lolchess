@@ -26,7 +26,7 @@
     const units = [...shop, ...opp.map(u => u.champ), ...(s.board || []).map(u => u.champ), ...(s.bench || []).filter(Boolean).map(u => u.champ)].map(champ => ({ champ }));
     const word = [...monsters.map(m => m.name), ...units.map(u => u.champ)].join(); if (word === said) return; said = word;
     shop.slice().reverse().forEach(id => picture(TL.img.champSplash(id), false, true)); pump();
-    clearTimeout(timer); timer = setTimeout(() => TL.battle3d.warm([{ tactician: true }, ...monsters, ...units, ...units.filter(u => TL.battle3d.FORMS[u.champ]).map(u => ({ champ: TL.battle3d.FORMS[u.champ] }))]), 60);
+    clearTimeout(timer); timer = setTimeout(() => TL.battle3d.warm([{ tactician: true }, ...monsters, ...units, ...units.flatMap(u => [TL.battle3d.FORMS[u.champ], TL.battle3d.BIAS[u.champ]]).filter(Boolean).map(champ => ({ champ }))]), 60);
   }
   /* Everything a game without internet needs: the app's own pictures, the models, and the pictures from Riot and CommunityDragon.
      all: also what only the collection shows (every arena). */
@@ -85,7 +85,7 @@
     if (!thrifty()) {
       champs.forEach(c => { picture(TL.img.champIcon(c.id)); picture(TL.img.ability(c.id)); });
       champs.forEach(c => { picture(TL.img.champSplash(c.id)); if (!TL.localModels.has('champions', c.id)) model(url('champions', c.id)); });
-      Object.values(TL.battle3d.FORMS).forEach(id => model(url('champions', id)));
+      Object.values({ ...TL.battle3d.FORMS, ...TL.battle3d.BIAS }).forEach(id => model(url('champions', id)));
       Object.values(packed && M.monsters || {}).forEach(model);
       (TL.data.augs?.() || []).forEach(a => picture(TL.img.aug(a.id)));
     }

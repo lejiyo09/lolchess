@@ -323,6 +323,15 @@ class Actor {
       w.t = 0; field.add(w.g); w.g.position.set(v.pos.x + Math.cos(a) * r, 0, v.pos.y + Math.sin(a) * r); w.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); w.g.scale.setScalar(k); w.mixer.stopAllAction(); const c = w.mixer.clipAction(clip); c.reset().play(); c.timeScale = 2.2; w.mixer.setTime(0.12); }
     let on = R.n < R.d / 0.13 && this.alive; this.ghosts.forEach(w => { w.t += dt; const q = w.t / 0.32; if (q >= 1) return w.g.removeFromParent(); on = true; w.mat.opacity = 0.62 * Math.min(1, q * 6, (1 - q) * 2.4); w.mixer.update(dt); }); if (!on) this.shadeRun = null;
   }
+  /* Zeri's shades (Riot's video NCaLi3NL4Cw): she herself, dark violet with a yellow line round her, stands at the rim of the arena and shoots; from x, y toward tx, ty. she flashes yellow as she fires */
+  lasers([x, y], [tx, ty]) {
+    const field = this.group.parent; if (!field || !this.alive) return; this.guns ||= [];
+    let w = this.guns.find(g => g.t > 1.1); if (!w) { const model = cloneSkinned(this.proto.root), g = new THREE.Group(), mixer = new THREE.AnimationMixer(model), mat = new THREE.MeshBasicMaterial({ color: 0x24087e, transparent: true }), rim = rimMaterial(); solid(model).forEach(o => { o.material = mat; o.castShadow = false; const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, rim) : new THREE.Mesh(o.geometry, rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.userData.light = true; o.add(n); }); model.traverse(o => { if (o.isMesh && o.material !== mat && o.material !== rim) o.visible = false; }); model.position.set(-this.proto.cx, -this.proto.floor, -this.proto.cz); g.add(model); this.guns.push(w = { g, mixer, mat, rim }); }
+    const clip = this.clips.attack[0] || this.clips.idle; w.t = 0; w.mixer.stopAllAction(); w.mixer.clipAction(clip).reset().play(); w.mixer.setTime(Math.min(.3, clip.duration / 2)); w.g.position.set(x, 0, y); w.g.rotation.y = Math.atan2(tx - x, ty - y); w.g.scale.setScalar(this.fit * starSize(this.unit) * this.grown); field.add(w.g);
+  }
+  gunning(dt, w, h) {
+    const px = Math.max(1.2, h / 420); this.guns?.forEach(g => { if (g.t > 1.1) return; g.t += dt; if (g.t > 1.1) return g.g.removeFromParent(); g.mixer.update(dt * .4); const k = Math.min(1, (1.1 - g.t) * 6); g.mat.opacity = g.rim.opacity = k; if (g.t > .15 && g.t < .24) g.mat.color.setHex(0xfff000); else g.mat.color.setHex(0x24087e); g.rim.rim.value.set(2 * px / w, 2 * px / h); });
+  }
   setAlive(alive) {
     if (alive === this.alive) return;
     this.alive = alive; this.gone = 0; this.busy = 0;
@@ -366,9 +375,9 @@ class Actor {
     if (this.grown !== this.grow) { const d2 = this.grow - this.grown; this.grown = Math.abs(d2) < 0.002 ? this.grow : this.grown + d2 * Math.min(1, dt * 5); }
     if (this.gait) { this.gait.t.value += dt * speed; const k = this.state === 'run' ? 1 : this.air > 0 || this.state === 'cast' ? 0.6 : 0; this.gait.k.value += (k - this.gait.k.value) * Math.min(1, dt * 10); }
   }
-  glow(ms) {
+  glow(ms, colour) {
     this.until = performance.now() + ms; if (this.rim) return; const l = solid(this.model);
-    this.rim = rimMaterial(); this.rims = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.rim) : new THREE.Mesh(o.geometry, this.rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 5; n.userData.light = true; o.add(n); return n; });
+    this.rim = rimMaterial(); if (colour != null) this.rim.color.setHex(colour); this.rims = l.map(o => { const n = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, this.rim) : new THREE.Mesh(o.geometry, this.rim); if (n.isSkinnedMesh) n.bind(o.skeleton, o.bindMatrix); n.frustumCulled = false; n.renderOrder = 5; n.userData.light = true; o.add(n); return n; });
   }
   glowing(w, h) {
     if (!this.rim) return; const left = this.until - performance.now(), px = Math.max(1.5, h / 330); if (left <= 0) return this.dark();
@@ -453,7 +462,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     }
     const struck = new Set();
     for (const [type, id, target, up, n] of events) {
-      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
+      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'line' && up.rim) actors.get(target)?.lasers(up.p, up.q); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'b' && type !== 'c' && type !== 'f')) continue;
       const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, LEAD, t && [t[1], t[2]]); continue; } // b: the attack that comes in LEAD seconds
@@ -498,7 +507,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
     gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
-    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); });
+    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
     gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); gl.render(scene, camera);
   };
   const stage = {
@@ -556,7 +565,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     if (!still && u.key.includes('wukong')) idle().then(() => { if (!stopped) a.ready6(); }); // his clones must not wait for the cast
     if (!still && !proto.warm) { proto.warm = []; idle().then(() => { if (stopped) return; const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
-    ready(u, a); if (stars.has(u.id)) shine(u.id, a);
+    ready(u, a); if (stars.has(u.id)) shine(u.id, a); if (u.line != null) a.glow(Infinity, u.line);
     if (u.tactician && proto.more) { const m = proto.more; proto.more = null; idle().then(m); }
     if (!still && proto.clips.short && proto.more) { const m = proto.more; proto.more = null; idle().then(m); } // the rest of its ability
     if (!still && proto.dance) setTimeout(() => { if (!stopped) Promise.resolve(loadDance(proto)).then(() => { if (a.dancing) a.loop(); }); }, 1500);

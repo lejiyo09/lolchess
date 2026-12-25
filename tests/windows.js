@@ -30,8 +30,8 @@ const { chromium } = require('playwright'), path = require('path');
   await board([['Pentakill', 4], ['Disco', 1]]); ok(await count('.ig-home .fx-lava') >= 3 && await count('.fx-device') === 0, 'lava under Pentakill units only');
   const fx = await S(() => { // both effects on a bare field, without waiting for a fight to reach them
     const f = document.createElement('div'); f.className = 'ar-field'; const v = TL.arena.view(false); f.innerHTML = v.hexes(); document.body.append(f); const t = TL.traitFx.battle(f, v, { units: [] });
-    t.on(['x', 'omb']); t.frame({ u: [], b: [['n', 3, 3]] }); const r = [f.querySelectorAll('.fx-band').length, !!f.querySelector('.fx-ball:not([hidden])')]; t.frame({ u: [] }); r.push(!!f.querySelector('.fx-ball[hidden]')); f.remove(); return r; });
-  ok(fx.join() === '2,true,true', 'ring of notes, mirror ball, no dance floor ' + fx);
+    t.on(['x', 'omb']); t.frame({ u: [], b: [['n', 3, 3]] }); const r = [f.querySelectorAll('.fx-band').length, f.querySelectorAll('.fx-ball').length]; f.remove(); return r; });
+  ok(fx.join() === '2,0', 'ring of notes; one mirror ball only (drawn by ability-scenes.js) ' + fx);
 
   await p.click('#sTarget'); ok(/내 팀/.test(await p.textContent('.mt h3')) && /첫 팀을 생성해 보세요!/.test(await p.textContent('.mt-list')) && await count('.mt-tools .pl-btn') === 3, 'my teams, none yet');
   await p.click('[data-mt-new]'); ok(await count('.pl-u') > 50, 'Team Planner'); ok(await S(() => TL.state.teams.list.length) === 0, 'an empty new team is not saved'); const pick = await p.locator('.pl-u').nth(3).getAttribute('data-tp-pick');

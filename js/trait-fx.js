@@ -1,7 +1,7 @@
 /* TFT Lab — props and effects a trait adds to the arena, as seen in Set 19 footage (links: docs/CHANGES.md, 2.48.0).
    Hyperpop: the device by the right gold column with "now / next level", and the glowing orbs that fly into it after a player combat.
    True Damage: the record player by the left gold column with its bling. Ionic Spark: the star stage with cheering fans.
-   Pentakill: cracked lava under its units. Nunu's mirror ball. One Monster Band: the ring of notes.
+   Pentakill: cracked lava under its units. (Nunu's mirror ball: ability-scenes.js.) One Monster Band: the ring of notes.
    Set 19's own models are not published, so the props are pictures; everything is placed with the arena camera. */
 'use strict';
 (function (TL) {
@@ -114,7 +114,7 @@
 
     /* Effects of a running battle. on(event) and frame(f) are called by the playback. */
     battle(field, view, res) {
-      const under = layer(field, 'ar-under', true), over = layer(field, 'ar-over'), need = (TL.data.traits().find(t => t.name === 'Pentakill')?.tiers || [])[0]?.min || 2, ball = {}, floor = {};
+      const under = layer(field, 'ar-under', true), over = layer(field, 'ar-over'), need = (TL.data.traits().find(t => t.name === 'Pentakill')?.tiers || [])[0]?.min || 2, floor = {};
       const units = {}; ['P', 'E'].forEach(s => { const m = res.units.filter(u => u.side === s && !u.monster && has(u, 'Pentakill')); if (new Set(m.map(u => u.champ)).size >= need) m.forEach(u => { const i = document.createElement('i'); i.className = 'fx-lava'; under.append(i); units[u.id] = i; }); });
       under.insertAdjacentHTML('afterbegin', marks(view, { inst: (res.insts || []).map(h => view.centre(h.r, h.c)), spot: (res.spots || []).map(h => view.centre(h.r, h.c)) }));
       const hearts = {}; (res.biases || []).forEach(id => { const g = document.createElement('div'); g.className = 'fx-hearts'; under.append(g); hearts[id] = { g, at: '' }; });
@@ -158,9 +158,6 @@
           if (ties.length) tie(f);
           f.u.forEach(([id, r, c, , , , al]) => { const n = units[id]; if (n) { n.style.cssText = view.box(view.centre(r, c), 300); n.style.opacity = al ? '' : 0; } });
           Object.entries(hearts).forEach(([id, h]) => { const x = f.u.find(y => y[0] === id), at = x && x[6] ? x[1] + ',' + x[2] : 'gone'; if (at === h.at) return; h.at = at; h.g.innerHTML = at === 'gone' ? '' : heart(view, view.centre(x[1], x[2])); });
-          (f.b || []).forEach(([id, r, c]) => { let n = ball[id]; if (!n) { n = ball[id] = document.createElement('div'); n.className = 'fx-ball'; n.innerHTML = '<i></i><b></b>'; under.append(n); /* it stands among the figures: it must not hide them */ }
-            const [x, z] = view.centre(r, c), p = view.at(x, 0, z), d = 330 * p.scale; n.style.cssText = `left:${pct(p.x - d / 2, view.crop.w)};top:${pct(p.y - d * 0.86, view.crop.h)};width:${pct(d, view.crop.w)};height:${pct(d, view.crop.h)};z-index:${2 + r}`; });
-          Object.keys(ball).forEach(id => { ball[id].hidden = !(f.b || []).some(x => String(x[0]) === id); });
         },
       };
     },
