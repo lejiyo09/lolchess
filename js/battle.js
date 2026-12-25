@@ -530,7 +530,7 @@
       if (u.synth && !f.synth && p <= u.synth.at) { f.synth = true; addShield(u, (u.recv || 0) * u.synth.pct, u.synth.dur); }
       if (u.beat && !f.mounted && p <= 0.5) { f.mounted = true; u.mounted = true; fx('mount', u, {}); u.maxMana = Math.max(0, u.maxMana - 45); (u.hots = u.hots || []).push({ v: u.maxHp / 1.5, until: t + 1.5 }); }
       if (u.atList) u.atList.forEach(a => { if (!a.done && p * 100 <= a.pct) { a.done = true; exec(u, a.ops, u.target); } });
-      if (u.bias && u.champ === 'kayn' && !f.shadow && p <= 0.7) { f.shadow = true; u.kaynShadow = true; u.untarg = t + 0.75; all.forEach(v => { if (v.target === u) v.target = null; }); } // Kayn Bias: Shadow Assassin at 70% Health
+      if (u.bias && u.champ === 'kayn' && !f.shadow && p <= 0.7) { f.shadow = true; u.kaynShadow = true; if (rec) ev.push(['v', 'form', u.id, { k: 1 }]); u.untarg = t + 0.75; all.forEach(v => { if (v.target === u) v.target = null; }); } // Kayn Bias: Shadow Assassin at 70% Health
       if (u.mariachi) { if (p > 0.5) f.leapt = false; else if (!f.leapt) { f.leapt = true; const e = foes(u).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (e) { const oc = occ(); const far = nbrs(u.r, u.c).flatMap(([y, x]) => [[y, x], ...nbrs(y, x)]).filter(([y, x]) => !oc.has(y * 7 + x)).sort((a, b) => dist({ r: b[0], c: b[1] }, e) - dist({ r: a[0], c: a[1] }, e))[0]; if (far) { u.r = far[0]; u.c = far[1]; } } } } // Mariachi: below 50% Health Nidalee leaps away (2 hexes — model) and is back in Human form
     }
     function direct(src, dst, v) { // true damage from burn / self drain: no amp / crit / resist

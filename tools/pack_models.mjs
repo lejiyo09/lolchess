@@ -27,8 +27,11 @@ const inv = m => { // Gauss-Jordan, column-major
 /* One skeleton for the whole figure and one mesh per kind of material, where the file has a mesh and a skeleton for every part: the browser then works out
    and draws each figure once or twice instead of up to nine times. Bones that move nothing go. Quantized parts each have a space of their own, hidden in their
    inverse bind matrices; a bone two parts share tells how the spaces relate. */
-const EXTRA = { 'champions/rell': { bones: /^H_(Spine[123]|Pelvis|Rump_Helper|Tail[1-6]|[LR]_(Hip|Back_KneeLower|Back_Foot|Back_Toe|Clavicle|Shoulder|Elbow|Front_KneeLower|Front_Foot|Front_Toe)|Neck[12]?|Head|Chest|Saddle|UnderSaddle)$/, clips: /RnB(Idle|AutoAttack1|Gallop|Dance1|Mounted\w+|Spell1|Spell2\w+)$/, apart: /^Armor_/ },
-  'champions/sett': { apart: /^Shirt$/, drop: /^Tear$/, solid: true } }; // the shirt is taken off when he becomes the Bias; Tear: the shreds of that moment. solid: the file calls everything see-through, which would draw the collar over his face
+const EXTRA = { 'champions/rell': { bones: /^H_(Spine[123]|Pelvis|Rump_Helper|Tail[1-6]|[LR]_(Hip|Back_KneeLower|Back_Foot|Back_Toe|Clavicle|Shoulder|Elbow|Front_KneeLower|Front_Foot|Front_Toe)|Neck[12]?|Head|Chest|Saddle|UnderSaddle)$/, clips: /RnB(Idle|AutoAttack1|Gallop|Dance1|Mounted\w+|Spell1|Spell2\w+)$/, apart: { Armor: /^Armor_/, Horse: /^Horse/ } },
+  'champions/kayn-assassin': { drop: /_Base|_Fx$|^Flipbook/ }, // the file holds the ordinary Kayn as well, and the blur of a blow
+  'champions/teemo': { apart: { Mushroom: /^Mushroom$/ } }, // lies at his feet while he casts, then flies
+  'champions/sett': { apart: { Shirt: /^Shirt$/ }, drop: /^Tear$/, solid: true } }; // the shirt is taken off when he becomes the Bias; Tear: the shreds of that moment. solid: the file calls everything see-through, which would draw the collar over his face
+const apart = (id, m) => Object.entries(EXTRA[id]?.apart || {}).find(([, r]) => r.test(m?.getName()))?.[0] || ''; // parts the app shows and hides on their own → a mesh of its own, <name>_all
 function join(doc, id) {
   if (EXTRA[id]?.solid) doc.getRoot().listMaterials().forEach(m => m.setAlphaMode('MASK').setAlphaCutoff(.3));
   const root = doc.getRoot(), buffer = root.listBuffers()[0], scene = root.listScenes()[0], parts = [];
@@ -52,14 +55,14 @@ function join(doc, id) {
     }
     const mid = lo.map((v, k) => (v + hi[k]) / 2), half = Math.max(...lo.map((v, k) => (hi[k] - v) / 2)) || 1, D = [half, 0, 0, 0, 0, half, 0, 0, 0, 0, half, 0, ...mid, 1];
     const skin = doc.createSkin().setInverseBindMatrices(acc(new Float32Array([...used.keys()].flatMap(j => mul(body.ibm.get(j), D))), 'MAT4')); used.forEach((_, j) => { skin.addJoint(j); for (let x = j; x; x = x.getParentNode()) needed.add(x); });
-    const kinds = new Map(); body.parts.forEach(x => { const m = x.p.getMaterial(), k = (EXTRA[id]?.apart?.test(m?.getName()) ? 'apart' : '') + (!m || /^(Body|Eyes)$/.test(m.getName()) && !m.getBaseColorTexture() ? parts.indexOf(x) : JSON.stringify([root.listTextures().indexOf(m.getBaseColorTexture()), m.getAlphaMode(), m.getAlphaCutoff(), m.getDoubleSided(), m.getBaseColorFactor(), m.listExtensions().map(e => e.extensionName), !!x.uv])); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(x); });
+    const kinds = new Map(); body.parts.forEach(x => { const m = x.p.getMaterial(), k = apart(id, m) + (!m || /^(Body|Eyes)$/.test(m.getName()) && !m.getBaseColorTexture() ? parts.indexOf(x) : JSON.stringify([root.listTextures().indexOf(m.getBaseColorTexture()), m.getAlphaMode(), m.getAlphaCutoff(), m.getDoubleSided(), m.getBaseColorFactor(), m.listExtensions().map(e => e.extensionName), !!x.uv])); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(x); });
     for (const list of kinds.values()) {
       const idx = [], pos = [], uv = [], j = [], w = []; for (const x of list) { const at = pos.length; [...x.p.getIndices()?.getArray() || x.pos.keys()].forEach(i => idx.push(i + at)); for (const [a, b] of [[pos, x.pos], [uv, x.uv || []], [j, x.j], [w, x.w]]) b.forEach(v => a.push(v)); }
       const flat = uv.flat(), prim = doc.createPrimitive().setMaterial(list[0].p.getMaterial()).setIndices(acc(pos.length > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 'SCALAR'));
       prim.setAttribute('POSITION', acc(new Int16Array(pos.flatMap(v => v.map((c, k) => Math.round((c - mid[k]) / half * 32767)))), 'VEC3').setNormalized(true));
       if (uv.length) prim.setAttribute('TEXCOORD_0', flat.every(v => v >= 0 && v <= 1) ? acc(new Uint16Array(flat.map(v => Math.round(v * 65535))), 'VEC2').setNormalized(true) : acc(new Float32Array(flat), 'VEC2'));
       prim.setAttribute('JOINTS_0', acc(used.size > 255 ? new Uint16Array(j.flat()) : new Uint8Array(j.flat()), 'VEC4')); prim.setAttribute('WEIGHTS_0', acc(new Uint8Array(w.flatMap(v => { const s = v.reduce((a, b) => a + b, 0) || 1, q = v.map(x => Math.round(x / s * 255)); q[q.indexOf(Math.max(...q))] += 255 - q.reduce((a, b) => a + b, 0); return q; })), 'VEC4').setNormalized(true));
-      scene.addChild(doc.createNode((EXTRA[id]?.apart?.test(list[0].p.getMaterial()?.getName()) ? 'Armor' : list[0].n.getName()) + '_all').setMesh(doc.createMesh(list[0].mesh.getName()).addPrimitive(prim)).setSkin(skin)); prim.fresh = true;
+      scene.addChild(doc.createNode((apart(id, list[0].p.getMaterial()) || list[0].n.getName()) + '_all').setMesh(doc.createMesh(list[0].mesh.getName()).addPrimitive(prim)).setSkin(skin)); prim.fresh = true;
     }
   });
   const fresh = new Set(root.listNodes().filter(n => n.getMesh()?.listPrimitives()[0].fresh)); parts.forEach(x => { x.n.setMesh(null).setSkin(null); });

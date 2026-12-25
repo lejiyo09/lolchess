@@ -25,7 +25,7 @@
   }
   // Champions whose own kit gives them maximum Health grow with it (the ability texts: Kobuko, Renekton "grow larger", Swain's and Shyvana's forms …).
   // How much is not published: the 0.35th power of the gain, at most 1.4 times
-  const FORMS = { nidalee: 'nidalee-cougar', elise: 'elise-spider', shyvana: 'shyvana-dragon' }; // what they turn into in a fight
+  const FORMS = { nidalee: 'nidalee-cougar', elise: 'elise-spider', shyvana: 'shyvana-dragon', kayn: 'kayn-assassin' }; // what they turn into in a fight
   const GROWS = new Set(['kobuko', 'renekton', 'swain', 'tibbers', 'shyvana', 'thresh', 'dr-mundo']);
   const growth = (champ, star, maxHp) => { const b = GROWS.has(champ) && TL.data.champ(champ)?.stats?.hp, base = (Array.isArray(b) ? b[0] : b) * Math.pow(1.8, (star || 1) - 1); return b && maxHp > base ? Math.min(1.4, Math.pow(maxHp / base, 0.35)) : 1; };
   const enabled = () => TL.state.settings.battle3d !== false;

@@ -213,14 +213,14 @@ class Actor {
     this.home = unit.side === 'P' && (!unit.x || unit.tactician) ? Math.PI : 0; // in a fight toward the opposing half; between fights and on the bench toward the player (footage 93:20, 101:00)
     this.angle = this.want = this.home; this.body.rotation.y = this.angle;
     this.pos = null; this.way = []; this.alive = true; this.swing = 0; this.busy = 0; this.moving = 0; this.gone = 0; this.dancing = false; this.queue = []; this.left = 0;
-    this.play('idle', this.clips.idle, true); this.wear(unit.bias);
+    this.play('idle', this.clips.idle, true); this.wear(unit.bias); this.prop(false);
   }
   play(state, clip, repeat, rate = 1) {
     if (!clip) return false;
     let next = this.mixer.clipAction(clip);
     if (this.mix.includes(next)) { const b = this.mixer.clipAction(twin(clip)); if (next === this.action || !this.mix.includes(b) || b.share < next.share) next = b; }
     next.reset(); next.setLoop(repeat ? THREE.LoopRepeat : THREE.LoopOnce); next.clampWhenFinished = !repeat; next.timeScale = rate; next.play();
-    this.mix = this.mix.filter(a => a !== next); next.share = this.mix.length ? 0 : 1; this.mix.push(next); next.setEffectiveWeight(next.share); this.action = next; this.state = state; return true;
+    this.mix = this.mix.filter(a => a !== next); next.share = this.mix.length ? 0 : 1; this.mix.push(next); next.setEffectiveWeight(next.share); this.action = next; this.state = state; if (state !== 'cast') this.prop(false); return true;
   }
   // Weights always add up to one and never jump, also when a motion is broken off in the middle of a blend
   blend(dt) {
@@ -243,12 +243,14 @@ class Actor {
     const o = this.other; this.other = { model: this.model, mixer: this.mixer, clips: this.clips, fit: this.fit, gait: this.gait, action: null, state: null, mix: [] };
     this.mixer.stopAllAction(); this.model.visible = false; Object.assign(this, o); this.model.visible = true; this.loop(); if (casting) this.cast(...casting); // the ability goes on in the new shape
   }
+  prop(on) { const m = this.model.getObjectByName('Mushroom_all'); if (m) m.visible = on; }
   // Sett wears his shirt until he is the Bias; chosen, he tears it off (his clip BiasSelection)
-  wear(bare) { const on = this.model.getObjectByName('Armor_all'), off = this.model.getObjectByName('Recall_Body_all'); if (!on || !off) return; on.visible = !bare; off.visible = !!bare; }
-  /* Beat Master: a horse under her (js/cdragon-models.js 'rell-horse'). The horse hangs on bones of her own figure; mounted, she plays the clips made for it */
+  wear(bare) { const on = this.model.getObjectByName('Shirt_all'), off = this.model.getObjectByName('Recall_Body_all'); if (!on || !off) return; on.visible = !bare; off.visible = !!bare; }
+  /* Beat Master: a horse under her (js/cdragon-models.js 'rell-horse': the clips, and a horse for a file without one). The horse hangs on bones of her own figure; mounted, she plays the clips made for it */
   setMount(rig, desc) {
+    const own = this.model.getObjectByName('Horse_all'); if (own) rig = { geometry: own.geometry, material: own.material, bones: own.skeleton.bones.map(b => b.name), inverses: own.skeleton.boneInverses };
     const find = part => Object.entries(this.named).find(([n]) => n.endsWith(part))?.[1], C = desc.clips, clip = Object.fromEntries(Object.keys(C).map(k => [k, find(C[k])])); if (!clip.idle || !clip.run || !clip.attack) return;
-    const mesh = new THREE.SkinnedMesh(rig.geometry, rig.material); mesh.bind(onBones(rig, this.model), new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; this.model.add(mesh);
+    const mesh = own || new THREE.SkinnedMesh(rig.geometry, rig.material); if (!own) { mesh.bind(onBones(rig, this.model), new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; this.model.add(mesh); }
     this.horse = { rig, mesh, clip, armour: this.model.getObjectByName(desc.hide), clips: { ...this.clips, idle: clip.idle, run: clip.run, attack: [clip.attack], after: new Map(), next: [], third: null, cast: clip.cast && [{ clip: clip.cast, how: '', sec: 0 }], death: clip.death, dance: clip.dance } }; if (this.riding) this.mount();
   }
   mount() {
@@ -283,7 +285,7 @@ class Actor {
     if (!this.alive) return; this.said = [lock, n]; const C = this.clips, list = C.third && n % 3 === 0 ? C.third : C.cast || C.attack.slice(0, 1).map(clip => ({ clip, how: '', sec: 0 })); if (!list.length) return;
     const own = s => s.how === '=' ? s.sec : s.how === ':' ? Math.min(s.sec, s.clip.duration) : s.how === '~' ? 0 : s.clip.duration, open = s => s.how === '~' || s.how === '=' && !s.sec, all = list.reduce((t, s) => t + own(s), 0);
     this.queue = list.map(s => { const sec = open(s) ? Math.max(0.3, lock - (list.length > 1 && s.how === '~' ? all : 0)) : list.length === 1 && !s.how ? Math.min(s.clip.duration, Math.max(1.4, lock)) : own(s); return { clip: s.clip, loop: s.how === '~', sec, rate: s.how === '~' || s.how === ':' ? 1 : s.clip.duration / sec }; });
-    this.busy = Math.max(lock, 0.5); this.left = 0; this.state = 'cast'; this.follow();
+    this.busy = Math.max(lock, 0.5); this.left = 0; this.state = 'cast'; this.follow(); this.prop(true);
   }
   follow() { const s = this.queue.shift(); if (!s) return this.loop(); this.left += s.sec; this.play('cast', s.clip, s.loop, s.rate); }
   // Wukong's clones: six copies of the figure run out in a ring and straight back (SPLIT seconds, the same path as the clouds in js/ability-scenes.js)
@@ -468,16 +470,15 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     const s = a.fit * starSize(a.unit); for (let i = 0; i < 25; i++) { const c = i % 5, r = Math.floor(i / 5), w = new THREE.SkinnedMesh(rig.geometry, rig.material); w.bindMode = 'detached'; w.bind(gang[i % 3].bones, new THREE.Matrix4()); w.frustumCulled = false; w.castShadow = true; w.scale.setScalar(s); w.rotation.y = dir < 0 ? Math.PI : 0; w.position.set((c - 2) * 1.55 + ((i * 37) % 10 / 10 - .5) * .8, 0, -dir * (6 + r * 2.1 + ((i * 53) % 10) / 10 * 1.5)); g.add(w); }
     scene.add(g); herd = { g, gang, dir, t: 0 };
   };
-  /* Teemo's mushroom: a green skull. The file of his figure has its bones and its picture but not its mesh; the green skull at the mouth of his gun, cut out of the same figure, flies in its place, as wide as `wide` hexes in flight (YouTube stills 22WtAnm0wEo, QcbT9ODgst4) */
+  /* Teemo's mushroom: a green skull with a fuse. It lies at his feet, he swings his blowgun at it like a golf club, and it flies, as wide as a hex (YouTube stills 22WtAnm0wEo, QcbT9ODgst4) */
   const skulls = [];
   const skullOf = proto => {
-    if (proto.skull !== undefined) return proto.skull; proto.skull = null; let src = null; proto.root.traverse(o => { if (o.isSkinnedMesh && !src) src = o; }); if (!src) return null;
-    const ix = src.geometry.index, P = src.geometry.attributes, on = new Set(src.skeleton.bones.map((b, i) => /^Blowgun[45]$/.test(b.name) ? i : -1).filter(i => i >= 0)), mine = v => { let k = 0; for (let j = 1; j < 4; j++) if (P.skinWeight.getComponent(v, j) > P.skinWeight.getComponent(v, k)) k = j; return on.has(P.skinIndex.getComponent(v, k)); };
-    const p = [], uv = [], v = new THREE.Vector3(); src.geometry.computeBoundingBox(); proto.root.updateMatrixWorld(true); src.skeleton.update();
-    for (let i = 0; i + 2 < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (!t.every(mine)) continue; t.forEach(k => { v.fromBufferAttribute(P.position, k); p.push(v.x, v.y, v.z); uv.push(P.uv.getX(k), P.uv.getY(k)); }); }
-    if (!p.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), k = 1 / Math.max(z.x, z.z, 1e-3); g.translate(-c.x, -c.y, -c.z); g.scale(k, k, k); smooth(g); return proto.skull = { g, m: src.material };
+    if (proto.skull !== undefined) return proto.skull; const src = proto.root.getObjectByName('Mushroom_all'); if (!src) return proto.skull = null;
+    const g = src.geometry.clone(), P = g.attributes.position, p = new Float32Array(P.count * 3), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).toArray(p, i * 3);
+    ['skinIndex', 'skinWeight'].forEach(n => g.deleteAttribute(n)); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), z = g.boundingBox.getSize(new THREE.Vector3()), k = 1 / Math.max(z.x, z.z, 1e-3); g.translate(-c.x, -c.y, -c.z); g.scale(k, k, k);
+    return proto.skull = { g, m: src.material };
   };
-  const skull = (a, b, d) => { const s = a?.pos && b?.pos && skullOf(a.proto); if (!s) return; const o = new THREE.Mesh(s.g, s.m); o.castShadow = true; o.frustumCulled = false; scene.add(o); skulls.push({ o, a: { ...a.pos }, b, d, t: 0 }); };
+  const skull = (a, b, d) => { const s = a?.pos && b?.pos && skullOf(a.proto); if (!s) return; const o = new THREE.Mesh(s.g, s.m); o.castShadow = true; o.frustumCulled = false; scene.add(o); a.prop(false); skulls.push({ o, a: { ...a.pos }, b, d, t: 0 }); };
   const toss = dt => { for (let i = skulls.length; i--;) { const k = skulls[i], q = (k.t += dt) / k.d; if (q >= 1) { k.o.removeFromParent(); skulls.splice(i, 1); continue; } const e = k.b.pos; k.o.position.set(k.a.x + (e.x - k.a.x) * q, .75 + 4 * .5 * q * (1 - q), k.a.y + (e.y - k.a.y) * q); k.o.scale.setScalar(1.15 * Math.min(1, .35 + q * 5)); k.o.rotation.set(.25 * Math.sin(q * 7), Math.atan2(k.a.x - e.x, k.a.y - e.y) - Math.PI / 2 + .5 * Math.sin(q * 5), 0); } };
   const gallop = dt => { if (!herd) return; herd.t += dt; herd.g.position.z = herd.dir * herd.t * RUSH; herd.gang.forEach(x => { x.mixer.update(dt); x.m.updateMatrixWorld(true); }); if (herd.t * RUSH > 23) { herd.g.removeFromParent(); herd.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; } };
   const party = () => actors.forEach(a => { if (a.alive && !a.still && !a.dancing) { a.dancing = true; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
@@ -544,7 +545,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
     const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still; a.grow = a.grown = u.grow || 1;
     if (u.form && !still) getProto(u.form.key, u.form.load, u.form.scale, u.form.height).then(p => { if (!stopped && actors.get(u.id) === a) a.setForm(p); }, () => {});
-    if (u.mount && !still) { const m = proto.more; if (m) { proto.more = null; proto.late = m(); } Promise.all([getRig(u.mount), proto.late]).then(([rig]) => { if (!stopped && actors.get(u.id) === a) a.setMount(rig, u.mount); }, () => {}); }
+    if (u.mount && !still) { const m = proto.more; if (m) { proto.more = null; proto.late = m(); } Promise.all([a.model.getObjectByName('Horse_all') ? null : getRig(u.mount), proto.late]).then(([rig]) => { if (!stopped && actors.get(u.id) === a) a.setMount(rig, u.mount); }, () => {}); }
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }

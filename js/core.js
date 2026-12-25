@@ -134,7 +134,7 @@ window.TL = window.TL || {};
     tactician(id) { return (window.TFT_MODELS || {}).tacticians?.[String(id)] || null; },
     // Bytes of a packed model: once fetched they stay in the browser, for all later versions of the app too (until assets/models/index.js gets a new v)
     // A packed model that was made anew has another address, or the old one would stay for good
-    fresh: url => /\/(rell|sett)\.(\w+\.)?glb$/.test(url) ? url + '?2' : url,
+    fresh: url => /\/(rell|sett|teemo)\.(\w+\.)?glb$/.test(url) ? url + '?2' : url,
     bytes(url, low) { url = TL.models.fresh(url); // low: fetched ahead, gives way to what the screen waits for
       if (!low) { TL.models.urgent++; const done = () => { if (!--TL.models.urgent) TL.preload?.pump(); }; const p = TL.models.bytes(url, true); p.then(done, done); return p; }
       const busy = TL.models.busy; if (busy.has(url)) return busy.get(url).then(b => b.slice(0));
