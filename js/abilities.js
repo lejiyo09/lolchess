@@ -100,7 +100,7 @@
     vayne: { passive: { tumble: { pct: 40 } }, cast: [{ op: 'tumble' }, { op: 'next', k: 3, as: 0, ops: [shot([D(0, 'tgt', { t: 'p', pctHpTrue: 1.5 })], { spd: 16 })] }] },
     wukong: { lock: 0.8, cast: [heal(0), { op: 'fx', k: 'clones', sel: 'self2' }, D(1, 'self2', { t: 'p', steal: 5, fx: 0 })] },
     xayah: { lock: 1.5, cast: [{ op: 'fx', k: 'wings', d: 1.55 }, shot([D(0, 'tgt', { t: 'p', resist: 1, resistType: 'armor', fx: 0 })], { k: 30, wait: 0.95, gap: 0.017, fly: 0.2 })] },
-    yasuo: { cast: [{ op: 'every', k: 3, a: [stun('tgt', 1, true), D(1, 'tgt', P), at(0.6, [D(2, 'adj', P)])], b: [D(0, 'line3', P), { op: 'through', len: 3 }] }] },
+    yasuo: { cast: [{ op: 'every', k: 3, a: [stun('tgt', 1, true), D(1, 'tgt', P), at(0.95, [D(2, 'adj', P)])], b: [D(0, 'line3', P), { op: 'through', len: 3 }] }] },
     yone: { lock: 1.7, passive: { onhit: { n: 0, t: 'p' } }, cast: [{ op: 'fx', k: 'flurry', on: 'adj3', d: 1.35 }, times(10, 0.13, [D(1, 'adj3', P)]), at(1.5, [D(2, 'tgt', { t: 'p', fx: 'bigslash' })])] },
     yorick: { lock: 0.8, cast: [heal(0), { op: 'zone', n: 1, dur: 2, at: 'self', rad: 2 }, at(2, [{ op: 'fx', k: 'bolts', on: 'self2' }, D(2, 'self2', { fx: 0 }), { op: 'slow', sel: 'self2', pct: 20, dur: 4 }])] },
     yuumi: { cast: [shot([D(0, 'tgt', { disc: true }), { op: 'discs' }], { spd: 9 })] },
