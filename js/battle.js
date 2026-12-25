@@ -626,12 +626,13 @@
     function pull(u, v) { if (unstoppable(v) || dist(u, v) <= 1) return; place(v, freeHex(h => dist(h, u) < dist(v, u), h => dist(h, u) * 3 + dist(h, v) * 0.5), 'pulled'); v.atkCd = Math.max(v.atkCd, 0.4); }
     function push(u, v, n) { if (unstoppable(v)) return; const a = u.aim || aimAt(u, v), d0 = rel(a, v).d; place(v, freeHex(h => dist(h, v) <= n && rel(a, h).d > d0 + 0.3, h => { const q = rel(a, h); return Math.abs(q.d - d0 - n) + q.w * 1.5; }), 'pulled'); }
     const isPainted = v => { const P = SIDE[v.side === 'P' ? 'E' : 'P'].paint; return !!P && (P.units.has(v.id) || P.hexes.has(v.r * 7 + v.c)); };
+    const xTurn = (u, C) => { const a = px(u), b = px(C), x = b.x - a.x, y = b.y - a.y; return Math.hypot(x, y) < 0.1 ? 0 : Math.atan2(y, x); }; // the X stands at 45° to the way Pyke faces (BV12yCYzYE6Y 1:13.6)
     const shapeOf = (u, T, sel) => { let m; // what the ground effect of a selection looks like
       const C = T || (u.aim && u.aim.hex), a = u.aim || (T && aimAt(u, T));
       if ((m = sel.match(/^line(\d+)?(?:w([\d.]+))?/)) && a) { const dx = a.t.x - a.o.x, dy = a.t.y - a.o.y, L = Math.hypot(dx, dy) || 1, n = Math.min(+(m[1] || 9) + 0.5, 9); return ['line', { p: xy(a.o), q: xy({ x: a.o.x + dx / L * n, y: a.o.y + dy / L * n }), w: +(m[2] || LINE_W) }]; }
       if ((m = sel.match(/^cone(\d)?|^semi/)) && a) return ['cone', { p: xy(a.o), q: xy(a.t), r: m[0] === 'semi' ? 1.5 : +(m[1] || 2) + 0.4, deg: m[0] === 'semi' ? 95 : 36 }];
       if (sel === 'row' && C) return ['line', { p: [-0.6, +px(C).y.toFixed(2)], q: [7.1, +px(C).y.toFixed(2)], w: 0.5 }];
-      if (sel === 'xO' && C) return ['cross', { p: xy(C), r: 3 }];
+      if (sel === 'xO' && C) return ['cross', { p: xy(C), r: 3, g: xTurn(u, C) }];
       if ((sel === 'adj' || /^(r|others)\d$/.test(sel)) && C) return ['ring', { p: xy(C), r: sel === 'adj' ? 1.4 : +sel.slice(-1) + 0.4 }];
       if (/^self\d$/.test(sel)) return ['ring', { p: xy(u), r: +sel[4] + 0.4 }];
       return null; };
@@ -658,7 +659,7 @@
       if ((m = s.match(/^cone(\d)?(O)?$/))) return inCone(u, T, +(m[1] || 2), 36).filter(v => !m[2] || v !== T);
       if (s === 'semiO') return inCone(u, T, 1, 95).filter(v => v !== T);
       if (s === 'row') return C ? F.filter(v => v.r === C.r) : [];
-      if (s === 'xO') return C ? F.filter(v => { if (v === T) return false; const a = cube(v.r, v.c), b = cube(C.r, C.c); return v.r !== C.r && (a[0] === b[0] || a[2] === b[2]) && dist(v, C) <= 4; }) : [];
+      if (s === 'xO') { if (!C) return []; const o = px(C), g = xTurn(u, C) + Math.PI / 4; return F.filter(v => { if (v === T) return false; const b = px(v), X = b.x - o.x, Y = b.y - o.y, m = X * Math.cos(g) + Y * Math.sin(g), n = Y * Math.cos(g) - X * Math.sin(g); return Math.min(Math.abs(m), Math.abs(n)) < 0.55 && Math.max(Math.abs(m), Math.abs(n)) <= 4.2; }); }
       if (s === 'firstFar' || s === 'firstTop') { const e = pick(u, T, s === 'firstFar' ? 'far' : 'top')[0]; return e ? inLine(u, e, 14, LINE_W, { o: px(u), t: px(e) }).slice(0, 1) : []; } // first enemy on the way
       if (s === 'line2hp') return inLine(u, T, 12, LINE_W).sort((a, b) => b.hp - a.hp).slice(0, 2);
       if (s === 'lineRest') { const h = u.aim?.top || []; return inLine(u, T, 12, LINE_W).filter(v => !h.includes(v)); }
