@@ -291,4 +291,13 @@
       return row(mine, false) + (theirs == null ? '' : row(theirs, true));
     },
   };
+
+  // The burning ring of a streak: its golden rim is drawn into the pictures once (css/ingame.css .lit-fire)
+  const lightFire = () => {
+    const U = 'https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_scoreboard/content/textures/', L = [['--f1', 't_fire_ring1', 2.5], ['--f2', 't_firering_swipe', 0], ['--f3', 't_winstreak_flame', 1.4]];
+    Promise.all(L.map(([v, n, k]) => new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onerror = no; im.onload = () => {
+      const c = document.createElement('canvas'), g = c.getContext('2d'); if (!('filter' in g)) return no(); c.width = c.height = 256; g.filter = (k ? `drop-shadow(0 0 ${k}px #ffd21f) drop-shadow(0 0 ${2 * k}px #ffc400) ` : 'drop-shadow(0 0 2px #ffcb10) ') + 'brightness(1.25)'; g.drawImage(im, 0, 0, 256, 256);
+      try { c.toBlob(b => (b ? ok([v, URL.createObjectURL(b)]) : no())); } catch (e) { no(); } }; im.src = U + n + '.png'; }))).then(r => { r.forEach(([v, u]) => document.documentElement.style.setProperty(v, `url(${u})`)); document.documentElement.classList.add('lit-fire'); }).catch(() => {}); // the browser does it then, as before
+  };
+  addEventListener('load', () => setTimeout(lightFire, 1500));
 })(window.TL);

@@ -36,6 +36,14 @@
     },
   };
   let worn = 'default'; // the player's own arena
+  /* The light of the torches flickers with the pictures the game draws anyway, 20 times a second. As a CSS animation it made the browser put the whole screen together
+     once more for every refresh, since the four of them stand in its four corners. */
+  const GLOW = [[0, .55], [.35, .95], [.6, .7], [1, 1]], glow = q => { const i = GLOW.findIndex(([k]) => k >= q) || 1, [a, x] = GLOW[i - 1], [b, y] = GLOW[i], u = (q - a) / (b - a); return x + (y - x) * u * u * (3 - 2 * u); };
+  const flicker = field => {
+    const l = [...field.querySelectorAll('.ar-fire')]; if (!l.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return; const own = new WeakRef(field), lamps = l.map(x => new WeakRef(x)); let last = 0;
+    const tick = now => { const f = own.deref(); if (!f) return; if (!f.isConnected) return void setTimeout(() => requestAnimationFrame(tick), 300); requestAnimationFrame(tick); if (now - last < 48) return; last = now; lamps.forEach((w, i) => { const x = w.deref(), t = now / (i % 2 ? 1300 : 1700) % 2; if (x) x.style.opacity = glow(t > 1 ? 2 - t : t).toFixed(3); }); };
+    requestAnimationFrame(tick);
+  };
   function project(cam, x, y, z) {
     const a = cam.pitch * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), k = cam.h / 2 / Math.tan(cam.fov * Math.PI / 360);
     const dy = y - cam.dist * s, dz = z - cam.z + cam.dist * c, depth = dz * c - dy * s;
@@ -144,7 +152,7 @@
           if (b.flat) { let c = b.flat; if (stays || c.isConnected) { c = document.createElement('canvas'); c.width = b.flat.width; c.height = b.flat.height; c.getContext('2d').drawImage(b.flat, 0, 0); } // the planning field keeps a copy of its own, every fight uses the same picture again
             c.className = 'ar-flat' + (b.full ? ' ar-full' : ''); d.prepend(c); }
           else d.prepend(...b.layers.map(l => { const i = document.createElement('canvas'); i.width = l.w; i.height = l.h; i.getContext('2d').drawImage(l.img, 0, 0, l.w, l.h); i.className = l.cls; i.style.transform = matrix(l.from, l.to); return i; }));
-          if (!field.classList.contains('hasfloor')) { ARENAS[skin].fires?.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); }); field.classList.add('hasfloor'); }
+          if (!field.classList.contains('hasfloor')) { ARENAS[skin].fires?.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); }); flicker(field); field.classList.add('hasfloor'); }
         };
         const fit = () => {
           const w = field.clientWidth; if (!w) return; TL.arena.wide[innerWidth + 'x' + innerHeight + crop.w] = w; d.style.transform = `scale(${w / crop.w})`;
