@@ -125,7 +125,7 @@
     'twisted-fate': { cast: [{ op: 'next', k: 5, as: 100, ops: [shot([D(0)], { spd: 12 }), shot([D(1)], { sel: 'near2o', spd: 12 })] }] },
     vi: { lock: 2.6, cast: [shield(0, 2), { op: 'shieldAllies', n: 1, k: 2, dur: 4 }, times(5, 0.53, [D(3, 'others2', P), D(2, 'tgt', { t: 'p', fx: 'slam' })])] },
     vladimir: { passive: { vamp: 30, captDebuffed: true }, cast: [shot([D(0), capt('tgt', 3)], { sel: 'near3', spd: 10 }), { op: 'every', k: 5, a: [{ op: 'fx', k: 'chandelier', sel: 'r3', d: 1.2 }, at(1.2, [D(1, 'all', { falloff: 10, fx: 0 })])], b: [] }] },
-    zeri: { lock: 1.4, cast: [times(6, 0.25, [{ op: 'laser', n: 0, t: 'p', pen: 35 }])] },
+    zeri: { lock: 1.4, cast: [{ op: 'rim', g: .2, w: 1.7 }, times(6, 0.25, [{ op: 'laser', n: 0, t: 'p', pen: 35 }], { wait: 1.7 })] },
     'baron-nashor': { passive: { unstoppable: true }, cast: [stun('all', 1, true), D(0, 'all', { t: 'p', split: true }), D(1, 'all', { split: true })] }, // castBaronEnsemble in battle.js
     rakan: { lock: 0.9, cast: [dash(), { op: 'mainOnly', ops: [stun('r2', 0.75, true), { op: 'fx', k: 'ring', sel: 'r2' }] }, at(0.45, [shot([D(0)], { sel: 'adj', k: 8, gap: 0.03, spread: true, fly: 0.16 })])] },
     smeech: { passive: { castEvery: 4, beats: [1, 4] }, lock: 2.5, cast: [shield(0, 3), { op: 'fx', k: 'start' }, at(0.45, [D(1, 'self2', P)], true), times(4, 0.47, [D(2, 'tgt', { t: 'p', beats: true })], { wait: 1 }), at(2.42, [{ op: 'call', f: 'spendBeats' }])] },

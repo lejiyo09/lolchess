@@ -604,6 +604,7 @@
 
     /* ---------- shapes, movement and timing of abilities ---------- */
     const RIM = [[4.25, -3.62], [-1.98, 2.2], [8.59, 3.86], [7.78, 8.17], [.78, -1.85], [7.63, -2.18]]; // where Zeri's shades stand, measured in Riot's video NCaLi3NL4Cw through the arena's camera
+    const ROUND = [2, 3, 1, 4, 0, 5]; // the way she runs past them: the right side first, then the front (BV1YkkHzGERo 0:38.2)
     const LINE_W = 0.56, px = h => ({ x: h.c + (h.r & 1 ? 0.5 : 0), y: h.r * 0.8660254 }); // board plane, 1 = one hex
     const fx = (kind, u, o) => { if (rec) ev.push(['v', kind, u.id, o]); };
     const xy = h => { const q = h.x != null ? h : px(h); return [+q.x.toFixed(2), +q.y.toFixed(2)]; };
@@ -791,6 +792,7 @@
           case 'gold': stats[u.side].augGold += o.v; break;
           case 'refreshAs': if ((u.atList || []).some(x => x.done)) { (u.temps || []).filter(x => x.key === 'asB' && x.decay).forEach(x => { u.asB += x.v - x.cur; x.cur = x.v; x.until = t + x.dur; }); if (!(u.temps || []).some(x => x.key === 'asB' && x.decay)) temp(u, 'asB', o.pct, o.dur, true); setAs(u); } break;
           /* Zeri: she stays on her hex; a shade of her shoots from the rim of the arena, each time from another side, through the target and a little further (Riot's own video of the Goth trait, NCaLi3NL4Cw) */
+          case 'rim': { const V = T?.alive ? T : foes(u)[0]; if (V) fx('rim', u, { to: V.id, q: xy(V), n: ROUND, pts: ROUND.map(i => RIM[i]).map(([x, y]) => u.side === 'P' ? [x, y] : [+(6.5 - x).toFixed(2), +(6.06 - y).toFixed(2)]), g: o.g, w: o.w }); break; }
           case 'laser': { const V = T?.alive ? T : foes(u).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (!V) break; const [x, y] = RIM[(u.rim = (u.rim ?? -1) + 1) % 6], p = u.side === 'P' ? { x, y } : { x: 6.5 - x, y: 6.06 - y }, c = px(V), a = { o: p, t: c }, L = Math.hypot(c.x - p.x, c.y - p.y) || 1, far = L + 1.7, H = inLine(u, V, far - .45, LINE_W, a);
             fx('line', u, { p: xy(p), q: xy({ x: p.x + (c.x - p.x) / L * far, y: p.y + (c.y - p.y) / L * far }), w: LINE_W, ids: H.map(v => v.id), rim: 1 }); plan(.16, u, [{ ...o, op: 'beam', H }], V); break; }
           case 'beam': u.penNow = o.pen; o.H.forEach(v => { if (v.alive) hit(u, v, NV(u, o.n), 'physical', true); }); u.penNow = 0; break;
