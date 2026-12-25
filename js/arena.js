@@ -137,11 +137,12 @@
         }).join('')}</svg>`;
       },
       // Puts the arena under the hexes. Drawn for the size on screen, and again when that has clearly changed.
-      paint(field) {
+      paint(field, stays) {
         const d = document.createElement('div'); d.className = 'ar-floor'; d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d); let drawn = 0, busy = false;
         const show = b => {
           d.querySelectorAll(':scope>canvas,:scope>img').forEach(x => x.remove());
-          if (b.flat) { const c = document.createElement('canvas'); c.width = b.flat.width; c.height = b.flat.height; c.getContext('2d').drawImage(b.flat, 0, 0); c.className = 'ar-flat' + (b.full ? ' ar-full' : ''); d.prepend(c); }
+          if (b.flat) { let c = b.flat; if (stays || c.isConnected) { c = document.createElement('canvas'); c.width = b.flat.width; c.height = b.flat.height; c.getContext('2d').drawImage(b.flat, 0, 0); } // the planning field keeps a copy of its own, every fight uses the same picture again
+            c.className = 'ar-flat' + (b.full ? ' ar-full' : ''); d.prepend(c); }
           else d.prepend(...b.layers.map(l => { const i = document.createElement('canvas'); i.width = l.w; i.height = l.h; i.getContext('2d').drawImage(l.img, 0, 0, l.w, l.h); i.className = l.cls; i.style.transform = matrix(l.from, l.to); return i; }));
           if (!field.classList.contains('hasfloor')) { ARENAS[skin].fires?.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); }); field.classList.add('hasfloor'); }
         };

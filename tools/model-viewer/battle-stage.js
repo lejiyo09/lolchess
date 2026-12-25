@@ -16,10 +16,22 @@ const whole = (clip, rest) => {
 const twin = c => { let t = twins.get(c); if (!t) twins.set(c, t = new THREE.AnimationClip(c.name + "'", c.duration, c.tracks, c.blendMode)); return t; };
 const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept ready; about 6 MB each
 const protos = new Map(); // key → Promise<proto>, oldest first
-let renderer = null, active = null, quality = 0;
-try { const [q, at] = (localStorage.getItem('tftLab19.3dq') || '0:0').split(':'); if (Date.now() - at < 864e5) quality = Math.min(4, +q || 0); } catch (e) { /* storage blocked */ }
+let renderer = null, active = null, quality = 0, raised = 0;
+try { const [q, at] = (localStorage.getItem('tftLab19.3dq2') || '0:0').split(':'); if (Date.now() - at < 36e5) quality = Math.min(3, +q || 0); } catch (e) { /* storage blocked */ }
 // More picture dots than the screen has keep the small figures crisp; a device that cannot keep up steps down by itself (ease)
-const ratio = () => { const d = window.devicePixelRatio || 1; return quality ? Math.min(d, [0, 1.5, 1, 0.8, 0.65][quality]) : Math.min(2, Math.max(1.6, d)); };
+const ratio = () => { const d = window.devicePixelRatio || 1; return quality ? Math.max(1, Math.min(2, d) * (quality > 1 ? 0.8 : 0.9)) : Math.min(2, Math.max(1.6, d)); };
+
+/* Shadows only need the outline. A figure without cut-out holes has the same one in one plain material, which nothing ever changes: the usual shared one is set anew
+   for every part (picture on, picture off, holes on, holes off) and had the page put its shader's description together again and again, in every frame with shadows */
+const plainDepth = () => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), fix = v => ({ get: () => v, set() {} }); Object.defineProperties(m, { map: fix(null), alphaMap: fix(null), alphaTest: fix(0) }); return m; };
+const DEPTH = [plainDepth(), plainDepth()], holes = m => m.alphaMap || m.map && m.alphaTest > 0 || m.alphaToCoverage || m.displacementMap;
+const shady = o => { if (![].concat(o.material).some(holes)) o.customDepthMaterial = DEPTH[+!!o.isSkinnedMesh]; };
+// Bones carry no picture: the renderer need not walk through them, twice per frame. Their places are still worked out
+const quiet = root => { const bare = o => { let all = !!o.isBone; for (const c of o.children) all = bare(c) && all; if (!all) for (const c of o.children) if (c.isBone && c.userData.bare) c.visible = false; o.userData.bare = all; return all; }; bare(root); };
+// Only the middle of a part is asked for (which of the see-through ones comes first), so a sample of its points will do
+THREE.SkinnedMesh.prototype.computeBoundingSphere = function () {
+  const n = this.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 160)), box = new THREE.Box3(), v = new THREE.Vector3(); for (let i = 0; i < n; i += step) box.expandByPoint(this.getVertexPosition(i, v)); box.getBoundingSphere(this.boundingSphere ||= new THREE.Sphere());
+};
 
 // Size, ground height and middle of a model in its idle pose, from sampled vertices of all body parts.
 // Percentiles keep raised weapons and stray parts from counting.
@@ -147,6 +159,7 @@ const cloneSkinned = root => {
     const same = sets.find(q => q === k || q.bones.length === k.bones.length && q.bones.every((b, i) => b === k.bones[i] && q.boneInverses[i].equals(k.boneInverses[i])));
     if (same) { if (same !== k) { o.skeleton = same; k.dispose(); } } else sets.push(k);
   });
+  model.traverse(o => { if (o.isMesh) shady(o); }); quiet(model);
   return model;
 };
 /* A unit that dies falls at its own pace for FALL seconds, then breaks up into flakes with white edges within MELT (read off the recording, 15 pictures a second) */
@@ -252,7 +265,7 @@ class Actor {
   setMount(rig, desc) {
     const own = this.model.getObjectByName('Horse_all'); if (own) rig = { geometry: own.geometry, material: own.material, bones: own.skeleton.bones.map(b => b.name), inverses: own.skeleton.boneInverses };
     const find = part => Object.entries(this.named).find(([n]) => n.endsWith(part))?.[1], C = desc.clips, clip = Object.fromEntries(Object.keys(C).map(k => [k, find(C[k])])); if (!clip.idle || !clip.run || !clip.attack) return;
-    const mesh = own || new THREE.SkinnedMesh(rig.geometry, rig.material); if (!own) { mesh.bind(onBones(rig, this.model), new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; this.model.add(mesh); }
+    const mesh = own || new THREE.SkinnedMesh(rig.geometry, rig.material); if (!own) { mesh.bind(onBones(rig, this.model), new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; shady(mesh); mesh.visible = false; this.model.add(mesh); }
     this.horse = { rig, mesh, clip, armour: this.model.getObjectByName(desc.hide), clips: { ...this.clips, idle: clip.idle, run: clip.run, attack: [clip.attack], after: new Map(), next: [], third: null, cast: clip.cast && [{ clip: clip.cast, how: '', sec: 0 }], death: clip.death, dance: clip.dance } }; if (this.riding) this.mount();
   }
   mount() {
@@ -429,7 +442,7 @@ window.TFT_BATTLE_WARM = async function warm(list) {
 window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, onMove } = {}) {
   active?.fail(); // whoever drew before shows its portraits again and reopens by itself
   if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ antialias: quality < 4, alpha: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.debug.checkShaderErrors = false; // asking makes the page wait for the graphics driver
     renderer.setPixelRatio(ratio()); renderer.shadowMap.autoUpdate = false;
     renderer.domElement.className = 'ar-3d'; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -444,7 +457,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
   // Units throw a short shadow toward the lower left (footage 93:20)
   const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
-  sun.position.set(2.8, 9, -3.4); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 2 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
+  sun.position.set(2.8, 9, -3.4); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 1 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; scene.add(sun, ground);
   const actors = new Map(); let wanted = new Map(), W = 0, H = 0, hidden = false, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map(), stars = new Map();
   const disc = new THREE.CircleGeometry(0.24, 28).rotateX(-Math.PI / 2);
@@ -482,7 +495,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   let herd = null; const RUSH = 11; // hexes a second
   const stampede = a => {
     if (!a?.horse || herd) return; const { rig, clip } = a.horse, g = new THREE.Group(), dir = a.unit.side === 'P' ? -1 : 1, gang = [0, .37, .71].map(o => { const m = cloneAll(a.proto.root), off = []; m.traverse(x => { if (x.isMesh) off.push(x); }); off.forEach(x => { x.skeleton?.dispose(); x.removeFromParent(); }); const mixer = new THREE.AnimationMixer(m); mixer.clipAction(clip.gallop).play(); mixer.setTime(o * clip.gallop.duration); return { m, mixer, bones: onBones(rig, m) }; });
-    const s = a.fit * starSize(a.unit); for (let i = 0; i < 25; i++) { const c = i % 5, r = Math.floor(i / 5), w = new THREE.SkinnedMesh(rig.geometry, rig.material); w.bindMode = 'detached'; w.bind(gang[i % 3].bones, new THREE.Matrix4()); w.frustumCulled = false; w.castShadow = true; w.scale.setScalar(s); w.rotation.y = dir < 0 ? Math.PI : 0; w.position.set((c - 2) * 1.55 + ((i * 37) % 10 / 10 - .5) * .8, 0, -dir * (6 + r * 2.1 + ((i * 53) % 10) / 10 * 1.5)); g.add(w); }
+    const s = a.fit * starSize(a.unit); for (let i = 0; i < 25; i++) { const c = i % 5, r = Math.floor(i / 5), w = new THREE.SkinnedMesh(rig.geometry, rig.material); w.bindMode = 'detached'; w.bind(gang[i % 3].bones, new THREE.Matrix4()); w.frustumCulled = false; w.castShadow = true; shady(w); w.scale.setScalar(s); w.rotation.y = dir < 0 ? Math.PI : 0; w.position.set((c - 2) * 1.55 + ((i * 37) % 10 / 10 - .5) * .8, 0, -dir * (6 + r * 2.1 + ((i * 53) % 10) / 10 * 1.5)); g.add(w); }
     scene.add(g); herd = { g, gang, dir, t: 0 };
   };
   /* Teemo's mushroom: a green skull with a fuse. It lies at his feet, he swings his blowgun at it like a golf club, and it flies, as wide as a hex (YouTube stills 22WtAnm0wEo, QcbT9ODgst4) */
@@ -493,15 +506,20 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     ['skinIndex', 'skinWeight'].forEach(n => g.deleteAttribute(n)); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), z = g.boundingBox.getSize(new THREE.Vector3()), k = 1 / Math.max(z.x, z.z, 1e-3); g.translate(-c.x, -c.y, -c.z); g.scale(k, k, k);
     return proto.skull = { g, m: src.material };
   };
-  const skull = (a, b, d) => { const s = a?.pos && b?.pos && skullOf(a.proto); if (!s) return; const o = new THREE.Mesh(s.g, s.m); o.castShadow = true; o.frustumCulled = false; scene.add(o); a.prop(false); skulls.push({ o, a: { ...a.pos }, b, d, t: 0 }); };
+  const skull = (a, b, d) => { const s = a?.pos && b?.pos && skullOf(a.proto); if (!s) return; const o = new THREE.Mesh(s.g, s.m); o.castShadow = true; shady(o); o.frustumCulled = false; scene.add(o); a.prop(false); skulls.push({ o, a: { ...a.pos }, b, d, t: 0 }); };
   const toss = dt => { for (let i = skulls.length; i--;) { const k = skulls[i], q = (k.t += dt) / k.d; if (q >= 1) { k.o.removeFromParent(); skulls.splice(i, 1); continue; } const e = k.b.pos; k.o.position.set(k.a.x + (e.x - k.a.x) * q, .75 + 4 * .5 * q * (1 - q), k.a.y + (e.y - k.a.y) * q); k.o.scale.setScalar(1.15 * Math.min(1, .35 + q * 5)); k.o.rotation.set(.25 * Math.sin(q * 7), Math.atan2(k.a.x - e.x, k.a.y - e.y) - Math.PI / 2 + .5 * Math.sin(q * 5), 0); } };
   const gallop = dt => { if (!herd) return; herd.t += dt; herd.g.position.z = herd.dir * herd.t * RUSH; herd.gang.forEach(x => { x.mixer.update(dt); x.m.updateMatrixWorld(true); }); if (herd.t * RUSH > 23) { herd.g.removeFromParent(); herd.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; } };
   const party = () => actors.forEach(a => { if (a.alive && !a.still && !a.dancing) { a.dancing = true; a.busy = 0; a.want = a.home; if (a.state !== 'attack' && a.state !== 'cast') a.loop(); } });
-  // On a slow device: fewer pixels, then a smaller shadow map. Judged by the average time between frames; remembered for a day.
-  let spent = 0, seen = 0; const ease = dt => {
-    if (dt > 0.4) return; spent += dt; if (++seen < 40 && spent < 2) return; const mean = spent / seen; spent = seen = 0; if (settle > 0) { settle--; return; }
-    if (mean < 1 / 40 || quality > 3) return; quality++; settle = 1; try { localStorage.setItem('tftLab19.3dq', quality + ':' + Date.now()); } catch (e) { /* storage blocked */ }
-    if (quality === 3) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } gl.setPixelRatio(ratio()); W = 0;
+  /* On a slow device the figures never get fewer dots than the screen shows (they looked hazy): the extra dots go first, then the fine shadow map, then every third frame is enough for
+     shadows. Judged by the middle one of the times between frames, so that a hitch while something loads does not count, twice in a row; a device that then runs freely gets one step back */
+  let slow = 0, free = 0; const gaps = []; const step = q => {
+    quality = q; settle = 1; slow = free = 0; try { localStorage.setItem('tftLab19.3dq2', q + ':' + Date.now()); } catch (e) { /* storage blocked */ }
+    const m = q > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; } gl.setPixelRatio(ratio()); W = 0;
+  };
+  const ease = dt => {
+    if (dt > 0.4) return; gaps.push(dt); if (gaps.length < 40) return; const mid = gaps.sort((a, b) => a - b)[20]; gaps.length = 0; if (settle > 0) { settle--; return; }
+    if (mid > 1 / 40) { free = 0; if (++slow > 1 && quality < 3) { if (raised) raised = 2; step(quality + 1); } return; } slow = 0;
+    if (quality && mid < 1 / 55 && raised < 1 && ++free > 20) { raised = 1; step(quality - 1); }
   };
   let settle = 1, turn = 0; const sizer = new ResizeObserver(() => { fit = true; }); let fit = true; sizer.observe(field);
   let then = performance.now();
@@ -510,7 +528,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     // The combat panel is briefly detached when the simulator re-renders around it.
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
-    gl.shadowMap.needsUpdate = !(turn++ & 1); // shadows move every other frame
+    gl.shadowMap.needsUpdate = !(turn++ % (quality > 2 ? 3 : 2)); // shadows move every other frame
     actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
     gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); gl.render(scene, camera);
   };
@@ -568,7 +586,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group); leave(u.id);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     if (!still && u.key.includes('wukong')) idle().then(() => { if (!stopped) a.ready6(); }); // his clones must not wait for the cast
-    if (!still && !proto.warm) { proto.warm = []; idle().then(() => { if (stopped) return; const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
+    if (!still && !proto.warm) { proto.warm = []; idle().then(() => { if (stopped) return; const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([, m]) => [].concat(m).forEach(x => { if (x.map) gl.initTexture(x.map); })); gl.compile(a.model, camera, scene); /* before it comes through the portal */ l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
     ready(u, a); if (stars.has(u.id)) shine(u.id, a); if (u.line != null) a.glow(Infinity, u.line);
     if (u.tactician && proto.more) { const m = proto.more; proto.more = null; idle().then(m); }
     if (!still && proto.clips.short && proto.more) { const m = proto.more; proto.more = null; idle().then(m); } // the rest of its ability

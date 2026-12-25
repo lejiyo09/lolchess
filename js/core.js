@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.67.0';
+  const APP_VERSION = '2.68.0';
   TL.APP_VERSION = APP_VERSION;
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
@@ -341,6 +341,7 @@ window.TL = window.TL || {};
   // [[English, Korean], …] → a function that swaps whole names in a text, the longest first
   const swapper = pairs => { const to = new Map(); pairs.forEach(([en, ko]) => { if (!to.has(en)) to.set(en, ko); }); const list = [...to.keys()].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     if (!list.length) return s => s; const re = new RegExp('(^|[^A-Za-z])(' + list.join('|') + ')(?![A-Za-z])', 'g'); return s => s.replace(re, (m0, p, en) => p + to.get(en)); };
+  const TRAITS = new Map(); // boards → their traits (TL.engine.traits)
   const D = { bundle: null, base: null, idx: null, overridden: false };
   // Bard brings it along; only he can hold it. Not in items.json, so nothing hands it out.
   TL.HORN = 'bards-horn-of-the-traveler';
@@ -364,7 +365,7 @@ window.TL = window.TL || {};
       OPTIONAL_FILES.forEach(f => { if (!D.bundle[f] && D.base[f]) D.bundle[f] = TL.clone(D.base[f]); });
       this.reindex();
     },
-    reindex() {
+    reindex() { TRAITS.clear();
       const b = D.bundle; const idx = { champ: {}, champName: {}, trait: {}, item: {}, itemName: {}, aug: {}, recipe: {}, arena: {}, tactician: {} };
       b.champions.champions.forEach(c => { idx.champ[c.id] = c; idx.champName[c.name.toLowerCase()] = c; });
       b.traits.traits.forEach(t => { idx.trait[t.name] = t; });
@@ -782,7 +783,12 @@ window.TL = window.TL || {};
       return Number(level) + extra;
     },
     // Trait computation: distinct champions; emblem-granted traits; Collab assignment; K/DA counts total star level.
+    // The same boards are asked about over and over (the bots weigh every purchase): what was worked out is kept. Callers get a list of their own
     traits(units, opts = {}) {
+      let key = (TL.data.ko() ? '1' : '0') + (opts.collab || []).join() + ';'; for (const u of units) { key += u.champ + ':' + (u.star || 1); for (const i of u.items || []) { const g = TL.data.item(i)?.grantsTrait; if (g) key += '+' + g; } key += '|'; }
+      let got = TRAITS.get(key); if (!got || got.some(([x, tiers]) => x.trait?.tiers !== tiers)) { if (TRAITS.size > 3000) TRAITS.clear(); TRAITS.set(key, got = this._traits(units, opts).map(x => [x, x.trait?.tiers])); } return got.map(([x]) => x);
+    },
+    _traits(units, opts) {
       const per = {}; // trait -> Map(key -> value)
       const collab = new Set(opts.collab || []);
       units.forEach(u => {
