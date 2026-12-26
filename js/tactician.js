@@ -69,8 +69,8 @@
   // The game's own textures. Those drawn on black get their brightness as opacity, or "lighter" would paint black squares on the clear canvas.
   const pics = {}, pic = n => {
     if (!pics[n]) { const p = pics[n] = {}, i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => {
-      const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = i.naturalWidth; c.height = i.naturalHeight; g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), v = d.data;
-      if (v[3] === 255) { for (let k = 0; k < v.length; k += 4) { const m = Math.max(v[k], v[k + 1], v[k + 2]); if (m) for (let j = 0; j < 3; j++) v[k + j] = v[k + j] / m * 255; v[k + 3] = m; } g.putImageData(d, 0, 0); } p.c = c;
+      const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = i.naturalWidth; c.height = i.naturalHeight; const d = TL.dots(i, c.width, c.height), v = d.data;
+      if (v[3] === 255) { for (let k = 0; k < v.length; k += 4) { const m = Math.max(v[k], v[k + 1], v[k + 2]); if (m) for (let j = 0; j < 3; j++) v[k + j] = v[k + j] / m * 255; v[k + 3] = m; } } g.putImageData(d, 0, 0); p.c = c;
     }; i.src = PIC + n + '.png'; }
     return pics[n].c || null;
   };

@@ -200,8 +200,16 @@
   }
   const forget = () => { gen++; if (Object.keys(raws).length + Object.keys(pics).length > 160) [raws, pics].forEach(l => Object.keys(l).forEach(k => { if (l[k] && stamp[k] < gen - 2) delete l[k]; })); Object.keys(stamp).forEach(k => { if (!(k in raws) && !(k in pics)) delete stamp[k]; }); };
   const FOLDER = { 'twisted-fate': 'twisted_fate', 'nunu-and-willump': 'nunu', 'akali-k-da': 'akali_kda', 'akali-true-damage': 'akali_truedamage' };
+  // Colouring the pictures of a fight all at once made its first moment stutter: done one unit at a time while the player still plans
+  // The browser reads a long function only when it is called, and forgets it when it was not for a while. The one with every champion's scenes is called once
+  // without a fight, so that this does not happen in the first moment of one
+  const read = () => { try { const f = () => {}; TL.abilityScenes?.({ low: {}, top: {}, G: f, lay: f, put: f, xyOf: f, circle: f, band: f, path: f, fill: f, spot: f, neon: f, pic: f, dx: 1, ease: f, clamp: f, at: {}, U: {}, tail: f, base: {}, play: f, W3: f }); } catch (e) { /* read all the same */ } };
+  let dye = 0; const parts = ch => { const b = ownBA(ch); pic(b.a[0], b.a[2] ? look(ch)[0] : null); pic(b.t, null, false, 256); 'pahrm'.split('').forEach(k => painted(ch, k)); };
+  const colour = todo => { clearTimeout(dye); const next = () => { const ch = todo.shift(); if (!ch) return; parts(ch); dye = setTimeout(next, 60); }; dye = setTimeout(() => { read(); dye = setTimeout(next, 60); }, 2500); }; // by then they have been loaded; the rest is coloured when the fight begins
+  let asked = '';
   function prep(champs) { // everything these units may draw
-    [...new Set(champs)].filter(Boolean).forEach(ch => {
+    const all = [...new Set(champs)].filter(Boolean), word = gen + all.join(); if (word === asked) return; asked = word; if (TL.state.sim?.phase !== 'combat') colour(all.slice());
+    all.forEach(ch => {
       const b = ownBA(ch), f = (FOLDER[ch] || (/^sona-/.test(ch) ? 'sona' : ch.replace(/-/g, ''))) + '/'; raw(b.a[0], false, 192); raw(b.t, false, 256); 'pahrm'.split('').forEach(k => { const a = art(ch)?.[k]; if (a) raw(a[0], k === 'r' && a[1] === 'w', 192); });
       TL.abilityScenes?.ART.forEach(a => { if (a.startsWith(f) || a.includes('_' + ch + '_')) raw(a, /aoe_ring00/.test(a), 512); });
     });

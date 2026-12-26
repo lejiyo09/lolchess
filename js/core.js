@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.69.2';
+  const APP_VERSION = '2.69.3';
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
@@ -41,6 +41,9 @@ window.TL = window.TL || {};
     };
     TL.morph = (el, html) => { const t = document.createElement('template'); t.innerHTML = html; for (const c of t.content.childNodes) stamp(c); kids(el, t.content); };
   }
+  // The dots of a picture, w by h. Read from a canvas kept in the computer's own memory, or every reading would wait for the graphics chip.
+  // A picture that may not be read spoils the canvas for all that follow: then it is given up and the next one gets a new one
+  let desk = null; TL.dots = (im, w, h) => { desk ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true }); const c = desk.canvas; if (c.width < w || c.height < h) { c.width = Math.max(w, c.width); c.height = Math.max(h, c.height); } try { desk.clearRect(0, 0, w, h); desk.drawImage(im, 0, 0, w, h); return desk.getImageData(0, 0, w, h); } catch (e) { desk = null; throw e; } };
   TL.esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   TL.uid = (p = 'id') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   TL.clone = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));

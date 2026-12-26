@@ -60,8 +60,8 @@
   // A picture in one colour; those on black get their brightness as opacity
   const raw = {}, dyed = {};
   function load(url) { if (raw[url]) return raw[url]; const o = raw[url] = {}, i = new Image(); if (/^https:/.test(url)) i.crossOrigin = 'anonymous'; i.onload = () => {
-    const c = document.createElement('canvas'), W = Math.min(256, i.naturalWidth || 128), H = Math.round(W * (i.naturalHeight || 128) / (i.naturalWidth || 128)); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(i, 0, 0, W, H);
-    try { const d = g.getImageData(0, 0, W, H), v = d.data; if (v[3] === 255 && v[0] + v[1] + v[2] < 40) { for (let k = 0; k < v.length; k += 4) { const m = Math.max(v[k], v[k + 1], v[k + 2]); if (m) for (let j = 0; j < 3; j++) v[k + j] = v[k + j] / m * 255; v[k + 3] = m; } g.putImageData(d, 0, 0); } } catch (e) { /* drawn as it is */ }
+    const c = document.createElement('canvas'), W = Math.min(256, i.naturalWidth || 128), H = Math.round(W * (i.naturalHeight || 128) / (i.naturalWidth || 128)); c.width = W; c.height = H; const g = c.getContext('2d');
+    try { const d = TL.dots(i, W, H), v = d.data; if (v[3] === 255 && v[0] + v[1] + v[2] < 40) { for (let k = 0; k < v.length; k += 4) { const m = Math.max(v[k], v[k + 1], v[k + 2]); if (m) for (let j = 0; j < 3; j++) v[k + j] = v[k + j] / m * 255; v[k + 3] = m; } g.putImageData(d, 0, 0); } else g.drawImage(i, 0, 0, W, H); } catch (e) { g.drawImage(i, 0, 0, W, H); /* drawn as it is */ }
     o.c = c; }; i.src = /\.(svg|png|webp)$/.test(url) ? url : url + '.png'; return o; }
   function pic(url, colour) { const o = load(url); if (!o.c || !colour) return o.c; const k = url + colour; if (dyed[k]) return dyed[k]; const c = document.createElement('canvas'); c.width = o.c.width; c.height = o.c.height; const g = c.getContext('2d'); g.drawImage(o.c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); return dyed[k] = c; }
 
