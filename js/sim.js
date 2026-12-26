@@ -1356,13 +1356,21 @@
     else if (s.hp <= 40 && !s.decisions.some(d => d.lowHp)) q = `체력 ${s.hp}: 스테이지 ${s.stage} 패배 시 기본 피해 ${E.stageDamage(s.stage)} + 생존 유닛 수. 몇 번 더 질 수 있는지 계산하고 지금 롤다운할지 결정해.`;
     s.pendingCheckpoint = q ? { r, q, lowHp: s.hp <= 40 && !CP[r] } : null;
   }
+  /* Which champions the next carousel brings. Drawn in the round before it, so that their models are open when it begins; whoever is sold out by then is drawn again */
+  const following = s => s.round < E.roundsInStage(s.stage) ? { stage: s.stage, round: s.round + 1 } : { stage: s.stage + 1, round: 1 };
+  function dealCarousel(ahead) {
+    const s = S(), n = ahead ? following(s) : s, id = n.stage + '-' + n.round, cr = (TL.data.rules().carousel || {})[String(Math.min(n.stage, 7))] || {};
+    if (s.carDeal?.id !== id) { const size = cr.size ? weighted(cr.size, x => x[1])[0] : 9, champLay = cr.champions ? weighted(cr.champions.filter(x => x[1] > 0), x => x[1])[0] : 'Normal';
+      s.carDeal = { id, size, champLay, costs: TL.shuffle((TL.data.rules().carouselCosts?.[champLay] || [1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 3]).slice(0, size)), champs: [] }; } // nine places, two more for 11, two more for 13
+    const D = s.carDeal, open = shopPool().filter(x => !x.unlock && (s.pool[x.id] || 0) > 0), fine = new Set(open.map(x => x.id)); // unlockable champions never show up on the carousel (even once unlocked)
+    const used = new Set(D.champs.filter(c => fine.has(c))), draw = cost => { const same = open.filter(x => x.cost === cost), c = TL.pick(same.filter(x => !used.has(x.id))) || TL.pick(same) || TL.pick(open); used.add(c.id); return c.id; };
+    D.champs = D.costs.map((c, k) => fine.has(D.champs[k]) ? D.champs[k] : draw(c)); return D;
+  }
   function genCarousel() {
     // Size, cost line-up and item line-up as in the Set 19 carousel tables (tftflow, data/game-rules.json carousel + carouselCosts).
     const s = S(); const st = Math.min(s.stage, 7); const cr = (TL.data.rules().carousel || {})[String(st)] || {};
-    const size = cr.size ? weighted(cr.size, x => x[1])[0] : 9;
-    const champLay = cr.champions ? weighted(cr.champions.filter(x => x[1] > 0), x => x[1])[0] : 'Normal';
+    const { size, champs } = dealCarousel(), champLay = s.carDeal.champLay; s.carDeal = null;
     const itemLay = cr.items ? weighted(cr.items.filter(x => x[1] > 0), x => x[1])[0] : 'Opening';
-    const costs = (TL.data.rules().carouselCosts?.[champLay] || [1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 3]).slice(0, size); // nine places, two more for 11, two more for 13
     const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id));
     const done = TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF);
     const emb = TL.data.items().filter(i => i.type === 'emblem');
@@ -1381,14 +1389,13 @@
       : itemLay === 'All Tactician Items' ? all(k => crown[k % 3])
       : cmp ? (l => [(TL.pick(emb.filter(i => (i.recipe || []).includes(cmp))) || TL.pick(emb)).id, ...l, ...TL.shuffle(l)])(TL.shuffle(TL.data.items().filter(i => i.type === 'completed' && (i.recipe || []).includes(cmp))).map(i => i.id))
       : [...eight(), comp(), 'recurve-bow', 'b-f-sword', 'needlessly-large-rod', 'sparring-gloves']).slice(0, size); // Opening
-    const carPool = () => shopPool().filter(x => !x.unlock && (s.pool[x.id] || 0) > 0); // unlockable champions never show up on the carousel (even once unlocked)
-    const used = new Set(), draw = cost => { const l = carPool(), same = l.filter(x => x.cost === cost), c = TL.pick(same.filter(x => !used.has(x.id))) || TL.pick(same) || TL.pick(l); used.add(c.id); return c.id; };
-    const row = TL.shuffle(items); s.carousel = TL.shuffle(costs).map((c, k) => ({ champ: draw(c), item: row[k] }));
+    const row = TL.shuffle(items); s.carousel = champs.map((champ, k) => ({ champ, item: row[k] }));
     s.carouselLayout = { size, champLay, itemLay };
     // Lowest HP first (ties at random). Each player waits on their petal until their turn comes: see carouselTick.
     const order = [{ me: true, hp: s.hp }, ...s.bots.map((b, i) => ({ i, hp: b.hp })).filter(x => s.bots[x.i].alive)].map(x => ({ ...x, r: Math.random() })).sort((a, b) => a.hp - b.hp || a.r - b.r);
     s.carouselOrder = order.map(x => (x.me ? 'me' : x.i)); s.car = { at: Date.now(), go: {} };
   }
+  const comingStage = s => { const n = following(s); return E.roundType(n.stage, n.round) === 'carousel' ? [...s.bots.filter(b => b.alive).map(b => ({ tactician: true, tac: b.tac })), ...dealCarousel(true).champs.map(champ => ({ champ }))] : []; };
   /* The carousel runs on a clock of its own: `lead` seconds, then `group` player(s) every `step` seconds, and a longer time for the last */
   function carouselTimes() {
     const s = S(), T = TL.data.rules().timers || {}, group = T.carouselGroup || 1, step = (T.carouselPick || 6) / 2 * group, order = s.carouselOrder || [], turns = Math.max(1, Math.ceil(order.length / group));
@@ -2653,7 +2660,7 @@
     const el = TL.$('#view-sim');
     document.body.classList.toggle('sim-imm', !!S() && simImm() && TL.current === 'sim');
     if (!S()) { TL.ingame.closeHome(); TL.preload.start(); return renderStart(el); }
-    TL.preload.start(); guessFight(); queueMicrotask(() => { const s = S(); if (s && TL.current === 'sim') TL.preload.near(s, s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve' ? pveBoard() : []); });
+    TL.preload.start(); guessFight(); queueMicrotask(() => { const s = S(); if (s && TL.current === 'sim') TL.preload.near(s, s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve' ? pveBoard() : [], s.phase === 'planning' ? comingStage(s) : []); });
     const s = S(); const R = TL.data.rules();
     // Refresh stale saved offers after a data update; never show a disabled or wrong-round augment.
     if (s.phase === 'augment') {

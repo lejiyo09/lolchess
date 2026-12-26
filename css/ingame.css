@@ -445,8 +445,8 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 
 /* ==== 2.50.0: concert stage (1-1, carousel), unit info card, elimination, top 4, tooltips — measured in Set 19 footage and the client's layouts ==== */
 .ig.ig-concert{background:#0b0718}.ig-concert :is(.gf-board,.ar-field:not(.cc-field)){display:none}
-.cc{z-index:1}.ig .ig-home .cc{left:0;transform:none;width:100%;height:100%}.cc-field{position:absolute;inset:0}
-.cc-bg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000)}
+.cc{z-index:1}.ig .ig-home .cc{left:0;transform:none;width:100%;height:100%}.cc-field{position:absolute;inset:0;container-type:size}:is(.cc-u,.cc-p,.cc-ring){will-change:translate}
+.cc-bg{position:absolute;inset:0;width:100%;height:100%;user-select:none}.cc-field::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,#0b0718,#0b071800 7%,#0b071800 93%,#0b0718)}
 .cc .ar-3d{z-index:2}.cc-top{position:absolute;inset:0;z-index:3}.cc-floor{position:absolute;inset:0;z-index:1;pointer-events:none}:is(.cc-top,.cc-floor)>*{position:absolute;width:0;height:0}.cc-floor>.tac-portal{width:auto;height:auto}
 .cc-gate{pointer-events:none;scale:1 .7}.cc-gate::before,.cc-gate b{content:"";position:absolute;left:calc(-124px*var(--u));top:calc(-124px*var(--u));width:calc(248px*var(--u));height:calc(248px*var(--u));border-radius:50%}
 .cc-gate::before{box-shadow:inset 0 0 0 calc(5px*var(--u)) #3d46ff66,inset 0 0 calc(26px*var(--u)) #5a49ff99}.cc-gate.cc-mine:not(.on)::before{box-shadow:inset 0 0 0 calc(4px*var(--u)) #ffe58cb3,inset 0 0 calc(22px*var(--u)) #ffd86a66}
