@@ -78,12 +78,12 @@
     'k-sante': { lock: 0.9, cast: [shield(0), stun('line2', 1.25), { op: 'push', k: 2 }, { op: 'taunt', sel: 'self2' }, at(0.5, [D(1, 'tgt', P)])] },
     'kai-sa': { passive: { everyN: 3, keepAttack: true, ops: [shot([D(0, 'tgt', { t: 'p', sub: true })], { k: 3, gap: 0.06, spd: 10 })] }, cast: [{ op: 'as', pct: 15, dur: 0 }] },
     malzahar: { lock: 2, chan: true, cast: [{ op: 'fx', k: 'beam', d: 2 }, times(8, 0.25, [D(0, 'tgt', { mult: 0.125, fx: 0 })]), times(4, 0.5, [{ op: 'shred', sel: 'adj', dur: 4 }, D(1, 'adj')], { wait: 0.4 })] },
-    senna: { cast: [shot([{ op: 'markDet', mark: [D(0, 'tgt', P)], det: [D(1, 'tgt', { t: 'p', fx: 'boom' }), { op: 'amp', pct: 8 }] }], { spd: 16 })] },
+    senna: { cast: [shot([{ op: 'markDet', mark: [D(0, 'tgt', P)], det: [D(1, 'tgt', { t: 'p', fx: 'boom' }), { op: 'amp', pct: 8 }] }], { spd: 12 })] },
     swain: { cast: [{ op: 'first', a: [{ op: 'hpGain', n: 0 }, { op: 'zone', n: 1, sel: 'self1', dur: 0 }], b: [heal(2), { op: 'zoneUp', n: 3 }] }] },
     syndra: { cast: [shot([D(0), { op: 'hop', sel: 'behindLeast', d: 0.3, ops: [D(1)] }], { spd: 9 })] },
     tibbers: { passive: { at: [{ pct: 30, ops: [{ op: 'hpGain', flat: 300 }, { op: 'adp', pct: 100 }, { op: 'as', pct: 200, dur: 6, decay: true }] }] }, cast: [shield(0), { op: 'refreshAs', pct: 200, dur: 6 }] },
     viego: { lock: 1.05, cast: [{ op: 'fx', k: 'swords', d: 1.05 }, at(1.05, [{ op: 'times', hitsFn: 'viego', gap: 0.03, ops: [D(0, 'tgt', { t: 'p', fx: 0 })] }])] },
-    ahri: { lock: 0.8, cast: [{ op: 'flow', a: [shot([D(0)], { hitsFn: 'ahri', gap: 0.05, spd: 10 })], b: [{ op: 'fx', k: 'gather', d: 0.5 }, shot([D(1, 'tgt', { fx: 'boom' }), shot([D(0)], { sel: 'r2', hitsFn: 'ahri', gap: 0.02, fly: 0.5, spread: true, off: true })], { spd: 9, wait: 0.5, as: 'heart' })] }] }, // 6, 8, 10, 12, 14 fox-fires, then the flow state: the heart carries them all to the target, where they break away
+    ahri: { lock: 0.8, cast: [{ op: 'flow', a: [shot([D(0)], { hitsFn: 'ahri', gap: 0.09, spd: 7.5 })], b: [{ op: 'fx', k: 'gather', d: 0.5 }, shot([D(1, 'tgt', { fx: 'boom' }), shot([D(0)], { sel: 'r2', hitsFn: 'ahri', gap: 0.02, fly: 0.5, spread: true, off: true })], { spd: 9, wait: 0.5, as: 'heart' })] }] }, // 6, 8, 10, 12, 14 fox-fires, then the flow state: the heart carries them all to the target, where they break away
     alistar: { lock: 0.8, cast: [{ op: 'heal', n: 0, missing: true }, at(0.35, [D(1, 'r3'), stun('r3', 1.5, true)])] },
     alune: { lock: 0.7, cast: [at(0.25, [{ op: 'fx', k: 'spot', sel: 'r2', d: 1 }]), at(0.5, [D(1, 'r2', { split: true }), D(0, 'tgt', { excess: 2, fx: 0 })])] },
     aurora: { lock: 0.8, cast: [{ op: 'home' }, { op: 'hover' }, { op: 'aim', best: true }, at(0.25, [D(1, 'lineRest', { fx: 0 }), D(0, 'line2hp'), { op: 'fx', k: 'line', sel: 'line' }]), at(0.6, [{ op: 'back' }])] },
