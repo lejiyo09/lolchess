@@ -77,7 +77,7 @@
   /* The end of a lost fight, seen from either side. Every unit that still stands sends a small burning shot, then the winner's tactician a big one.
      o: { field, view, from: [x, z], to: () => [x, z], units: [[x, z]], stage: damage of the stage, boom, onHit(total, last), shoot(), } */
   function boom(o) {
-    const B = BOOM[o.boom] || BOOM.default, V = o.view, W = V.crop.w, H = V.crop.h, c = document.createElement('canvas'), k = Math.min(2, (o.field.clientWidth || W) * (devicePixelRatio || 1) / W); let t0 = 0, total = 0, stop = false, fired = false;
+    const B = BOOM[o.boom] || BOOM.default, V = o.view, W = V.crop.w, H = V.crop.h, c = document.createElement('canvas'), k = TL.pace.fine(Math.min(2, (o.field.clientWidth || W) * (devicePixelRatio || 1) / W)); let t0 = 0, total = 0, stop = false, fired = false;
     ['spray_flare', 'spray_flash_yellow', 'spray_flame_ring'].forEach(pic); c.className = 'tac-boom'; c.width = W * k; c.height = H * k; o.field.append(c); const g = c.getContext('2d'); g.scale(k, k);
     const shots = o.units.map((at, i) => ({ at, t: .06 * (i % 3) + Math.random() * .12, S: B.unit, n: 1, side: (Math.random() - .5) * 60 })); shots.push({ at: o.from, t: o.units.length ? B.wait : .15, S: B.main, n: o.stage, side: 0, big: true });
     const tall = 75, hits = [], marks = [], ground = [], where = (s, q) => { const [x, z] = o.to(), e = q * q * .35 + q * .65; return V.at(s.at[0] + (x - s.at[0]) * e + s.side * Math.sin(Math.PI * e), 70 + (tall - 70) * e, s.at[1] + (z - s.at[1]) * e); };

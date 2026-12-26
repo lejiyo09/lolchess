@@ -77,11 +77,11 @@
 
   // The render is square and the game view is wide: its sides are mirrored outwards (darker), so forest and water run on to the
   // edges, and the sky goes on upwards for tall phone screens.
-  const P = 170, SKY = 110, W = 512 + 2 * P;
+  const P = 170, SKY = 110, W = 512 + 2 * P, sheet = () => typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
   function widen(scene) {
-    const wide = document.createElement('canvas'), g = wide.getContext('2d'), k = Math.min(4, scene.naturalWidth / 512); wide.width = W * k; wide.height = (512 + SKY) * k; g.scale(k, k); g.imageSmoothingQuality = 'high';
+    const wide = sheet(), g = wide.getContext('2d'), k = Math.min(4, (scene.naturalWidth || scene.width) / 512); wide.width = W * k; wide.height = (512 + SKY) * k; g.scale(k, k); g.imageSmoothingQuality = 'high';
     g.drawImage(scene, P, SKY, 512, 512); g.save(); g.scale(-1, 1); g.drawImage(scene, -P, SKY, 512, 512); g.drawImage(scene, -P - 1024, SKY, 512, 512); g.restore();
-    const sky = document.createElement('canvas'); sky.width = 6; sky.height = 1; sky.getContext('2d').drawImage(wide, 0, SKY * k, W * k, 4 * k, 0, 0, 6, 1); g.drawImage(sky, 0, 0, W, SKY + 1);
+    const sky = sheet(); sky.width = 6; sky.height = 1; sky.getContext('2d').drawImage(wide, 0, SKY * k, W * k, 4 * k, 0, 0, 6, 1); g.drawImage(sky, 0, 0, W, SKY + 1);
     const shade = (x0, y0, x1, y1, a) => { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, `rgba(6,14,12,${a})`); l.addColorStop(1, 'rgba(6,14,12,0)'); g.fillStyle = l; g.fillRect(0, 0, W, SKY + 512); };
     shade(0, 0, P + 30, 0, 0.75); shade(W, 0, W - P - 30, 0, 0.75); shade(0, 0, 0, SKY, 0.95);
     return wide;
@@ -92,7 +92,7 @@
   const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
   const FS = 'precision highp float;varying vec2 v;uniform sampler2D t;uniform mat3 m;uniform vec2 view;uniform float light,mask;uniform mat3 grade;uniform vec3 lift,pale;void main(){vec3 p=m*vec3(v*view,1.);vec2 u=p.xy/p.z;if(p.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)discard;vec4 c=texture2D(t,u,-.7);c.rgb=min(c.rgb*light,vec3(c.a));float s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)),q=(1.-smoothstep(-.03,.03,c.r-c.g))*(1.-smoothstep(.12,.18,s));c.rgb=clamp(grade*c.rgb+(lift+pale*q)*c.a,0.,c.a);if(mask>0.)c*=1.-smoothstep(0.,1.,clamp((length(u*2.-1.)-.74)/.04,0.,1.));gl_FragColor=c;}';
   function bake(w, h, V, layers) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h; const gl = c.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!gl) throw new Error('no WebGL');
+    const c = sheet(); c.width = w; c.height = h; const gl = c.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!gl) throw new Error('no WebGL');
     const pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([k, src]) => { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('shader');
     gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); const U = n => gl.getUniformLocation(pr, n), fine = gl.getExtension('EXT_texture_filter_anisotropic');
@@ -102,19 +102,36 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (fine) gl.texParameterf(gl.TEXTURE_2D, fine.TEXTURE_MAX_ANISOTROPY_EXT, 8);
       const [a, b, c2, d, e, f, g, i] = solve(l.to, l.from.map(([x, y]) => [x / l.w, y / l.h])); gl.uniformMatrix3fv(U('m'), false, [a, d, g, b, e, i, c2, f, 1]); gl.uniform1f(U('light'), l.light || 1); gl.uniformMatrix3fv(U('grade'), false, l.grade || [1, 0, 0, 0, 1, 0, 0, 0, 1]); gl.uniform3fv(U('lift'), l.lift || [0, 0, 0]); gl.uniform3fv(U('pale'), l.pale || [0, 0, 0]); gl.uniform1f(U('mask'), l.mask ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
     });
-    if (gl.getError()) throw new Error('drawing'); const flat = document.createElement('canvas'); flat.width = w; flat.height = h; flat.getContext('2d').drawImage(c, 0, 0); gl.getExtension('WEBGL_lose_context')?.loseContext(); return flat;
+    if (gl.getError()) throw new Error('drawing'); const flat = sheet(); flat.width = w; flat.height = h; flat.getContext('2d').drawImage(c, 0, 0); gl.getExtension('WEBGL_lose_context')?.loseContext(); return flat;
   }
+  function layersOf(A, crop, cam, scene, floor, outer) {
+    const wide = widen(scene), k = wide.width / W, { x0, x1, z0, z1 } = A.ground, corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], to = corners.map(([x, z]) => { const p = project(cam, x, 0, z); return [p.x - crop.x, p.y - crop.y]; });
+    const box = (W2, H2) => [[0, 0], [W2, 0], [W2, H2], [0, H2]], layers = [{ img: wide, w: wide.width, h: wide.height, to, from: corners.map(([x, z]) => { const p = project(A.render, x, 0, z); return [(p.x + P) * k, (p.y + SKY) * k]; }), cls: 'ar-scene' }];
+    if (floor) layers.push({ img: floor, w: (floor.naturalWidth || floor.width), h: (floor.naturalHeight || floor.height), to, from: box((floor.naturalWidth || floor.width), (floor.naturalHeight || floor.height)), light: A.light, grade: A.grade, lift: A.lift, pale: A.pale, mask: true, cls: 'ar-ground' });
+    if (outer) layers.push({ img: outer, w: (outer.naturalWidth || outer.width), h: (outer.naturalHeight || outer.height), to: box(cam.w, cam.h).map(([x, y]) => [x - crop.x, y - crop.y]), from: box((outer.naturalWidth || outer.width), (outer.naturalHeight || outer.height)), cls: 'ar-outer' });
+    return layers;
+  }
+  /* Done aside, the page does not stand still meanwhile (it did for a second and more on a small computer). Where that is not possible the page does it itself */
+  let hand, turn = 0; const waits = new Map();
+  const aside = () => { if (hand !== undefined) return hand; hand = null; if (location.protocol === 'file:' || !window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) return hand;
+    try {
+      const code = `const P=${P},SKY=${SKY},W=${W},VS=${JSON.stringify(VS)},FS=${JSON.stringify(FS)},sheet=()=>new OffscreenCanvas(1,1);${solve};${project};${widen};${bake};${layersOf};
+        const get=async u=>{const r=await fetch(u,{mode:'cors'});if(!r.ok)throw 0;return createImageBitmap(await r.blob())};
+        onmessage=async({data:[id,A,crop,cam,w,h]})=>{let l=[];try{l=await Promise.all([get(A.scene||A.sceneCD).catch(()=>get(A.sceneCD)),A.floor?get(A.floor).catch(()=>null):null,A.outer?get(A.outer).catch(()=>null):null]);const b=bake(w,h,crop,layersOf(A,crop,cam,...l)).transferToImageBitmap();postMessage([id,b,!A.floor||!!l[1]],[b])}catch(e){postMessage([id])}l.forEach(x=>x&&x.close())}`;
+      hand = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); hand.onmessage = ({ data: [id, b, full] }) => { const f = waits.get(id); waits.delete(id); f?.(b && { b, full }); }; hand.onerror = () => { hand = null; waits.forEach(f => f(null)); waits.clear(); };
+    } catch (e) { hand = null; } return hand; };
   const art = () => Object.values(ARENAS).flatMap(a => [a.scene, a.sceneCD, a.floor, a.outer]).filter(u => /^https:/.test(u || ''));
   const kept = {}; // finished backdrops: the page redraws the board often
   async function backdrop(skin, crop, cam, w) {
     const h = Math.round(w * crop.h / crop.w), key = [skin, crop.w, cam.x, cam.z, w].join(), K = kept[key]; if (K && (K.full || Date.now() - K.at < 3000)) return K;
-    const A = ARENAS[skin], [scene, floor, outer] = await Promise.all([image(A.scene || A.sceneCD).catch(() => image(A.sceneCD)), A.floor ? image(A.floor).catch(() => null) : null, A.outer ? image(A.outer).catch(() => null) : null]);
-    const wide = widen(scene), k = wide.width / W, { x0, x1, z0, z1 } = A.ground, corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], to = corners.map(([x, z]) => { const p = project(cam, x, 0, z); return [p.x - crop.x, p.y - crop.y]; });
-    const box = (W2, H2) => [[0, 0], [W2, 0], [W2, H2], [0, H2]], layers = [{ img: wide, w: wide.width, h: wide.height, to, from: corners.map(([x, z]) => { const p = project(A.render, x, 0, z); return [(p.x + P) * k, (p.y + SKY) * k]; }), cls: 'ar-scene' }];
-    if (floor) layers.push({ img: floor, w: floor.naturalWidth, h: floor.naturalHeight, to, from: box(floor.naturalWidth, floor.naturalHeight), light: A.light, grade: A.grade, lift: A.lift, pale: A.pale, mask: true, cls: 'ar-ground' });
-    if (outer) layers.push({ img: outer, w: outer.naturalWidth, h: outer.naturalHeight, to: box(cam.w, cam.h).map(([x, y]) => [x - crop.x, y - crop.y]), from: box(outer.naturalWidth, outer.naturalHeight), cls: 'ar-outer' });
+    const A = ARENAS[skin], put = o => { for (const x of Object.keys(kept)) if (Object.keys(kept).length > 3) delete kept[x]; return kept[key] = o; };
+    if (aside()) {
+      const abs = u => u && new URL(u, document.baseURI).href, id = ++turn, got = await new Promise(ok => { waits.set(id, ok); hand.postMessage([id, { scene: abs(A.scene), sceneCD: abs(A.sceneCD), floor: abs(A.floor), outer: abs(A.outer), render: A.render, ground: A.ground, light: A.light, grade: A.grade, lift: A.lift, pale: A.pale }, crop, { ...cam }, w, h]); });
+      if (got) { const flat = sheet(); flat.width = w; flat.height = h; flat.getContext('2d').drawImage(got.b, 0, 0); got.b.close(); return put({ at: Date.now(), full: got.full, flat }); }
+    }
+    const [scene, floor, outer] = await Promise.all([image(A.scene || A.sceneCD).catch(() => image(A.sceneCD)), A.floor ? image(A.floor).catch(() => null) : null, A.outer ? image(A.outer).catch(() => null) : null]), layers = layersOf(A, crop, cam, scene, floor, outer);
     const out = { at: Date.now(), full: !A.floor || !!floor }; try { out.flat = bake(w, h, crop, layers); } catch (e) { out.layers = layers; } // no WebGL: the page puts the layers together itself
-    for (const x of Object.keys(kept)) if (Object.keys(kept).length > 3) delete kept[x]; kept[key] = out; return out;
+    return put(out);
   }
 
   function view(near, cam = GAME, skin = worn) {

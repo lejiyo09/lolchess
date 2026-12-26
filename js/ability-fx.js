@@ -220,7 +220,7 @@
   const wide = (field, W) => (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W;
   TL.abilityFx = function (field, view, res) {
     forget();
-    const W = view.crop.w, H = view.crop.h, k = Math.min(TL.state.settings.gfx === 'high' ? 2.5 : 1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, Math.max(TL.state.settings.gfx === 'high' ? 1.5 : 0, devicePixelRatio || 1))));
+    const W = view.crop.w, H = view.crop.h, k = TL.pace.fine(Math.min(TL.state.settings.gfx === 'high' ? 2.5 : 1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, Math.max(TL.state.settings.gfx === 'high' ? 1.5 : 0, devicePixelRatio || 1)))));
     // Two layers: light on the ground lies under the units, everything in the air over them
     const layers = ['ar-vlow', 'ar-vtop'].map(cls => { const c = document.createElement('canvas'); c.className = cls; c.style.visibility = 'hidden'; c.width = Math.round(W * k); c.height = Math.round(H * k); const at = cls === 'ar-vlow' && field.querySelector(':scope > .ar-grid'); at ? at.after(c) : field.append(c); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); ['drawImage', 'fill', 'stroke', 'fillRect', 'fillText'].forEach(f => { const own = g[f]; g[f] = function (...a) { g.used = true; return own.apply(g, a); }; }); return g; });
     const wipe = g => { if (g.used) { g.clearRect(0, 0, W, H); g.used = false; } }; // a layer nobody drew on stays as it is and costs nothing

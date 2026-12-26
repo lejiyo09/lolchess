@@ -206,7 +206,7 @@
     },
     onItemDrag, receive,
     ring(id) { // light at the feet of the chosen champion: on the ground, under the figure
-      const l = floorLayer(); if (!l) return; l.querySelector('.ig-ring')?.remove(); const n = id && root.querySelector(`#sBoard [data-uid="${id}"],#sBench [data-uid="${id}"]`), a = n?.getBoundingClientRect(), b = l.getBoundingClientRect(); if (!a?.width || !b.width) return;
+      const l = floorLayer(); if (!l) return; l.querySelector('.ig-ring')?.remove(); const n = id && root.querySelector(`#sBoard [data-uid="${id}"],#sBench [data-uid="${id}"]`), a = n?.getBoundingClientRect(); if (!a?.width) return; const b = l.getBoundingClientRect(); if (!b.width) return;
       const r = document.createElement('i'); r.className = 'ig-ring'; r.style.cssText = `left:${(a.x - b.x) / b.width * 100}%;top:${(a.y - b.y) / b.height * 100}%;width:${a.width / b.width * 100}%;height:${a.height / b.height * 100}%`; l.append(r);
     },
     orbs(list, open) {
