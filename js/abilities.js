@@ -48,9 +48,9 @@
     camille: { passive: { hookshot: [D(0, 'tgt', P)] }, cast: [D(1, 'cone2', P)] },
     ezreal: { lock: 0.8, cast: [{ op: 'fx', k: 'mark' }, shot([D(1, 'others1', P), D(0, 'tgt', P)], { wait: 0.5, spd: 11 })] },
     gragas: { cast: [{ op: 'hot', n: 0, dur: 5, kda3: 12 }, { op: 'onhit', n: 1, t: 'm', dur: 5, kda3: 12 }] },
-    illaoi: { cast: [heal(0), D(1, 'line2')] },
+    illaoi: { lock: 1.2, cast: [heal(0), at(0.9, [D(1, 'line2')])] },
     jax: { cast: [D(0, 'tgt', { lifesteal: 20 }), { op: 'as', pct: 15, dur: 0 }] },
-    karthus: { lock: 0.6, cast: [{ op: 'fx', k: 'doom' }, at(0.6, [D(0, 'tgt', { recast: 0.7 })])] },
+    karthus: { lock: 1.3, cast: [{ op: 'fx', k: 'doom' }, at(1.3, [D(0, 'tgt', { recast: 0.7 })])] },
     lucian: { cast: [dash('kite'), shot([D(0, 'tgt', P)], { k: 2, gap: 0.15, spd: 14 })] },
     lulu: { cast: [{ op: 'alt', list: [[{ op: 'allyAs', n: 0, dur: 5, hit: 1 }], [{ op: 'allyHp', n: 2, dur: 5 }, { op: 'zone', n: 3, sel: 'allyAdj', dur: 5 }]] }] },
     lux: { lock: 0.9, cast: [{ op: 'fx', k: 'beam', d: 0.9 }, at(0.65, [D(1, 'nearOther', { manaOnKill: 8 }), D(0, 'tgt', { manaOnKill: 8 })])] },
@@ -61,12 +61,12 @@
       [{ op: 'fx', k: 'slab', sel: 'line9', i: 1 }, D(1, 'lineO', P), D(0, 'tgt', { t: 'p', fx: 0 }), { op: 'through' }, { op: 'mana', n: 10, flat: true }],
       [{ op: 'gold', v: 1 }, { op: 'rand', list: [[{ op: 'fx', k: 'slab', sel: 'line9', i: 3, g: 1 }, D(1, 'lineO', { t: 'p', mult: 1.2 }), D(0, 'tgt', { t: 'p', mult: 1.2, fx: 0 }), { op: 'through' }], [{ op: 'fx', k: 'slab', sel: 'line9', i: 3, g: 1 }, D(1, 'lineO', { t: 'p', lifesteal: 20 }), D(0, 'tgt', { t: 'p', lifesteal: 20, fx: 0 }), { op: 'through' }], [{ op: 'fx', k: 'slab', sel: 'line9', i: 3, g: 1 }, D(1, 'lineO', P), D(0, 'tgt', { t: 'p', fx: 0 }), { op: 'through' }, { op: 'mana', n: 10, flat: true }]] }]] }] }, // red, green, blue, gold ring
     'renata-glasc': { cast: [shot([{ op: 'dot', n: 0, sel: 'tgt', dur: 15, mult: 2 }, capt('tgt', 3, { starDur: 6 })], { spd: 7 }), shot([{ op: 'dot', n: 0, sel: 'tgt', dur: 15 }, capt('tgt', 3, { starDur: 6 })], { sel: 'near2poi', spd: 7 })] },
-    renekton: { cast: [{ op: 'hpGain', n: 0 }, D(1, 'self1', P)] },
+    renekton: { lock: 1.1, cast: [{ op: 'hpGain', n: 0 }, at(0.8, [D(1, 'self1', P)])] },
     samira: { lock: 0.9, passive: { captOnCrit: 7 }, cast: [shot([D(0, 'tgt', P)], { k: 10, gap: 0.07, spd: 14 })] },
     seraphine: { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })])] },
     'seraphine-rising-star': { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })]), shot([D(1)], { sel: 'near3', k: 6, gap: 0.4, spread: true, spd: 8 })] },
     'seraphine-superstar': { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })]), shot([D(1)], { sel: 'near3', k: 6, gap: 0.4, spread: true, spd: 8 }), shot([D(2)], { sel: 'all', spd: 7 })] },
-    tristana: { lock: 0.6, cast: [{ op: 'fx', k: 'leap' }, ...[0, 1].map(i => shot([{ op: 'fx', k: 'bomb', i: 0, d: 0.4 + i * 0.65 }, at(0.4 + i * 0.65, [D(0, 'tgt', P)], true)], { sel: 'other' + i, wait: 0.22, fly: 0.35 })), shot([{ op: 'fx', k: 'bomb', i: 1, d: 1.7 }, at(1.7, [D(1, 'tgt', { t: 'p', fx: 'boom' })], true)], { wait: 0.22, fly: 0.35, as: 'big' })] }, // the bombs stick and go off one after another, the big one last
+    tristana: { lock: 2.6, cast: [{ op: 'fx', k: 'leap' }, ...[0, 1].map(i => shot([{ op: 'fx', k: 'bomb', i: 0, d: 0.55 + i * 0.8 }, at(0.55 + i * 0.8, [D(0, 'tgt', P)], true)], { sel: 'other' + i, wait: 0.22, fly: 0.35 })), shot([{ op: 'fx', k: 'bomb', i: 1, d: 2.15 }, at(2.15, [D(1, 'tgt', { t: 'p', fx: 'boom' })], true)], { wait: 0.22, fly: 0.35, as: 'big' })] }, // the bombs stick and go off one after another, the big one last
     amumu: { cast: [heal(0), shot([D(1), stun('tgt', 1.25)], { sel: 'near4', spd: 9 })] },
     bard: { cast: [{ op: 'meeps', spd: 4.3 }, D(0, 'line', { pierce: { falloff: 30, min: 25 }, wave: 4.3, fx: 0 })] },
     braum: { lock: 0.8, cast: [shield(0), at(0.4, [D(1, 'self1'), stun('self1', 1)])] },

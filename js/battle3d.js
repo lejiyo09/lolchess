@@ -72,6 +72,7 @@
         } catch (e) { stage = null; clear(); } // no WebGL or no viewer script → portraits
         finally { if (t === token) opening = false; }
       }
+      const sized = {}, wild = {};
       const close = () => { token++; opening = false; stage?.stop(); stage = null; clear(); };
       if (button) {
         button.hidden = !units.length; const mark = () => { button.classList.toggle('primary', enabled()); button.setAttribute('aria-pressed', enabled()); }; mark();
@@ -81,7 +82,10 @@
       return {
         frame(f, sp, soon) { // soon: the frame in 0.3 s. Its attacks begin now, so that blow and damage fall together
           last = f; speed = sp; const seen = new Set(), next = (soon?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', ...e.slice(1)]);
-          stage?.frame(conv(f), [...shades(f.e), ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) stage?.size(id, growth(u.champ, u.star, hp)); }); },
+          stage?.frame(conv(f), [...shades(f.e), ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) { sized[id] = growth(u.champ, u.star, hp); stage?.size(id, sized[id] * (wild[id] ? 1.5 : 1)); } });
+          // Lulu's Wild Growth: the ally stands half as big again until it runs out (duel BV1vgUYzsEg1 362.6-366)
+          f.e?.forEach(e => { if (e[0] === 'v' && e[1] === 'heal' && e[3]?.on && byId[e[2]]?.champ === 'lulu') { const id = e[3].on; wild[id] = f.t + (e[3].d || 5); stage?.size(id, (sized[id] || 1) * 1.5); } });
+          for (const id in wild) if (f.t >= wild[id]) { delete wild[id]; stage?.size(id, sized[id] || 1); } },
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
