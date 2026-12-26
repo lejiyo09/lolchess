@@ -37,7 +37,7 @@
     grows: id => GROWS.has(id), growth,
     // Opens the models of these units ahead of time ([{ champ } | { name, monster } | { tactician }], most urgent first)
     async warm(units) {
-      const list = [...new Map(units.map(source).filter(s => s && s.key).map(s => [s.key, s])).values()]; if (!list.length || !enabled()) return;
+      const list = [...new Map(units.map(u => { const s = source(u); return s && { ...s, fights: u.fights }; }).filter(s => s && s.key).reverse().map(s => [s.key, s])).values()].reverse(); if (!list.length || !enabled()) return;
       try { await TL.loadModelViewer(); await window.TFT_BATTLE_WARM(list); } catch (e) { /* shown as portraits */ }
     },
     attach(field, view, res, nodes, button) {
@@ -49,7 +49,7 @@
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
       const at0 = view.spot(0, 0), atX = view.spot(0, 1), atY = view.spot(2, 0), onto = ([x, y]) => [0, 1].map(i => at0[i] + (atX[i] - at0[i]) * x + (atY[i] - at0[i]) / 1.7320508 * y); // a point given in hexes
       const shades = l => l.map(e => e[0] === 'v' && e[1] === 'line' && e[3].rim ? [e[0], e[1], e[2], { ...e[3], p: onto(e[3].p), q: onto(e[3].q) }] : e[0] === 'v' && e[1] === 'rim' ? [e[0], e[1], e[2], { ...e[3], pts: e[3].pts.map(onto), q: onto(e[3].q) }] : e);
-      const conv = f => f.u.map(([id, r, c, , , , al]) => [id, ...view.spot(r, c), al]);
+      const conv = f => f.u.map(([id, r, c, , sh, , al]) => [id, ...view.spot(r, c), al, sh]);
       const lit = new Map(), stars = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
         const left = (lit.get(id) || 0) - performance.now(); if (left > 0) stage?.glow(id, left); else lit.delete(id);

@@ -94,7 +94,7 @@
       const FLY = 0.85, last = Math.max(0, ...orbs.map(b => b.t)) + FLY; shown = o.was;
       const where = (b, q) => { const e = q * q * (3 - 2 * q), a = Math.sin(Math.PI * e); return { x: b.x + (end.x - b.x) * e + b.side * a * S, y: b.y + (end.y - b.y) * e - b.up * a * S, s: b.s + (S - b.s) * e }; };
       const tick = now => {
-        if (my !== run) return c.remove(); t0 = t0 || now; const t = (now - t0) / 1000; g.clearRect(0, 0, W, H);
+        if (my !== run) return c.remove(); if (!TL.pace.turn(now)) return void requestAnimationFrame(tick); t0 = t0 || now; const t = (now - t0) / 1000; g.clearRect(0, 0, W, H);
         let in_ = 0;
         orbs.forEach(b => {
           const q = (t - b.t) / FLY; if (q >= 1) { in_++; if (!b.hit) { b.hit = 1; hits.push(t); for (let n = 0; n < 7; n++) { const a = Math.random() * 6.28, v = (90 + Math.random() * 210) * S; bits.push({ t, x: end.x, y: end.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * S, c: ['#ff3ad0', '#6dff4a', '#c04bff', '#ffd54a'][n % 4], r: Math.random() * 6, note: n === 6 }); } } }

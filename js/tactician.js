@@ -83,7 +83,7 @@
     const tall = 75, hits = [], marks = [], ground = [], where = (s, q) => { const [x, z] = o.to(), e = q * q * .35 + q * .65; return V.at(s.at[0] + (x - s.at[0]) * e + s.side * Math.sin(Math.PI * e), 70 + (tall - 70) * e, s.at[1] + (z - s.at[1]) * e); };
     const text = (s, x, y, px, a, fill, edge) => { g.globalAlpha = a; g.font = `700 ${px}px "Beaufort for LOL",Georgia,serif`; g.textAlign = 'center'; g.lineWidth = px * .16; g.strokeStyle = edge; g.fillStyle = fill; g.lineJoin = 'round'; g.strokeText(s, x, y); g.fillText(s, x, y); };
     const tick = now => {
-      if (stop || !c.isConnected) return; t0 = t0 || now; const t = (now - t0) / 1000; g.clearRect(0, 0, W, H); let busy = false;
+      if (stop || !c.isConnected) return; if (!TL.pace.turn(now)) return void requestAnimationFrame(tick); t0 = t0 || now; const t = (now - t0) / 1000; g.clearRect(0, 0, W, H); let busy = false;
       for (const s of shots) {
         const q = (t - s.t) / s.S.fly; if (q < 0) { busy = true; continue; } if (s.big && !fired) { fired = true; o.shoot?.(); }
         if (q < 1) {

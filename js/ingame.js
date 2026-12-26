@@ -88,8 +88,9 @@
   function seat(el, at) { /* on the field */ const p = cur.view.at(at[0], 0, at[1]), c = cur.view.crop; el.style.left = p.x / c.w * 100 + '%'; el.style.top = p.y / c.h * 100 + '%'; }
   let walking = 0, trip = null, omened = null; // trip: tacticians on their way through a portal
   const NEAR = [2000, 1610], OP_LAND = [2835, 2560]; // the portal on the player's own half; where the opponent comes down
+  const across = () => TL.arena.wide[innerWidth + 'x' + innerHeight + cur.view.crop.w] || cur.field.clientWidth; // asked anew in every frame, the page laid itself out every time
   function lift(k, o) { // a tactician in the air: figure, name and shadow; o: { at, y (hexes), angle }
-    const n = root?.querySelector(`[data-tac=${k}]`); if (!n || !cur) return; n.style.visibility = ''; seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:' + k, { at: o.at, y: o.y, angle: o.angle });
+    const n = root?.querySelector(`[data-tac=${k}]`); if (!n || !cur) return; n.style.visibility = ''; seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.w * across()).toFixed(1) + 'px'); cur.d3?.put('tac:' + k, { at: o.at, y: o.y, angle: o.angle });
   }
   function conceal(k) { const n = root?.querySelector(`[data-tac=${k}]`); if (n) n.style.visibility = 'hidden'; cur?.d3?.put('tac:' + k, { at: TAC[k].at, y: -400 }); }
   function walk(now, last = now) {
@@ -270,7 +271,7 @@
       me.to = null; me.fly = true; me.at = G.at.slice(); const el = () => root?.querySelector('[data-tac=me]'), hide = h => { const n = el(); if (n) n.style.visibility = h ? 'hidden' : ''; }; hide(true); cur.d3?.put('tac:me', { at: me.at, y: -400 });
       setTimeout(() => T.portal(floorLayer(), cur.view, G.at, 2650), 420);
       root.classList.add('arriving'); setTimeout(() => root?.classList.remove('arriving'), 3200);
-      setTimeout(() => { if (cur?.field.isConnected) cur.d3?.act('tac:me', T.who(me.tac).land, { fit: 1.25 }); T.leap(G.at, G.land, { ms: 1050, high: 1.5 }, o => { me.at = o.at; me.angle = o.angle; const n = el(); hide(false); if (n && cur) { seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.h * cur.field.clientHeight).toFixed(1) + 'px'); cur.d3?.put('tac:me', { at: o.at, y: o.y, angle: o.angle }); } if (o.done) { me.fly = false; me.angle = 2.6; cur?.d3?.put('tac:me', { at: o.at, angle: me.angle }); touch(); if (me.to && !walking) walk(performance.now()); } }); }, 720);
+      setTimeout(() => { if (cur?.field.isConnected) cur.d3?.act('tac:me', T.who(me.tac).land, { fit: 1.25 }); T.leap(G.at, G.land, { ms: 1050, high: 1.5 }, o => { me.at = o.at; me.angle = o.angle; const n = el(); hide(false); if (n && cur) { seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.w * across()).toFixed(1) + 'px'); cur.d3?.put('tac:me', { at: o.at, y: o.y, angle: o.angle }); } if (o.done) { me.fly = false; me.angle = 2.6; cur?.d3?.put('tac:me', { at: o.at, angle: me.angle }); touch(); if (me.to && !walking) walk(performance.now()); } }); }, 720);
     },
     /* The winner's boom. won: by the player; units: [[x, z]] that still stand; stage: damage of the stage; onHit(total) */
     boom(won, units, stage, onHit, dies) { // dies: the Health the loser has left, if this ends it; 0 otherwise
@@ -293,11 +294,13 @@
   };
 
   // The burning ring of a streak: its golden rim is drawn into the pictures once (css/ingame.css .lit-fire)
+  let baked = null; const lit = () => { const h = TL.state.settings.gfx === 'high', d = document.documentElement; if (!baked) return; baked.forEach(([v, u]) => h ? d.style.removeProperty(v) : d.style.setProperty(v, `url(${u})`)); d.classList.toggle('lit-fire', !h); };
   const lightFire = () => {
     const U = 'https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/ui_scoreboard/content/textures/', L = [['--f1', 't_fire_ring1', 2.5], ['--f2', 't_firering_swipe', 0], ['--f3', 't_winstreak_flame', 1.4]];
     Promise.all(L.map(([v, n, k]) => new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onerror = no; im.onload = () => {
       const c = document.createElement('canvas'), g = c.getContext('2d'); if (!('filter' in g)) return no(); c.width = c.height = 256; g.filter = (k ? `drop-shadow(0 0 ${k}px #ffd21f) drop-shadow(0 0 ${2 * k}px #ffc400) ` : 'drop-shadow(0 0 2px #ffcb10) ') + 'brightness(1.25)'; g.drawImage(im, 0, 0, 256, 256);
-      try { c.toBlob(b => (b ? ok([v, URL.createObjectURL(b)]) : no())); } catch (e) { no(); } }; im.src = U + n + '.png'; }))).then(r => { r.forEach(([v, u]) => document.documentElement.style.setProperty(v, `url(${u})`)); document.documentElement.classList.add('lit-fire'); }).catch(() => {}); // the browser does it then, as before
+      try { c.toBlob(b => (b ? ok([v, URL.createObjectURL(b)]) : no())); } catch (e) { no(); } }; im.src = U + n + '.png'; }))).then(r => { baked = r; lit(); }).catch(() => {}); // the browser does it then, as before
   };
   addEventListener('load', () => setTimeout(lightFire, 1500));
+  TL.graphics = () => { lit(); TL.abilityFx.renew(); window.TFT_BATTLE_QUALITY?.(); }; // the graphics setting was changed; set high, the browser works the rim out for every frame, as it did at first
 })(window.TL);

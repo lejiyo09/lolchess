@@ -67,7 +67,7 @@
 
   const ease = q => 1 - (1 - q) * (1 - q), mix = ([a, b], q) => a + (b - a) * q, fade = (q, a = .12, z = .45) => Math.min(1, q / a, (1 - q) / z), rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
   let live = [], raf = 0, host = null, view = null;
-  const layer = (cls, before) => { let c = host.querySelector(':scope > canvas.' + cls); const w = view.crop.w, h = view.crop.h, k = Math.min(1.5, (host.clientWidth || w) * (devicePixelRatio || 1) / w); if (!c) { c = document.createElement('canvas'); c.className = 'tr-on ' + cls; const at = before && host.querySelector(':scope > .ar-grid'); at ? at.after(c) : host.append(c); } if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); } const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); return g; };
+  const layer = (cls, before) => { let c = host.querySelector(':scope > canvas.' + cls); const w = view.crop.w, h = view.crop.h, k = Math.min(TL.state.settings.gfx === 'high' ? 2.5 : 1.5, (host.clientWidth || w) * (devicePixelRatio || 1) / w); if (!c) { c = document.createElement('canvas'); c.className = 'tr-on ' + cls; const at = before && host.querySelector(':scope > .ar-grid'); at ? at.after(c) : host.append(c); } if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); } const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); return g; };
   const cell = (im, sheet, n) => { const [a, b] = sheet || [1, 1], w = im.width / a, h = im.height / b; n %= a * b; return [n % a * w, Math.floor(n / a) * h, w, h]; };
 
   // A picture along a curve round the figure, on(k) → [angle, radius, height]; the far half goes behind it
@@ -92,7 +92,7 @@
     tint(L, o, q, t, U, url, key) { if (!U.tinted?.[key]) { (U.tinted ||= {})[key] = 1; U.tint?.(U.id, o.len * 1000, o.c); } },
   };
   function tick(now) {
-    raf = 0; if (!host?.isConnected) { live = []; return; } live = live.filter(u => now - u.t0 < u.end * 1000 && (!u.where || (u.at = u.where() || null)));
+    raf = 0; if (host?.isConnected && !TL.pace.turn(now)) { raf = requestAnimationFrame(tick); return; } if (!host?.isConnected) { live = []; return; } live = live.filter(u => now - u.t0 < u.end * 1000 && (!u.where || (u.at = u.where() || null)));
     const L = { under: layer('tr-under', true), over: layer('tr-over') }; if (!live.length) { host.querySelectorAll(':scope > .tr-on').forEach(c => c.remove()); return; }
     for (const u of live) { const t = (now - u.t0) / 1000; u.p = view.at(u.at[0], 0, u.at[1]); u.mid = view.at(u.at[0], 20, u.at[1]); u.steps.forEach(([k, a, len, o], i) => { const q = (t - a) / len; if (q >= 0 && q < 1) DRAW[k](L, k === 'tint' ? { ...o, len } : o, q, t - a, u, null, i); }); }
     raf = requestAnimationFrame(tick);

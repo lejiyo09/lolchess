@@ -41,7 +41,7 @@
   const GLOW = [[0, .55], [.35, .95], [.6, .7], [1, 1]], glow = q => { const i = GLOW.findIndex(([k]) => k >= q) || 1, [a, x] = GLOW[i - 1], [b, y] = GLOW[i], u = (q - a) / (b - a); return x + (y - x) * u * u * (3 - 2 * u); };
   const flicker = field => {
     const l = [...field.querySelectorAll('.ar-fire')]; if (!l.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return; const own = new WeakRef(field), lamps = l.map(x => new WeakRef(x)); let last = 0;
-    const tick = now => { const f = own.deref(); if (!f) return; if (!f.isConnected) return void setTimeout(() => requestAnimationFrame(tick), 300); requestAnimationFrame(tick); if (now - last < 48) return; last = now; lamps.forEach((w, i) => { const x = w.deref(), t = now / (i % 2 ? 1300 : 1700) % 2; if (x) x.style.opacity = glow(t > 1 ? 2 - t : t).toFixed(3); }); };
+    const tick = now => { const f = own.deref(); if (!f) return; if (!f.isConnected) return void setTimeout(() => requestAnimationFrame(tick), 300); requestAnimationFrame(tick); if (now - last < (TL.state.settings.gfx === 'high' ? 0 : 48)) return; last = now; lamps.forEach((w, i) => { const x = w.deref(), t = now / (i % 2 ? 1300 : 1700) % 2; if (x) x.style.opacity = glow(t > 1 ? 2 - t : t).toFixed(3); }); };
     requestAnimationFrame(tick);
   };
   function project(cam, x, y, z) {

@@ -160,12 +160,25 @@
   const raws = {}, stamp = {}, chores = []; let gen = 0, busy = false, desk = null;
   const chore = () => { const t = performance.now(); while (chores.length && performance.now() - t < 4) chores.shift()(); busy = chores.length > 0; if (busy) setTimeout(chore, 12); };
   const sheet = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; };
+  // The same work on a second thread; null where that cannot run (the single-file build, old browsers) or a picture could not be read there: then the page does it itself
+  const READY = `onmessage = async ({ data: [id, url, ring, most] }) => { let b = null; try {
+    const im = await createImageBitmap(await (await fetch(url, { mode: 'cors', credentials: 'omit' })).blob()), s = Math.min(1, most / Math.max(im.width, im.height)), w = Math.max(1, Math.floor(im.width * s)), h = Math.max(1, Math.floor(im.height * s));
+    const k = new OffscreenCanvas(w, h), g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); const D = g.getImageData(0, 0, w, h), d = D.data, n = d.length, r = w * 4;
+    if ([0, r - 4, n - r, n - 4].every(i => d[i + 3] > 200 && (ring || d[i] + d[i + 1] + d[i + 2] < 60))) { for (let i = 0; i < n; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = d[i + j] / m * 255; } g.putImageData(D, 0, 0); }
+    b = k.transferToImageBitmap(); } catch (e) {} postMessage([id, b], b ? [b] : []); }`;
+  let hand; const waits = new Map();
+  const second = () => { if (hand !== undefined) return hand; hand = null; if (location.protocol === 'file:' || !window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) return hand;
+    try { hand = new Worker(URL.createObjectURL(new Blob([READY], { type: 'text/javascript' }))); hand.onmessage = ({ data: [id, b] }) => { const f = waits.get(id); waits.delete(id); f?.(b); }; hand.onerror = () => { hand = null; waits.forEach(f => f(null)); waits.clear(); }; } catch (e) { hand = null; } return hand; };
+  const sized = most => TL.state.settings.gfx === 'high' ? Math.max(1024, most) : most;
   function raw(src, ring, most) {
     const key = src + (ring ? '!' : '') + '@' + most; stamp[key] = gen; if (key in raws) return raws[key]; raws[key] = null;
     if (typeof Image === 'undefined') return null;
+    if (second()) { waits.set(key, b => { if (b) raws[key] = b; else here(); }); hand.postMessage([key, new URL(link(src), document.baseURI).href, !!ring, sized(most)]); return null; }
+    here(); return null;
+    function here() {
     const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
     const make = () => {
-      const s = Math.min(1, most / Math.max(im.width, im.height)), w = Math.max(1, Math.floor(im.width * s)), h = Math.max(1, Math.floor(im.height * s)), k = sheet(w, h), g = k.getContext('2d');
+      const s = Math.min(1, sized(most) / Math.max(im.width, im.height)), w = Math.max(1, Math.floor(im.width * s)), h = Math.max(1, Math.floor(im.height * s)), k = sheet(w, h), g = k.getContext('2d');
       // Pictures on black are meant to be added to the scene: here black becomes clear
       try {
         desk ||= sheet(512, 512).getContext('2d', { willReadFrequently: true }); if (desk.canvas.width < w || desk.canvas.height < h) { desk.canvas.width = Math.max(w, desk.canvas.width); desk.canvas.height = Math.max(h, desk.canvas.height); }
@@ -177,7 +190,8 @@
     };
     im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { chores.push(make); if (!busy) { busy = true; setTimeout(chore); } }); };
     im.onerror = () => { setTimeout(() => delete raws[key], 30000); };
-    im.src = link(src); return null;
+    im.src = link(src);
+    }
   }
   function pic(src, c, ring, most = 192) {
     const key = src + (c || '') + (most > 192 ? '@' + most : ''); stamp[key] = gen; if (pics[key]) return pics[key]; const r = raw(src, ring, most); if (!r) return null; let k = r;
@@ -206,7 +220,7 @@
   const wide = (field, W) => (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W;
   TL.abilityFx = function (field, view, res) {
     forget();
-    const W = view.crop.w, H = view.crop.h, k = Math.min(1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, devicePixelRatio || 1)));
+    const W = view.crop.w, H = view.crop.h, k = Math.min(TL.state.settings.gfx === 'high' ? 2.5 : 1.5, Math.max(0.6, wide(field, W) / W * Math.min(2, Math.max(TL.state.settings.gfx === 'high' ? 1.5 : 0, devicePixelRatio || 1))));
     // Two layers: light on the ground lies under the units, everything in the air over them
     const layers = ['ar-vlow', 'ar-vtop'].map(cls => { const c = document.createElement('canvas'); c.className = cls; c.style.visibility = 'hidden'; c.width = Math.round(W * k); c.height = Math.round(H * k); const at = cls === 'ar-vlow' && field.querySelector(':scope > .ar-grid'); at ? at.after(c) : field.append(c); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); ['drawImage', 'fill', 'stroke', 'fillRect', 'fillText'].forEach(f => { const own = g[f]; g[f] = function (...a) { g.used = true; return own.apply(g, a); }; }); return g; });
     const wipe = g => { if (g.used) { g.clearRect(0, 0, W, H); g.used = false; } }; // a layer nobody drew on stays as it is and costs nothing
@@ -384,9 +398,9 @@
         top.save(); top.translate(p.x, p.y); top.scale(1, 0.42); top.rotate(w); top.lineCap = 'round'; for (const o of [0, Math.PI]) for (let i = 0; i < 10; i++) { top.globalAlpha = a * (1 - i / 11); top.strokeStyle = i < 4 ? '#fff0a0' : '#ffc23a'; top.lineWidth = S * 0.035 * (1 - i / 16); top.beginPath(); top.arc(0, 0, R, o - (i + 1) * 0.3, o - i * 0.3 + 0.03); top.stroke(); } top.restore();
         if (st) for (const o of [0, Math.PI]) { const g = w + o; put(top, st, { x: p.x + Math.cos(g) * R, y: p.y + Math.sin(g) * R * 0.42 }, S * (0.2 + 0.04 * Math.sin(g)), a, Math.sin(t * 5 + o) * 0.3); } } },
       // Every basic attack that lands, whoever strikes (footage 6:27, 47:37): a jagged grey-white star with a puff of grey smoke behind it. No arc of light follows the weapon
-      strike: { d: () => 0.32, f: (e, q) => { const p = G(...xyOf(e.to), 0.55), S = p.scale * dx, sm = pic(VS + 'flipbooks/t_smoke_2x2', '#9b9a97'), st = pic(VS + 'impacts/caitlyn_skin06_z_flash_01', '#f3f0e6');
-        if (sm) { const w = sm.width / 2; for (let i = 0; i < 2; i++) { const z = S * (0.34 + 0.4 * ease(q)), k = (Math.floor(e.s * 3) + i) % 4; top.save(); top.globalAlpha = 0.75 * clamp((1 - q) * 1.8); top.translate(p.x + (i ? 0.07 : -0.05) * S, p.y - (i ? 0.03 : 0.1) * S * (1 + q)); top.rotate(e.s + i * 2); top.drawImage(sm, k % 2 * w, (k >> 1) * w, w, w, -z / 2, -z / 2, z, z); top.restore(); } }
-        if (st && q < 0.62) put(top, st, p, S * (0.3 + 0.32 * ease(clamp(q * 4))), clamp((0.62 - q) * 4) * 0.95, e.s * 2.1); } },
+      strike: { d: () => 0.32, f: (e, q) => { const p = G(...xyOf(e.to), 0.55), S = p.scale * dx, sm = pic(VS + 'flipbooks/t_smoke_2x2', '#9b9a97'), st = pic(VS + 'impacts/caitlyn_skin06_z_flash_01', '#cfccc4');
+        if (sm) { const w = sm.width / 2; for (let i = 0; i < 2; i++) { const z = S * (0.3 + 0.24 * ease(q)), k = (Math.floor(e.s * 3) + i) % 4; top.save(); top.globalAlpha = 0.5 * clamp((1 - q) * 1.8); top.translate(p.x + (i ? 0.07 : -0.05) * S, p.y - (i ? 0.03 : 0.1) * S * (1 + q)); top.rotate(e.s + i * 2); top.drawImage(sm, k % 2 * w, (k >> 1) * w, w, w, -z / 2, -z / 2, z, z); top.restore(); } }
+        if (st && q < 0.62) put(top, st, p, S * (0.26 + 0.18 * ease(clamp(q * 4))), clamp((0.62 - q) * 4) * 0.72, e.s * 2.1); } },
     };
     let burned = -1, worn = false;
     // champions whose ability was rebuilt from footage (js/ability-scenes.js)
@@ -420,7 +434,7 @@
       e.life = D.d(e); D.start && D.start(e, list); if (V && (!mine || D.sys?.(e))) e.own = theirs(e); list.push(e); if (list.length > 170) list.splice(0, list.length - 170); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); }
     }
     function tick(ms) {
-      raf = 0; if (stop || !low.canvas.isConnected) return; const dt = Math.min(0.1, (ms - then) / 1000) * speed; then = ms; now += dt;
+      raf = 0; if (stop || !low.canvas.isConnected) return; if (!TL.pace.turn(ms)) { raf = requestAnimationFrame(tick); return; } const dt = Math.min(0.1, (ms - then) / 1000) * speed; then = ms; now += dt;
       layers.forEach(g => { g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; wipe(g); });
       for (let i = 0; i < list.length; i++) { const e = list[i], t = now - e.t0; if (t < 0) continue; if (e.run) { e.run(); e.run = null; } if (t >= e.life || (e.own && !e.sys && !own2[U[e.u]?.champ]?.[e.kind] ? false : drawn(e.kind, e.u).f(e, t / e.life, t) === true)) list.splice(i--, 1); }
       if (V) { V.step(dt); V.draw(); }
@@ -448,6 +462,7 @@
       count: () => list.length,
     };
   };
+  TL.abilityFx.renew = () => [raws, pics].forEach(l => Object.keys(l).forEach(k => { if (l[k]) delete l[k]; })); // read again in the size the setting asks for
   TL.abilityFx.prep = prep; TL.abilityFx.look = look; TL.abilityFx.LOOK = LOOK;
   TL.abilityFx.ART = [...new Set([...Object.values(BA).flatMap(b => [link(b.a[0]), link(b.t)]), ...Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))), ...['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8', 'seraphine/vfx/textures/t_seraphine_star2', ...['rings/t_radialgradient_soft', 'shape/t_z_glowstar_02', 'rings/t_hwei_base_glow_ring_edge', 'rings/t_shieldring', 'shape/t_rengar_base_slash', 'flipbooks/t_smoke_2x2', 'impacts/caitlyn_skin06_z_flash_01', 'other/t_stun_slicestar', 'trails/t_stun_new_startrail', 'decals/t_galio_base_r_cracks_v04'].map(n => '/vfx_shared/content/textures/' + n), '/set_19/content/traits/kda/trait/vfx/textures/t_tft19_kda_shield_decal', '/set_19/content/traits/kda/trait/vfx/textures/t_garden_sparkles_2x2', 'yasuo/vfx/textures/t_yasuo_skin97_q_sword', 'yasuo/vfx/textures/t_yasuo_skin77_glowtrail_02', 'locke/vfx/textures/t_locke_line', 'akali_kda/vfx/textures/t_akalispraypaint_2x2', 'leona/vfx/textures/t_leona_ring4', 'rell/vfx/textures/rell_speaker', ...(TL.abilityScenes?.ART || [])].map(link)])];
 })(window.TL);

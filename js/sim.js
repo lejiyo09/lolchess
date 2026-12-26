@@ -1046,7 +1046,7 @@
     const page = {
       general: `<p>현재 게임 ${rid()}${enc0 ? ' · 조우자 ' + TL.esc(TL.data.name(enc0)) : ''} · 봇 ${TL.esc(diffOf().ko)}</p><div class="st-col">${btn('sNew', '새 게임')}${btn('sRestart', '라운드 처음으로')}${btn('sSetTools', '도구 · 기록 · 규칙')}${btn('sSetReview', '복기')}</div>
         <small class="st-note" title="훈련용 전투력 (model): 내 보드 vs 이 라운드 표준 상대(Lv${typ.units})">전투력 ${me.p.toFixed(0)} · 이 라운드 표준 ${typ.p.toFixed(0)}</small>`,
-      graphics: sw('sSet3d', set.battle3d !== false, '3D 모델') + sw('sImm', simImm(), '전체 화면') + TL.localModels.settingsHTML(),
+      graphics: radio('stGfx', '그래픽 품질', [['auto', '자동'], ['high', '고성능']], set.gfx === 'high' ? 'high' : 'auto') + '<small class="st-note">고성능: 기기가 느려도 해상도, 모델, 그림자, 이펙트를 줄이지 않는다</small>' + sw('sSet3d', set.battle3d !== false, '3D 모델') + sw('sImm', simImm(), '전체 화면') + TL.localModels.settingsHTML(),
       play: radio('stMode', '전투 방식', [['battle', '실전 전투'], ['auto', '자동 추정'], ['manual', '수동 입력']], s.combatMode) + sw('sTimer', timerOn(), '라운드 제한 시간', s.mp ? '멀티플레이 중에는 항상 켜져 있어' : ''),
     }[settingsTab];
     return `<div class="stg"><header><h3>설정</h3><button type="button" class="win-x" data-close aria-label="닫기"></button></header>
@@ -1063,6 +1063,7 @@
       q('#sSetTools', () => { TL.closeModal(); toolsOpen = true; render(); }); q('#sSetReview', review); q('#sSetApp', () => { TL.closeModal(); TL.go('settings'); });
       q('#sGlb', () => TL.localModels.openAdd());
       q('#sSet3d', () => { TL.state.settings.battle3d = TL.state.settings.battle3d === false; TL.ingame.closeHome(true); redo(); });
+      body.querySelectorAll('[name=stGfx]').forEach(r => r.onchange = () => { TL.state.settings.gfx = r.value; TL.graphics(); if (s.phase !== 'combat') TL.ingame.closeHome(true); redo(); });
       q('#sImm', () => { TL.state.settings.simImm = !simImm(); redo(); });
       q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; redo(); });
       body.querySelectorAll('[name=stMode]').forEach(r => r.onchange = () => { if (s.phase !== 'combat' && !mpOn()) s.combatMode = r.value; else TL.toast(mpOn() ? '멀티플레이 중에는 실전 전투 고정이야.' : '전투가 끝난 뒤에 바꿀 수 있어.'); redo(); });
@@ -2257,10 +2258,12 @@
   let ahead = null;
   const duelOf = (a, b) => { const s = S(), A = botBoard(a), B = botBoard(b); const o = { stage: s.stage, collab: s.collab || [], record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level }; return { args: [A, B, o], sig: JSON.stringify([s.stage, s.round, s.collab || [], A, a.augs || [], a.level, B, b.augs || [], b.level]), run: () => TL.battle.run(A, B, o) }; };
   function foresee() {
-    const s = S(), skip = s.nextOpp; ahead = null; if (mpOn() || s.phase !== 'planning' || skip == null || E.roundType(s.stage, s.round) !== 'pvp' || !window.TL.battle || !window.requestIdleCallback || !decks().length) return;
+    const s = S(), skip = s.nextOpp; ahead = null; if (mpOn() || s.phase !== 'planning' || skip == null || E.roundType(s.stage, s.round) !== 'pvp' || !window.TL.battle || !decks().length) return;
     const own = {}, me = ahead = { s, r: rid(), skip }, die = () => crypto.getRandomValues(new Uint32Array(1))[0] >>> 1; // its own dice: a seeded game is not disturbed
     TL.battle.seeded(die(), () => { me.idx = TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip)); const last = me.idx[me.idx.length - 1]; if (me.idx.length % 2) me.ghost = TL.pick(s.bots.map((x, i) => i).filter(i => i !== last && s.bots[i].alive)) ?? last; }); me.fights = {};
-    const go = k => requestIdleCallback(d => { if (ahead !== me || S() !== s || rid() !== me.r || s.phase !== 'planning' || k >= me.idx.length) return; if (d.timeRemaining() < 6 && !d.didTimeout) return go(k); const f = duelOf(s.bots[me.idx[k]], s.bots[me.idx[k + 1] ?? me.ghost]); const seed = die(), put = res => { me.fights[k] = { sig: f.sig, res: res || TL.battle.seeded(seed, f.run) }; go(k + 2); }; if (TL.ahead?.on) TL.ahead.ask(seed, ...f.args).then(put); else put(); }, { timeout: 4000 });
+    // On the second thread at once, also while the player's own fight runs already. Waiting for an idle moment, a slow device never got to it and did all of them when the fight ended
+    const calm = f => TL.ahead?.on ? setTimeout(f, 60) : window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 200);
+    const go = k => calm(() => { if (ahead !== me || S() !== s || rid() !== me.r || !(s.phase === 'planning' || s.phase === 'combat' && TL.ahead?.on) || k >= me.idx.length) return; const f = duelOf(s.bots[me.idx[k]], s.bots[me.idx[k + 1] ?? me.ghost]); const seed = die(), put = res => { me.fights[k] = { sig: f.sig, res: res || TL.battle.seeded(seed, f.run) }; go(k + 2); }; if (TL.ahead?.on) TL.ahead.ask(seed, ...f.args).then(put); else put(); });
     setTimeout(() => go(0), 1500); // after the redraw of the new round
   }
   function botsCombat(skip) {

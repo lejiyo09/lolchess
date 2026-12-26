@@ -98,6 +98,7 @@ async function glbBytes(url) {
   return head[0] === 0x1f && head[1] === 0x8b ? new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : buf;
 }
 // Parts only shown at their time (battle-stage.js): Rell's horse, Teemo's mushroom, Sett without his shirt
+try { if (location.protocol !== 'file:') MeshoptDecoder.useWorkers(2); } catch (e) { /* on the page itself */ } // models are unpacked beside the page's own thread
 const SPARE = ['Horse_all', 'Mushroom_all', 'Ball_all'], parseGlb = async buf => { const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, ''), of = n => g.scene.getObjectByName(n); SPARE.map(of).concat(of('Shirt_all') && of('Recall_Body_all')).forEach(o => { if (o) o.visible = false; }); return g; };
 // Clips in the files beside a packed model ('.dance', '.more'); they move the bones by name
 export const loadClips = async (url, part) => (await parseGlb(await glbBytes(url.replace(/\.glb(?=\?|$)/, part + '.glb')))).animations;
