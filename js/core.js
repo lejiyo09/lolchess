@@ -7,7 +7,7 @@ window.TL = window.TL || {};
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
-  TL.pace = { slow: false, light: false, /* light: effects are drawn in the size of the page, not finer */ fine(k) { return this.light ? Math.max(.6, k / Math.min(2, Math.max(1, devicePixelRatio || 1))) : k; }, at: 0, now: -1, go: true, turn(t) { if (!this.slow) return true; if (t !== this.now) { this.now = t; this.go = t - this.at > 28 || t < this.at; if (this.go) this.at = t; } return this.go; } };
+  TL.pace = { low: false, until: 0, /* low: a device that cannot keep up in a fight. It draws 30 pictures a second there and on the carousel; between fights as many as it can, unless that has just proved too much (until) */ get slow() { return this.low && (performance.now() < this.until || TL.current === 'sim' && /^(combat|carousel)$/.test(TL.state?.sim?.phase || '')); }, light: false, /* light: effects are drawn in the size of the page, not finer */ fine(k) { return this.light ? Math.max(.6, k / Math.min(2, Math.max(1, devicePixelRatio || 1))) : k; }, at: 0, now: -1, go: true, turn(t) { if (!this.slow) return true; if (t !== this.now) { this.now = t; this.go = t - this.at > 28 || t < this.at; if (this.go) this.at = t; } return this.go; } };
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
 

@@ -26,7 +26,7 @@
     return s;
   }
   const cell = (atlas, uv, x, y, inner, attrs = '') => `<span class="uc-cell" ${attrs} style="${at(x - X, y - Y, 64, 64)}">${uv[1] === 144 ? pic(atlas, uv, 0, 0, 64, 64) + inner : inner + pic(atlas, uv, 0, 0, 64, 64)}</span>`;
-  const shown = (k, n) => /adp|ap$|crit|vamp|amp|dr/.test(k) ? Math.round(n[k]) + '%' : k === 'as' ? (+n[k]).toFixed(2) : n[k], num = v => Math.round(v).toLocaleString('en-US');
+  const shown = (k, n) => /adp|ap$|crit|vamp|amp|dr/.test(k) ? Math.round(n[k]) + '%' : k === 'as' ? (+n[k]).toFixed(2) : n[k], num = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ','); /* the browser's own way took a tenth of a second the first time */
   const BARS = n => ({ hp: `${num(n.hp)}/${num(n.maxHp)}`, mana: n.maxMana ? `${Math.floor(n.mana)}/${Math.round(n.maxMana)}` : '', regen: n.maxMana && n.regen ? `<i></i>초당 ${n.regen}` : '' });
   const cut = (v, of) => `inset(0 ${(100 - TL.clamp(v / (of || 1), 0, 1) * 100).toFixed(1)}% 0 0)`;
   function updateCard(el, n) { // the same panel a moment later in the fight

@@ -23,7 +23,7 @@ let renderer = null, active = null, quality = 1, raised = 0, soft = false, weak 
  // starts without the extra dots; a device that runs freely gets them within a few seconds
 const recall = () => { quality = 1; raised = 0; if (high()) { quality = 0; return; } try { const [q, at] = (localStorage.getItem('tftLab19.3dq4') || '1:0').split(':'); if (Date.now() - at < 864e5) quality = Math.min(4, +q || 0), raised = quality ? 2 : 1; } catch (e) { /* storage blocked */ } };
 recall();
-const lean = () => { document.documentElement.classList.toggle('lean', quality > 2); if (window.TL?.pace) { window.TL.pace.slow = quality > 2; window.TL.pace.light = quality > 1 && !high(); } }; lean();
+const lean = () => { document.documentElement.classList.toggle('lean', quality > 2); if (window.TL?.pace) { window.TL.pace.low = quality > 2; window.TL.pace.light = quality > 1 && !high(); } }; lean();
 // More picture dots than the screen has keep the small figures crisp; a device that cannot keep up steps down by itself (ease)
 const ratio = () => { const d = window.devicePixelRatio || 1; if (high()) return Math.min(3, Math.max(2, d)); if (soft && quality > 3) return .7; return quality ? Math.max(1, Math.min(2, d) * [0, .9, .8, .7, .62][quality]) : Math.min(2, Math.max(1.6, d)); };
 
@@ -94,7 +94,7 @@ const thin = async p => {
 const thinLater = new Set(); // opened in the middle of a fight: made lighter when it is over
 const refill = p => { if (!p.thinned) return; p.thinned = false; p.root.traverse(o => { const g = o.isMesh && o.geometry; if (g?.userData.full) { g.setIndex(g.userData.full); delete g.userData.full; } }); };
 // The setting was changed: the figures change at once, the smoothing of the edges with the next field
-window.TFT_BATTLE_STATE = () => ({ chip: renderer?.chip, quality, soft, dots: renderer && [renderer.domElement.width, renderer.domElement.height], triangles: renderer?.info.render.triangles, calls: renderer?.info.render.calls });
+window.TFT_BATTLE_STATE = () => ({ chip: renderer?.chip, quality, soft, frame: renderer?.info.render.frame, dots: renderer && [renderer.domElement.width, renderer.domElement.height], triangles: renderer?.info.render.triangles, calls: renderer?.info.render.calls });
 window.TFT_BATTLE_QUALITY = () => { recall(); lean(); protos.forEach((p, key) => { p.then(quality > 1 ? thin : refill, () => {}); if (high()) p.then(q => { if (q.small) protos.delete(key); }, () => {}); /* opened anew with its full pictures */ }); active?.regrade(); };
 function getProto(key, load, scale, height, ahead) { // ahead: nobody waits for it yet, so it is made lighter at once
   let p = protos.get(key);
@@ -572,9 +572,10 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (q > 1) protos.forEach(p => p.then(thin, () => {}));
     const m = q > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; } gl.setPixelRatio(ratio()); W = 0;
   };
-  const ease = dt => {
-    if (high()) return;
+  let calm = null; const ease = dt => {
+    if (high()) return; const P = window.TL?.pace, at30 = !!P?.slow; if (calm !== at30) { calm = at30; gaps.length = spent = 0; settle = Math.max(settle, 1); slow = free = 0; } // times of the two paces are not mixed
     if (dt > 0.4) return; gaps.push(dt); spent += dt; if (gaps.length < 40 && (spent < 1.5 || gaps.length < 9)) return; const mid = gaps.sort((a, b) => a - b)[gaps.length >> 1]; gaps.length = spent = 0; if (settle > 0) { settle--; return; }
+    if (P?.low && !at30) { if (mid > 1 / 42) P.until = performance.now() + 60000; return; } // between fights: 30 even pictures are better than 40 uneven ones; tried again after a minute
     if (mid > (quality > 2 ? 1 / 26 : 1 / 48)) { free = 0; if (++slow > (weak ? 0 : 1) && quality < (mid > 1 / 24 ? 4 : 3)) { if (raised) raised = 2; step(mid > 1 / 24 ? Math.max(3, quality + 1) : quality + 1); } return; } slow = 0;
     if (quality > (weak ? 2 : 0) && mid < 1 / 55 && raised < 1 && ++free > 5) { raised = 1; step(quality - 1); }
   };

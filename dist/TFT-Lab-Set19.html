@@ -107,7 +107,7 @@ window.TL = window.TL || {};
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
-  TL.pace = { slow: false, light: false, /* light: effects are drawn in the size of the page, not finer */ fine(k) { return this.light ? Math.max(.6, k / Math.min(2, Math.max(1, devicePixelRatio || 1))) : k; }, at: 0, now: -1, go: true, turn(t) { if (!this.slow) return true; if (t !== this.now) { this.now = t; this.go = t - this.at > 28 || t < this.at; if (this.go) this.at = t; } return this.go; } };
+  TL.pace = { low: false, until: 0, /* low: a device that cannot keep up in a fight. It draws 30 pictures a second there and on the carousel; between fights as many as it can, unless that has just proved too much (until) */ get slow() { return this.low && (performance.now() < this.until || TL.current === 'sim' && /^(combat|carousel)$/.test(TL.state?.sim?.phase || '')); }, light: false, /* light: effects are drawn in the size of the page, not finer */ fine(k) { return this.light ? Math.max(.6, k / Math.min(2, Math.max(1, devicePixelRatio || 1))) : k; }, at: 0, now: -1, go: true, turn(t) { if (!this.slow) return true; if (t !== this.now) { this.now = t; this.go = t - this.at > 28 || t < this.at; if (this.go) this.at = t; } return this.go; } };
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
 
@@ -3954,13 +3954,14 @@ window.TL = window.TL || {};
   const box = document.createElement('pre'); box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;margin:0;padding:8px 10px;background:#000c;color:#9f9;font:12px/1.4 monospace;pointer-events:none;white-space:pre-wrap;max-width:46vw';
   let last = performance.now(), n = 0, since = last, fps = 0, mark = '', at = 0; const long = [], by = {};
   const where = () => { const s = TL.state?.sim; return TL.current === 'sim' && s ? `${s.stage}-${s.round} ${s.phase}` : TL.current || ''; };
+  let shown = 0; // 3D pictures up to the last count
   const tick = now => {
     const w = where(), d = now - last; last = now; n++; if (w !== mark) { mark = w; at = now; }
     const k = w.split(' ').pop(), b = by[k] ||= { n: 0, ms: 0, slow: 0 }; if (d < 2000) { b.n++; b.ms += d; if (d > 50) b.slow++; }
     if (d > 90 && d < 20000 && !document.hidden) { long.push([Math.round(d), w, ((now - at) / 1000).toFixed(1)]); long.sort((a, z) => z[0] - a[0]); long.length = Math.min(long.length, 8); }
-    if (now - since > 1000) {
+    if (now - since > 1000) { const drawn = shown; shown = window.TFT_BATTLE_STATE?.().frame || 0;
       fps = n * 1000 / (now - since); n = 0; since = now; const g = window.TFT_BATTLE_STATE?.() || {};
-      box.textContent = `${TL.APP_VERSION}  ${fps.toFixed(0)} fps  ${innerWidth}x${innerHeight} @${devicePixelRatio}  cpu ${navigator.hardwareConcurrency}  ram ${navigator.deviceMemory || '?'}\n${g.chip || 'no 3D yet'}${g.soft ? '  [NO GRAPHICS ACCELERATION]' : ''}\n3D ${g.dots || '-'}  step ${g.quality ?? '-'}  tri ${g.triangles ?? '-'}  calls ${g.calls ?? '-'}\n`
+      box.textContent = `${TL.APP_VERSION}  ${fps.toFixed(0)} fps  ${innerWidth}x${innerHeight} @${devicePixelRatio}  cpu ${navigator.hardwareConcurrency}  ram ${navigator.deviceMemory || '?'}\n${g.chip || 'no 3D yet'}${g.soft ? '  [NO GRAPHICS ACCELERATION]' : ''}\n3D ${g.dots || '-'}  step ${g.quality ?? '-'}  tri ${g.triangles ?? '-'}  calls ${g.calls ?? '-'}  drawn ${g.frame >= drawn ? g.frame - drawn : '-'}/s\n`
         + Object.entries(by).map(([k, v]) => `${k}: ${(v.n * 1000 / v.ms).toFixed(0)} fps, ${(v.slow / v.n * 100).toFixed(0)}% over 50 ms`).join('\n') + '\npauses: ' + (long.map(l => `${l[0]}ms (${l[1]} +${l[2]}s)`).join(', ') || '-');
     }
     requestAnimationFrame(tick);
@@ -12578,7 +12579,7 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
     return s;
   }
   const cell = (atlas, uv, x, y, inner, attrs = '') => `<span class="uc-cell" ${attrs} style="${at(x - X, y - Y, 64, 64)}">${uv[1] === 144 ? pic(atlas, uv, 0, 0, 64, 64) + inner : inner + pic(atlas, uv, 0, 0, 64, 64)}</span>`;
-  const shown = (k, n) => /adp|ap$|crit|vamp|amp|dr/.test(k) ? Math.round(n[k]) + '%' : k === 'as' ? (+n[k]).toFixed(2) : n[k], num = v => Math.round(v).toLocaleString('en-US');
+  const shown = (k, n) => /adp|ap$|crit|vamp|amp|dr/.test(k) ? Math.round(n[k]) + '%' : k === 'as' ? (+n[k]).toFixed(2) : n[k], num = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ','); /* the browser's own way took a tenth of a second the first time */
   const BARS = n => ({ hp: `${num(n.hp)}/${num(n.maxHp)}`, mana: n.maxMana ? `${Math.floor(n.mana)}/${Math.round(n.maxMana)}` : '', regen: n.maxMana && n.regen ? `<i></i>초당 ${n.regen}` : '' });
   const cut = (v, of) => `inset(0 ${(100 - TL.clamp(v / (of || 1), 0, 1) * 100).toFixed(1)}% 0 0)`;
   function updateCard(el, n) { // the same panel a moment later in the fight
