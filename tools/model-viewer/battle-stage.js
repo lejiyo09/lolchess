@@ -273,7 +273,7 @@ class Actor {
   setForm(proto) {
     const model = cloneSkinned(proto.root), mixer = new THREE.AnimationMixer(model); model.position.set(-proto.cx, -proto.floor, -proto.cz); model.visible = false; this.body.add(model);
     mixer.addEventListener('finished', e => { if (e.action === this.action && this.state !== 'death' && this.state !== 'cast') this.loop(); });
-    this.other = { model, mixer, clips: proto.clips, fit: proto.fit, gait: proto.gait, action: null, state: null, mix: [] }; this.formed = false; if (this.wantForm) this.shift(true);
+    this.other = { model, mixer, clips: proto.clips.death ? proto.clips : { ...proto.clips, death: this.clips.death } /* Swain's demon falls as he does: the same bones */, fit: proto.fit, gait: proto.gait, action: null, state: null, mix: [] }; this.formed = false; if (this.wantForm) this.shift(true);
   }
   shift(on, calm) { // calm: the change is the whole of it, no ability goes on
     this.wantForm = on; if (!this.other || this.formed === on) return; this.formed = on; this.dark(); const casting = this.state === 'cast' ? this.said : null;

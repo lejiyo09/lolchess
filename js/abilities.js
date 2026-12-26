@@ -79,7 +79,7 @@
     'kai-sa': { passive: { everyN: 3, keepAttack: true, ops: [shot([D(0, 'tgt', { t: 'p', sub: true })], { k: 3, gap: 0.06, spd: 10 })] }, cast: [{ op: 'as', pct: 15, dur: 0 }] },
     malzahar: { lock: 2, chan: true, cast: [{ op: 'fx', k: 'beam', d: 2 }, times(8, 0.25, [D(0, 'tgt', { mult: 0.125, fx: 0 })]), times(4, 0.5, [{ op: 'shred', sel: 'adj', dur: 4 }, D(1, 'adj')], { wait: 0.4 })] },
     senna: { cast: [shot([{ op: 'markDet', mark: [D(0, 'tgt', P)], det: [D(1, 'tgt', { t: 'p', fx: 'boom' }), { op: 'amp', pct: 8 }] }], { spd: 12 })] },
-    swain: { cast: [{ op: 'first', a: [{ op: 'hpGain', n: 0 }, { op: 'zone', n: 1, sel: 'self1', dur: 0 }], b: [heal(2), { op: 'zoneUp', n: 3 }] }] },
+    swain: { cast: [{ op: 'first', a: [at(0.6, [{ op: 'form' }, { op: 'hpGain', n: 0 }, { op: 'zone', n: 1, sel: 'self1', dur: 0 }], true)], b: [heal(2), { op: 'zoneUp', n: 3 }] }] },
     syndra: { cast: [shot([D(0), { op: 'hop', sel: 'behindLeast', d: 0.3, ops: [D(1)] }], { spd: 9 })] },
     tibbers: { passive: { at: [{ pct: 30, ops: [{ op: 'hpGain', flat: 300 }, { op: 'adp', pct: 100 }, { op: 'as', pct: 200, dur: 6, decay: true }] }] }, cast: [shield(0), { op: 'refreshAs', pct: 200, dur: 6 }] },
     viego: { lock: 1.05, cast: [{ op: 'fx', k: 'swords', d: 1.05 }, at(1.05, [{ op: 'times', hitsFn: 'viego', gap: 0.03, ops: [D(0, 'tgt', { t: 'p', fx: 0 })] }])] },
