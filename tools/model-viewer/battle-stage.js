@@ -15,7 +15,7 @@ const whole = (clip, rest) => {
   w = new THREE.AnimationClip(clip.name + '+', t0, [...by].map(([name, b]) => new b.T(name, b.t, b.v))); w.blow = clip.duration; joined.set(clip, w); return w;
 };
 const twin = c => { let t = twins.get(c); if (!t) twins.set(c, t = new THREE.AnimationClip(c.name + "'", c.duration, c.tracks, c.blendMode)); return t; };
-const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept ready; about 6 MB each
+const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 48 : 64; // models kept ready: a fight, the shop and the next carousel; 2 to 6 MB each
 const protos = new Map(); // key → Promise<proto>, oldest first
 /* Settings, Graphics: with 'high' nothing below is ever left out, whatever the device makes of it */
 const high = () => window.TL?.state?.settings?.gfx === 'high';
@@ -79,7 +79,7 @@ async function loadProto(url, scale = 1, height = 0, id = '') {
   const dance = typeof url === 'string' && gltf.asset?.extras?.also?.includes('.dance') ? () => loadClips(url, '.dance').then(c => { clips.dance = pickClips(c).dance; }) : null; // a file of its own: only the end of a fight needs it
   const also = typeof url === 'string' && gltf.asset?.extras?.also || [], named = Object.fromEntries(gltf.animations.map(c => [c.name, c])); // every clip by its name, for tacticians
   const more = () => Promise.all((/\/tacticians\//.test(url) ? ['.more', '.dance'] : ['.more']).filter(x => also.includes(x)).map(x => loadClips(url, x).then(l => l.forEach(c => { named[c.name] = c; })).catch(() => {}))).then(() => repick(clips, Object.values(named), id));
-  return { root, clips, dance, named, more, gait: gltf.gait, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
+  return { root, clips, dance, named, more, small: gltf.small, gait: gltf.gait, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
 }
 /* On a slow device a figure is drawn with fewer triangles: corners are left out only where that moves the surface by less than half a hundredth of its size, which is less than one dot on the screen.
    All copies of a figure share the list of corners, so those already standing there change along */
@@ -95,12 +95,12 @@ const thinLater = new Set(); // opened in the middle of a fight: made lighter wh
 const refill = p => { if (!p.thinned) return; p.thinned = false; p.root.traverse(o => { const g = o.isMesh && o.geometry; if (g?.userData.full) { g.setIndex(g.userData.full); delete g.userData.full; } }); };
 // The setting was changed: the figures change at once, the smoothing of the edges with the next field
 window.TFT_BATTLE_STATE = () => ({ chip: renderer?.chip, quality, soft, dots: renderer && [renderer.domElement.width, renderer.domElement.height], triangles: renderer?.info.render.triangles, calls: renderer?.info.render.calls });
-window.TFT_BATTLE_QUALITY = () => { recall(); lean(); protos.forEach(p => p.then(quality > 1 ? thin : refill, () => {})); active?.regrade(); };
-function getProto(key, load, scale, height) {
+window.TFT_BATTLE_QUALITY = () => { recall(); lean(); protos.forEach((p, key) => { p.then(quality > 1 ? thin : refill, () => {}); if (high()) p.then(q => { if (q.small) protos.delete(key); }, () => {}); /* opened anew with its full pictures */ }); active?.regrade(); };
+function getProto(key, load, scale, height, ahead) { // ahead: nobody waits for it yet, so it is made lighter at once
   let p = protos.get(key);
   if (p) protos.delete(key);
   else {
-    p = (async () => { const { url, release } = await load(); try { const r = await loadProto(url, scale, height, key.match(/([\w-]+)(?:\.glb[^/]*)?$/)?.[1]); if (quality > 1) { if (window.TL?.state?.sim?.phase === 'combat') thinLater.add(r); else await thin(r); } return r; } finally { release?.(); } })();
+    p = (async () => { const { url, release } = await load(); try { const r = await loadProto(url, scale, height, key.match(/([\w-]+)(?:\.glb[^/]*)?$/)?.[1]); if (quality > 1) { if (window.TL?.state?.sim?.phase === 'combat') thinLater.add(r); else if (ahead) await thin(r); else soon(() => window.TL?.state?.sim?.phase === 'combat' ? thinLater.add(r) : thin(r)).catch(() => {}); /* it is shown first */ } return r; } finally { release?.(); } })();
     p.catch(() => protos.delete(key));
   }
   protos.set(key, p);
@@ -448,7 +448,7 @@ class Actor {
   dispose() { this.dark(); this.clean(); this.ghosts?.forEach(w => { w.g.removeFromParent(); w.mat.dispose(); }); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); this.horse?.mesh.skeleton.dispose(); this.crowds?.forEach(c => c.l.forEach(m => m.g.removeFromParent())); this.crowds = null; [...this.twins || [], ...this.fans || []].forEach(w => { w.mixer.stopAllAction(); w.g.traverse(o => o.skeleton?.dispose()); }); }
 }
 
-const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30));
+const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 160 }) : setTimeout(ok, 30));
 /* The edge of a shadow on the ground is worked out from 16 looks at the shadow picture for every dot; on a slower device 4 have to do, which makes it about a dot sharper */
 const FEW = `vec2 uv = shadowCoord.xy * shadowMapSize - 0.5, f = fract( uv ); uv = ( floor( uv ) + 0.5 ) / shadowMapSize; vec2 e = vec2( 1.0 ) / shadowMapSize;
   shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( e.x, 0.0 ), shadowCoord.z ), f.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0.0, e.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv + e, shadowCoord.z ), f.x ), f.y );`;
@@ -465,12 +465,13 @@ const fine = () => high() || quality < 4 && !(weak && (window.devicePixelRatio |
 /* Opens models before they are needed, one at a time while the page has nothing else to do: [{ key, load, scale, height }], most urgent first. A new call replaces the list. */
 window.TFT_BATTLE_WARM = async function warm(list) {
   const turn = ++warming; if (quality > 1 && window.TL?.state?.sim?.phase !== 'combat') for (const p of [...thinLater]) { thinLater.delete(p); await idle(); await thin(p); }
-  for (const u of list.slice(0, CACHE_MAX - 14)) {
+  const todo = list.slice(0, CACHE_MAX - 10), lane = async () => { for (let u; u = todo.shift();) { // two at a time: most of it is waiting for the workers that unpack them
     while (window.TL?.current === 'sim' && window.TL.state?.sim?.phase === 'combat' && turn === warming) await new Promise(ok => setTimeout(ok, 500)); // not while a fight runs
     if (turn !== warming) return; if (protos.has(u.key)) continue;
     await idle(); if (turn !== warming) return;
-    try { const p = await getProto(u.key, u.load, u.scale, u.height); if (quality > 1 && !u.fights) await new Promise(ok => setTimeout(ok, 220)); /* a breath between two models nobody waits for */ if (renderer) { await idle(); p.root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map) renderer.initTexture(m.map); }); } } catch (e) { /* its portrait stays */ }
-  }
+    try { const p = await getProto(u.key, u.load, u.scale, u.height, true); if (quality > 1 && !u.fights) await new Promise(ok => setTimeout(ok, 60)); /* a breath between two models nobody waits for */ if (renderer) { await idle(); p.root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map) renderer.initTexture(m.map); }); } } catch (e) { /* its portrait stays */ }
+  } };
+  await Promise.all([lane(), lane()]); if (turn !== warming) return;
   trimCache(new Set([...active?.keys() || [], ...list.map(u => u.key)]));
   // With time left, how those move who will fight next: the rest of their abilities, then the dance of the winners
   for (const what of [rest, loadDance]) for (const u of list) {
@@ -638,7 +639,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   const nextFrame = () => new Promise(ok => { const t = setTimeout(ok, 120); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });
   async function send(proto, a) {
     const maps = new Set(); a.model.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map) maps.add(m.map); });
-    for (const t of maps) if (gl.properties.get(t).__version !== t.version) { if (stopped) return; gl.initTexture(t); await nextFrame(); }
+    let began = performance.now(); for (const t of maps) if (gl.properties.get(t).__version !== t.version) { if (stopped) return; gl.initTexture(t); if (performance.now() - began > 5) { await nextFrame(); began = performance.now(); } }
     if (!stopped) await Promise.race([gl.compileAsync(a.group, camera, scene), new Promise(ok => setTimeout(ok, 1500))]); proto.sent = gl;
   }
   async function add(u, still) {
@@ -654,7 +655,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (!still && u.key.includes('wukong')) idle().then(() => { if (!stopped) a.ready6(); }); // his clones must not wait for the cast
     if (!still && !proto.warm) { proto.warm = []; idle().then(() => { if (stopped) return; const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([, m]) => [].concat(m).forEach(x => { if (x.map) gl.initTexture(x.map); })); gl.compile(a.model, camera, scene); /* before it comes through the portal */ l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
     ready(u, a); if (stars.has(u.id)) shine(u.id, a); if (u.line != null) a.glow(Infinity, u.line);
-    if (u.tactician && proto.more) { const m = proto.more; proto.more = null; still ? idle().then(m) : soon(m); }
+    if (u.tactician && proto.more) { const m = proto.more; proto.more = null; still && u.id !== 's:me' ? soon(m) : still ? idle().then(m) : soon(m); }
     if (!still && proto.clips.short && proto.more) soon(() => rest(proto));
     if (!still && proto.dance) setTimeout(() => { if (!stopped && proto.dance) soon(() => !stopped && a.alive && loadDance(proto)).then(() => { if (a.dancing) a.loop(); }); }, 4000);
   }

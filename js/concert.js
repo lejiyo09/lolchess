@@ -10,8 +10,9 @@
   const EYE = '<i class="cc-eye" role="button" title="기물 정보"></i>';
   let now = null; // { key, el, view, d3, units, players, me, t0, raf, o }
 
-  const pct = (el, p, c) => { el.style.left = (p.x / c.w * 100).toFixed(3) + '%'; el.style.top = (p.y / c.h * 100).toFixed(3) + '%'; };
-  const seat = (s, n, at) => { const p = s.view.at(at[0], 0, at[1]); pct(n, p, s.view.crop); n.style.setProperty('--k', (p.scale / s.k).toFixed(3)); n.style.zIndex = 100 + Math.round(p.y); };
+  // Moved as finished pictures (translate, in hundredths of the field), so that the page neither lays itself out nor paints anew for every step of everyone
+  const seat = (s, n, at) => { const p = s.view.at(at[0], 0, at[1]), c = s.view.crop, k = (p.scale / s.k).toFixed(2), z = 100 + Math.round(p.y / 6), was = n.at ||= {};
+    n.style.translate = `${(p.x / c.w * 100).toFixed(3)}cqw ${(p.y / c.h * 100).toFixed(3)}cqh`; if (was.k !== k) n.style.setProperty('--k', was.k = k); if (was.z !== z) n.style.zIndex = was.z = z; };
   // Units turn clockwise on the disc and look where they are going
   const orbit = (s, u, t) => { const a = u.a - (t - s.t0) / 1000 * 2 * Math.PI / TURN; return { at: [C + Math.cos(a) * ORBIT, C + Math.sin(a) * ORBIT], angle: Math.atan2(Math.sin(a), Math.cos(a)) }; };
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -21,7 +22,7 @@
   const step = (u, to, d) => { const dx = to[0] - u.at[0], dz = to[1] - u.at[1], left = Math.hypot(dx, dz); if (left > 1) u.angle = Math.atan2(dx, -dz); u.at = left <= d ? to.slice() : [u.at[0] + dx / left * d, u.at[1] + dz / left * d]; return left <= d; };
 
   function frame(t) {
-    const s = now; if (!s) return; s.raf = requestAnimationFrame(frame); const dt = Math.min(.1, (t - s.last) / 1000); s.last = t;
+    const s = now; if (!s) return; s.raf = requestAnimationFrame(frame); if (!TL.pace.turn(t)) return; /* in step with the figures, or rings and names run ahead of them */ const dt = Math.min(.1, (t - s.last) / 1000); s.last = t;
     if (!s.el.isConnected || document.hidden) return;
     if (s.gone) return; const L = s.o.live?.();
     for (const u of s.units) {
@@ -35,7 +36,7 @@
     for (const p of s.players) {
       const out = free(s, p, L), g = L && !p.me && !p.carry && L.go[p.id];
       if (p.gate) {
-        const left = L ? (p.release - L.t) / L.step : 0; p.gate.hidden = left <= 0; p.gate.classList.toggle('on', left <= 1); p.gate.style.setProperty('--p', TL.clamp(left, 0, 1).toFixed(4));
+        const left = L ? (p.release - L.t) / L.step : 0; p.gate.hidden = left <= 0; p.gate.classList.toggle('on', left <= 1); const q = (Math.ceil(TL.clamp(left, 0, 1) * 120) / 120).toFixed(4); if (p.shut !== q) p.gate.style.setProperty('--p', p.shut = q);
       }
       let speed = WALK;
       if (g && out) { const o = orbit(s, s.units[g.k], t + Math.max(0, g.at - L.t) * 1000), dist = far(p.at, o.at); p.to = o.at; speed = TL.clamp(dist / Math.max(.15, g.at - L.t), 200, WALK * 1.25); }

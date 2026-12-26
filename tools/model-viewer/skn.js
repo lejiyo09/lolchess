@@ -99,7 +99,17 @@ async function glbBytes(url) {
 }
 // Parts only shown at their time (battle-stage.js): Rell's horse, Teemo's mushroom, Sett without his shirt
 try { if (location.protocol !== 'file:') MeshoptDecoder.useWorkers(2); } catch (e) { /* on the page itself */ } // models are unpacked beside the page's own thread
-const SPARE = ['Horse_all', 'Mushroom_all', 'Ball_all'], parseGlb = async buf => { const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, ''), of = n => g.scene.getObjectByName(n); SPARE.map(of).concat(of('Shirt_all') && of('Recall_Body_all')).forEach(o => { if (o) o.visible = false; }); return g; };
+/* On a small graphics chip pictures wider than 512 are opened at half their width: a figure is at most about 200 dots tall there, for which the chip picks the smaller copy anyway,
+   and they take a quarter of the memory and of the time to send. The browser shrinks them while it unpacks them, beside the page's own thread */
+const wide = b => { const s = String.fromCharCode(...b.subarray(12, 16)), v = new DataView(b.buffer, b.byteOffset); if (String.fromCharCode(...b.subarray(8, 12)) !== 'WEBP') return null;
+  if (s === 'VP8X') return [1 + (v.getUint32(24, true) & 0xffffff), 1 + (v.getUint32(27, true) & 0xffffff)]; if (s === 'VP8 ') return [v.getUint16(26, true) & 0x3fff, v.getUint16(28, true) & 0x3fff]; if (s === 'VP8L') { const n = v.getUint32(21, true); return [1 + (n & 0x3fff), 1 + (n >>> 14 & 0x3fff)]; } return null; };
+const halves = parser => ({ name: 'HALVES', beforeRoot: () => Promise.all((parser.json.images || []).map(async (im, i) => {
+  if (im.bufferView === undefined) return; const b = new Uint8Array(await parser.getDependency('bufferView', im.bufferView)), size = b.length > 40 && wide(b); if (!size || Math.max(...size) <= 512) return;
+  const k = 512 / Math.max(...size), at = size.map(x => Math.max(1, Math.round(x * k)));
+  parser.sourceCache[i] = createImageBitmap(new Blob([b], { type: im.mimeType || 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: at[0], resizeHeight: at[1], resizeQuality: 'high' }).then(img => { const t = new THREE.Texture(img); t.userData.mimeType = im.mimeType; t.needsUpdate = true; return t; });
+  parser.sourceCache[i].catch(() => { delete parser.sourceCache[i]; });
+})) });
+const SPARE = ['Horse_all', 'Mushroom_all', 'Ball_all'], parseGlb = async buf => { const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), small = !!window.TL?.pace?.light; if (small) loader.register(halves); const g = await loader.parseAsync(buf, ''); g.small = small; const of = n => g.scene.getObjectByName(n); SPARE.map(of).concat(of('Shirt_all') && of('Recall_Body_all')).forEach(o => { if (o) o.visible = false; }); return g; };
 // Clips in the files beside a packed model ('.dance', '.more'); they move the bones by name
 export const loadClips = async (url, part) => (await parseGlb(await glbBytes(url.replace(/\.glb(?=\?|$)/, part + '.glb')))).animations;
 
