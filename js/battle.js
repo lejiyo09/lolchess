@@ -370,7 +370,7 @@
     ['P', 'E'].forEach(S => { const X = SIDE[S]; X.classical = trOf(S, 'classical');
       const pk = trOf(S, 'pentakill'); if (pk) { const m = pk.eff.match(/(\d+) enemies/); X.penta = { left: m ? +m[1] : 0 }; } });
     function isCapt(v) { return v && v.capt && v.capt.until > t; }
-    function captivate(src, v, dur) { if (!v || !v.alive || v.side === src.side) return; const old = isCapt(v); if (!old || v.capt.until < t + dur) v.capt = { until: t + dur, side: src.side }; if (!old) fx('capt', src, { p: xy(src), to: v.id, d: +dur.toFixed(2) }); }
+    function captivate(src, v, dur) { if (!v || !v.alive || v.side === src.side) return; const old = isCapt(v); if (!old || v.capt.until < t + dur) v.capt = { until: t + dur, side: src.side }; if (!old && SIDE[src.side].classical?.tier >= 1) /* the violin belongs to Classical: without the trait nothing shows (3-star duels of Katarina, Renata and Thresh, BV17RknzLEaJ 3:20, BV1vgUYzsEg1 6:00, BV1pKkoz9ERT 2:39) */ fx('capt', src, { p: xy(src), to: v.id, d: +dur.toFixed(2) }); }
     const takers = u => Object.keys(u.st.helpers || {}).map(id => all.find(x => x.id === id)).filter(v => v && v.alive);
     function onDeath(u, src) {
       takers(u).forEach(v => { // takedowns

@@ -5,6 +5,9 @@ window.TL = window.TL || {};
 (function (TL) {
   const APP_VERSION = '2.69.0';
   TL.APP_VERSION = APP_VERSION;
+  /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
+     all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
+  TL.pace = { slow: false, at: 0, now: -1, go: true, turn(t) { if (!this.slow) return true; if (t !== this.now) { this.now = t; this.go = t - this.at > 28 || t < this.at; if (this.go) this.at = t; } return this.go; } };
   TL.THIEF = 'thiefs-gloves';
   TL.views = TL.views || {};
 

@@ -20,15 +20,16 @@
   const thrifty = () => navigator.connection?.saveData;
 
   /* What the next minute can bring: opened models for these units, and the shop's pictures. Called after the simulator draws. */
-  let timer = 0, said = '';
+  let timer = 0, said = ''; const forms = u => [TL.battle3d.FORMS[u.champ], TL.battle3d.BIAS[u.champ]].filter(Boolean).map(champ => ({ champ, fights: u.fights }));
   function near(s, monsters = []) {
     if (!s || !Array.isArray(s.shop)) return;
     const shop = s.shop.filter(id => TL.data.champ(id)), opp = s.bots?.[s.nextOpp]?.board || [];
-    const units = [...shop, ...opp.map(u => u.champ), ...(s.board || []).map(u => u.champ), ...(s.bench || []).filter(Boolean).map(u => u.champ)].map(champ => ({ champ }));
+    // Who fights next comes first, then what the shop offers: on a slow device the opponent's models were still being opened when the fight had begun
+    const fights = [...(s.board || []), ...opp].map(u => u.champ), units = [...fights.map(champ => ({ champ, fights: true })), ...[...shop, ...(s.bench || []).filter(Boolean).map(u => u.champ)].map(champ => ({ champ }))], tac = s.bots?.[s.nextOpp]?.tac;
     if (!s.phase || s.phase === 'planning') TL.abilityFx?.prep?.([...opp, ...(s.board || [])].map(u => u.champ)); if (fighting()) return; pump();
     const word = [...monsters.map(m => m.name), ...units.map(u => u.champ)].join(); if (word === said) return; said = word;
     shop.slice().reverse().forEach(id => picture(TL.img.champSplash(id), false, true)); pump();
-    clearTimeout(timer); timer = setTimeout(() => TL.battle3d.warm([{ tactician: true }, ...monsters, ...units, ...units.flatMap(u => [TL.battle3d.FORMS[u.champ], TL.battle3d.BIAS[u.champ]]).filter(Boolean).map(champ => ({ champ }))]), 60);
+    clearTimeout(timer); timer = setTimeout(() => TL.battle3d.warm([{ tactician: true }, ...monsters, ...units.filter(u => u.fights), ...(tac ? [{ tactician: true, tac }] : []), ...units.filter(u => u.fights).flatMap(forms), ...units.filter(u => !u.fights), ...units.filter(u => !u.fights).flatMap(forms)]), 60);
   }
   /* Everything a game without internet needs: the app's own pictures, the models, and the pictures from Riot and CommunityDragon.
      all: also what only the collection shows (every arena). */
@@ -70,7 +71,8 @@
   let saving = null;
   const save = (say = () => {}, all = true) => saving ||= (async () => {
     navigator.storage?.persist?.().catch(() => {}); const { total, todo } = await missing(all); let done = total - todo.length, k = 0; const failed = []; say(done, total);
-    await Promise.all(Array.from({ length: 6 }, async () => { while (k < todo.length) { while (fighting()) await new Promise(r => setTimeout(r, 800)); const x = todo[k++]; try { await grab(x); } catch (e) { if (!gone.has(x.url)) failed.push(x.url); } say(++done - failed.length, total); } }));
+    const playing = () => !all && TL.current === 'sim' && TL.state?.sim; // while a game runs one after the other, with pauses
+    await Promise.all(Array.from({ length: 6 }, async (_, lane) => { while (k < todo.length) { while (fighting() || lane && playing()) await new Promise(r => setTimeout(r, 800)); if (playing()) await new Promise(r => setTimeout(r, 120)); if (k >= todo.length) break; const x = todo[k++]; try { await grab(x); } catch (e) { if (!gone.has(x.url)) failed.push(x.url); } say(++done - failed.length, total); } }));
     await TL.vfx?.keep?.(); return failed;
   })().finally(() => { saving = null; });
 

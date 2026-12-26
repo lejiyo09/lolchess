@@ -2258,10 +2258,12 @@
   let ahead = null;
   const duelOf = (a, b) => { const s = S(), A = botBoard(a), B = botBoard(b); const o = { stage: s.stage, collab: s.collab || [], record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level }; return { args: [A, B, o], sig: JSON.stringify([s.stage, s.round, s.collab || [], A, a.augs || [], a.level, B, b.augs || [], b.level]), run: () => TL.battle.run(A, B, o) }; };
   function foresee() {
-    const s = S(), skip = s.nextOpp; ahead = null; if (mpOn() || s.phase !== 'planning' || skip == null || E.roundType(s.stage, s.round) !== 'pvp' || !window.TL.battle || !window.requestIdleCallback || !decks().length) return;
+    const s = S(), skip = s.nextOpp; ahead = null; if (mpOn() || s.phase !== 'planning' || skip == null || E.roundType(s.stage, s.round) !== 'pvp' || !window.TL.battle || !decks().length) return;
     const own = {}, me = ahead = { s, r: rid(), skip }, die = () => crypto.getRandomValues(new Uint32Array(1))[0] >>> 1; // its own dice: a seeded game is not disturbed
     TL.battle.seeded(die(), () => { me.idx = TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip)); const last = me.idx[me.idx.length - 1]; if (me.idx.length % 2) me.ghost = TL.pick(s.bots.map((x, i) => i).filter(i => i !== last && s.bots[i].alive)) ?? last; }); me.fights = {};
-    const go = k => requestIdleCallback(d => { if (ahead !== me || S() !== s || rid() !== me.r || s.phase !== 'planning' || k >= me.idx.length) return; if (d.timeRemaining() < 6 && !d.didTimeout) return go(k); const f = duelOf(s.bots[me.idx[k]], s.bots[me.idx[k + 1] ?? me.ghost]); const seed = die(), put = res => { me.fights[k] = { sig: f.sig, res: res || TL.battle.seeded(seed, f.run) }; go(k + 2); }; if (TL.ahead?.on) TL.ahead.ask(seed, ...f.args).then(put); else put(); }, { timeout: 4000 });
+    // On the second thread at once, also while the player's own fight runs already. Waiting for an idle moment, a slow device never got to it and did all of them when the fight ended
+    const calm = f => TL.ahead?.on ? setTimeout(f, 60) : window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 200);
+    const go = k => calm(() => { if (ahead !== me || S() !== s || rid() !== me.r || !(s.phase === 'planning' || s.phase === 'combat' && TL.ahead?.on) || k >= me.idx.length) return; const f = duelOf(s.bots[me.idx[k]], s.bots[me.idx[k + 1] ?? me.ghost]); const seed = die(), put = res => { me.fights[k] = { sig: f.sig, res: res || TL.battle.seeded(seed, f.run) }; go(k + 2); }; if (TL.ahead?.on) TL.ahead.ask(seed, ...f.args).then(put); else put(); });
     setTimeout(() => go(0), 1500); // after the redraw of the new round
   }
   function botsCombat(skip) {

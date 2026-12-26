@@ -92,7 +92,7 @@
     tint(L, o, q, t, U, url, key) { if (!U.tinted?.[key]) { (U.tinted ||= {})[key] = 1; U.tint?.(U.id, o.len * 1000, o.c); } },
   };
   function tick(now) {
-    raf = 0; if (!host?.isConnected) { live = []; return; } live = live.filter(u => now - u.t0 < u.end * 1000 && (!u.where || (u.at = u.where() || null)));
+    raf = 0; if (host?.isConnected && !TL.pace.turn(now)) { raf = requestAnimationFrame(tick); return; } if (!host?.isConnected) { live = []; return; } live = live.filter(u => now - u.t0 < u.end * 1000 && (!u.where || (u.at = u.where() || null)));
     const L = { under: layer('tr-under', true), over: layer('tr-over') }; if (!live.length) { host.querySelectorAll(':scope > .tr-on').forEach(c => c.remove()); return; }
     for (const u of live) { const t = (now - u.t0) / 1000; u.p = view.at(u.at[0], 0, u.at[1]); u.mid = view.at(u.at[0], 20, u.at[1]); u.steps.forEach(([k, a, len, o], i) => { const q = (t - a) / len; if (q >= 0 && q < 1) DRAW[k](L, k === 'tint' ? { ...o, len } : o, q, t - a, u, null, i); }); }
     raf = requestAnimationFrame(tick);
