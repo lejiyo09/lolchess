@@ -19,13 +19,13 @@ const CACHE_MAX = (navigator.deviceMemory || 8) <= 4 ? 36 : 60; // models kept r
 const protos = new Map(); // key → Promise<proto>, oldest first
 /* Settings, Graphics: with 'high' nothing below is ever left out, whatever the device makes of it */
 const high = () => window.TL?.state?.settings?.gfx === 'high';
-let renderer = null, active = null, quality = 1, raised = 0, soft = false; // soft: no graphics chip at work, the processor draws everything (hardware acceleration switched off)
+let renderer = null, active = null, quality = 1, raised = 0, soft = false, weak = false; // weak: a small graphics chip in a small computer. soft: no graphics chip at work, the processor draws everything (hardware acceleration switched off)
  // starts without the extra dots; a device that runs freely gets them within a few seconds
-const recall = () => { quality = 1; raised = 0; if (high()) { quality = 0; return; } try { const [q, at] = (localStorage.getItem('tftLab19.3dq3') || '1:0').split(':'); if (Date.now() - at < 864e5) quality = Math.min(4, +q || 0), raised = quality ? 2 : 1; } catch (e) { /* storage blocked */ } };
+const recall = () => { quality = 1; raised = 0; if (high()) { quality = 0; return; } try { const [q, at] = (localStorage.getItem('tftLab19.3dq4') || '1:0').split(':'); if (Date.now() - at < 864e5) quality = Math.min(4, +q || 0), raised = quality ? 2 : 1; } catch (e) { /* storage blocked */ } };
 recall();
-const lean = () => { document.documentElement.classList.toggle('lean', quality > 2); if (window.TL?.pace) window.TL.pace.slow = quality > 2; }; lean();
+const lean = () => { document.documentElement.classList.toggle('lean', quality > 2); if (window.TL?.pace) { window.TL.pace.slow = quality > 2; window.TL.pace.light = quality > 1 && !high(); } }; lean();
 // More picture dots than the screen has keep the small figures crisp; a device that cannot keep up steps down by itself (ease)
-const ratio = () => { const d = window.devicePixelRatio || 1; if (high()) return Math.min(3, Math.max(2, d)); if (soft && quality > 3) return .7; return quality ? Math.max(1, Math.min(2, d) * (quality > 1 ? 0.8 : 0.9)) : Math.min(2, Math.max(1.6, d)); };
+const ratio = () => { const d = window.devicePixelRatio || 1; if (high()) return Math.min(3, Math.max(2, d)); if (soft && quality > 3) return .7; return quality ? Math.max(1, Math.min(2, d) * [0, .9, .8, .7, .62][quality]) : Math.min(2, Math.max(1.6, d)); };
 
 /* Shadows only need the outline. A figure without cut-out holes has the same one in one plain material, which nothing ever changes: the usual shared one is set anew
    for every part (picture on, picture off, holes on, holes off) and had the page put its shader's description together again and again, in every frame with shadows */
@@ -449,7 +449,19 @@ class Actor {
 }
 
 const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30));
+/* The edge of a shadow on the ground is worked out from 16 looks at the shadow picture for every dot; on a slower device 4 have to do, which makes it about a dot sharper */
+const FEW = `vec2 uv = shadowCoord.xy * shadowMapSize - 0.5, f = fract( uv ); uv = ( floor( uv ) + 0.5 ) / shadowMapSize; vec2 e = vec2( 1.0 ) / shadowMapSize;
+  shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( e.x, 0.0 ), shadowCoord.z ), f.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0.0, e.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv + e, shadowCoord.z ), f.x ), f.y );`;
+const lighter = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', () => THREE.ShaderChunk.shadowmap_pars_fragment.replace(/#if defined\( SHADOWMAP_TYPE_PCF \)[\s\S]*?#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?#elif/, () => '#if defined( SHADOWMAP_TYPE_PCF_SOFT )\n' + FEW + '\n#elif')); }; m.customProgramCacheKey = () => 'few'; return m; };
 let warming = 0;
+/* What draws here? Asked of a tiny drawing surface, because smoothed edges are settled when the real one is made */
+const chipOf = g => { const x = g.getExtension('WEBGL_debug_renderer_info'); return String(x && g.getParameter(x.UNMASKED_RENDERER_WEBGL) || g.getParameter(g.RENDERER)); };
+let probed = false; const probe = () => {
+  if (probed) return; probed = true; try { const g = document.createElement('canvas').getContext('webgl2'), chip = chipOf(g); g.getExtension('WEBGL_lose_context')?.loseContext(); weak = /intel|mali|powervr|adreno|videocore/i.test(chip) && !/swiftshader/i.test(chip) && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4); } catch (e) { /* taken for a strong one */ }
+  if (weak && !high() && quality < 2) { quality = 2; lean(); } // begins where such a chip can keep up, not where it stutters first
+};
+// Edges are smoothed by the graphics chip, a fifth of its work. On a small one with a fine screen (1.5 dots and more) the dots themselves do that
+const fine = () => high() || quality < 4 && !(weak && (window.devicePixelRatio || 1) >= 1.5);
 /* Opens models before they are needed, one at a time while the page has nothing else to do: [{ key, load, scale, height }], most urgent first. A new call replaces the list. */
 window.TFT_BATTLE_WARM = async function warm(list) {
   const turn = ++warming; if (quality > 1 && window.TL?.state?.sim?.phase !== 'combat') for (const p of [...thinLater]) { thinLater.delete(p); await idle(); await thin(p); }
@@ -472,10 +484,10 @@ window.TFT_BATTLE_WARM = async function warm(list) {
    frame(positions, events, speed): positions = [[id, x, z, alive]] in hex widths (the unit's feet). view: from TL.arena.view() */
 window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, onMove } = {}) {
   active?.fail(); // whoever drew before shows its portraits again and reopens by itself
-  if (renderer && !units.length && renderer.fine !== (quality < 4)) { const old = renderer; renderer = null; old.dispose(); old.forceContextLoss(); } // smoothed edges are settled when a drawing surface is made; a new one takes a moment, so not when a fight begins
-  if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ antialias: quality < 4, alpha: true, powerPreference: 'high-performance' });
-    renderer.fine = quality < 4; const mine = renderer; { const g = renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); renderer.chip = String(x && g.getParameter(x.UNMASKED_RENDERER_WEBGL) || g.getParameter(g.RENDERER)); soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer.chip); } renderer.debug.checkShaderErrors = false; // asking makes the page wait for the graphics driver
+  if (renderer && !units.length && renderer.fine !== fine() && (renderer.fine || high() || !weak)) { const old = renderer; renderer = null; old.dispose(); old.forceContextLoss(); } // smoothed edges are settled when a drawing surface is made; a new one takes a moment, so not when a fight begins
+  probe(); if (!renderer) {
+    renderer = new THREE.WebGLRenderer({ antialias: fine(), alpha: true, powerPreference: 'high-performance' });
+    renderer.fine = fine(); const mine = renderer; { renderer.chip = chipOf(renderer.getContext()); soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer.chip); } renderer.debug.checkShaderErrors = false; // asking makes the page wait for the graphics driver
     renderer.setPixelRatio(ratio()); renderer.shadowMap.autoUpdate = false;
     renderer.domElement.className = 'ar-3d'; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.addEventListener('webglcontextlost', () => { if (renderer !== mine) return; const a = active; renderer = null; protos.clear(); a?.fail(); });
@@ -490,7 +502,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   // Units throw a short shadow toward the lower left (footage 93:20)
   const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14, 40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
   sun.position.set(2.8, 9, -3.4); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 1 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
-  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; ground.frustumCulled = false; scene.add(sun, ground);
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); if (quality > 1 && !high()) lighter(ground.material); ground.receiveShadow = true; ground.frustumCulled = false; scene.add(sun, ground);
   /* The see-through ground that takes the shadows was more than half of what a frame costs the graphics chip, because it asked for shadows on the whole board. Only the squares a shadow can fall on are
      drawn: those round the points under the bones of everything that throws one, looked for along the light */
   const N = 40, all = ground.geometry.index.array.slice(), some = new Uint8Array(N * N); ground.geometry.index.setUsage(THREE.DynamicDrawUsage); scene.matrixWorldAutoUpdate = false;
@@ -555,15 +567,15 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   /* On a slow device the figures never get fewer dots than the screen shows (they looked hazy): the extra dots go first, then the fine shadow map, then every third frame is enough for
      shadows, and last, from the next field on, the smoothing of the edges, which costs a third of a picture. Judged by the middle one of the times between frames, so that a hitch while something loads does not count, twice in a row; a device that then runs freely gets one step back */
   let slow = 0, free = 0, spent = 0; const gaps = []; const step = q => {
-    quality = q; settle = 1; slow = free = 0; if (!high()) try { localStorage.setItem('tftLab19.3dq3', q + ':' + Date.now()); } catch (e) { /* storage blocked */ } lean();
+    quality = q; settle = 1; slow = free = 0; if (!high()) try { localStorage.setItem('tftLab19.3dq4', q + ':' + Date.now()); } catch (e) { /* storage blocked */ } lean();
     if (q > 1) protos.forEach(p => p.then(thin, () => {}));
     const m = q > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; } gl.setPixelRatio(ratio()); W = 0;
   };
   const ease = dt => {
     if (high()) return;
     if (dt > 0.4) return; gaps.push(dt); spent += dt; if (gaps.length < 40 && (spent < 1.5 || gaps.length < 9)) return; const mid = gaps.sort((a, b) => a - b)[gaps.length >> 1]; gaps.length = spent = 0; if (settle > 0) { settle--; return; }
-    if (mid > (quality > 2 ? 1 / 26 : 1 / 48)) { free = 0; if (++slow > 1 && quality < (mid > 1 / 24 ? 4 : 3)) { if (raised) raised = 2; step(mid > 1 / 24 ? Math.max(3, quality + 1) : quality + 1); } return; } slow = 0;
-    if (quality && mid < 1 / 55 && raised < 1 && ++free > 5) { raised = 1; step(quality - 1); }
+    if (mid > (quality > 2 ? 1 / 26 : 1 / 48)) { free = 0; if (++slow > (weak ? 0 : 1) && quality < (mid > 1 / 24 ? 4 : 3)) { if (raised) raised = 2; step(mid > 1 / 24 ? Math.max(3, quality + 1) : quality + 1); } return; } slow = 0;
+    if (quality > (weak ? 2 : 0) && mid < 1 / 55 && raised < 1 && ++free > 5) { raised = 1; step(quality - 1); }
   };
   let settle = 1, turn = 0; const sizer = new ResizeObserver(() => { fit = true; }); let fit = true; sizer.observe(field);
   let then = performance.now(), beat = then;
@@ -622,10 +634,18 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   }
   // The figure it had before stays in its place until the new one is there: nothing blinks
   const leaving = new Map(), leave = id => { const a = leaving.get(id); if (a) { leaving.delete(id); a.dispose(); scene.remove(a.group); } };
+  /* A figure is shown once its pictures and shaders are on the graphics chip: they go there picture by picture and the shaders are put together aside, instead of all within the frame that first shows it */
+  const nextFrame = () => new Promise(ok => { const t = setTimeout(ok, 120); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });
+  async function send(proto, a) {
+    const maps = new Set(); a.model.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map) maps.add(m.map); });
+    for (const t of maps) if (gl.properties.get(t).__version !== t.version) { if (stopped) return; gl.initTexture(t); await nextFrame(); }
+    if (!stopped) await Promise.race([gl.compileAsync(a.group, camera, scene), new Promise(ok => setTimeout(ok, 1500))]); proto.sent = gl;
+  }
   async function add(u, still) {
     let proto; try { proto = await getProto(u.key, u.load, u.scale, u.height); } catch (e) { leave(u.id); return; } // portrait stays
     if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return;
     const a = new Actor(proto, u); a.tall = proto.height * proto.fit; a.still = still; a.grow = a.grown = u.grow || 1;
+    if (proto.sent !== gl) { await send(proto, a).catch(() => {}); if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return a.dispose(); }
     if (u.form && !still) getProto(u.form.key, u.form.load, u.form.scale, u.form.height).then(p => { if (!stopped && actors.get(u.id) === a) a.setForm(p); }, () => {});
     if (u.mount && !still) { const m = proto.more; if (m) { proto.more = null; proto.late = m(); } Promise.all([a.model.getObjectByName('Horse_all') ? null : getRig(u.mount), proto.late]).then(([rig]) => { if (!stopped && actors.get(u.id) === a) a.setMount(rig, u.mount); }, () => {}); }
     if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }

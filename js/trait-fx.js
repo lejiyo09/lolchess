@@ -87,7 +87,7 @@
     /* Hype gathered in the last combat: from = [{ at: [x, z], n }] flies into the device while the counter climbs from o.was to o.hype */
     gather(field, view, from, o) {
       const DEVICE = view.arena.props.hype;
-      const my = ++run, W = view.crop.w, H = view.crop.h, c = document.createElement('canvas'), k = Math.min(2, devicePixelRatio || 1); c.className = 'ar-gather'; c.width = W * k; c.height = H * k;
+      const my = ++run, W = view.crop.w, H = view.crop.h, c = document.createElement('canvas'), k = TL.pace.fine(Math.min(2, devicePixelRatio || 1)); c.className = 'ar-gather'; c.width = W * k; c.height = H * k;
       field.querySelectorAll(':scope > .ar-gather').forEach(x => x.remove()); field.append(c); const g = c.getContext('2d'); g.scale(k, k);
       const img = new Image(); img.src = ORB; const end = view.at(DEVICE[0], 95, DEVICE[1]), S = end.scale, orbs = [], bits = [], hits = []; let t0 = 0;
       from.forEach((f, i) => { const p = view.at(f.at[0], 110, f.at[1]); for (let j = 0; j < f.n; j++) orbs.push({ x: p.x, y: p.y, s: p.scale, t: 0.15 + i * 0.13 + j * 0.115, up: 150 + 60 * ((i * 7 + j * 3) % 5) / 4, side: ((i + j) % 2 ? 1 : -1) * 26 }); });
