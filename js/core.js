@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.70.0';
+  const APP_VERSION = '2.70.1';
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
@@ -1483,12 +1483,6 @@ window.TL = window.TL || {};
     const idOf = el => el.dataset.iid || el.dataset.item || 'cons:' + el.dataset.cons;
     const ico = (id, cls = '') => TL.ui.item(id, cls);
 
-    function statRows(s) {
-      return (s || '').split(/,\s*/).filter(Boolean).map(p => {
-        const m = p.match(/^(.*?)\s*([+-]?\d[\d.,]*%?)$/);
-        return m ? `<div class="it-st"><b>${TL.esc(m[2])}</b> ${TL.esc(m[1])}</div>` : `<div class="it-st">${TL.esc(p)}</div>`;
-      }).join('');
-    }
     function descHTML(it) {
       let d = TL.data.desc(it); if (!d) return '';
       if (it.type === 'component' && it.stats) return '';                       // stats already say it
@@ -1497,13 +1491,6 @@ window.TL = window.TL || {};
         .replace(/\s(?=(?:Sunder|Shred|Burn|Wound|Precision|Slow): )/g, '\n').replace(/\s(?=(?:Elusive|Unique) - )/g, '\n');
       return d.split('\n').map((l, i) => `<div class="${i && NOTE.test(l) ? 'it-note' : (it.type === 'component' && !it.stats ? 'it-flav' : 'it-d')}">${TL.esc(l)}</div>`).join('');
     }
-    function brief(it) {
-      if (!it) return '';
-      if (it.stats) return it.stats;
-      if (it.type === 'emblem' && it.grantsTrait) return TL.data.tn(it.grantsTrait) + ' 특성 부여';
-      const full = TL.data.desc(it) || '', m = full.match(/^.*?[.。](?=\s|$)/), d = m ? m[0] : full; return d.length > 44 ? d.slice(0, 43) + '…' : d;
-    }
-
     /* ----- hover tooltip ----- */
     // Stat icons of the client (texticons atlas, 24 px cells)
     const STAT = { '공격력': '0 1', '모든 피해 흡혈': '1 1', '주문력': '4 1', '방어력': '0 2', '공격 속도': '1 2', '치명타 확률': '3 2', '체력': '4 2', '마나 재생': '1 0', '마법 저항력': '3 0', '피해 증폭': '1 8', '내구력': '2 8' };
@@ -1539,33 +1526,36 @@ window.TL = window.TL || {};
       const k = [id, champ, star].join(); if (tip.dataset.k !== k || tip.classList.contains('hide')) { cur = null; tip.innerHTML = html; tip.dataset.k = k; tip.classList.remove('hide'); } place(tip, x, y, 10, 10);
     }
 
-    /* ----- right-click combine table ----- */
+    /* The client's "TFT_ItemCombineTooltipHeader": the two components, a bar that fills while one is held over the other, and the result */
+    const scale = () => TL.clamp(Math.min(innerHeight / 1200, innerWidth / 1600), .55, 1.6); // the client's layouts are drawn for 1600 × 1200
+    const combineBar = (a, b, r) => `<div class="cb-h" style="zoom:${scale()}">${ico(a)}<i class="cb-plus"></i>${ico(b)}<span class="cb-t"><span>조합 중...</span><span>놓을 시 조합 완료</span></span><i class="cb-bar"><u></u></i>${ico(r)}</div>`;
+    const combineTip = (r, bar) => { const it = TL.data.item(r); return `${bar}<div class="it-h">${ico(r, 'lg')}<div><div class="it-n">${TL.esc(TL.data.name(it))}</div><div class="it-ic">${statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${descHTML(it)}`; };
+    function forge(id, [a, b], ms, since, x, y) { // since: when the pointer came over the second one (performance.now)
+      if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip hide'; document.body.appendChild(tip); }
+      const k = ['forge', id, a, b, since].join(); if (tip.dataset.k !== k || tip.classList.contains('hide')) { cur = null; tip.innerHTML = combineTip(id, combineBar(a, b, id)); tip.dataset.k = k; tip.style.setProperty('--cb', scale()); const h = tip.firstChild; h.style.setProperty('--ms', ms + 'ms'); h.style.setProperty('--from', since - performance.now() + 'ms'); tip.classList.remove('hide'); } place(tip, x, y, 22, 10);
+    }
+
+    /* ----- right-click: the recipes of a component ("TFT_ItemCodexV2"). With the item in the item bench, the recipes whose other component lies there too are lit;
+       a click on one opens the result with "Create Item" ----- */
+    let from = -1, pick = null; // the place in the item bench it was opened at; the recipe that was clicked
+    const mate = (id, other) => from >= 0 && !!api.bench && api.bench.mate(from, id, other) >= 0;
     function ctxHTML(id) {
       const it = TL.data.item(id); if (!it) return '';
-      const head = `<div class="ct-h">${ico(id, 'lg')}<div><div class="it-n t-${it.type}">${TL.esc(TL.data.name(it))}</div><div class="it-t">${TYPE_KO[it.type] || it.type}</div></div><button type="button" class="ct-x" data-ctxclose aria-label="닫기">✕</button></div>`;
-      let body;
-      if (it.type === 'component') {
-        const comps = TL.data.items().filter(i => i.type === 'component');
-        const rows = comps.map(o => { const r = TL.data.combine(id, o.id);
-          return `<tr class="${o.id === id ? 'same' : ''}"><td class="ct-m"><span class="ct-plus">+</span><span class="ct-c" data-ctxgo="${TL.esc(o.id)}">${ico(o.id)}<span>${TL.esc(TL.data.name(o))}</span></span></td>`
-            + `<td class="ct-r">${r ? `<span class="ct-c">${ico(r.id)}<b class="t-${r.type}">${TL.esc(TL.data.name(r))}</b></span>` : '<span class="dim">—</span>'}</td><td class="ct-f">${TL.esc(brief(r))}</td></tr>`; }).join('');
-        body = `<div class="ct-sub">${ico(id)} <b>${TL.esc(TL.data.name(it))}</b> 와(과) 조합하면</div><table class="ct-t"><thead><tr><th>재료</th><th>결과</th><th>효과</th></tr></thead><tbody>${rows}</tbody></table><div class="ct-ft">재료를 클릭하면 그 재료의 조합표로 넘어가요. 같은 재료 2개도 조합돼요.</div>`;
-      } else if (it.recipe && it.recipe.length === 2) {
-        const [a, b] = it.recipe.map(TL.data.item);
-        body = `<div class="ct-sub">조합법</div><div class="ct-rcp"><span class="ct-c" data-ctxgo="${TL.esc(a.id)}">${ico(a.id)}<span>${TL.esc(TL.data.name(a))}</span></span><span class="ct-plus">+</span><span class="ct-c" data-ctxgo="${TL.esc(b.id)}">${ico(b.id)}<span>${TL.esc(TL.data.name(b))}</span></span></div>`
-          + (it.stats ? `<div class="it-sts">${statRows(it.stats)}</div>` : '') + descHTML(it) + `<div class="ct-ft">재료를 클릭하면 그 재료로 만들 수 있는 아이템 표를 볼 수 있어요.</div>`;
-      } else {
-        body = `<div class="ct-sub">조합으로 만들 수 없는 아이템이에요.</div>${it.stats ? `<div class="it-sts">${statRows(it.stats)}</div>` : ''}${descHTML(it)}`;
-      }
-      return head + `<div class="ct-b">${body}</div>`;
+      const head = `<div class="cx-h">${ico(id, 'lg')}<div><b>${TL.esc(TL.data.name(it))}</b><p class="it-ic">${statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}</em>`}</p></div></div>`;
+      const row = (a, r) => `<li data-ctxpick="${TL.esc(a)}"${mate(id, a) ? ' class="can"' : ''}><i class="cx-plus"></i>${ico(a)}<i class="cx-to"></i>${ico(r.id)}<span>${TL.esc(TL.data.name(r))}</span></li>`;
+      if (it.type === 'component') return head + `<ul>${TL.data.items().filter(i => i.type === 'component').map(o => { const r = TL.data.combine(id, o.id); return r ? row(o.id, r) : ''; }).join('')}</ul>`;
+      return head + (it.recipe?.length === 2 ? `<div class="cx-r">${ico(it.recipe[0])}<i class="cx-plus"></i>${ico(it.recipe[1])}</div>` : '') + descHTML(it);
     }
-    function closeCtx() { if (ctx) { ctx.remove(); ctx = null; } }
-    function openCtx(id, x, y, keepPos) { // keepPos: re-render in place (clicking a material inside the panel)
-      hideTip(); const had = !!ctx;
-      if (!ctx) { ctx = document.createElement('div'); ctx.className = 'it-ctx'; document.body.appendChild(ctx); }
-      ctx.innerHTML = ctxHTML(id); ctx.scrollTop = 0;
-      if (had && keepPos) { const r = ctx.getBoundingClientRect(); if (r.bottom > innerHeight - 6) ctx.style.top = Math.max(6, innerHeight - ctx.offsetHeight - 6) + 'px'; if (r.right > innerWidth - 6) ctx.style.left = Math.max(6, innerWidth - ctx.offsetWidth - 6) + 'px'; }
-      else place(ctx, x, y, 6, 6);
+    function showPick(id, other, row) { // beside the list
+      const r = TL.data.combine(id, other); if (!r) return; pick?.remove(); pick = document.createElement('div'); pick.className = 'it-tip cb-pick'; pick.style.setProperty('--cb', scale());
+      pick.innerHTML = combineTip(r.id, mate(id, other) ? `<button type="button" class="cb-make" style="zoom:${scale()}">아이템 제작</button>` : ''); document.body.appendChild(pick); ctx.querySelectorAll('.on').forEach(n => n.classList.remove('on')); row.classList.add('on');
+      const c = ctx.getBoundingClientRect(), w = pick.offsetWidth, l = c.right + 6; pick.style.left = (l + w > innerWidth - 6 ? Math.max(6, c.left - w - 6) : l) + 'px'; pick.style.top = TL.clamp(row.getBoundingClientRect().top, 6, Math.max(6, innerHeight - pick.offsetHeight - 6)) + 'px';
+      const go = pick.querySelector('.cb-make'); if (go) go.onclick = () => { const at = from; closeCtx(); api.bench.make(at, id, other); };
+    }
+    function closeCtx() { pick?.remove(); pick = null; if (ctx) { ctx.remove(); ctx = null; } }
+    function openCtx(id, x, y, at = -1) {
+      hideTip(); closeCtx(); from = at; ctx = document.createElement('div'); ctx.className = 'it-ctx'; ctx.dataset.of = id; ctx.style.zoom = scale(); ctx.innerHTML = ctxHTML(id); document.body.appendChild(ctx);
+      const z = scale(), r = ctx.getBoundingClientRect(); ctx.style.left = Math.max(6, Math.min(x + 6, innerWidth - r.width - 6)) / z + 'px'; ctx.style.top = Math.max(6, Math.min(y + 6, innerHeight - r.height - 6)) / z + 'px';
     }
 
     document.addEventListener('mouseover', e => {
@@ -1579,22 +1569,21 @@ window.TL = window.TL || {};
       if (tip && !tip.classList.contains('hide')) place(tip, e.clientX, e.clientY);
     });
     document.addEventListener('mouseout', e => { if (!e.relatedTarget) hideTip(); });
-    document.addEventListener('pointerdown', e => { hideTip(); if (ctx && !ctx.contains(e.target)) closeCtx(); }, true);
+    document.addEventListener('pointerdown', e => { hideTip(); if (ctx && !ctx.contains(e.target) && !pick?.contains(e.target)) closeCtx(); }, true);
     document.addEventListener('dragstart', () => { hideTip(); closeCtx(); }, true);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { hideTip(); closeCtx(); } });
-    document.addEventListener('scroll', e => { if (ctx && !ctx.contains(e.target)) closeCtx(); hideTip(); }, true);
+    document.addEventListener('scroll', e => { if (ctx && !ctx.contains(e.target) && !pick?.contains(e.target)) closeCtx(); hideTip(); }, true);
     window.addEventListener('blur', () => { hideTip(); closeCtx(); });
     window.addEventListener('resize', () => { hideTip(); closeCtx(); });
     document.addEventListener('contextmenu', e => {
       const el = e.target.closest && e.target.closest(SEL); if (!el) return;
       if (el.closest('.hex, .slot') && !(ctx && ctx.contains(el))) return;      // unit cells keep right-click = remove unit
-      e.preventDefault(); e.stopPropagation(); if (!idOf(el).startsWith('cons:')) openCtx(idOf(el), e.clientX, e.clientY);
+      e.preventDefault(); e.stopPropagation(); if (!idOf(el).startsWith('cons:')) { const n = el.closest('#sItems [data-idx]'); openCtx(idOf(el), e.clientX, e.clientY, n ? +n.dataset.idx : -1); }
     }, true);
     document.addEventListener('click', e => {
-      if (e.target.closest && e.target.closest('[data-ctxclose]')) return closeCtx();
-      const go = ctx && e.target.closest && e.target.closest('[data-ctxgo]'); if (go && ctx.contains(go)) openCtx(go.dataset.ctxgo, 0, 0, true);
+      const row = ctx && e.target.closest?.('[data-ctxpick]'); if (row && ctx.contains(row)) { hideTip(); showPick(ctx.dataset.of, row.dataset.ctxpick, row); }
     });
-    return { show: openCtx, close: closeCtx, wear, hide: hideTip };
+    const api = { show: openCtx, close: closeCtx, wear, forge, hide: hideTip, bench: null }; return api; // bench: given by the simulator
   })();
 
   /* ---------------- trait (synergy) panel, as in the client: a click on a trait pins it; pointing at a champion in it opens a second box

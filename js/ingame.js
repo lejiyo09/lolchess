@@ -53,11 +53,12 @@
     drag = { node, ghost: g, card: take, dx: e.clientX - b.left, dy: e.clientY - b.top, top: b.top }; root.classList.add('is-card'); setTimeout(() => drag?.node === node && node.classList.add('held')); follow(e);
   }
   let wearer = null; // (pointer event) → the player's champion there, given by the fight or the board
-  /* Held over another component of the item bench: after a moment the two are ready to be combined, and the window of the result opens */
-  const FORGE = 800; let forge = null; const forged = i => !!forge && forge.i === i && performance.now() - forge.t >= FORGE;
+  /* Held over another component of the item bench: the window of the result opens with the client's bar running, and once that is full, letting go
+     combines the two (LoL Wiki: held "for a few seconds"; LoLCHESS: 2 seconds). Leaving the component before that calls it off. */
+  const FORGE = 2000; let forge = null; const forged = i => !!forge && forge.i === i && performance.now() - forge.t >= FORGE;
   function overItem(e) {
     const n = e.target.closest?.('#sItems .itm[data-idx]'), r = n && n.dataset.idx !== drag.node.dataset.idx && drag.node.dataset.from === 'sim' && TL.data.combine(drag.item, n.dataset.item); if (!r) { forge = null; return false; }
-    const i = +n.dataset.idx; if (forge?.i !== i) forge = { i, t: performance.now() }; if (forged(i)) TL.itemTip.wear(r.id, null, 1, e.clientX, e.clientY); else TL.itemTip.hide(); return true;
+    const i = +n.dataset.idx; if (forge?.i !== i) forge = { i, t: performance.now() }; TL.itemTip.forge(r.id, [drag.item, n.dataset.item], FORGE, forge.t, e.clientX, e.clientY); return true;
   }
   function overWearer(e) { // the window of the item it would become
     if (!drag?.item || overItem(e)) return; const n = e.target.closest?.('#sBoard [data-uid][draggable=true],#sBench [data-uid][draggable=true]'), u = wearer?.(n ? n.dataset.uid : null, e), r = u && (drag.item.startsWith('cons:') ? { ok: true } : TL.itemsUI.equip(u, drag.item, TL.data.rules().maxItemsPerUnit || 3));
@@ -66,7 +67,7 @@
   function follow(e) {
     if (!drag || (!e.clientX && !e.clientY)) return;
     if (drag.card) { const b = root.getBoundingClientRect(); if (!drag.ghost.isConnected) root.append(drag.ghost); drag.ghost.style.left = e.clientX - drag.dx - b.left + 'px'; drag.ghost.style.top = e.clientY - drag.dy - b.top + 'px'; if (e.clientY < drag.top) e.preventDefault(); return; }
-    if (drag.item && e.type === 'dragover') overWearer(e);
+    if (drag.item && e.type !== 'dragstart') overWearer(e);
     if (drag.ghost) { drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px'; return; }
     if (!drag.from || !cur) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, n = drag.node; n.style.setProperty('--dx', dx + 'px'); n.style.setProperty('--dy', dy + 'px');
@@ -77,7 +78,7 @@
     if (d.u) { d.node.style.removeProperty('--dx'); d.node.style.removeProperty('--dy'); cur?.d3?.put(d.u.id, { at: root?.querySelector(`[data-uid="${d.u.id}"]`)?.unit3d?.at || d.u.at }); cur?.d3?.put(d.u.id, null); }
   }
   const mouse = [innerWidth / 2, innerHeight / 2]; addEventListener('pointermove', e => { mouse[0] = e.clientX; mouse[1] = e.clientY; if (drag && !e.buttons) release(); }, { passive: true }); // no pointer moves while something is dragged: a drag whose end was lost is over
-  document.addEventListener('dragover', follow); addEventListener('dragend', release); addEventListener('drop', e => { const c = drag?.card, up = c && e.clientY < drag.top; if (c) { e.preventDefault(); e.stopPropagation(); } release(); if (up) c(); }, true); // before the drop redraws the board
+  document.addEventListener('dragover', follow); document.addEventListener('dragenter', follow); /* a pointer that comes to rest may send nothing more */ addEventListener('dragend', release); addEventListener('drop', e => { const c = drag?.card, up = c && e.clientY < drag.top; if (c) { e.preventDefault(); e.stopPropagation(); } release(); if (up) c(); }, true); // before the drop redraws the board
 
   /* Tacticians: the River Sprite for everyone. Right-click sends the player's own one walking, as in the game. */
   const TAC = { me: { at: [1195, 1890], to: null }, op: { at: [2810, 2130] } };
