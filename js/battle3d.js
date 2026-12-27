@@ -49,7 +49,8 @@
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
       const at0 = view.spot(0, 0), atX = view.spot(0, 1), atY = view.spot(2, 0), onto = ([x, y]) => [0, 1].map(i => at0[i] + (atX[i] - at0[i]) * x + (atY[i] - at0[i]) / 1.7320508 * y); // a point given in hexes
       const shades = l => l.map(e => e[0] === 'v' && e[1] === 'line' && e[3].rim ? [e[0], e[1], e[2], { ...e[3], p: onto(e[3].p), q: onto(e[3].q) }] : e[0] === 'v' && e[1] === 'rim' ? [e[0], e[1], e[2], { ...e[3], pts: e[3].pts.map(onto), q: onto(e[3].q) }] : e);
-      const conv = f => f.u.map(([id, r, c, , sh, , al]) => [id, ...view.spot(r, c), al, sh]);
+      const forms = new Map(), gone = new Set(); // what a fighter has turned into; who had fallen before the models were opened
+      const conv = f => f.u.filter(x => x[6] || !gone.has(x[0])).map(([id, r, c, , sh, , al]) => [id, ...view.spot(r, c), al, sh]);
       const lit = new Map(), stars = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
         const left = (lit.get(id) || 0) - performance.now(); if (left > 0) stage?.glow(id, left); else lit.delete(id);
@@ -68,7 +69,9 @@
           field.classList.add('has3d');
           stage = window.TFT_BATTLE_STAGE(field, view, units, { onReady, onMove, onFail: () => { stage = null; clear(); } });
           stage.statics(still); stars.forEach((end, id) => stage.star(id, end - performance.now())); stars.clear();
-          if (last) over ? stage.end(conv(last)) : stage.frame(conv(last), [], speed);
+          gone.clear(); if (last && !over) last.u.forEach(x => { if (!x[6]) gone.add(x[0]); });
+          if (last) over ? stage.end(conv(last)) : stage.frame(conv(last), [...forms].map(([id, k]) => ['v', 'form', id, { k, calm: 1 }]), speed);
+          for (const id in sized) stage.size(id, sized[id] * (wild[id] ? 1.5 : 1));
         } catch (e) { stage = null; clear(); } // no WebGL or no viewer script → portraits
         finally { if (t === token) opening = false; }
       }
@@ -79,9 +82,12 @@
         button.onclick = () => { TL.state.settings.battle3d = !enabled(); TL.save(); mark(); enabled() ? open() : close(); };
       }
       if (units.length && enabled()) open();
+      const forming = f => f.e?.forEach(e => { if (e[0] === 'v' && e[1] === 'form') forms.set(e[2], e[3].k); });
       return {
+        note(f) { last = f; forming(f); f.s?.forEach(([id, hp]) => { const u = byId[id]; if (u && GROWS.has(u.champ)) sized[id] = growth(u.champ, u.star, hp); }); }, // goes on without being drawn
+        rest(on) { if (on) close(); else if (units.length && enabled() && !stage && !opening) open(); },
         frame(f, sp, soon) { // soon: the frame in 0.3 s. Its attacks begin now, so that blow and damage fall together
-          last = f; speed = sp; const seen = new Set(), next = (soon?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', ...e.slice(1)]);
+          last = f; speed = sp; forming(f); const seen = new Set(), next = (soon?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', ...e.slice(1)]);
           stage?.frame(conv(f), [...shades(f.e), ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) { sized[id] = growth(u.champ, u.star, hp); stage?.size(id, sized[id] * (wild[id] ? 1.5 : 1)); } });
           // Lulu's Wild Growth: the ally stands half as big again until it runs out (duel BV1vgUYzsEg1 362.6-366)
           f.e?.forEach(e => { if (e[0] === 'v' && e[1] === 'heal' && e[3]?.on && byId[e[2]]?.champ === 'lulu') { const id = e[3].on; wild[id] = f.t + (e[3].d || 5); stage?.size(id, (sized[id] || 1) * 1.5); } });

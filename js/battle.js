@@ -1218,7 +1218,7 @@
 
   /* ---------- playback (in-game style arena) ---------- */
   function play(el, res, o = {}) {
-    let i = 0, speed = o.speed || 1, timer = null, done = false;
+    let i = 0, speed = o.speed || 1, timer = null, done = false, asleep = false; // asleep: nobody looks, the fight only goes on
     const U = Object.fromEntries(res.units.map(u => [u.id, u]));
     const view = TL.arena.view(o.near ?? (el.clientWidth > 0 && el.clientWidth < 560));
     el.innerHTML = `<div class="arena${view.near ? ' near' : ''}"><div class="ar-field" style="aspect-ratio:${view.crop.w}/${view.crop.h}">${view.hexes()}
@@ -1235,6 +1235,7 @@
     const put = (p, k, el, w) => { if (el && p.was[k] !== w) { p.was[k] = w; el.style.width = w + '%'; } };
     const swing = (id, cls) => { const n = nodes[id]; if (n && !n.classList.contains('is3d')) { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); } };
     function draw(f) {
+      if (asleep) { view3d?.note(f); if (f.n) o.onMeter?.(f.n); return void o.onFrame?.(f); }
       const seen = new Set(f.u.map(x => x[0])); Object.keys(nodes).forEach(id => { const v = seen.has(id) ? '' : 'hidden', p = parts[id]; if (p.was.v !== v) { p.was.v = v; nodes[id].style.visibility = v; } }); // summons appear mid-combat
       f.u.forEach(([id, r, c, hp, sh, mp, al, ct]) => { const n = nodes[id]; if (!n) return; const u = U[id], p = parts[id], at = r * 99 + c; if (ct) { const k = ct.join(); if (p.was.ct !== k) { p.was.ct = k; ct.forEach((v, i) => { if (p.ct[i]) p.ct[i].textContent = v; }); } } if (p.was.at !== at) { p.was.at = at; n.style.cssText = pos(r, c); } if (p.was.al !== !!al) { p.was.al = !!al; n.classList.toggle('dead', !al); }
         put(p, 'hp', p.hp, +(hp / u.maxHp * 100).toFixed(2)); put(p, 'sh', p.sh, +Math.min(100, sh / u.maxHp * 100).toFixed(2));
@@ -1260,7 +1261,7 @@
     /* Before the fight: { go: when it begins, kind: 'home' | 'away' | 'pve' }. At home the opponent's units come 2.3 s after the end of planning; away from home
        the player's own vanish at once and stand on the other field at 2.45 s (measured in a Set 19 game) */
     let wait = null, on = null;
-    const seen = ms => o.hold.kind === 'home' ? ms < 2300 ? 'P' : 'PE' : o.hold.kind === 'away' ? ms < 130 ? 'P' : ms < 1900 ? '' : ms < 2450 ? 'E' : 'PE' : 'PE';
+    const seen = ms => o.hold.kind === 'guest' ? ms < 2300 ? 'E' : 'PE' : o.hold.kind === 'home' ? ms < 2300 ? 'P' : 'PE' : o.hold.kind === 'away' ? ms < 130 ? 'P' : ms < 1900 ? '' : ms < 2450 ? 'E' : 'PE' : 'PE';
     function hold() {
       const left = o.hold.go - Date.now(); if (left <= 0) { wait = null; draw(res.frames[0]); return start(); }
       const v = seen(TL.data.shift * 1000 - left), f = res.frames[0];
@@ -1270,7 +1271,7 @@
       }
       wait = setTimeout(hold, 30);
     }
-    if (o.hold && o.hold.go > Date.now() && !o.from) { hold(); } else { draw(res.frames[0]); start(); } if (o.from) { i = Math.min(o.from, res.frames.length - 1); draw(res.frames[i]); start(); }
+    if (o.hold && o.hold.go > Date.now() && !o.from) { hold(); } else { draw(res.frames[0]); start(); } if (o.from) { i = Math.min(o.from, res.frames.length - 1); for (let k = 0; k < i; k++) view3d?.note(res.frames[k]); draw(res.frames[i]); start(); }
     /* The same fight with another ending (an item was put on): goes on from the frame on screen. False when units appear that are not drawn yet. */
     function swap(next) {
       if (done || next.units.some(u => !nodes[u.id] || U[u.id].champ !== u.champ)) return false;
@@ -1281,7 +1282,8 @@
       });
       res = next; if (wait) on = null; return true;
     }
-    return { swap, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearTimeout(wait); clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), star: (id, ms) => view3d?.star(id, ms), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
+    function sleep(z) { if (z === asleep) return; asleep = z; view3d?.rest(z); if (!z) { const f = res.frames[Math.max(0, i - 1)]; Object.values(parts).forEach(p => { p.was = {}; }); if (wait) on = null; else draw({ ...f, e: [] }); } }
+    return { swap, sleep, at: () => i, time: () => res.frames[Math.max(0, i - 1)].t, over: () => done, nodes, stop: () => { clearTimeout(wait); clearInterval(timer); vfx?.clear(); view3d?.stop(); }, finish, view, statics: list => view3d?.statics(list), star: (id, ms) => view3d?.star(id, ms), put: (id, p) => view3d?.put(id, p), act: (id, name, o) => view3d?.act(id, name, o), glow: (id, fighter) => view3d?.glow(id, fighter) };
   }
   // The client's damage panel: one column, longest bar first. n: [[unit id, physical, magic, true, taken, healed]]
   const METER = [['가한 피해량', r => r[1] + r[2] + r[3]], ['받은 피해량', r => r[4]], ['회복량', r => r[5]]];

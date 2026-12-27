@@ -97,7 +97,7 @@
   function hostAway(id, conn) { // data channel lost: before the game → leave; in game → keep the seat, queue messages
     const m = P.members.get(id); if (!m || m.self || (conn && m.conn && m.conn !== conn)) return; // stale channel of a member that already rejoined
     if (!M.started) return hostLeave(id);
-    if (m.away) return; m.away = Date.now(); m.conn = null; m.outq = []; m.send = x => { if (x && x.t === 'ping') return; m.outq.push(x); if (m.outq.length > QMAX) m.outq.shift(); };
+    if (m.away) return; m.away = Date.now(); m.conn = null; m.outq = []; m.send = x => { if (x && (x.t === 'ping' || x.data?.vol)) return; /* vol: only worth something at once */ m.outq.push(x); if (m.outq.length > QMAX) m.outq.shift(); };
   }
   function p2pJoin(room, name) {
     if (!window.Peer) return needPeer(() => p2pJoin(room, name));
@@ -166,7 +166,7 @@
     if (!M.id) return false;
     if (M.id === M.host) { if (!P.peer) return false; route(M.id, to, data); return true; }
     if (P.conn && P.conn.open) { P.conn.send({ t: 'send', to, data }); return true; }
-    if (P.rc) { P.outq.push({ t: 'send', to, data }); if (P.outq.length > QMAX) P.outq.shift(); return true; } // delivered after the rejoin
+    if (P.rc) { if (data?.vol) return false; P.outq.push({ t: 'send', to, data }); if (P.outq.length > QMAX) P.outq.shift(); return true; } // delivered after the rejoin
     return false;
   }
   const isHost = () => !!M.id && M.id === M.host;
