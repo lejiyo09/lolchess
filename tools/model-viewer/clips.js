@@ -44,6 +44,7 @@ const PLAY = {
   sett: { cast: ['Spell1A:.35', 'Spell1B:.6', 'Spell1BINTOIdle'] },
   smeech: { cast: ['SpellAntic', 'JazzSpell:.4', 'SpellAtkLeft:.6'] },
   swain: { cast: ['DemonWindup'] },
+  'swain-demon': { cast: ['DemonTrigger'] },
   taliyah: { cast: ['Spell10=1.3'], third: ['Spell4toRun', 'Spell4Run:.4', 'Spell4JumpOffRun'] },
   thresh: { cast: ['RaiderSpell4'] },
   vayne: { cast: ['Spell1Ult'], next: ['AttackUlt'] },

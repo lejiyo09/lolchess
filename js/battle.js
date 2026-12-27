@@ -819,7 +819,8 @@
           case 'zone': { const C = o.at === 'self' ? u : o.at === 'tgt' ? T : null; if (C) fx('zone', u, { p: xy(C), r: o.rad + 0.4, d: o.dur || 30 }); else if (/^self/.test(o.sel)) fx('zone', u, { on: u.id, r: +o.sel[4] + 0.4, d: o.dur || 30 });
             (u.zones = u.zones || []).push({ n: o.n, sel: o.sel, until: o.dur ? t + o.dur : 99, split: o.split, t: o.t, tgt: T, bonus: 0, rad: o.rad, heal: o.heal, at: C ? { r: C.r, c: C.c } : null, capt: o.capt }); break; }
           case 'zoneUp': (u.zones || []).forEach(z => { z.bonus += NV(u, o.n); }); break;
-          case 'next': if (o.as) temp(u, 'asB', o.as, 99); u.next = { k: o.k, ops: o.ops, as: o.as || 0 }; fx('haste', u, { d: 1.5 }); break;
+          case 'next': if (o.as) temp(u, 'asB', o.as, 99); u.next = { k: o.k, ops: o.ops, as: o.as || 0 }; if (o.ready) u.atkCd = 0; // Ashe looses the first flurry straight from the cast
+            fx('haste', u, { d: 1.5 }); break;
           case 'onhit': (u.onhits = u.onhits || []).push({ n: o.n, t: o.t, kda3: o.kda3, until: o.dur ? t + o.dur : 99 }); fx('haste', u, { d: o.dur || 1.5 }); break;
           case 'allyAs': { const a = allies(u).filter(x => x !== u).sort((x, y) => y.dealt - x.dealt)[0] || u; u.st.ally = a; temp(a, 'asB', NV(u, o.n), o.dur, true); if (o.hit != null) (a.onhits = a.onhits || []).push({ n: o.hit, t: 'm', until: t + o.dur, by: u }); fx('haste', u, { on: a.id, d: o.dur }); break; }
           case 'allyHp': { const a = allies(u).sort((x, y) => hpPct(x) - hpPct(y))[0] || u; u.st.ally = a; const v = NV(u, o.n); a.maxHp += v; a.hp += v; fx('heal', u, { on: a.id, d: o.dur }); (a.temps = a.temps || []).push({ key: 'maxHp', v, cur: v, until: t + o.dur, dur: o.dur }); break; }
