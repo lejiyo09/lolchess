@@ -128,7 +128,7 @@
         });
       }
       const where = {}, spotOf = id => { const p = where[id]; if (!p) return null; const [x, z] = view.centre(p[0], p[1]); return view.at(x, 95, z); };
-      // A ricochet's streak or a rose, from one unit to another
+      // A rose, from one unit to another
       function fly(from, to, cls, ms) {
         const a = spotOf(from), b = spotOf(to); if (!a || !b || over.childElementCount > 60) return; const n = document.createElement('i'), k = 100 / view.crop.w, q = 100 / view.crop.h; n.className = cls; n.style.left = a.x * k + '%'; n.style.top = a.y * q + '%'; n.style.setProperty('--a', Math.atan2(b.y - a.y, b.x - a.x) + 'rad'); over.append(n);
         const W = over.clientWidth, H = over.clientHeight, dx = (b.x - a.x) * k / 100 * W, dy = (b.y - a.y) * q / 100 * H, up = cls === 'fx-rose' ? -H * .09 : 0;
@@ -141,7 +141,7 @@
       }
       return {
         on(e) {
-          if (e[1] === 'ricochet') fly(e[2], e[3], 'fx-ric', 260); if (e[1] === 'rose') fly(e[2], e[3], 'fx-rose', 620); if (e[1] === 'fans') rush(e[2]);
+          if (e[1] === 'rose') fly(e[2], e[3], 'fx-rose', 620); if (e[1] === 'fans') rush(e[2]);
         },
         frame(f) {
           f.u.forEach(([id, r, c]) => { where[id] = [r, c]; });
