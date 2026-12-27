@@ -681,14 +681,23 @@
     const s = S(), a = (s.anvils || []).find(x => x.id === id); if (!a || a.slot === slot) return; const u = s.bench[slot], b = anvilAt(slot);
     if (u) { s.bench[a.slot] = u; s.bench[slot] = null; } else if (b) b.slot = a.slot; a.slot = slot; TL.save(); render();
   }
+  /* Two components of the item bench become the completed item, in the place of the second one */
+  function combineItems(a, b) {
+    const s = S(), x = s.items[a], y = s.items[b], r = a !== b && x && y && TL.data.combine(x, y); if (!r) return false;
+    s.items[b] = r.id; s.items.splice(a, 1); fireAug('craft', { item: r }); log(`${TL.data.itn(x)} + ${TL.data.itn(y)} → ${TL.data.name(r)} 완성`, 'item'); TL.save(); render(); return true;
+  }
+  /* The recipe list of a component lying in the item bench: which other component of the bench would go with it, and "Create Item" */
+  TL.itemTip.bench = { // a: the place it was opened at, id: what lay there
+    mate: (a, id, other) => { const l = S()?.items || []; return l[a] !== id ? -1 : l.findIndex((x, i) => i !== a && x === other); },
+    make(a, id, other) { const b = this.mate(a, id, other); return b >= 0 && combineItems(b, a); }
+  };
   /* An item dropped on another one of the item bench. Held on it for a moment, two components become the completed item, before and during a
      fight; let go at once, or on a free place, it only changes its place (LoL Wiki "Item", patch notes 14.23). */
   function dropOnItems(e) {
     let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch { return; } if (d.kind !== 'item' || d.from !== 'sim') return;
     e.preventDefault(); e.stopPropagation(); const s = S(), a = +d.idx, id = s.items[a]; if (id !== d.item) return;
-    const n = e.target.closest?.('.itm[data-idx]'), b = n ? +n.dataset.idx : -1, r = b >= 0 && b !== a && TL.ingame.forged(b) && TL.data.combine(id, s.items[b]);
-    if (r) { const was = TL.data.itn(s.items[b]); s.items[b] = r.id; s.items.splice(a, 1); fireAug('craft', { item: r }); log(`${TL.data.itn(id)} + ${was} → ${TL.data.name(r)} 완성`, 'item'); }
-    else if (b !== a) { s.items.splice(a, 1); s.items.splice(b < 0 ? s.items.length : b, 0, id); } else return;
+    const n = e.target.closest?.('.itm[data-idx]'), b = n ? +n.dataset.idx : -1; if (b >= 0 && b !== a && TL.ingame.forged(b) && combineItems(a, b)) return;
+    if (b !== a) { s.items.splice(a, 1); s.items.splice(b < 0 ? s.items.length : b, 0, id); } else return;
     TL.save(); render();
   }
   function equipFromBench(itemIdx, uid) {
