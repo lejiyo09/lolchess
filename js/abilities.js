@@ -22,6 +22,7 @@
 'use strict';
 (function (TL) {
   const D = (n, sel = 'tgt', o = {}) => ({ op: 'dmg', n, sel, ...o });
+  const VORTEX = { op: 'zone', n: 1, dur: 3, split: true, t: 'p', at: 'tgt', rad: 1 };
   // Helpers. shot: projectiles that fly to their enemy (k of them, `gap` seconds apart); times: strikes one after another; at: something that happens a moment later
   const shot = (ops, o = {}) => ({ op: 'shot', ops, ...o }), times = (k, gap, ops, o = {}) => ({ op: 'times', k, gap, ops, ...o }), at = (dur, ops, free) => ({ op: 'delay', dur, ops, free });
   const P = { t: 'p' }, heal = n => ({ op: 'heal', n }), shield = (n, dur = 4) => ({ op: 'shield', n, dur }), stun = (sel, dur, up) => ({ op: 'stun', sel, dur, up }), dash = to => ({ op: 'dash', to }), capt = (sel, dur, o = {}) => ({ op: 'capt', sel, dur, ...o });
@@ -71,7 +72,7 @@
     bard: { cast: [{ op: 'meeps', spd: 4.3 }, D(0, 'line', { pierce: { falloff: 30, min: 25 }, wave: 4.3, fx: 0 })] },
     braum: { lock: 0.8, cast: [shield(0), at(0.4, [D(1, 'self1'), stun('self1', 1)])] },
     briar: { lock: 0.8, cast: [heal(0), dash('far3'), at(0.3, [D(1, 'adj', P)]), { op: 'next', k: 3, as: 200, ops: [D(2, 'tgt', P)] }] },
-    draven: { cast: [shot([D(0, 'tgt', P), { op: 'zone', n: 1, dur: 3, split: true, t: 'p', at: 'tgt', rad: 1 }], { spd: 8 })] },
+    draven: { cast: [shot([D(0, 'tgt', { t: 'p', land: [VORTEX] }), VORTEX], { spd: 8 })] }, // land: what a ricochet leaves where it lands
     ekko: { lock: 0.6, passive: { rewind: 35 }, cast: [{ op: 'heal', n: 0, rewind: true }, at(0.3, [D(1)])] },
     evelynn: { passive: { start: [{ op: 'dash', hop: true }, { op: 'untarg', dur: 15 }, { op: 'dr', pct: 50, dur: 15, ifAllies: 3 }] }, cast: [{ op: 'fx', k: 'rose' }, at(0.2, [D(1, 'semiO', { pen: 35 }), D(0, 'tgt', { pen: 35 })])] },
     galio: { lock: 1.8, hold: 1.1, cast: [shield(0), at(1.35, [shot([stun('tgt', 1), D(1, 'tgt', { fx: 'boom' })], { sel: 'top', fly: 0.45 })])] },

@@ -544,7 +544,16 @@
       const lw = iv(src, 'last-whisper', 3, 99), vs = iv(src, 'void-staff', 5, 99); if (lw) dst.deb.sunder = Math.max(dst.deb.sunder || 0, t + lw);
       if (vs) dst.deb.shred = Math.max(dst.deb.shred || 0, t + vs);
     }
-    function hit(src, dst, raw, type, isAbility, sub, hops) {
+    // Trickshot (video BV1eZS8zUE5m 76.0-76.8): what was thrown flies on to the nearest enemy it has not hit yet, as fast as it came, and deals its part on arrival; Draven's record leaves a vortex wherever it lands
+    const flight = (u, d) => d <= 1 ? 0.06 : u.champ === 'draven' ? d / 10 : 0.18; // how long a basic attack is under way (Draven's axe: 4 hexes in 0.4 s, BV1fvCTzCEhw 27.36-27.56 at double speed)
+    function bounce(src, first, raw, type, isAbility) {
+      const seen = [first], land = src.landOps; let left = src.bounces || 1;
+      const go = from => { if (left-- <= 0) return; const near = L => L.sort((a, b) => dist(a, from) - dist(b, from))[0], n = near(foes(src).filter(v => !seen.includes(v))) || near(foes(src).filter(v => v !== from)); if (!n) return;
+        const fly = +Math.max(0.1, dist(from, n) / (isAbility ? 8 : 10)).toFixed(2); raw *= src.ricochet / 100; const v = raw, k = Math.pow(src.ricochet / 100, seen.length); seen.push(n); if (rec) ev.push(['x', 'ricochet', from.id, n.id, src.id, isAbility ? 1 : 0, fly]);
+        later.push({ at: t + fly, u: src, tgt: n, aim: src.aim, free: true, ops: [{ op: 'call', f: () => { if (n.alive) hit(src, n, v, type, isAbility, true); if (land) exec(src, land.map(o => ({ ...o, mult: k })), n, { free: true }); go(n); } }] }); };
+      if (isAbility) go(first); else later.push({ at: t + flight(src, dist(src, first)), u: src, tgt: first, aim: src.aim, free: true, ops: [{ op: 'call', f: () => go(first) }] });
+    }
+    function hit(src, dst, raw, type, isAbility, sub) {
       if (!dst || !dst.alive || !src || !(raw > 0) || dst.invuln > t) return 0;
       if (dst.tumble && t - dst.tumble.cd >= 4) tumble(dst);
       let crit = false;
@@ -598,7 +607,7 @@
       if (!sub && src.goth && dst.alive && !dst.st.gothed) { dst.st.gothed = true; const st8 = dst.ad * 0.08; dst.baseAd *= 0.92; setAd(dst); src.baseAd += st8 / (1 + src.adp / 100); setAd(src); }
       if (crit && src.captOnCrit && dst.alive) captivate(src, dst, src.captOnCrit);
       if (!sub && src.trueDmg) hit(src, dst, raw * src.trueDmg / 100, 'true', isAbility, true);
-      if (src.ricochet && (!sub || hops)) { const n = foes(src).filter(v => v !== dst).sort((a, b) => dist(a, dst) - dist(b, dst))[0], left = (hops ?? src.bounces ?? 1) - 1; if (n) { if (rec) ev.push(['x', 'ricochet', dst.id, n.id]); hit(src, n, raw * src.ricochet / 100, type, isAbility, true, left); } }
+      if (src.ricochet && !sub) bounce(src, dst, raw, type, isAbility);
       return raw;
     }
 
@@ -726,7 +735,7 @@
         if (o.closest && targets.slice().sort((a, b) => dist(u, a) - dist(u, b)).indexOf(v) < o.closest.k) x *= 1 + o.closest.pct / 100;
         if (o.blues) { x *= 1 + 0.05 * Math.floor((v.st.blues || 0) / 3); v.st.blues = (v.st.blues || 0) + 1; }
         if (o.disc) { (v.discs = v.discs || []).push(x); fx('pile', u, { on: v.id, n: v.discs.length }); }
-        hit(u, v, x, type, true, o.sub); u.penNow = 0;
+        u.landOps = o.land; hit(u, v, x, type, true, o.sub); u.landOps = null; u.penNow = 0;
         if (o.nail && v.alive) v.st.nails = (v.st.nails || 0) + 1;
         if (!v.alive) { if (o.manaOnKill) { u.mana += o.manaOnKill; } if (o.apOnKill) { u.ap += o.apOnKill; u.permAp = (u.permAp || 0) + o.apOnKill; } if (o.nextOnKill && u.next) u.next.k += o.nextOnKill;
           if (o.overkill) { const ex = Math.max(0, x - hp0); const nx = foes(u).filter(w => w !== v).sort((a, b) => dist(a, v) - dist(b, v))[0]; if (ex > 0 && nx) hit(u, nx, ex, type, true, true); }
@@ -817,7 +826,7 @@
           case 'burn': pick(u, T, o.sel).forEach(v => { v.deb.burn = { until: t + o.dur, src: u, pct: 1 }; v.deb.wound = Math.max(v.deb.wound || 0, t + o.dur); }); break;
           case 'dot': { const tot = NV(u, o.n) * (o.mult || 1); pick(u, T, o.sel).forEach(v => { (v.dots = v.dots || []).push({ src: u, per: tot / o.dur, until: t + o.dur, type: u.defType }); if (o.viral) { if (v.viral !== u) fx('viral', u, { to: v.id }); v.viral = u; } }); break; }
           case 'zone': { const C = o.at === 'self' ? u : o.at === 'tgt' ? T : null; if (C) fx('zone', u, { p: xy(C), r: o.rad + 0.4, d: o.dur || 30 }); else if (/^self/.test(o.sel)) fx('zone', u, { on: u.id, r: +o.sel[4] + 0.4, d: o.dur || 30 });
-            (u.zones = u.zones || []).push({ n: o.n, sel: o.sel, until: o.dur ? t + o.dur : 99, split: o.split, t: o.t, tgt: T, bonus: 0, rad: o.rad, heal: o.heal, at: C ? { r: C.r, c: C.c } : null, capt: o.capt }); break; }
+            (u.zones = u.zones || []).push({ n: o.n, sel: o.sel, until: o.dur ? t + o.dur : 99, split: o.split, t: o.t, tgt: T, bonus: 0, mult: o.mult || 1, rad: o.rad, heal: o.heal, at: C ? { r: C.r, c: C.c } : null, capt: o.capt }); break; }
           case 'zoneUp': (u.zones || []).forEach(z => { z.bonus += NV(u, o.n); }); break;
           case 'next': if (o.as) temp(u, 'asB', o.as, 99); u.next = { k: o.k, ops: o.ops, as: o.as || 0 }; if (o.ready) u.atkCd = 0; // Ashe looses the first flurry straight from the cast
             fx('haste', u, { d: 1.5 }); break;
@@ -978,7 +987,7 @@
       if (hasIt(u, 'silvermere-dawn') && tg.alive && !unstoppable(tg)) { tg.stun = Math.max(tg.stun, 0.8 * otCut()); if (rec) ev.push(['s', tg.id]); zap(u, tg); }
       if (hasIt(u, 'gamblers-blade') && !u.clone && Math.random() < 0.06) stats[u.side].augGold++;
       titanStack(u);
-      if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? 1 : 0]);
+      if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? 1 : 0, ...(u.champ === 'draven' ? [flight(u, dist(u, tg))] : [])]);
     }
     function violins(u, tg) { // Jhin: one more violin plays with every attack, the 4th attack is empowered and sends them away; from the 4th sequence on all of them stay
       const V = u.violin, all4 = V.seq >= 3; V.k++; const last = V.k % 4 === 0, n = all4 ? 3 : last ? 3 : V.k % 4, L = all4 ? inLine(u, tg, 14, LINE_W, aimAt(u, tg)) : [tg]; if (!L.includes(tg)) L.unshift(tg);
@@ -1056,7 +1065,7 @@
         (u.hots || []).forEach(h => { if (h.until >= t) heal(u, h.v); });
         (u.dots || []).forEach(d => { if (d.until >= t && u.alive) hit(d.src, u, d.per, d.type, true, true); });
         if (!u.alive) return;
-        (u.zones || []).forEach(z => { if (z.until < t) return; const L = z.at ? foes(u).filter(e => dist(e, z.at) <= z.rad) : pick(u, z.tgt && z.tgt.alive ? z.tgt : u.target, z.sel); const v = (NV(u, z.n) + z.bonus) / (z.split ? Math.max(1, L.length) : 1);
+        (u.zones || []).forEach(z => { if (z.until < t) return; const L = z.at ? foes(u).filter(e => dist(e, z.at) <= z.rad) : pick(u, z.tgt && z.tgt.alive ? z.tgt : u.target, z.sel); const v = (NV(u, z.n) + z.bonus) * z.mult / (z.split ? Math.max(1, L.length) : 1);
           if (z.heal != null) allies(u).forEach(a => { if (a !== u && dist(a, z.at || u) <= z.rad) heal(a, NV(u, z.heal)); }); // "allies within the field heal"
           L.forEach(e => { if (z.capt && e.maxHp < u.maxHp) captivate(u, e, 1.2); hit(u, e, v, dtype(u, z), true, true); }); });
         if (u.rw) { u.rw = u.rw.filter(x => { heal(u, x.v); return --x.k > 0; }); } // Ekko: 35% of the damage taken comes back over 4 seconds
