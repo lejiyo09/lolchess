@@ -54,7 +54,7 @@
       <label class="ac-nm">이름<input id="acName" maxlength="16" value="${esc(m.name)}"><button type="button" class="cl-btn" id="acSave">변경</button></label>
       ${o.on ? `<p>${o.user?.isAnonymous ? '게스트 계정이에요. 브라우저 데이터를 지우면 사라지니 Google 계정에 연결해 두세요.' : 'Google 계정으로 로그인했어요.'}</p><div class="ac-b">${o.user?.isAnonymous ? brown('acGoogle', 'Google 계정 연결') : ''}${brown('acOut', '로그아웃')}` : TL.online.can ? `<p>로그인하면 랭크, 친구, 파티와 매칭을 사용할 수 있어요.</p><div class="ac-b">${brown('acGoogle', 'Google로 로그인')}${brown('acGuest', '게스트로 시작')}` : `<p>${offline}</p><div class="ac-b">`}${brown('acRec', '전적 보기')}</div><em class="cl-err">${esc(o.err)}</em></div>`, el => {
       const go = (q, f) => { const b = $(q, el); if (b) b.onclick = async () => { b.disabled = true; await f(); if (el.isConnected) O().err ? account() : closeSheet(); draw(); }; };
-      go('#acGoogle', TL.online.google); go('#acGuest', TL.online.guest); go('#acOut', TL.online.out); $('#acRec', el).onclick = () => TL.go('records');
+      go('#acGoogle', TL.online.google); go('#acGuest', TL.online.guest); go('#acOut', TL.online.out); $('#acRec', el).onclick = () => TL.go('history');
       go('#acSave', async () => { const n = $('#acName', el).value.replace(/[\u0000-\u001f#<>]/g, '').trim().slice(0, 16); if (n.length < 2) { O().err = '이름은 2~16자로 지어 주세요.'; return; } if (O().on) return TL.online.rename(n); O().err = ''; TL.state.settings.mpName = TL.state.settings.playerName = n; TL.save(); });
     });
   }
@@ -99,7 +99,7 @@
 
   /* ---------- lobby, queue ---------- */
   const SEATS = [[977, 500, 250, 168], [1322, 500, 262, 168], [1660, 495, 262, 176], [1153, 690, 262, 178], [1508, 690, 264, 178], [1140, 322, 240, 168], [1485, 322, 240, 160]]; // of the guests, in the order they fill up
-  const L = { local: null, found: null, d3: null, key: '' };
+  const L = { d3: null, key: '' }, alone = () => !O().on || cfg().foes === 'ai'; // without strangers: AI in every other seat
   const lobby = mode => { cfg().mode = MODES[mode] ? mode : 'normal'; TL.save(); TL.go('lobby'); };
   const modeNow = () => O().party?.mode || cfg().mode || 'normal';
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -108,43 +108,44 @@
     $$('.lb-fig', field).forEach(e => e.remove()); list.forEach((p, i) => { const e = document.createElement('span'); e.className = 'lb-fig'; e.dataset.seat = i; e.style.cssText = `left:${p.x / 19.2}%;top:${p.y / 10.8}%`; e.innerHTML = `<img src="${pic(p.tac)}" alt="">`; field.append(e); }); // their own business: TL.morph leaves this layer alone
     L.field = field; L.d3 ||= TL.battle3d.attach(field, view, null, {}, null); L.d3.statics(list.map((p, i) => ({ id: 'lb' + i + ':' + p.tac, tactician: true, tac: p.tac, star: 1, side: 'E', tall: p.tall, at: view.ground(p.x, p.y), node: $(`[data-seat="${i}"]`, field) })));
   }
-  const W = { client: true, leave() { L.d3?.stop(); L.d3 = L.field = null; L.key = ''; closeSheet(); if (L.local) { L.local = null; badge(); } } };
+  const W = { client: true, leave() { L.d3?.stop(); L.d3 = L.field = null; L.key = ''; closeSheet(); } };
   W.render = () => {
-    const o = O(), p = o.party, mode = modeNow(), rk = rankNow(), t = o.ticket || L.local, boss = TL.online.boss(), uid = TL.online.uid(), over = p && p.uids.length > TL.online.LIMIT[mode];
-    const crew = p ? [p.leader, ...p.uids.filter(u => u !== p.leader)].map(u => ({ uid: u, name: p.people[u]?.name || '?', tac: p.people[u]?.tac })) : [{ uid, name: me().name, tac: TL.tactician.mine() }], mine = p && crew.findIndex(c => c.uid === uid) || 0, seats = p ? SEATS.slice(0, TL.online.LIMIT[mode] - 1) : [];
+    const o = O(), p = o.party, mode = modeNow(), rk = rankNow(), t = o.ticket, boss = TL.online.boss(), uid = TL.online.uid(), over = p && p.uids.length > TL.online.LIMIT[mode];
+    const crew = p ? [p.leader, ...p.uids.filter(u => u !== p.leader)].map(u => ({ uid: u, name: p.people[u]?.name || '?', tac: u === uid ? TL.tactician.mine() : p.people[u]?.tac })) : [{ uid, name: me().name, tac: TL.tactician.mine() }], mine = p && crew.findIndex(c => c.uid === uid) || 0, seats = p ? SEATS.slice(0, TL.online.LIMIT[mode] - 1) : [];
     const plate = (c, i) => `<span class="lb-nm ${c.uid === uid ? 'me' : ''}"><img src="${pic(c.tac)}" alt=""><b>${esc(c.name)}${p && c.uid === p.leader ? icon('t_crown_icon') : ''}</b></span>`;
     const el = screen('lobby', `<div class="lb-bg"></div><div class="lb-map">
         <div class="lb-field ar-field"></div>
         ${seats.map(([x, y, w, h], i) => { const c = crew[i + 1]; return `<button type="button" class="lb-seat ${c ? 'full' : ''}" data-guest="${c ? c.uid : ''}" style="left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px" ${c && (!boss || c.uid === uid) ? 'disabled' : ''} aria-label="${c ? esc(c.name) : '친구 초대'}">${c ? '' : icon('t_icon_plus')}</button>`; }).join('')}
-        ${crew.slice(0, 8).map((c, i) => { const [x, y] = i ? SEATS[i - 1] : [505, 584]; return `<span class="lb-at" style="left:${x}px;top:${y + (i ? 22 : 0)}px">${plate(c, i)}</span>`; }).join('')}
+        ${crew.slice(0, 8).map((c, i) => { const [x, y] = i ? SEATS[i - 1] : [505, 564]; return `<span class="lb-at" style="left:${x}px;top:${y + 10}px">${plate(c, i)}</span>`; }).join('')}
         ${mode === 'ranked' && !p ? `<div class="lb-rank">${rk.r ? `<img src="${rankPic(rk.r.tier)}" alt="">` : `<img class="none" src="${MODE}icons/t_modeselect_ranked_icon.png" alt="">`}<b>${rk.v ? '배치 게임' : rk.name}</b><em>${rk.v ? `${rk.p.placementsPlayed}/5` : rk.p.lp.toLocaleString() + ' LP'}</em></div>` : ''}</div>
       ${back(MODES[mode].name)}${bar()}
       <div class="lb-gear"><button type="button" id="lbTac" title="전략가" aria-label="전략가 바꾸기"><img src="${art(TL.tactician.mine())}" alt=""></button><button type="button" id="lbAll" class="cl-rd" title="소장품" aria-label="소장품">${icon('t_menu_icon')}</button><button type="button" id="lbArena" title="결투장: 기본 결투장" aria-label="결투장"><img src="${TL.img.arena('default-arena') || 'assets/arenas/default-arena.webp'}" alt="" onerror="this.onerror=null;this.src='assets/arenas/default-arena.webp'"></button></div>
       ${p ? `<div class="lb-party"><button type="button" id="lbCode" title="파티 코드 복사">파티 코드 <b>${o.code}</b>${icon('t_icon_copy')}</button>${brown('lbLeave', '파티 나가기')}</div>` : `<div class="lb-party">${brown('lbMake', '파티 생성', t ? 'off' : '')}${o.on ? brown('lbJoin', '코드로 참가', t ? 'off' : '') : ''}</div>`}
       ${p ? `<div class="lb-chat"><div>${p.chat.slice(-8).map(c => `<p><b>${esc(c.n)}</b>: ${esc(c.t)}</p>`).join('')}</div><form id="lbSay"><span>파티 ${icon('t_icon_dots')}</span><input id="lbText" maxlength="120" placeholder="메시지를 입력하세요..." autocomplete="off"><button aria-label="보내기">${icon('t_simplearrow_right_icon')}</button></form></div>` : ''}
-      <p class="lb-say">${esc(o.err || (over ? `이 모드는 ${TL.online.LIMIT[mode]}명까지 함께할 수 있어요.` : !o.on ? TL.online.can ? '로그인하지 않으면 AI 상대로 플레이해요.' : 'AI 상대로 플레이해요.' : ''))}</p>
-      ${t ? `<div class="lb-q">${round('lbStop', icon('t_icon_x'), '취소', t.member ? 'off' : '')}<div class="q-pill"><b id="lbTime">${clock(waited(t))}</b><small>예상 대기 시간 ${clock(t.local ? 5 : TL.online.WAIT)}</small></div></div>` : playBtn('lbGo', '시작', boss && !over ? '' : 'off')}`);
-    const list = crew.slice(0, 8).map((c, i) => { const [x, y] = i ? SEATS[i - 1] : [505, 566]; return { tac: TL.tactician.use(c.tac), x, y, tall: i ? 1.4 : 2.05 }; }); figures($('.lb-field', el), list);
+      <p class="lb-say">${esc(o.err || (over ? `이 모드는 ${TL.online.LIMIT[mode]}명까지 함께할 수 있어요.` : !o.on ? TL.online.can ? '사람과 함께하려면 로그인하세요.' : offline : ''))}</p>
+      ${boss && !t ? `<div class="lb-foe" role="radiogroup" aria-label="상대">${[['ai', 'AI와 바로 시작'], ['all', `사람 찾기 (${TL.online.WAIT}초)`]].map(([k, n]) => brown('', n, (k === 'ai') === alone() ? 'on' : '', `data-foe="${k}" role="radio" aria-checked="${(k === 'ai') === alone()}"`)).join('')}</div>` : ''}
+      ${t ? `<div class="lb-q">${round('lbStop', icon('t_icon_x'), '취소', t.member ? 'off' : '')}<div class="q-pill"><b id="lbTime">${clock(waited(t))}</b><small>${t.ai ? 'AI와 시작하는 중' : `${TL.online.WAIT}초 뒤 AI와 시작`}</small></div></div>` : playBtn('lbGo', '시작', boss && !over ? '' : 'off')}`);
+    const list = crew.slice(0, 8).map((c, i) => { const [x, y] = i ? SEATS[i - 1] : [505, 564]; return { tac: TL.tactician.use(c.tac), x, y: y - 17, tall: i ? 1.4 : 2.05 }; }); figures($('.lb-field', el), list);
     const c = (q, f) => { const b = $(q, el); if (b) b.onclick = f; };
     c('#clBack', async () => { if (O().party) await TL.online.leave(); else await stop(); TL.go('home'); }); c('#lbTac', () => TL.go('loadout')); c('#lbAll', () => TL.go('loadout')); c('#lbArena', () => TL.toast('지금은 기본 결투장만 있어요.'));
     c('#lbMake', () => O().on ? TL.online.create(modeNow()) : account()); c('#lbJoin', joinBox); c('#lbLeave', TL.online.leave); c('#lbCode', async () => { try { await navigator.clipboard.writeText(O().code); TL.toast('파티 코드를 복사했어요.', 'ok'); } catch (e) { TL.toast(O().code); } });
     on(el, '[data-guest]', b => b.dataset.guest ? guestMenu(b.dataset.guest) : social()); c('#lbGo', go); c('#lbStop', stop);
+    on(el, '[data-foe]', b => { if (b.dataset.foe === 'all' && !O().on) return TL.online.can ? account() : TL.toast(offline); cfg().foes = b.dataset.foe; TL.save(); draw(); });
     const say = $('#lbSay', el); if (say) say.onsubmit = e => { e.preventDefault(); const f = $('#lbText', el), v = f.value; f.value = ''; TL.online.say(v); }; const log = $('.lb-chat>div', el); if (log) log.scrollTop = 1e6;
     tickOn(); ready();
   };
   function joinBox() { sheet('sh-ask', `<div class="cl-win w-ask"><button type="button" class="cl-x" data-shut aria-label="닫기"></button><h3>파티 참가</h3><input id="jcCode" maxlength="6" placeholder="파티 코드 6자리" aria-label="파티 코드" autocomplete="off"><em class="cl-err"></em><div class="ac-b">${brown('jcGo', '참가')}</div></div>`, el => { const f = $('#jcCode', el), go = async () => { if (await TL.online.join(f.value)) closeSheet(); else $('.cl-err', el).textContent = O().err; }; f.focus(); f.onkeydown = e => { if (e.key === 'Enter') go(); }; $('#jcGo', el).onclick = go; }); }
   function guestMenu(u) { const n = O().party.people[u]?.name; sheet('sh-ask', `<div class="cl-win w-ask"><button type="button" class="cl-x" data-shut aria-label="닫기"></button><h3>${esc(n)}</h3><div class="ac-b">${brown('gmUp', '파티장 위임')}${brown('gmOut', '내보내기')}</div></div>`, el => { $('#gmUp', el).onclick = () => { TL.online.promote(u); closeSheet(); }; $('#gmOut', el).onclick = () => { TL.online.kick(u); closeSheet(); }; }); }
-  const waited = t => Math.max(0, ((t.local ? Date.now() : TL.online.now()) - t.at) / 1000);
+  const waited = t => Math.max(0, (TL.online.now() - t.at) / 1000);
   function go() {
-    const s = TL.state.sim, start = () => { if (O().on) return TL.online.queue(modeNow()); L.local = { local: true, mode: modeNow(), at: Date.now(), until: Date.now() + 2500 + Math.random() * 3000 }; draw(); };
+    const s = TL.state.sim, start = () => { if (O().on) TL.online.queue(modeNow(), alone()); else enter(modeNow()); };
     if (s && s.phase !== 'over') return sheet('sh-ask', `<div class="cl-win w-ask"><button type="button" class="cl-x" data-shut aria-label="닫기"></button><h3>진행 중인 게임이 있어요</h3><p>돌아가거나, 버리고 새 게임을 찾을 수 있어요.</p><div class="ac-b">${brown('ogBack', '돌아가기')}${brown('ogNew', '새 게임 찾기')}</div></div>`, el => { $('#ogBack', el).onclick = () => TL.go('sim'); $('#ogNew', el).onclick = () => { closeSheet(); if (s.mp && !s.mp.ended) TL.mp.disconnect(true); TL.state.sim = null; TL.save(); start(); }; });
     start();
   }
-  const stop = async () => { L.local = null; if (O().ticket) await TL.online.cancel(); draw(); };
+  const stop = async () => { if (O().ticket) await TL.online.cancel(); draw(); };
   let tick = 0;
   function tickOn() { if (!tick) tick = setInterval(() => {
-    const t = O().ticket || L.local; if (!t && !L.found && !O().match) { clearInterval(tick); tick = 0; return badge(); }
-    if (L.local && Date.now() > L.local.until) { L.found = { local: true, mode: L.local.mode, end: Date.now() + TL.online.ACCEPT * 1000 }; L.at = L.local.at; L.local = null; ready(); }
+    const t = O().ticket; if (!t && !O().match) { clearInterval(tick); tick = 0; return badge(); }
     const b = $('#lbTime'); if (b && t) b.textContent = clock(waited(t)); badge(); ready();
   }, 200); }
   // The queue goes on while another page is open: a small clock leads back to the lobby
@@ -152,14 +153,14 @@
 
   /* ---------- ready check: over everything ---------- */
   function ready() {
-    const m = L.found || O().match, uid = TL.online.uid(); let el = $('#clReady'); if (!m) { if (el && !el.dataset.done) el.remove(); return; }
-    const left = Math.max(0, (m.end - Date.now()) / 1000), yes = m.local ? m.yes : m.ok?.includes(uid), no = m.no?.includes(uid);
+    const m = O().match, uid = TL.online.uid(); let el = $('#clReady'); if (!m) { if (el && !el.dataset.done) el.remove(); return; }
+    if (m.uids?.length === 1 && O().ticket?.ai) { if (L.took !== m.id) { L.took = m.id; TL.online.accept(); } return; } // nobody to wait for, and the start was asked for just now
+    const left = Math.max(0, (m.end - Date.now()) / 1000), yes = m.ok?.includes(uid), no = m.no?.includes(uid);
     if (!el) { el = document.createElement('div'); el.id = 'clReady'; el.className = 'cl-ready'; el.setAttribute('role', 'dialog'); el.innerHTML = `<div class="rd"><img class="rd-tk" src="${SH}textures/t_readycheck_ticks.png" alt=""><i class="rd-bg"></i><svg viewBox="0 0 372 372" aria-hidden="true"><circle cx="186" cy="186" r="178"/><circle class="rd-ring" cx="186" cy="186" r="178" pathLength="100"/></svg><i class="rd-fl"></i><div class="rd-tx">${icon('t_icon_swords')}<small>${MODES[m.mode]?.name || '일반'}</small><b></b></div>${round('rdNo', icon('t_icon_x'), '거절')}<button type="button" id="rdYes"><span>수락!</span></button><em></em></div>`; document.body.append(el);
-      $('#rdYes', el).onclick = () => { const m = L.found || O().match; if (m.local) { m.yes = true; setTimeout(enter, 1100); } else TL.online.accept(); ready(); }; $('#rdNo', el).onclick = () => { if (L.found) { L.found = null; el.remove(); draw(); } else TL.online.decline(); }; }
+      $('#rdYes', el).onclick = () => { TL.online.accept(); ready(); }; $('#rdNo', el).onclick = () => TL.online.decline(); }
     el.classList.toggle('yes', !!yes); el.classList.toggle('no', !!no); $('.rd-tx b', el).textContent = yes ? '게임 수락됨' : no ? '거절함' : '게임을 찾았습니다'; $('em', el).textContent = yes ? m.uids?.length > 1 ? `${m.ok.length}/${m.uids.length}` : '' : Math.ceil(left); $('#rdYes', el).disabled = !!(yes || no); el.style.setProperty('--p', left / TL.online.ACCEPT);
-    if (m.local && !yes && left <= 0) { L.found = null; el.remove(); O().err = '게임을 수락하지 않아 대기열에서 나왔어요.'; draw(); }
   }
-  function enter() { const m = L.found; if (!m) return; L.found = null; $('#clReady')?.remove(); if (m.mode === 'ranked') { TL.state.sim = null; return TL.views.ranked.startMatch(); } TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random', botDiff: 'normal' }); TL.state.sim.timerOn = TL.state.settings.simTimer !== false; TL.save(); TL.go('sim'); }
+  function enter(mode) { if (mode === 'ranked') { TL.state.sim = null; return TL.views.ranked.startMatch(); } TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random', botDiff: 'normal' }); TL.state.sim.timerOn = TL.state.settings.simTimer !== false; TL.save(); TL.go('sim'); }
 
   /* ---------- collection ---------- */
   const C = { q: '', pick: null };
@@ -172,7 +173,7 @@
       <div class="lo-list">${Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([g, l]) => `<h4>${esc(g)} <small>${l.length}</small></h4><div>${l.map(t => `<button type="button" class="t${t.tier} ${t.id === now.id ? 'on' : ''} ${t.id === TL.tactician.mine() ? 'worn' : ''}" data-tac="${t.id}" title="${esc(t.name)}"><img loading="lazy" src="${art(t.id)}" alt="${esc(t.name)}"></button>`).join('')}</div>`).join('') || '<p>찾는 전략가가 없어요.</p>'}</div>
       <div class="lo-show"><div class="lo-pic t${now.tier}"><img src="${art(now.id)}" alt=""></div><b>${esc(now.name)}</b>${brown('loWear', on1 ? '장착됨' : '장착', on1 ? 'off' : 'cy')}</div>`);
     $('#clBack', el).onclick = () => TL.go(C.from || 'home'); on(el, '[data-tac]', b => { C.pick = b.dataset.tac; X.render(); }); $('#loQ', el).oninput = e => { C.q = e.target.value; X.render(); };
-    $('#loWear', el).onclick = () => { if (on1) return; TL.state.settings.tactician = now.id; TL.save(); X.render(); };
+    $('#loWear', el).onclick = () => { if (on1) return; TL.state.settings.tactician = now.id; TL.save(); TL.online.wear(); X.render(); };
   };
   const family = n => { const w = n.replace(/\s*\(.*\)$/, '').split(' '); return n.startsWith('미니 ') ? '미니 챔피언' : w[w.length - 1]; };
 
@@ -186,8 +187,9 @@
 
   /* ---------- end of game, as in the recording (75:00) ---------- */
   let detail = null;
+  const unit = u => { const c = TL.data.champ(u.champ); return `<span class="eu cost-${c?.cost || 1}" title="${esc(TL.data.name(c))}"><em>${'★'.repeat(u.star || 1)}</em><img src="${TL.img.champ(u.champ) || ''}" alt=""><u>${(u.items || []).slice(0, 3).map(x => `<img src="${TL.img.item(x) || ''}" alt="">`).join('')}</u></span>`; };
   function eog(s, rows, tactName) {
-    const e = s.rankedSession?.result, rk = e ? TL.views.ranked.rankAt(e.afterIndex) : null, max = Math.max(1, ...Object.values(s.dmg || {}).map(d => d.d)), gain = s.tour, unit = u => { const c = TL.data.champ(u.champ); return `<span class="eu cost-${c?.cost || 1}" title="${esc(TL.data.name(c))}"><em>${'★'.repeat(u.star || 1)}</em><img src="${TL.img.champ(u.champ) || ''}" alt=""><u>${(u.items || []).slice(0, 3).map(x => `<img src="${TL.img.item(x) || ''}" alt="">`).join('')}</u></span>`; };
+    const e = s.rankedSession?.result, rk = e ? TL.views.ranked.rankAt(e.afterIndex) : null, max = Math.max(1, ...Object.values(s.dmg || {}).map(d => d.d)), gain = s.tour;
     return `<div class="ig-end cl cl-eog"><div class="cl-s"><div class="lb-bg"></div><i class="eg-dim"></i><header class="eg-top">${back(s.rankedSession ? '랭크 게임' : '일반', 'egHome')}<b>${s.placement}위</b></header>
       <ol>${rows.map((r, i) => { const l = (r.board || []).slice().sort((a, b) => (b.star || 1) * 10 + (b.items?.length || 0) - (a.star || 1) * 10 - (a.items?.length || 0)); return `<li class="p${i + 1} ${r.me ? 'me' : ''}" style="--d:${i * .07}s"><i class="eg-pl"></i>${i < 4 ? `<img class="eg-n" src="${SH}textures/topranking/t_eog_placenumber${i + 1}.png" alt="${i + 1}">` : `<b class="eg-n">${i + 1}</b>`}<span class="eg-art"><img src="${art(TL.tactician.use(r.tac))}" alt=""></span><img class="eg-pic" src="${r.pic}" alt=""><span class="eg-nm"><b>${esc(r.name)}</b><small>${esc(tactName(r.tac))}</small></span><button type="button" class="eg-tr" data-eg="${i}" title="시너지와 증강 보기" aria-label="${esc(r.name)}의 시너지와 증강">${icon('t_icon_traits')}</button><span class="eg-us">${l.slice(0, 9).map(unit).join('')}</span>${l.length > 9 ? `<span class="eg-more">+${l.length - 9}</span>` : ''}</li>`; }).join('')}</ol>
       <aside>${e ? `<div class="eg-lp"><small>${e.provisional ? `배치 ${TL.views.ranked._api.profile().placementsPlayed}/5` : (e.lpDelta > 0 ? '+' : '') + e.lpDelta + ' LP'}</small><b>${e.provisional ? '배치 중' : e.afterLP.toLocaleString() + ' LP'}</b></div>${e.provisional ? '' : `<img class="eg-cr" src="${rankPic(rk.tier)}" alt=""><span class="eg-tier">${TL.views.ranked.rankLabel(e.afterIndex)}</span>`}` : ''}
@@ -209,6 +211,6 @@
   Object.assign(TL.views, { home: V, lobby: W, loadout: X, leaders: Y });
   // Every picture and font of these screens, for a game without internet (js/preload.js)
   const ART = Object.entries({'mode_frontend/content/queues/textures/cards':'t_modeselect_normal_banner t_modeselect_ranked_banner','mode_frontend/content/queues/textures/icons':'t_modeselect_normal_icon t_modeselect_ranked_icon','ui_19/content/journal/spine/textures':'set19_journal_plant set19_journal_radio','ui_19/content/journal/textures/proppieces':'ekkotimewinder_charm_back ekkotimewinder_charm_middle ekkotimewinder_charm_top set19_journal_areadlights-a','ui_19/content/journal/textures/stickers':'t_stickercolor t_tasksticker1_unfinished t_tasksticker2_unfinished t_tasksticker3_unfinished','ui_19/content/journal/textures':'t_backgroundledjournal19 t_encore19_icon t_grouptask19_icon t_journalgroup19_icon t_journalintromodalhub19 t_mainact19_icon t_milestonetrackpipclaimed t_milestonetrackpipunclaimed t_opener19_icon t_poldaroidjournal19 t_rewarditemframe t_set19_journal_bottom t_set19_journal_rightmemory t_set19_journal_tickets t_set19_journal_top t_tilebackgroundjournal19 t_traitframejournal19','ui_19/content/journal/textures/tabs':'t_tabaugments t_tabchamps t_tabclosebutton t_tabtraits','ui_19/content/journal/textures/tamagotchi/pixelartporo':'t_pixelartporo_flipbook','ui_19/content/journal/textures/tamagotchi':'t_tamagotchi_frame','ui_19/content/journal/textures/tapes':'t_tapecost1_catalogue t_tapecost2_catalogue t_tapecost3_catalogue t_tapecost4_catalogue t_tapecost5_catalogue t_tapecost6_catalogue','ui_19/content/set19playflow/textures':'t_keyart19_background','ui_19/content/store/textures/ionicspark/set19is_eventtab_cards/cards':'t_exaltedionicspark_gwen-art t_ionicspark_aurora-art t_ionicspark_briar-art','ui_home/content/textures/background':'t_musicbars_set19','ui_home/content/widgets/moments/s19_ionicspark_homehub/textures':'t_s19_is_hh_bg_nightcity_v02 t_s19_is_hh_bg_nightcity_vignette_v02 t_set19is_sticker_logo_light','ui_lobbies_shared/content/textures/pedestal_textures':'t_guest_platform','ui_lobbies_shared/content/textures':'t_afkcheck_modal_timer_flare t_readycheckbutton_disabled t_readycheckbutton_hover t_readycheckbutton_normal t_readycheckbutton_pressed','ui_menu/content/textures':'t_icon_missions t_icon_planner t_icon_profile t_icon_settings','ui_shared/content/fonts/beaufort/font_beaufort':'beaufortforlol-bold.otf','ui_shared/content/fonts/ko_kr':'rixsgo_pro_bold.otf rixsgo_pro_medium.otf','ui_shared/content/fonts/spiegel/font_spiegel':'spiegel_bold.otf spiegel_regular.otf','ui_shared/content/textures/icons':'t_backpack_icon t_crown_icon t_filter_icon t_icon_addfriend t_icon_augmentcard t_icon_champs t_icon_checkmark t_icon_chevrondown t_icon_copy t_icon_dots t_icon_eye t_icon_hyperlink t_icon_plus t_icon_swords t_icon_tactician t_icon_traits t_icon_unlocked t_icon_x t_menu_icon t_search_icon t_simplearrow_right_icon t_trophy_icon','ui_shared/content/textures':'t_readycheck_ticks','ui_shared/content/widgets/buttons/button_play/textures':'t_tft_logo'}).flatMap(([dir, l]) => l.split(' ').map(f => G + dir + '/' + f + (f.endsWith('.otf') ? '' : '.png')));
-  TL.client = { ART, G, JOUR, SH, IC, icon, playBtn, back, brown, round, bar, screen, sheet, closeSheet, on, fit, modes, lobby, rankPic, eog, eogWire, account, state: L,
-    enter(name, from) { document.body.classList.toggle('cl-on', !!TL.views[name]?.client); if (from !== name) { closeSheet(); TL.views[from]?.leave?.(); shown = null; } if (name === 'loadout' && from !== 'loadout') { C.from = from === 'lobby' ? 'lobby' : 'home'; C.pick = null; } badge(); } };
+  TL.client = { art, unit, rankNow, show: v => { shown = v; fit(); wireBar(v); }, ART, G, JOUR, SH, IC, icon, playBtn, back, brown, round, bar, screen, sheet, closeSheet, on, fit, modes, lobby, rankPic, eog, eogWire, account, state: L,
+    enter(name, from) { document.body.classList.toggle('cl-on', !!TL.views[name]?.client); if (from !== name) { closeSheet(); TL.views[from]?.leave?.(); shown = null; } if (name === 'loadout' && from !== 'loadout') { C.from = from === 'lobby' ? 'lobby' : 'home'; C.pick = null; } if (name === 'history' && from !== 'history') TL.history.enter(from); badge(); } };
 })(window.TL);

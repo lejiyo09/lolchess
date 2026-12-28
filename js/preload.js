@@ -46,7 +46,7 @@
     { const m = TL.cdragonModel('meep'); add(m.base + m.skn, m.base + m.map, TL.img.item(TL.HORN), TL.img.INSTRUMENT); }
     (TL.data.items() || []).forEach(i => add(TL.img.item(i.id))); (TL.data.augs?.() || []).forEach(a => add(TL.img.aug(a.id)));
     { const m = !TL.models.file('champions', 'nidalee-cougar') && TL.cdragonModel('nidalee-cougar'); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); }
-    add(...(TL.client?.ART || []), ...(TL.tour?.art(all) || []), ...(all ? TL.tactician.list() : [TL.tactician.mine()]).map(id => TL.img.tactician(id)));
+    add(...(TL.client?.ART || []), ...(TL.history?.ART || []), ...(TL.tour?.art(all) || []), ...(all ? TL.tactician.list() : [TL.tactician.mine()]).map(id => TL.img.tactician(id)));
     add(TL.img.TACICON, TL.tactician.face(), TL.img.tactician('1'), ...TL.tactician.list().map(TL.tactician.face), ...(TL.abilityFx?.ART || []), ...(TL.traitFx?.STAR_ART || []), ...(TL.mixer?.ART || []), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art(), ...(TL.arenaCast?.ART || []), ...(TL.vfx?.art?.() || []), ...(TL.traitOn?.ART || []));
     for (const st of ['current', 'upcoming', 'defeat', 'victory']) { ['minions', 'krugs', 'wolves', 'raptors', 'dragon', 'elder', 'herald', 'swords'].forEach(n => add(`${UX}stageicons/${n}${st}.png`));
       add(`${UX}stageicons/augment_${st === 'upcoming' ? 'up_coming' : st}.png`); if (st !== 'victory') add(`${UX}stageicons/draft${st}.png`); if (st !== 'defeat') add(`${UX}stageicons/encounter_${st}.png`); }
