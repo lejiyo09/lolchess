@@ -364,6 +364,9 @@
       all.push(u); SIDE[S].units.push(u); return u;
     }
     const stats = { P: mkStats(), E: mkStats() };
+    // Gold that drops during the fight: a coin jumps out of the champion at that moment (BV1jEC7zKEqk 20.3, BV1DLStzzEkU 31). by: the item it comes from
+    const coin = (u, n, by) => { const st = stats[u.side]; st.augGold += n; if (by) { st.itemGold = st.itemGold || {}; st.itemGold[by] = (st.itemGold[by] || 0) + n; } if (rec) ev.push(['g', u.id, n, by]); };
+    const executed = v => { if (rec) ev.push(['v', 'exec', v.id, { p: xy(v) }]); };
     const SIDE = { P: { tf: pT, units: P }, E: { tf: eT, units: Eb } };
     const trOf = (S, id) => SIDE[S].tf.find(x => x.id === id);
     const nums = str => (String(str || '').match(/\d+(?:\.\d+)?/g) || []).map(Number);
@@ -380,14 +383,14 @@
       if (hasIt(u, 'void-gauntlet')) { const L = foes(u).filter(v => dist(v, u) <= 4), v = u.maxHp * (0.3 + 0.025 * Math.floor(t)) / Math.max(1, L.length); L.forEach(e => hit(u, e, v, 'magic', true, true)); }
       all.forEach(v => { if (v.alive && v.pact === u) { v.pact = null; v.manaRegen += 10; v.ap += 40; } });
       const good = SIDE[u.side].units.find(a => a.augSpecials?.goodForSomething)?.augSpecials?.goodForSomething;
-      if (u.champ && !u.monster && !(u.items || []).length && good && Math.random() < (good.chance || 45) / 100) stats[u.side].augGold += good.gold || 1;
+      if (u.champ && !u.monster && !(u.items || []).length && good && Math.random() < (good.chance || 45) / 100) coin(u, good.gold || 1);
       if (u.champ === 'annie') { const mates = SIDE[u.side].units; const strongest = !mates.some(x => x !== u && x.champ === 'annie' && x.alive && x.star > u.star);
         if (strongest) mates.filter(x => x.alive && x.champ === 'tibbers' && x.atList).forEach(x => x.atList.forEach(a => { if (!a.done) { a.done = true; exec(x, a.ops, x.target); } })); }
-      if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) stats[src.side].mogulHp += 25; // contracted kills grant Dr. Mundo 25 permanent Health
+      if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) { stats[src.side].mogulHp += 25; const M = SIDE[src.side].units.find(x => x.alive && x.champ === 'dr-mundo' && !x.clone); if (M) { M.maxHp += 25; M.hp += 25; } } // contracted kills grant Dr. Mundo 25 permanent Health
       if (src && src !== u && src.side !== u.side) {
         const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++;
         if (src.goldKill && !u.monster && !u.clone && Math.random() * 100 < src.goldKill) st.mixGold += TL.mixer.goldAt(opts.stage || 4);
-        if (src.itsMeBaby) { src.itsMeKills++; if (src.itsMeKills % 5 === 0) st.augGold++; }
+        if (src.itsMeBaby) { src.itsMeKills++; if (src.itsMeKills % 5 === 0) coin(src, 1); }
         SIDE[src.side].units.filter(a => a.alive && a.augSpecials?.challengerGrace).forEach(a => refreshChallengerGrace(a, true));
         const orb = SIDE[src.side].units.find(a => a.augSpecials?.healingOrbs);
         if (orb) { const ally = SIDE[src.side].units.filter(a => a.alive && !a.monster).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (ally) heal(ally, orb.augSpecials.healingOrbs.heal || 250); }
@@ -587,14 +590,14 @@
       { const gb = iv(src, 'hextech-gunblade', 0.2, 0.4); if (gb) { const lo = allies(src).sort((a, b) => hpPct(a) - hpPct(b))[0]; if (lo) heal(lo, pre * gb); } }
       if (type === 'magic' && hasIt(src, 'wits-end')) heal(src, pre * 0.25);
       if (type === 'magic' && hasIt(src, 'blighting-jewel') && !(sub && dst.st.blight > t)) { dst.st.blight = t + 0.5; if (dst.mr > 0) dst.mr = Math.max(0, dst.mr - 2); else gainMana(src, 2); }
-      if (hasIt(dst, 'moguls-mail') && (dst.st.mogul || 0) < 35) { dst.st.mogul = (dst.st.mogul || 0) + 1; dst.armor++; dst.mr++; dst.maxHp += 3; dst.hp += 3; if (dst.st.mogul === 35) { dst.st.mogulAt = t; if (!dst.clone) stats[dst.side].augGold++; } }
-      if (dst.hp > 0 && dst.hp < dst.maxHp * 0.12 && hasIt(src, 'gold-collector') && src.side !== dst.side) { if (dst.champ && !dst.monster && !src.clone && Math.random() < 0.25) stats[src.side].augGold++; dst.revive = null; dst.hp = 0; }
+      if (hasIt(dst, 'moguls-mail') && (dst.st.mogul || 0) < 35) { dst.st.mogul = (dst.st.mogul || 0) + 1; dst.armor++; dst.mr++; dst.maxHp += 3; dst.hp += 3; if (dst.st.mogul === 35) { dst.st.mogulAt = t; if (!dst.clone) coin(dst, 1, 'moguls-mail'); } }
+      if (dst.hp > 0 && dst.hp < dst.maxHp * 0.12 && hasIt(src, 'gold-collector') && src.side !== dst.side) { executed(dst); if (dst.champ && !dst.monster && !src.clone && Math.random() < 0.25) coin(src, 1, 'gold-collector'); dst.revive = null; dst.hp = 0; }
       if (dst.role === 'Tank') gainMana(dst, Math.min(42.5, raw * 0.01 + pre * 0.03));
       if (!sub) { onHitFx(src, dst); titanStack(dst); if (crit && iv(src, 'strikers-flail', 1, 1)) src.st.flail = (src.st.flail || []).filter(x => x > t).concat(t + 5).slice(-4); }
       const bv = iv(dst, 'bramble-vest', 100, 200); if (!isAbility && bv && !(dst.st.bramble > t)) { dst.st.bramble = t + 2; foes(dst).filter(v => dist(v, dst) <= 1).forEach(v => hit(dst, v, bv, 'magic', true, true)); }
       if (rec && (isAbility || crit)) ev.push(['d', dst.id, Math.round(raw), crit ? 1 : 0, isAbility ? 1 : 0, type[0]]);
       let ghoulAt = null;
-      if (dst.hp > 0 && dst.hp < dst.maxHp * 0.1 && SIDE[src.side].penta && SIDE[src.side].penta.left > 0 && src.side !== dst.side && !dst.summon) { SIDE[src.side].penta.left--; dst.revive = null; dst.hp = 0; ghoulAt = { r: dst.r, c: dst.c, maxHp: dst.maxHp, ad: dst.ad }; } // Pentakill: the first N enemies below 10% Health are executed and summon an allied ghoul in their place
+      if (dst.hp > 0 && dst.hp < dst.maxHp * 0.1 && SIDE[src.side].penta && SIDE[src.side].penta.left > 0 && src.side !== dst.side && !dst.summon) { SIDE[src.side].penta.left--; executed(dst); dst.revive = null; dst.hp = 0; ghoulAt = { r: dst.r, c: dst.c, maxHp: dst.maxHp, ad: dst.ad }; } // Pentakill: the first N enemies below 10% Health are executed and summon an allied ghoul in their place
       if (src.kaynShadow && !sub && dst.alive) hit(src, dst, raw * 0.35, 'magic', isAbility, true); // Kayn Bias: Shadow Assassin deals 35% bonus magic damage
       if (dst.hp <= 0) { const over = -dst.hp; kill(dst, src);
         if (!dst.alive && src.side !== dst.side) {
@@ -798,7 +801,7 @@
           case 'paint': { const P = SIDE[u.side].paint = SIDE[u.side].paint || { units: new Set(), hexes: new Set() }; const a = u.aim; if (!a) break; const L = inLine(u, null, 12, LINE_W), end = L.length ? rel(a, L[L.length - 1]).d : 1; L.forEach(v => P.units.add(v.id)); const hs = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) { const q = rel(a, { r, c }); if (q.d > -0.3 && q.d <= end + 0.5 && q.w <= 0.5) { P.hexes.add(r * 7 + c); hs.push(xy({ r, c })); } } fx('paint', u, { pts: hs }); break; }
           case 'refund': if (pick(u, T, o.sel).length <= o.max || (u.st.rowHit != null && u.st.rowHit <= o.max)) { u.mana = Math.min(u.maxMana * 2, u.mana + o.v); } break;
           case 'count': u.st.rowHit = pick(u, T, o.sel).length; break;
-          case 'gold': stats[u.side].augGold += o.v; break;
+          case 'gold': coin(u, o.v); break;
           case 'refreshAs': if ((u.atList || []).some(x => x.done)) { (u.temps || []).filter(x => x.key === 'asB' && x.decay).forEach(x => { u.asB += x.v - x.cur; x.cur = x.v; x.until = t + x.dur; }); if (!(u.temps || []).some(x => x.key === 'asB' && x.decay)) temp(u, 'asB', o.pct, o.dur, true); setAs(u); } break;
           /* Zeri: she stays on her hex; a shade of her shoots from the rim of the arena, each time from another side, through the target and a little further (Riot's own video of the Goth trait, NCaLi3NL4Cw) */
           case 'rim': { const V = T?.alive ? T : foes(u)[0]; if (V) fx('rim', u, { to: V.id, q: xy(V), n: ROUND, pts: ROUND.map(i => RIM[i]).map(([x, y]) => u.side === 'P' ? [x, y] : [+(6.5 - x).toFixed(2), +(6.06 - y).toFixed(2)]), g: o.g, w: o.w }); break; }
@@ -840,7 +843,7 @@
           case 'taunt': pick(u, T, o.sel).forEach(v => { v.target = u; }); break;
           case 'mana': u.mana = Math.min(u.maxMana * 2 || 999, u.mana + (o.flat ? o.n : NV(u, o.n, true))); break;
           case 'tumble': if (u.tumble && t - u.tumble.cd >= 4) tumble(u); break;
-          case 'execute': { const p = NV(u, o.n); [...(T ? [T] : []), ...pick(u, T, 'xO')].filter(v => v.alive && hpPct(v) * 100 < p).forEach(v => { v.revive = null; v.hp = 0; kill(v, u); }); break; }
+          case 'execute': { const p = NV(u, o.n); [...(T ? [T] : []), ...pick(u, T, 'xO')].filter(v => v.alive && hpPct(v) * 100 < p).forEach(v => { v.revive = null; v.hp = 0; kill(v, u); }); break; } // Pyke has his own cross
           case 'first': exec(u, u.st.casts === 1 ? o.a : o.b, T); break;
           case 'alt': exec(u, o.list[(u.st.casts - 1) % o.list.length], T); break;
           case 'every': { const hitK = u.st.casts % o.k === 0 && !(o.once && u.st['once' + o.k]); if (hitK && o.once) u.st['once' + o.k] = true; exec(u, hitK ? o.a : o.b, T); break; }
@@ -985,7 +988,7 @@
       if (u.st.lich && tg.alive) { u.st.lich = false; hit(u, tg, [175, 175, 275, 375, 475, 575][TL.clamp((opts.stage || 4) - 1, 0, 5)], 'magic', false, true); }
       if (hasIt(u, 'statikk-shiv') && u.st.atk % 3 === 0) foes(u).sort((a, b) => dist(a, tg) - dist(b, tg)).slice(0, 6).forEach(v => hit(u, v, 15 + 0.35 * u.ap, 'magic', false, true));
       if (hasIt(u, 'silvermere-dawn') && tg.alive && !unstoppable(tg)) { tg.stun = Math.max(tg.stun, 0.8 * otCut()); if (rec) ev.push(['s', tg.id]); zap(u, tg); }
-      if (hasIt(u, 'gamblers-blade') && !u.clone && Math.random() < 0.06) stats[u.side].augGold++;
+      if (hasIt(u, 'gamblers-blade') && !u.clone && Math.random() < 0.06) coin(u, 1, 'gamblers-blade');
       titanStack(u);
       if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? 1 : 0, ...(u.champ === 'draven' ? [flight(u, dist(u, tg))] : [])]);
     }
@@ -1094,7 +1097,7 @@
       if (u.st.zane >= t - 1 && u.st.zaneN !== 5) { u.st.zaneN = (u.st.zaneN || 0) + 1; gainMana(u, 22); }
       if (u.pain) u.pain = u.pain.filter(x => { u.hp = Math.max(1, u.hp - x.v); return --x.k > 0; });
       if (hasIt(u, 'hellfire-hatchet')) { const v = 150 * (1 - hpPct(u)); u.asB += v - (u.st.hatchet || 0); u.st.hatchet = v; setAs(u); }
-      if (hasIt(u, 'moguls-mail') && u.st.mogulAt != null && !u.clone && t - u.st.mogulAt >= 11) { u.st.mogulAt += 11; stats[u.side].augGold++; }
+      if (hasIt(u, 'moguls-mail') && u.st.mogulAt != null && !u.clone && t - u.st.mogulAt >= 11) { u.st.mogulAt += 11; coin(u, 1, 'moguls-mail'); }
       if (sec === 22 && hasIt(u, 'talisman-of-ascension')) { u.hp += u.maxHp; u.maxHp *= 2; u.manaRegen += 12; u.amp += 120; }
     }
     // combat start effects (item text, champion passives)
@@ -1120,17 +1123,17 @@
     ['P', 'E'].forEach(S => { traitStart(S); kdaSongs(S, true); });
     all.forEach(u => { if (u.augSpecials?.challengerGrace) refreshChallengerGrace(u, false); });
     if (rec) snap(0);
-    /* Items put on during the fight: opts.equips = [{ t, pos, was, items }]. The fight is run again with the same seed, so everything up to t is what
+    /* Items put on during the fight: opts.equips = [{ t, pos, was, items, side, fx }]. The fight is run again with the same seed, so everything up to t is what
        the player saw; from then on the fighter has the stats and effects of the new items (an Emblem's trait counts from the next round). */
     const equips = (opts.equips || []).slice();
     function wear(q) {
-      const u = P.find(x => x.startPos === q.pos && !x.clone && x.champ), src = playerBoard.find(x => x.pos === q.pos); if (!u || !u.alive || !src) return;
-      const a = makeUnit({ ...src, items: q.was }, 'P', 0, pT, CL), b = makeUnit({ ...src, items: q.items }, 'P', 0, pT, CL), old = u.items;
+      const foe = q.side === 'E', S = foe ? 'E' : 'P', T = foe ? eT : pT, src = (foe ? enemyBoard : playerBoard).find(x => x.pos === q.pos), u = src && SIDE[S].units.find(x => x.startPos === q.pos && !x.clone && x.champ); if (!u || !u.alive) return;
+      const a = makeUnit({ ...src, items: q.was }, S, 0, T, CL); if (q.fx) src.fx = { ...src.fx, ...q.fx }; const b = makeUnit({ ...src, items: q.items }, S, 0, T, CL), old = u.items; if (q.fx) Object.assign(u.fx, q.fx);
       ['armor', 'mr', 'amp', 'ap', 'adp', 'asB', 'critDmg', 'vamp', 'manaRegen', 'manaOnAtk', 'asRamp', 'drBase0'].forEach(k => { u[k] = (u[k] || 0) + (b[k] || 0) - (a[k] || 0); });
       u.armor0 += b.armor - a.armor; u.mr0 += b.mr - a.mr; u.crit = Math.min(100, u.crit + b.crit - a.crit);
       const hp = b.maxHp - a.maxHp; u.maxHp += hp; u.hp = Math.max(1, u.hp + hp); if (u.maxMana) u.mana = Math.min(u.maxMana, u.mana + Math.max(0, b.mana - a.mana));
       u.precision = u.precision || b.precision; if (b.manaMult) u.manaMult = b.manaMult; u.items = b.items; Object.assign(u.flags, b.flags);
-      const fresh = id => b.items.includes(id) && !old.includes(id); if (fresh(TL.HORN)) horn(u, E);
+      const fresh = id => b.items.includes(id) && !old.includes(id); if (fresh(TL.HORN)) horn(u, foe ? P : Eb);
       if (fresh('crownguard') || fresh('prismatic-crownguard')) addShield(u, u.maxHp * iv(u, 'crownguard', 0.2, 0.3), 8);
       if (fresh('evenshroud') && t < 15) { u.armor += 15; u.mr += 15; } if (fresh('radiant-evenshroud') && t < 20) { u.armor += 50; u.mr += 50; }
       if (fresh('quicksilver')) u.unstop = t + 18; if (fresh('radiant-quicksilver')) u.unstop = t + 45; if (fresh('silvermere-dawn') || fresh('the-indomitable')) u.unstop = 999;

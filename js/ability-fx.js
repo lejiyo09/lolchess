@@ -428,7 +428,7 @@
       top.globalAlpha = 1; top.globalCompositeOperation = 'source-over'; } };
     const own2 = TL.abilityScenes?.({ low, top, G, lay, put, xyOf, circle, band, path, fill, spot, neon, pic, dx, ease, clamp, at, U, tail, base: DRAW, play: (id, part, o) => play(id, part, o), W3 }) || {}, drawn = (kind, u) => own2[U[u]?.champ]?.[kind] || DRAW[kind];
     prep(res.units.map(u => u.champ));
-    [...new Set(res.units.map(u => own2._warm?.(u.champ)).filter(Boolean))].forEach(make => { let n = 30; const go = () => { if (!stop && !make() && n--) setTimeout(later, 300); }, later = () => window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go(); later(); });
+    [...new Set(res.units.map(u => own2._warm?.(u.champ)).concat(own2._exec).filter(Boolean))].forEach(make => { let n = 30; const go = () => { if (!stop && !make() && n--) setTimeout(later, 300); }, later = () => window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go(); later(); });
     function theirs(e) { // true: the client's own system shows this event
       const u = e.u, ids = e.ids || (e.to ? [e.to] : []);
       if (e.kind === 'shot' && !e.sky) { const part = e.ba ? 'ba' : 'shot'; if (!system(u, part)) return false; const a = e.p, pos = q => { const b = xyOf(e.to); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; }, s = { pt: 0 }; e.sys = s;

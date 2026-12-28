@@ -173,7 +173,7 @@
   document.addEventListener('pointerover', e => { for (let n = e.target.closest?.('.ig [title]'); n; n = n.parentElement?.closest('.ig [title]')) { if (!n.getAttribute('aria-label')) n.setAttribute('aria-label', n.title); n.removeAttribute('title'); } }, true);
 
   function fly(n, o, now) { // out of the monster in an arc; the light beam a second after it has landed
-    const age = o.air ? now - (o.air - 550) : 9999; if (age > 1900) return; const a = cur.view.at(o.from[0], 60, o.from[1]), b = cur.view.at(o.at[0], 60, o.at[1]), k = cur.field.clientWidth / cur.view.crop.w;
+    const age = o.air ? now - (o.air - (o.fl || 550)) : 9999; if (age > 1350 + (o.fl || 550)) return; n.classList.toggle('far', !!o.fl); const a = cur.view.at(o.from[0], 60, o.from[1]), b = cur.view.at(o.at[0], 60, o.at[1]), k = cur.field.clientWidth / cur.view.crop.w;
     n.classList.add('new'); n.style.setProperty('--age', -age + 'ms'); n.style.setProperty('--fx', (a.x - b.x) * k + 'px'); n.style.setProperty('--fy', (a.y - b.y) * k + 'px');
   }
 
@@ -223,12 +223,12 @@
       const r = document.createElement('i'); r.className = 'ig-ring'; r.style.cssText = `left:${(a.x - b.x) / b.width * 100}%;top:${(a.y - b.y) / b.height * 100}%;width:${a.width / b.width * 100}%;height:${a.height / b.height * 100}%`; l.append(r);
     },
     orbs(list, open) {
-      arrivals(); shine(); openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
+      arrivals(); shine(); openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, fl: air[o.id]?.fl, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
       [...el.children].forEach(n => { if (!orbs.some(o => o.id === n.dataset.orb)) n.remove(); });
       orbs.forEach(o => { let n = orbNode(o.id); if (n) return seat(n, o.at); el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); n = el.lastElementChild; seat(n, o.at); fly(n, o, now); }); if (orbs.length && !walking) touch();
       el.onclick = e => { const o = orbs.find(x => x.id === e.target.closest('[data-orb]')?.dataset.orb); if (o) goTo(o.at); };
     },
-    orbDrop(o, from) { const now = performance.now(), x = { ...o, from, air: now + 550 }; orbs.push(x); const el = root?.querySelector('.ig-orbs'); if (!el || !cur || !document.querySelector('.ig:not(.ig-scout)')) return; el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); const n = orbNode(o.id); seat(n, o.at); fly(n, x, now); setTimeout(() => { if (!walking) touch(); }, 600); },
+    orbDrop(o, from, fl) { const now = performance.now(), x = { ...o, from, fl, air: now + (fl || 550) }; /* fl: how long it is in the air */ orbs.push(x); const el = root?.querySelector('.ig-orbs'); if (!el || !cur || !document.querySelector('.ig:not(.ig-scout)')) return; el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); const n = orbNode(o.id); seat(n, o.at); fly(n, x, now); setTimeout(() => { if (!walking) touch(); }, (fl || 550) + 50); },
     /* The player's own fighters take items: dropped on them. Closest one under the pointer. */
     /* Items taken off a champion fly together into the inventory. box: where the champion stood */
     takeOff(box, ids) { const now = performance.now(), r = { left: box.left + box.width / 2, top: box.top + box.height * .3 }; ids.forEach((v, k) => { const sel = `.hud-inv [data-item="${v}"]`, f = { sel, n: 0, at: now + 380 + k * 25 }; fresh.push(f); fresh.forEach(x => { if (x !== f && x.sel === sel) x.n++; }); flyIn(f, r, TL.ui.item(v), k * 25); }); arrivals(); },
@@ -302,7 +302,7 @@
     /* One treasure over its stone cup per 10 gold (at most 5): the client's own model, drawn for each cup with the game camera.
        Corner of each picture on the 1920×1080 screen: mine from the bottom up, the opponent's from the top down. */
     canEmote: () => !!(cur && root?.isConnected || TL.concert.me),
-    emoteWheel() { const b = root.getBoundingClientRect(); TL.tactician.emotes(root, [TL.clamp(mouse[0] - b.left, 130, b.width - 130), TL.clamp(mouse[1] - b.top, 110, b.height - 110)], name => { if (TL.concert.me) TL.concert.act(name); else { TAC.me.to = null; TL.tacMoved?.(name); TAC.me.angle = .35; cur?.d3?.put('tac:me', { at: TAC.me.at, angle: .35 }); cur?.d3?.act('tac:me', name); } }); },
+    emoteWheel() { const b = root.getBoundingClientRect(); TL.tactician.emotes(root, [TL.clamp(mouse[0] - b.left, 130, b.width - 130), TL.clamp(mouse[1] - b.top, 110, b.height - 110)], name => { if (TL.concert.me) TL.concert.act(name); else { TAC.me.to = null; TL.tacMoved?.(name); /* it goes on looking where it looked */ cur?.d3?.put('tac:me', { at: TAC.me.at, angle: TAC.me.angle }); cur?.d3?.act('tac:me', name); } }); },
     gold(view, mine, theirs) {
       const G = view.arena.gold;
       const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = G[away ? 'theirs' : 'mine'][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${G.w * 100 / c.w}%;height:${G.h * 100 / c.h}%;background-image:url(${G.sheet});background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');

@@ -288,7 +288,7 @@
   function useCons(type, uid) {
     const s = S(); const u = findU(uid); if (!u) return; const c = TL.data.champ(u.champ);
     if (!(s.cons[type] > 0)) return;
-    if (boardLocked() && s.board.includes(u)) return lockMsg();
+    if (boardLocked() && s.board.includes(u) && !['contract', 'bias'].includes(type)) return lockMsg(); // these two alone do not say "cannot be used on champions in combat"
     if (useSet19Cons(type, u)) { if (type === 'bias') syncHeartsteelBias(); TL.save(); render(); if (type === 'bias' && u.bias) TL.ingame.home(TL.$('.ig-home'), false)?.d3?.flair?.(uid, /bias/i); return; } // the client's own clip of a member that becomes the Bias
     if (type === 'masterwork') { // game text: "choose a Radiant version of that champion's craftable completed items. Upgrade the item you choose to its Radiant equivalent and unequip it."
       const shiny = [...new Set((u.items || []).map(radiantOf).filter(Boolean))]; if (!shiny.length) return TL.toast('찬란하게 바꿀 완성 아이템이 없는 챔피언이야.', 'err');
@@ -751,7 +751,7 @@
   function battleTrack(res, side) { // pull the player's side counters out of a battle result
     if (!res || !res.stats) return null; const st = res.stats[side] || {}; const mine = res.units.filter(u => u.side === side && !u.monster && !u.clone);
     return { hyperCasts: st.hyperCasts || 0, hyperKills: st.hyperKills || 0, captSec: st.captSec || 0, cheers: st.cheers || 0, dmg: TL.sum(mine.map(u => u.dealt)), mgrGold: st.mgrGold || 0, beachCosts: st.beachCosts || [], captJoin: st.captJoin || [],
-      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, augGold: st.augGold || 0, mixGold: st.mixGold || 0, physicalDamage: st.physicalDamage || 0, manaSpent: st.manaSpent || 0, swiftstrikerAttacks: st.swiftstrikerAttacks || 0, itsMeKills: mine.find(u => u.startPos === 27)?.itsMeKills || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken, startPos: u.startPos, ...(u.takedowns ? { td: u.takedowns } : {}), ...(u.champ === 'illaoi' ? { casts: u.casts || 0 } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.permAp ? { ap: u.permAp } : {}) })) };
+      tdKills: st.tdKills || 0, inspire: st.inspire || 0, mogulHp: st.mogulHp || 0, augGold: st.augGold || 0, itemGold: st.itemGold || null, mixGold: st.mixGold || 0, physicalDamage: st.physicalDamage || 0, manaSpent: st.manaSpent || 0, swiftstrikerAttacks: st.swiftstrikerAttacks || 0, itsMeKills: mine.find(u => u.startPos === 27)?.itsMeKills || 0, units: mine.map(u => ({ champ: u.champ, star: u.star, kills: u.kills || 0, dealt: u.dealt, taken: u.taken, startPos: u.startPos, ...(u.takedowns ? { td: u.takedowns } : {}), ...(u.champ === 'illaoi' ? { casts: u.casts || 0 } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.permAp ? { ap: u.permAp } : {}) })) };
   }
   function freestyle(n, star) { // Akali (True Damage), after every 4 takedowns: A-Side 2/3/20 gold, B-Side 1/1/10 Player Health
     const s = S(); if (!(n > 0)) return; const b = (s.tdSide || 'A') === 'B', v = n * ((b ? [1, 1, 10] : [2, 3, 20])[star - 1] || (b ? 10 : 20));
@@ -827,7 +827,7 @@
     if (b.mgrGold) { s.gold += b.mgrGold; log(`매니저: 스포트라이트 골드 +${b.mgrGold}G`, 'gold'); }
     if (b.mixGold && playerCombat) { s.gold += b.mixGold; log(`일류 비트 믹서: 처치 골드 +${b.mixGold}G`, 'gold'); }
     s.mixUsed = mixState()?.mix || null;
-    if (b.augGold) { s.gold += b.augGold; log(`전투 증강 보상: +${b.augGold}G`, 'gold'); }
+    if (b.augGold) { log(`전투 중 얻은 골드: +${b.augGold}G`, 'gold'); s.gold += Math.max(0, b.augGold - (b.laid || 0)); } /* what was not seen to drop (a skipped fight) */ Object.entries(b.itemGold || {}).forEach(([k, n]) => { (T.itemGold ||= {})[k] = (T.itemGold[k] || 0) + n; });
     if (Number.isFinite(b.itsMeKills)) T.itsMeKills = b.itsMeKills;
     b.captJoin.forEach(id => { const f = benchFree(); if (f >= 0 && TL.data.champ(id) && TL.data.champ(id).cost <= 5) { s.bench[f] = { id: TL.uid('u'), champ: id, star: 1, items: [] }; log(`클래식: 매혹된 ${TL.data.name(TL.data.champ(id))}이(가) 대기석에 합류 (15%)`, 'buy'); } });
     if (s.level >= 7 && s.gold >= 85) T.pyke = true;
@@ -1280,7 +1280,7 @@
   function useSet19Cons(type, u) { // returns true when handled
     const s = S(); const c = TL.data.champ(u.champ); const nm = TL.data.name(c);
     const memb = n => c.traits.includes(n) || (u.items || []).some(i => TL.data.item(i)?.grantsTrait === n);
-    if (type === 'contract') { if (!s.board.includes(u)) return TL.toast('보드의 챔피언에게만 계약할 수 있어 (대기석으로 가면 반환).', 'err'), true; if (u.contract) return TL.toast('이미 계약된 챔피언이야.', 'err'), true; u.contract = true; s.cons.contract--; log(`음반 계약: ${nm} → 피해 증폭 5% · 처치 시 문도 영구 체력 25`, 'item'); return true; }
+    if (type === 'contract') { if (!s.board.includes(u)) return TL.toast('보드의 챔피언에게만 계약할 수 있어 (대기석으로 가면 반환).', 'err'), true; if (u.contract) return TL.toast('이미 계약된 챔피언이야.', 'err'), true; u.contract = true; s.cons.contract--; if (boardLocked()) wearNow(u, u.items || [], { contract: true }); log(`음반 계약: ${nm} → 피해 증폭 5% · 처치 시 문도 영구 체력 25`, 'item'); return true; }
     if (type === 'bias') { if (!s.board.includes(u)) return TL.toast('보드에 배치한 하트스틸 챔피언만 최애로 지정할 수 있어.', 'err'), true; if (!memb('Heartsteel') && !memb('HEARTSTEEL')) return TL.toast('하트스틸 챔피언에게만 쓸 수 있어.', 'err'), true; if (!(s.cons.bias > 0)) return TL.toast('하트스틸 3명 이상을 배치해야 최애를 지정할 수 있어.', 'err'), true;
       if (u.bias) { u.bias = false; log(`최애 해제: ${nm}`, 'item'); syncHeartsteelBias(); return true; } const cur = s.board.filter(x => x.bias && heartsteelMember(x)).length; if (cur >= (s.cons.bias || 0)) return TL.toast(`최애는 ${s.cons.bias}명까지 지정할 수 있어. 기존 최애를 먼저 해제해.`, 'err'), true; u.bias = true; log(`최애 지정: ${nm} (스킬 강화)`, 'item'); return true; }
     if (type === 'scrollBeast' || type === 'scrollPrayer') { if (!memb('Gu Feng')) return TL.toast('고풍 챔피언만 두루마리를 장착할 수 있어.', 'err'), true; u.scroll = type === 'scrollBeast' ? 'beast' : 'prayer'; s.cons[type]--;
@@ -2054,31 +2054,33 @@
     for (let r = s.round; r <= E.roundsInStage(s.stage); r++) if (E.roundType(s.stage, r) === 'pvp') return true;
     return false;
   }
+  /* Who meets whom. In a recorded Set 19 game with all eight alive (2-2 to 5-5, 18 fights) nobody came back before three others had been fought, also across two stages. With three left the one
+     with the most Health always gets a copy of a board and the other two fight each other (LoL Wiki). How the three shrink as people drop out is not published: the app takes 2 with six or seven, 1 with four or five (model).
+     met: id → the last opponents, the latest at the end → [[a, b, b is a copy]] */
+  const banned = n => n >= 8 ? 3 : n >= 6 ? 2 : n >= 4 ? 1 : 0;
+  function pairUp(ids, met, hp) {
+    const ban = banned(ids.length), late = (a, b) => { const l = (met[a] || []).slice(-ban || 99), i = ban ? l.lastIndexOf(b) : -1; return i < 0 ? 0 : 10 ** (i + 3 - l.length); }, top = ids.length === 3 ? ids.slice().sort((a, b) => hp(b) - hp(a))[0] : null;
+    let best = null, low = Infinity;
+    for (let k = 0; k < 400 && low; k++) { let o = TL.shuffle(ids); if (top != null) o = [...o.filter(x => x !== top), top]; let sum = 0; const l = []; for (let i = 0; i + 1 < o.length; i += 2) { l.push([o[i], o[i + 1], false]); sum += late(o[i], o[i + 1]) + late(o[i + 1], o[i]); }
+      if (o.length % 2 && o.length > 1) { const a = o[o.length - 1], b = TL.shuffle(o.slice(0, -1)).sort((x, y) => late(a, x) - late(a, y))[0]; l.push([a, b, true]); sum += late(a, b); }
+      if (sum < low) { low = sum; best = l; } }
+    return best || [];
+  }
+  const meet = (met, l) => { l.forEach(([a, b, copy]) => { met[a] = [...(met[a] || []), b].slice(-4); if (!copy) met[b] = [...(met[b] || []), a].slice(-4); }); return met; };
+  const metNow = () => { const s = S(); return s.met ||= { me: (s.lastOpps || []).slice(-3) }; };
   function possibleOpponents() {
     const s = S(); if (!s || !s.bots || s.phase === 'combat' || s.phase === 'over' || !pvpAheadThisStage()) return [];
-    const faced = new Set();
-    (s.history || []).forEach(h => {
-      if (+String(h.r || '').split('-')[0] !== s.stage) return;
-      if (Number.isInteger(h.oppIndex)) faced.add(h.oppIndex);
-      else if (h.vs) s.bots.forEach((b, i) => { if (b.name === h.vs) faced.add(i); });
-    });
-    const alive = s.bots.map((b, i) => ({ b, i })).filter(x => x.b.alive);
-    const unseen = alive.filter(x => !faced.has(x.i)).map(x => x.i);
-    if (unseen.length) return unseen;
-    // In a small lobby, a rematch can become unavoidable even before the stage ends.
-    const recent = new Set((s.lastOpps || []).slice(-Math.min(3, Math.max(0, alive.length - 1))));
-    const fallback = alive.filter(x => !recent.has(x.i)).map(x => x.i);
-    return fallback.length ? fallback : alive.map(x => x.i);
+    const alive = s.bots.map((b, i) => i).filter(i => s.bots[i].alive), n = banned(alive.length + 1), last = n ? (metNow().me || []).slice(-n) : [], free = alive.filter(i => !last.includes(i)); return free.length ? free : alive;
   }
-  function pickOpp() {
-    const candidates = possibleOpponents();
-    if (candidates.length) return TL.pick(candidates);
-    const alive = S().bots.map((b, i) => ({ b, i })).filter(x => x.b.alive);
-    if (!alive.length) return null;
-    const recent = new Set((S().lastOpps || []).slice(-Math.min(3, Math.max(0, alive.length - 1))));
-    const pool = alive.filter(x => !recent.has(x.i));
-    return TL.pick(pool.length ? pool : alive).i;
+  function pickOpp() { // the whole lobby is paired at once → the player's opponent
+    const s = S(), ids = ['me', ...s.bots.map((b, i) => i).filter(i => s.bots[i].alive)]; if (ids.length < 2) return null; const l = pairUp(ids, metNow(), i => i === 'me' ? s.hp : s.bots[i].hp), mine = l.find(p => p[0] === 'me' || p[1] === 'me' && !p[2]);
+    // the copy of the player's own board is not kept anywhere else: the odd one meets another player's
+    l.forEach(p => { if (p[2] && p[1] === 'me') p[1] = TL.pick(ids.filter(i => i !== 'me' && i !== p[0])) ?? 'me'; });
+    s.duo = { r: rid(), l }; return mine[0] === 'me' ? mine[1] : mine[0];
   }
+  const ghostNow = () => { const s = S(), p = s.duo?.r === rid() && s.duo.l.find(x => x[0] === 'me'); return !!(p && p[2]); };
+  const others = () => { const s = S(); if (s.duo?.r !== rid()) return null; const l = s.duo.l.filter(p => p[0] !== 'me' && (p[1] !== 'me' || p[2])), alive = s.bots.filter((b, i) => b.alive).length - (ghostNow() ? 0 : 1), ids = l.flatMap(p => p[2] ? [p[0]] : [p[0], p[1]]); // the pairs without the player
+    return ids.length === alive && ids.every(i => s.bots[i]?.alive) ? { idx: [...l.filter(p => !p[2]).flatMap(p => [p[0], p[1]]), ...l.filter(p => p[2]).map(p => p[0])], ghost: l.find(p => p[2])?.[1] } : null; };
   function pveBoard() {
     const s = S(); const st = s.stage; const scuttle = effOf().type === 'pve-bonus' && /scuttle/i.test(encOf()?.id || '');
     const n = st === 1 ? s.round : 3 + Math.min(2, Math.floor(st / 3));
@@ -2117,26 +2119,54 @@
     }, 350);
   }
   const replay = () => TL.battle.seeded(bout.seed, () => TL.battle.run(TL.clone(bout.mine), TL.clone(bout.theirs), { ...bout.opts, equips: bout.equips }));
-  function wearNow(u, was) { // → true when the fight on screen goes on with the item
-    const s = S(), pb = s.pendingBattle; if (s.phase !== 'combat' || !pb || pb.mp || !bout || bout.r !== rid() || !livePlayer || livePlayer.over()) return false;
+  /* → true when the fight on screen goes on with the item (or fx: a Record Contract). In multiplayer the host has the last word: it is told, works the fight out again and tells everybody (refit) */
+  TL.itemGold = id => { const s = S(); return s ? (s.trk?.itemGold?.[id] || 0) + (s.pendingBattle?.got?.[id] || 0) : null; }; // the number in the item's own text
+  function wearNow(u, was, fx) {
+    const s = S(), pb = s.pendingBattle; if (s.phase !== 'combat' || !pb || !liveRes || !livePlayer || livePlayer.over()) return false; const p = pb.mp ? myPair() : null; if (pb.mp ? !p : !bout || bout.r !== rid()) return false;
     const f = liveRes.units.find(x => x.side === 'P' && x.startPos === u.pos && x.champ && !x.clone); if (!f || livePlayer.nodes[f.id]?.classList.contains('dead')) return false;
-    bout.equips.push({ t: livePlayer.time() + 0.05, pos: u.pos, was, items: u.items.slice() });
-    const res = replay(), from = livePlayer.at(); res.shown = true; liveRes = res;
-    Object.assign(pb, { winner: res.winner, surv: res.survivors.E, time: res.time, trk: battleTrack(res, 'P') });
+    const q = { t: +(livePlayer.time() + 0.05).toFixed(2), pos: u.pos, was, items: (u.items || []).slice(), ...(fx ? { fx } : {}) };
+    if (p) { p.equips = [...(p.equips || []), { ...q, side: p.a === s.mp.seat ? 'P' : 'E' }]; TL.mp.send('host', { k: 'wear', r: rid(), seat: s.mp.seat, q }); return refit(p); }
+    bout.equips.push(q); const res = replay(); fitted(res);
     if (pb.kind === 'pvp') Object.assign(pb, { mySurv: res.survivors.P, botStats: res.stats?.E || null, botUnits: res.units.filter(x => x.side === 'E' && x.champ === 'malzahar').map(x => ({ side: x.side, champ: x.champ, dealt: x.dealt })) });
+    Object.assign(pb, { winner: res.winner, surv: res.survivors.E, time: res.time });
     if (s.timer && s.timer.key === phaseDur()?.key) { const sec = phaseDur().sec; s.timer.at += (sec - s.timer.sec) * 1000; s.timer.sec = sec; }
-    tellBout(); if (!livePlayer.swap(res)) { livePlayer.stop(); livePlayer = null; playFight(from); } // it brings units that were not there: build the stage again at this moment
-    return true;
+    tellBout(); return true;
+  }
+  function fitted(res) { // the same fight with another ending takes over on the screen
+    const from = livePlayer?.at() || 0; res.shown = true; liveRes = res; S().pendingBattle.trk = battleTrack(res, 'P');
+    if (livePlayer && !livePlayer.swap(res)) { livePlayer.stop(); livePlayer = null; if (scoutTarget == null) playFight(from); else render(); } // it brings units that were not there: build the stage again at this moment
+  }
+  const myPair = () => { const s = S(); return duels?.r === rid() && duels.pairs.find(q => q.a === s.mp.seat || q.b === s.mp.seat && !q.ghost); };
+  const pairRun = (p, rec) => { const at = x => duels.seats.find(y => y.seat === x), A = at(p.a), B = at(p.b); return [p.seed, A.board, B.board, { ...mpOpts(A, B), stage: duels.stage || S().stage, equips: p.equips || [], ...(rec ? {} : { record: false }) }]; };
+  function refit(p) { const s = S(), [seed, a, b, o] = pairRun(p, true), res = TL.battle.seeded(seed, () => TL.battle.run(TL.clone(a), TL.clone(b), TL.clone(o))); fitted(p.a === s.mp.seat ? res : TL.battle.flip(res)); return true; }
+  /* Host: somebody has put something on. The pair's fight is worked out again from the same seed, and what it did to the two is done over */
+  async function mpOnWear(m, from) {
+    const s = S(), x = s.mp.seats.find(y => y.seat === m.seat), q = m.q; if (!x || x.pid !== from || !duels || duels.r !== m.r || !q || !Number.isFinite(q.t) || !Array.isArray(q.items) || !Array.isArray(q.was)) return;
+    const D = duels, p = D.pairs.find(y => y.a === m.seat || y.b === m.seat && !y.ghost); if (!p || q.t >= p.time) return; const side = p.a === m.seat ? 'P' : 'E', mine = JSON.stringify({ ...q, side });
+    const l = p.told = [...(p.told || []), { ...q, side }].sort((a, b) => a.t - b.t); if (!(p.equips || []).some(e => JSON.stringify(e) === mine)) p.equips = l.slice(); // the host's own is in the list already
+    const [seed, a, b, o] = pairRun(p, false), res = await mpFight(seed, a, b, { ...o, equips: l }); if (S() !== s || !mpOn() || duels !== D || p.told !== l) return; // one more came in meanwhile: that run counts both
+    const base = E.stageDamage(D.stage || s.stage), seats = [], fix = (seat, win, left) => { const y = D.seats.find(z => z.seat === seat), hp = y.hp + (y.dmg || 0), dmg = win ? 0 : base + Math.max(1, left); seats.push({ seat, win, dmg, hp: hp - dmg, alive: hp - dmg > 0 }); };
+    fix(p.a, res.winner === 'P', res.survivors.E); if (!p.ghost) fix(p.b, res.winner === 'E', res.survivors.P);
+    const time = res.time, end = Math.max(...D.pairs.map(y => y === p ? time : y.time), 5), left = Math.round(D.go - Date.now() + (end * 1000 + 4000) * ((TL.data.rules().timers || {}).combatScale ?? 1)); if (hostSched?.r === m.r) hostSched.cap = Date.now() + left + 6000;
+    TL.mp.send('all', { k: 'refit', r: m.r, a: p.a, b: p.b, equips: l, winner: res.winner, sP: res.survivors.P, sE: res.survivors.E, time, seats, cms: left });
+  }
+  function mpOnRefit(m) {
+    const s = S(); if (!duels || duels.r !== m.r || !Array.isArray(m.equips)) return; const p = duels.pairs.find(y => y.a === m.a && y.b === m.b); if (!p) return;
+    const was = JSON.stringify(p.equips || []); Object.assign(p, { equips: m.equips, winner: m.winner, sP: m.sP, sE: m.sE, time: m.time }); const fix = l => (m.seats || []).forEach(x => { const y = l?.find(z => z.seat === x.seat); if (y) Object.assign(y, x); }); fix(duels.seats); if (s.mp.lastRes?.r === m.r && s.mp.lastRes.seats !== duels.seats) fix(s.mp.lastRes.seats); if (later && later.seats !== duels.seats) fix(later.seats);
+    const pb = s.pendingBattle; if (s.phase === 'combat' && pb?.mp && pb.r === m.r) s.mp.clock = { key: rid() + '|cmb|pvp', at: Date.now() + m.cms }; if (later) { clearTimeout(laterT); laterT = setTimeout(lateSeats, Math.max(0, m.cms - 1200)); }
+    if (p === myPair() && s.phase === 'combat' && pb?.mp && pb.r === m.r) {
+      const P = p.a === s.mp.seat, sw = w => P ? w : ({ P: 'E', E: 'P' }[w] || w); Object.assign(pb, { winner: sw(m.winner), surv: P ? m.sE : m.sP, mySurv: P ? m.sP : m.sE, time: m.time }); if (was !== JSON.stringify(p.equips)) refit(p); TL.save();
+    } else if (scoutTarget != null) redraw();
   }
   function playFight(from = 0) {
-    const pb = S().pendingBattle || {}; livePlayer = TL.battle.play(TL.$('#sArena'), liveRes, { from, hold: pb.go && { go: pb.go, kind: pb.kind === 'pve' ? 'pve' : pb.away ? 'away' : 'home' }, near: TL.ingame.isPortrait(), speed: TL.data.rules().timers?.combatSpeed || 1, onFrame: f => { dropOrbs(f); lookFrame(f); }, onMeter: n => { meterNow = n; paintMeter(); },
+    const pb = S().pendingBattle || {}; livePlayer = TL.battle.play(TL.$('#sArena'), liveRes, { from, hold: pb.go && { go: pb.go, kind: pb.kind === 'pve' ? 'pve' : pb.away ? 'away' : 'home' }, near: TL.ingame.isPortrait(), speed: TL.data.rules().timers?.combatSpeed || 1, onFrame: f => { dropOrbs(f); dropGold(f); lookFrame(f); }, onMeter: n => { meterNow = n; paintMeter(); },
       onEnd: skip => { meterNow = null; paintMeter(); TL.$('#sFightCard')?.remove(); if (!skip) damage(); } });
   }
   /* The fight is over: the winner's tactician and whoever still stands strike the loser's tactician; the Health on screen falls with every hit */
   function damage() {
     const s = S(), pb = s.pendingBattle; if (!pb || !liveRes || pb.boomed || pb.winner === 'P' && pb.kind === 'pve' || !['P', 'E'].includes(pb.winner)) return; pb.boomed = true;
     const won = pb.winner === 'P', last = liveRes.frames[liveRes.frames.length - 1], U = Object.fromEntries(liveRes.units.map(u => [u.id, u])), at = last.u.filter(u => u[6] && U[u[0]]?.side === pb.winner).map(u => homeView().centre(u[1], u[2]));
-    if (scoutTarget != null && !won) { scoutTarget = null; render(); } /* the player is called home for the blow */ const all = won ? E.stageDamage(s.stage) + Math.max(1, pb.mySurv || 1) : pb.kind === 'pve' ? E.stageDamage(s.stage) + pb.surv : pvpLossDamage(Math.max(1, pb.surv)), n = Math.min(at.length, Math.max(0, all - 1)), opp = pb.oppIndex ?? pb.opp, hp = won ? s.bots[opp]?.hp : s.hp; pb.last = hp <= all; if (pb.last && s.timer) s.timer.at = Math.max(s.timer.at, Date.now() + 5200); // the last hits, the fall, the grey field
+    if (scoutTarget != null && !won) { scoutTarget = null; render(); } /* the player is called home for the blow */ const all = won ? E.stageDamage(s.stage) + Math.max(1, pb.mySurv || 1) : pb.kind === 'pve' ? E.stageDamage(s.stage) + pb.surv : pvpLossDamage(Math.max(1, pb.surv)), n = Math.min(at.length, Math.max(0, all - 1)), opp = pb.oppIndex ?? pb.opp, hp = won ? pb.ghost ? Infinity /* a copy loses nothing */ : s.bots[opp]?.hp : s.hp; pb.last = hp <= all; if (pb.last && s.timer) s.timer.at = Math.max(s.timer.at, Date.now() + 5200); // the last hits, the fall, the grey field
     if (scoutTarget != null) return;
     TL.ingame.boom(won, at.slice(0, n), all - n, got => { const v = Math.max(0, hp - got), row = TL.$(won ? `[data-scout="${opp}"]` : '[data-scout-self]'); if (row && Number.isFinite(v)) { row.style.setProperty('--hp', TL.clamp(v / 100, 0, 1)); row.querySelector('.hp-hp').textContent = v; } const bar = TL.$(`[data-tac=${won ? 'op' : 'me'}] .ig-plate u`); if (bar && Number.isFinite(v)) bar.style.width = TL.clamp(v, 0, 100) + '%'; if (!won && v === 0) { pb.fell = true; const g = TL.$('.ig'); if (g && !g.classList.contains('fallen')) { g.classList.add('fallen'); setTimeout(() => { if (g.isConnected && S().phase === 'combat' && !g.querySelector('.el')) g.insertAdjacentHTML('beforeend', TL.hud.elimination(0)); }, 1900); } } /* out: the field loses its colour, the shop is gone */ }, pb.last ? Math.max(1, hp) : 0);
   }
@@ -2153,15 +2183,21 @@
     pb.drops.forEach(d => { if (d.done) return; const x = f.u.find(y => y[0] === d.u); if (!x || (d.at ? x[3] / U[d.u].maxHp * 100 > d.at : x[6])) return; d.done = true; layOrbs([d.k], homeView().centre(x[1], x[2]), last); });
   }
   const homeView = () => TL.arena.view(false);
+  /* Gold of an item or an ability: a coin jumps out of the champion the moment it is made and lies there until the tactician takes it. pb.laid: how much of the fight's gold has dropped */
+  function dropGold(f) {
+    const s = S(), pb = s.pendingBattle; if (!pb || !liveRes) return;
+    f.e.forEach(e => { if (e[0] !== 'g' || liveRes.units.find(u => u.id === e[1])?.side !== 'P') return; const k = [f.t, e[1], f.e.indexOf(e)].join('|'); pb.coins ||= []; if (pb.coins.includes(k)) return; pb.coins.push(k); pb.laid = (pb.laid || 0) + e[2]; if (e[3]) (pb.got ||= {})[e[3]] = (pb.got[e[3]] || 0) + e[2];
+      const x = f.u.find(y => y[0] === e[1]); s.orbs ||= []; layCoins(e[2], x ? homeView().centre(x[1], x[2]) : [2000, 2150], true); TL.save(); });
+  }
   function layOrbs(kinds, from = [2000, 2150], still) {
     const s = S(); s.orbs ||= []; kinds.forEach(k => { // they jump a little way off and do not lie on top of each other
       let at, n = 0; do { const a = Math.random() * 2 * Math.PI, r = 110 + Math.random() * 150 + n * 14; at = [TL.clamp(from[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(from[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round); } while (++n < 20 && s.orbs.some(o => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 150));
       const o = { id: TL.uid('o'), k, at, stage: s.stage }; s.orbs.push(o); if (!still) TL.ingame.orbDrop(o, from);
     }); if (!still) TL.save();
   }
-  function layCoins(gold, from) { // gold out of an orb: at most ten coins, a little way off towards the middle. They lie there, round after round, until the tactician walks over them
-    const s = S(), n = Math.min(10, gold), dir = Math.atan2(2150 - from[1], 2000 - from[0]) + Math.random() - .5, off = n > 1 ? 330 : 190, mid = [from[0] + Math.cos(dir) * off, from[1] + Math.sin(dir) * off], far = n > 1 ? 70 + n * 8 : 0;
-    for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI + dir, r = far * (i % 2 ? 1 : .55), o = { id: TL.uid('o'), k: 'coin', g: Math.floor(gold / n) + (i < gold % n ? 1 : 0), at: [TL.clamp(mid[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(mid[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round) }; s.orbs.push(o); TL.ingame.orbDrop(o, from); }
+  function layCoins(gold, from, fight) { // gold out of an orb: at most ten coins, a little way off towards the middle. They lie there, round after round, until the tactician walks over them
+    const s = S(), n = Math.min(10, gold), dir = Math.atan2(2150 - from[1], 2000 - from[0]) + (Math.random() - .5) * (fight ? 3.6 : 1), off = fight ? 420 + Math.random() * 380 : n > 1 ? 330 : 190, mid = [from[0] + Math.cos(dir) * off, from[1] + Math.sin(dir) * off], far = n > 1 ? 70 + n * 8 : 0;
+    for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI + dir, r = far * (i % 2 ? 1 : .55), o = { id: TL.uid('o'), k: 'coin', ...(s.phase === 'combat' ? { f: rid() } : {}) /* seen on the other's field, too */, g: Math.floor(gold / n) + (i < gold % n ? 1 : 0), at: [TL.clamp(mid[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(mid[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round) }; s.orbs.push(o); TL.ingame.orbDrop(o, from, fight && 1100); }
   }
   function openOrb(id) { // the tactician has reached it → true when it is gone
     const s = S(), o = (s.orbs || []).find(x => x.id === id); if (!o || s.phase === 'over') return false; const got = [], show = [];
@@ -2191,19 +2227,19 @@
       const res = playOut(battleBoard(s.board), eb, { pBuffs: augBuffs(s.augments), pLevel: s.level, eBuffs: augBuffs(ob.augs), eLevel: ob.level, ...myBattleOpts() });
       liveRes = res; livePlayer = null;
       const me = power(s.board, TRS(s.board)), op = power(eb, TRS(eb));
-      s.pendingBattle = { kind: 'pvp', away, r: rid(), winner: res.winner, surv: res.survivors.E, mySurv: res.survivors.P, time: res.time, opp: oi, oppName: ob.name, deck: `Lv${ob.level} · ${(ob.board || []).length}명`, me: me.p, op: op.p, trk: battleTrack(res, 'P'), botStats: res.stats?.E || null, botUnits: res.units.filter(u => u.side === 'E' && u.champ === 'malzahar').map(u => ({ side: u.side, champ: u.champ, dealt: u.dealt })) };
+      s.pendingBattle = { kind: 'pvp', away, r: rid(), winner: res.winner, surv: res.survivors.E, mySurv: res.survivors.P, time: res.time, ghost: ghostNow(), opp: oi, oppName: ob.name + (ghostNow() ? ' (유령 보드)' : ''), deck: `Lv${ob.level} · ${(ob.board || []).length}명`, me: me.p, op: op.p, trk: battleTrack(res, 'P'), botStats: res.stats?.E || null, botUnits: res.units.filter(u => u.side === 'E' && u.champ === 'malzahar').map(u => ({ side: u.side, champ: u.champ, dealt: u.dealt })) };
     }
     s.pendingBattle.go = Date.now() + TL.data.shift * 1000; s.phase = 'combat'; if (type === 'pve') tellBout(); TL.tour.fielded(s); TL.save(); render();
   }
   // One of the two players of a fight goes to the other's field; which one is a coin toss, known before planning ends
-  const goesAway = () => { const s = S(), r = rid(); if (s.awayRoll?.r !== r) s.awayRoll = { r, v: Math.random() < .5 }; return s.awayRoll.v; };
+  const goesAway = () => { const s = S(), r = rid(); if (ghostNow()) return false; /* a copy comes to the player */ if (s.awayRoll?.r !== r) s.awayRoll = { r, v: Math.random() < .5 }; return s.awayRoll.v; };
   function finishBattle() {
     const s = S(); const pb = s.pendingBattle; if (!pb || s.phase !== 'combat') return;
     if (pb.drops) { if (liveRes) dropOrbs(liveRes.frames[liveRes.frames.length - 1], true); const rest = pb.drops.filter(d => !d.done).map(d => d.k); if (pb.winner === 'P') layOrbs(rest, undefined, true); else trk().orbsLeft = rest; }
     if (pb.away) wasStage = true; // back home through the portal
     if (liveRes) TL.tour.note(liveRes.units); lastFight = liveRes && { res: liveRes, pb }; meterOpen = false; meterNow = null; // planning starts with the list of players
     s.pendingBattle = null; s.phase = 'planning'; liveRes = null; bout = null; if (livePlayer) { livePlayer.stop(); livePlayer = null; }
-    applyTrack(pb, pb.winner === 'P', pb.kind !== 'pve');
+    if (pb.trk) pb.trk.laid = pb.laid; applyTrack(pb, pb.winner === 'P', pb.kind !== 'pve');
     if (pb.kind === 'pve') {
       lootPvE(); s.history.push({ r: pb.r, type: 'pve', result: pb.winner === 'P' ? 'pve' : 'pve-loss' });
       if (pb.winner !== 'P') { const dmg = E.stageDamage(s.stage) + pb.surv; s.hp -= dmg; s.stats.damage += dmg; log(`PvE 패배 −${dmg} (몬스터 ${pb.surv}마리 생존 · PvE 패배 피해는 훈련 모델)`, 'loss'); }
@@ -2213,9 +2249,9 @@
     const win = pb.winner === 'P';
     if (pb.mp && s.mp && s.mp.lastRes) { mpApplySeats(s.mp.lastRes); s.mp.lastRes = null; }
     const opponentBot = s.bots[pb.opp];
-    if (opponentBot) botCombatProgress(opponentBot, pb.botStats, pb.botUnits || [], 'E');
-    s.lastOpps = [...(s.lastOpps || []), pb.opp].slice(-4); s.nextOpp = null;
-    resolvePvp(win, win ? 0 : Math.max(1, pb.surv), { me: pb.me, opp: pb.op, pWin: 1 / (1 + Math.exp(-(pb.me / Math.max(0.1, pb.op) - 1) * 6)), oppIdx: pb.opp, oppName: pb.oppName, mySurv: pb.mySurv, draw: pb.winner === 'draw', battle: true, mp: !!pb.mp });
+    if (opponentBot && !pb.ghost) botCombatProgress(opponentBot, pb.botStats, pb.botUnits || [], 'E');
+    if (!pb.mp) meet(metNow(), s.duo?.r === rid() ? s.duo.l : [['me', pb.opp, false]]);
+    resolvePvp(win, win ? 0 : Math.max(1, pb.surv), { me: pb.me, opp: pb.op, pWin: 1 / (1 + Math.exp(-(pb.me / Math.max(0.1, pb.op) - 1) * 6)), oppIdx: pb.opp, oppName: pb.oppName, mySurv: pb.mySurv, draw: pb.winner === 'draw', battle: true, mp: !!pb.mp, ghost: !!pb.ghost }); if (S() === s && s.duo?.r === pb.r) s.duo = null;
   }
   function lootPvE() { // the orbs lie on the field; the remover comes with every PvE round (Riot, patch 14.23)
     const C = TL.data.rules().consumables || {}; if (C.pveRemover) log(`PvE 보상: ${addCons('remover', C.pveRemover)}`, 'item');
@@ -2272,9 +2308,9 @@
       log('NO SCOUT NO PIVOT: 전투 참가 챔피언 고정 · 영구 능력치 +1% (체력/공격력/주문력)', 'aug');
     }
     log(win ? `PvP 승리${vs}${info.battle ? '' : ` (추정 승률 ${(info.pWin * 100).toFixed(0)}%)`} · ${s.streak}연승` : `PvP ${info.draw ? '무승부(양측 패배)' : '패배'}${vs} −${dmg} (기본 ${E.stageDamage(s.stage)} + 생존 ${surv}${crownDamageNote}) · ${-s.streak}연패 · 체력 ${s.hp}`, win ? 'win' : 'loss');
-    if (info.oppIdx != null && !info.mp) { const ob = s.bots[info.oppIdx]; if (ob) { botResult(ob, !win && !info.draw); if (!win) ob.hit = (ob.hit || 0) + dmg; } if (ob && ob.alive && (win || info.draw)) { const d2 = E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); ob.hp -= d2; log(`${ob.name} −${d2}`, 'sys'); if (ob.hp <= 0) botOut(ob); } }
+    if (info.oppIdx != null && !info.mp && !info.ghost) { const ob = s.bots[info.oppIdx]; if (ob) { botResult(ob, !win && !info.draw); if (!win) ob.hit = (ob.hit || 0) + dmg; } if (ob && ob.alive && (win || info.draw)) { const d2 = E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); ob.hp -= d2; log(`${ob.name} −${d2}`, 'sys'); if (ob.hp <= 0) botOut(ob); } }
     fireAug('pcombat'); fireAug(win ? 'win' : 'loss', { oppHadMoreHealth: win && Number.isFinite(oppHpBefore) && oppHpBefore > s.hp });
-    if (!info.mp) botsCombat(info.oppIdx);
+    if (!info.mp) botsCombat(info.ghost ? null : info.oppIdx);
     beatDropCheck(); combatTick();
     endRound();
   }
@@ -2283,22 +2319,22 @@
   let ahead = null;
   const duelOf = (a, b) => { const s = S(), A = botBoard(a), B = botBoard(b); const o = { stage: s.stage, collab: s.collab || [], record: false, pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level }; return { args: [A, B, o], sig: JSON.stringify([s.stage, s.round, s.collab || [], A, a.augs || [], a.level, B, b.augs || [], b.level]), run: () => TL.battle.run(A, B, o) }; };
   function foresee() {
-    const s = S(), skip = s.nextOpp; ahead = null; if (mpOn() || s.phase !== 'planning' || skip == null || E.roundType(s.stage, s.round) !== 'pvp' || !window.TL.battle || !decks().length) return;
+    const s = S(), skip = ghostNow() ? null : s.nextOpp, set = others(); ahead = null; if (mpOn() || s.phase !== 'planning' || s.nextOpp == null || E.roundType(s.stage, s.round) !== 'pvp' || !window.TL.battle || !decks().length) return;
     const own = {}, me = ahead = { s, r: rid(), skip }, die = () => crypto.getRandomValues(new Uint32Array(1))[0] >>> 1; // its own dice: a seeded game is not disturbed
-    TL.battle.seeded(die(), () => { me.idx = TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip)); const last = me.idx[me.idx.length - 1]; if (me.idx.length % 2) me.ghost = TL.pick(s.bots.map((x, i) => i).filter(i => i !== last && s.bots[i].alive)) ?? last; }); me.fights = {};
+    if (set) Object.assign(me, set); else TL.battle.seeded(die(), () => { me.idx = TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip)); const last = me.idx[me.idx.length - 1]; if (me.idx.length % 2) me.ghost = TL.pick(s.bots.map((x, i) => i).filter(i => i !== last && s.bots[i].alive)) ?? last; }); me.fights = {};
     // On the second thread at once, also while the player's own fight runs already. Waiting for an idle moment, a slow device never got to it and did all of them when the fight ended
     const calm = f => TL.ahead?.on ? setTimeout(f, 60) : window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 200);
     const go = k => calm(() => { if (ahead !== me || S() !== s || rid() !== me.r || !(s.phase === 'planning' || s.phase === 'combat' && TL.ahead?.on) || k >= me.idx.length) return; const f = duelOf(s.bots[me.idx[k]], s.bots[me.idx[k + 1] ?? me.ghost]); const seed = die(), put = res => { me.fights[k] = { sig: f.sig, seed, res: res || TL.battle.seeded(seed, f.run) }; go(k + 2); }; if (TL.ahead?.on) TL.ahead.ask(seed, ...f.args).then(put); else put(); });
     setTimeout(() => go(0), 1500); // after the redraw of the new round
   }
   function botsCombat(skip) {
-    const s = S(), pre = ahead && ahead.s === s && ahead.r === rid() && ahead.skip === skip && ahead.idx.length === s.bots.filter((b, i) => b.alive && i !== skip).length && ahead.idx.every(i => s.bots[i].alive) ? ahead : null; ahead = null;
+    const s = S(), set = others(), pre = ahead && ahead.s === s && ahead.r === rid() && ahead.skip === skip && ahead.idx.length === s.bots.filter((b, i) => b.alive && i !== skip).length && ahead.idx.every(i => s.bots[i].alive) ? ahead : null; ahead = null;
     const hurt = (b, n, by) => { const d = E.stageDamage(s.stage) + Math.max(1, n); botResult(b, false); b.hp -= d; if (by) by.hit = (by.hit || 0) + d; if (b.hp <= 0 && b.alive) botOut(b); };
-    const idx = pre ? pre.idx : TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip));
+    const idx = pre ? pre.idx : set ? set.idx : TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip));
     if (!window.TL.battle || !decks().length) { idx.forEach(i => { if (Math.random() < 0.5) hurt(s.bots[i], 1 + TL.rand(Math.min(9, 2 + s.stage))); }); return; }
     for (let k = 0; k < idx.length; k += 2) {
       const a = s.bots[idx[k]], bi = idx[k + 1];
-      const b = bi != null ? s.bots[bi] : pre && s.bots[pre.ghost]?.alive ? s.bots[pre.ghost] : s.bots[TL.pick(s.bots.map((x, i) => i).filter(i => i !== idx[k] && s.bots[i].alive)) ?? idx[k]]; // odd → ghost board
+      const copy = (pre || set)?.ghost, b = bi != null ? s.bots[bi] : s.bots[copy]?.alive ? s.bots[copy] : s.bots[TL.pick(s.bots.map((x, i) => i).filter(i => i !== idx[k] && s.bots[i].alive)) ?? idx[k]]; // odd → ghost board
       const f = duelOf(a, b), was = pre?.fights[k], r = was?.sig === f.sig ? was.res : f.run();
       if (r.winner !== 'P') hurt(a, r.survivors.E, bi != null && b); else botResult(a, true);
       botCombatProgress(a, r.stats?.P, r.units, 'P');
@@ -2445,11 +2481,10 @@
     TL.mp.send('all', { k: 'wait', r, ready: Object.keys(buf).map(Number), need: need.map(x => x.seat) });
     if (missing.length && !force) return;
     const list = mpSeatList(buf); const al = list.filter(x => x.alive); if (al.length < 2) return;
-    let best = null, bestSc = 1e9; // avoid the last 2 opponents where possible (training model of Riot matchmaking)
-    for (let k = 0; k < 40 && bestSc; k++) { const o = TL.shuffle(al); let sc = 0; for (let i = 0; i + 1 < o.length; i += 2) if ((s.mp.recent[o[i].seat] || []).includes(o[i + 1].seat)) sc++; if (sc < bestSc) { best = o; bestSc = sc; } }
+    const bySeat = Object.fromEntries(al.map(x => [x.seat, x])), best = pairUp(al.map(x => x.seat), s.mp.recent, i => bySeat[i].hp);
     const out = Object.fromEntries(list.map(x => [x.seat, { ...x, win: null, opp: null }]));
     const base = E.stageDamage(s.stage); const pairs = [], draw = [];
-    for (let i = 0; i < best.length; i += 2) { const a = best[i], ghost = !best[i + 1]; draw.push({ a, b: best[i + 1] || TL.pick(best.filter(x => x !== a)), ghost, seed: Math.floor(Math.random() * 4294967296) }); }
+    best.forEach(([a, b, ghost]) => draw.push({ a: bySeat[a], b: bySeat[b], ghost, seed: Math.floor(Math.random() * 4294967296) })); meet(s.mp.recent, best);
     const key = resolving = s.mp.room + r; let all; try { all = await Promise.all(draw.map(x => mpFight(x.seed, x.a.board, x.b.board, { ...mpOpts(x.a, x.b), record: false }))); } finally { if (resolving === key) resolving = null; }
     if (S() !== s || !mpOn() || rid() !== r || duels?.r === r) return; // the lobby is gone or has gone on meanwhile
     for (const [i, { a, b, ghost, seed }] of draw.entries()) {
@@ -2458,7 +2493,7 @@
       const A = out[a.seat]; A.win = res.winner === 'P'; A.opp = b.seat; A.dmg = A.win ? 0 : base + Math.max(1, res.survivors.E);
       if (!ghost) { const B = out[b.seat]; B.win = res.winner === 'E'; B.opp = a.seat; B.dmg = B.win ? 0 : base + Math.max(1, res.survivors.P); }
     }
-    Object.values(out).forEach(x => { if (x.win == null) return; x.hp -= x.dmg; if (x.hp <= 0) x.alive = false; s.mp.recent[x.seat] = [...(s.mp.recent[x.seat] || []), x.opp].slice(-2); });
+    Object.values(out).forEach(x => { if (x.win == null) return; x.hp -= x.dmg; if (x.hp <= 0) x.alive = false; });
     delete mpBuf[r];
     const cms = Math.round(TL.data.shift * 1000 + (Math.max(...pairs.map(q => q.time), 5) * 1000 + 4000) * ((TL.data.rules().timers || {}).combatScale ?? 1)); // combat lasts until the longest fight of the lobby ends
     if (hostSched && hostSched.r === r) { hostSched.resolved = true; hostSched.cap = Date.now() + cms + 6000; }
@@ -2483,7 +2518,7 @@
     if (!p) { mpApplySeats(m); return; }
     const side = p.a === seat ? 'P' : 'E'; const oppSeat = side === 'P' ? p.b : p.a;
     const A = m.seats.find(x => x.seat === p.a), B = m.seats.find(x => x.seat === p.b);
-    const go = duels.go, end = Date.now() + (m.cms || 30000); let res = await mpFight(p.seed, A.board, B.board, mpOpts(A, B)); if (S() !== s || !mpOn() || rid() !== m.r || /^(combat|over)$/.test(s.phase)) return;
+    const go = duels.go, end = Date.now() + (m.cms || 30000); let res, had; do { had = p.equips; res = await mpFight(p.seed, A.board, B.board, { ...mpOpts(A, B), equips: p.equips || [] }); if (S() !== s || !mpOn() || rid() !== m.r || /^(combat|over)$/.test(s.phase)) return; } while (had !== p.equips);
     if (side === 'E') res = TL.battle.flip(res);
     const sw = w => ({ P: 'E', E: 'P' }[w] || w); const winner = side === 'P' ? p.winner : sw(p.winner);
     if (res.winner !== winner) log('전투 재생이 호스트 계산과 달라 호스트 결과를 적용 (앱 버전이 서로 다를 수 있음)', 'sys');
@@ -2492,6 +2527,7 @@
     s.mp.lastRes = { r: m.r, seats: m.seats }; s.mp.clock = { key: rid() + '|cmb|pvp', at: end };
     s.pendingBattle = { kind: 'pvp', mp: true, ghost: !!p.ghost && side === 'P', away: side === 'E', go, r: rid(), winner, surv: side === 'P' ? p.sE : p.sP, mySurv: side === 'P' ? p.sP : p.sE, time: p.time, opp: oi, oppName: ob.name + (p.ghost && side === 'P' ? ' (유령 보드)' : ''), deck: `Lv${O.level} · ${(O.board || []).length}명${O.kind === 'human' ? ' · 사람' : ' · AI'}`, me: 0, op: 0, trk: battleTrack(res, 'P') };
     s.phase = 'combat'; TL.tour.fielded(s); TL.save(); render();
+    (side === 'P' ? A : B).board.forEach(x => { const u = s.board.find(y => y.pos === x.pos && y.champ && liveRes.units.some(z => z.side === 'P' && z.startPos === y.pos)); if (u && String(u.items || []) !== String(x.items || [])) wearNow(u, x.items || []); else if (u?.contract && !x.fx?.contract) wearNow(u, x.items || [], { contract: true }); }); // put on after the board had gone to the host
   }
   function mpSpecStep() { // eliminated host keeps the lobby clock running: AI seats play the next round
     const s = S(); const R = TL.data.rules();
@@ -2619,11 +2655,11 @@
       const r = rid(), p = duels?.r === r && duels.pairs.find(q => q.a === b.seat || q.b === b.seat && !q.ghost);
       if (p) {
         if (!p.ghost && [p.a, p.b].includes(s.mp.seat) && s.hp > 0) return null; const at = x => duels.seats.find(y => y.seat === x), A = at(p.a), B = at(p.b), far = p.a === b.seat;
-        return { key: r + ':' + p.a + '-' + p.b, seed: p.seed, args: () => [A.board, B.board, { pBuffs: augBuffs(A.augs), pLevel: A.level, eBuffs: augBuffs(B.augs), eLevel: B.level, stage: duels.stage || s.stage, ...trOpts(A.tr, B.tr) }], flip: far, home: p.a, foe: far ? p.b : p.a, ghost: p.ghost, won: p.winner, go: duels.go };
+        return { key: r + ':' + p.a + '-' + p.b + '+' + (p.equips || []).length, seed: p.seed, args: () => [A.board, B.board, { equips: p.equips || [], pBuffs: augBuffs(A.augs), pLevel: A.level, eBuffs: augBuffs(B.augs), eLevel: B.level, stage: duels.stage || s.stage, ...trOpts(A.tr, B.tr) }], flip: far, home: p.a, foe: far ? p.b : p.a, ghost: p.ghost, won: p.winner, go: duels.go };
       }
       const o = solos[b.seat]; return o && o.r === r && Date.now() < o.go + (o.time + 3) * 1000 ? { key: r + ':' + b.seat + '+' + (o.opts.equips || []).length, seed: o.seed, args: () => [o.mine, o.theirs, o.opts], flip: true, home: b.seat, foe: null, go: o.go } : null;
     }
-    const a = ahead, pb = s.pendingBattle; if (s.phase !== 'combat' || pb?.kind !== 'pvp' || !a || a.s !== s || a.r !== rid() || pb.opp === i) return null; const k = a.idx.indexOf(i) & ~1, f = a.idx.includes(i) && a.fights?.[k]; if (!f) return null;
+    const a = ahead, pb = s.pendingBattle; if (s.phase !== 'combat' || pb?.kind !== 'pvp' || !a || a.s !== s || a.r !== rid() || pb.opp === i && !pb.ghost) return null; const k = a.idx.indexOf(i) & ~1, f = a.idx.includes(i) && a.fights?.[k]; if (!f) return null;
     const x = a.idx[k], y = a.idx[k + 1] ?? a.ghost, d = duelOf(s.bots[x], s.bots[y]); if (d.sig !== f.sig) return null;
     return { key: a.r + ':' + x + '-' + y, seed: f.seed, args: () => [d.args[0], d.args[1], { ...d.args[2], record: true }], flip: x === i, home: 'b' + x, foe: 'b' + (x === i ? y : x), ghost: a.idx[k + 1] == null, go: pb.go };
   }
@@ -2664,6 +2700,8 @@
       if (m.k === 'out' && s.mp.host) { const x = s.mp.seats.find(y => y.seat === m.seat && y.pid === d.from); const b = x && s.bots.find(y => y.seat === m.seat); if (b && b.alive) { mirrorOut(b); mpHeld(m.seat, {}); TL.save(); render(); mpTryResolve(); } return; }
       if (m.k === 'wait') { s.mp.wait = m; if (s.phase === 'mpwait') render(); return; }
       if (m.k === 'result') return mpOnResult(m);
+      if (m.k === 'wear' && s.mp.host) return mpOnWear(m, d.from);
+      if (m.k === 'refit') return mpOnRefit(m);
       if (m.k === 'phase') { if (s.phase === 'over' && !s.mp.spec && /^\d+-\d+$/.test(m.r) && m.r !== rid()) { lateSeats(); [s.stage, s.round] = m.r.split('-').map(Number); TL.save(); render(); } /* who is out goes on watching with the lobby */ if (m.r === rid() || s.mp.spec) { s.mp.clock = { key: m.r + '|plan', at: Date.now() + m.ms }; TL.save(); } return; }
       if (m.k === 'done' && s.mp.host) { const x = s.mp.seats.find(y => y.seat === m.seat && y.pid === d.from); if (x && hostSched && hostSched.r === m.r) hostSched.done.add(m.seat); return; }
       if (m.k === 'adv') return mpOnAdv(m);
@@ -3281,7 +3319,7 @@
     if (startTrip && live && !viewBot && livePlayer) { const pb = s.pendingBattle; startTrip = false; if (pb?.go - Date.now() > 4000) pb.kind === 'pve' ? null : TL.ingame.travel(!!pb.away); }
     if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
     TL.ingame.ring(!live && !viewBot && !wasStage ? sel : null);
-    TL.ingame.orbs(viewBot || wasStage || live && s.pendingBattle?.away ? [] : s.orbs || [], openOrb); // only on the player's own field
+    TL.ingame.orbs(viewBot || wasStage ? [] : live && s.pendingBattle?.away ? (s.orbs || []).filter(o => o.f === s.pendingBattle.r) : s.orbs || [], openOrb); // only on the player's own field
     if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, (d, u, uid) => { const own = u ? s.board.find(x => x.pos === u.startPos) : uid && findU(uid); if (!d) return own; if (own && d.kind === 'item' && d.from === 'sim' && s.items[+d.idx] === d.item) equipFromBench(+d.idx, own.id); }, lookFight);
     if (seenFight) TL.ingame.fighters(seenFight.player.nodes, seenFight.res.units, () => null, lookFight);
     if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
@@ -3385,7 +3423,7 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { openTeams: openMyTeams, openSettings, gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
+  V._api = { fightNow: () => ({ res: liveRes, duels, dead: pos => { const x = liveRes?.units.find(u => u.side === 'P' && u.startPos === pos && u.champ && !u.clone); return !x || !!livePlayer?.nodes[x.id]?.classList.contains('dead'); } }), openTeams: openMyTeams, openSettings, gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
   V.cheat = cheatText;
   TL.views.sim = V;
 })(window.TL);

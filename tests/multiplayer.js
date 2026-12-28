@@ -140,6 +140,13 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     // the fights of the others
     await G.evaluate(() => document.querySelector('#sGoField').click());
     ok(await drive(() => G.evaluate(() => TL.state.sim.phase === 'combat' && TL.state.sim.pendingBattle.kind === 'pvp' && TL.state.sim.pendingBattle.go < Date.now())), 'a PvP fight runs');
+    // put on during the fight: it is in the fight on the own screen at once, and the host works the pair out again for everybody
+    const wear = p => p.evaluate(() => { const s = TL.state.sim, A = TL.views.sim._api, F = A.fightNow(), u = s.board.find(u => (u.items || []).length < 3 && F.res.units.some(x => x.side === 'P' && x.startPos === u.pos && x.champ === u.champ && !x.clone) && !F.dead(u.pos)); if (!u) return null; s.items.unshift('gargoyle-stoneplate'); A.equipFromBench(0, u.id); const x = A.fightNow().res.units.find(x => x.side === 'P' && x.startPos === u.pos); return { on: x.items.includes('gargoyle-stoneplate'), pos: u.pos, seat: s.mp.seat }; });
+    const [wg, wh] = [await wear(G), await wear(H)]; ok(wg?.on && wh?.on, 'an item put on during an online fight is in the fight at once ' + JSON.stringify([wg, wh]));
+    const pairOf = (p, seat) => p.evaluate(seat => { const d = TL.views.sim._api.fightNow().duels, q = d?.pairs.find(q => q.a === seat || q.b === seat && !q.ghost); return q && JSON.stringify([q.equips, q.winner, q.sP, q.sE, q.time, d.seats.map(x => [x.seat, x.hp, x.win])]); }, seat);
+    let eq = false; for (let i = 0; i < 40 && !eq; i++) { const l = await Promise.all([G, H].flatMap(p => [wg, wh].map(w => pairOf(p, w.seat)))); eq = l.every(x => /gargoyle/.test(x)) && l[0] === l[2] && l[1] === l[3]; if (!eq) await G.waitForTimeout(150); }
+    ok(eq, 'host and guest have the same items, results and Health in both fights');
+    ok((await Promise.all([G, H].map(p => p.evaluate(() => { const F = TL.views.sim._api.fightNow(), b = TL.state.sim.pendingBattle; return F.res.winner === b.winner && F.res.survivors.E === b.surv && F.res.time === b.time; })))).every(Boolean), 'and the fight on the screen ends that way');
     const other = await G.evaluate(() => { const s = TL.state.sim, i = s.bots.findIndex((b, i) => b.alive && i !== s.pendingBattle.opp && TL.views.sim._api.boutOf(i)); document.querySelector(`[data-scout="${i}"]`).click(); return i; });
     ok(other >= 0 && await until(G, () => document.querySelectorAll('#wArena .ar-u').length > 1 && document.querySelector('.ig-watch')), 'somebody else\'s fight can be watched');
     ok(await G.evaluate(() => { const s = TL.state.sim, w = TL.views.sim._api.watched(); return w.res.winner === (w.w.flip ? { P: 'E', E: 'P' }[w.w.won] : w.w.won); }), 'it ends as the host worked it out');
