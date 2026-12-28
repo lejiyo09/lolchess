@@ -205,7 +205,7 @@
   // without a fight, so that this does not happen in the first moment of one
   const read = () => { try { const f = () => {}; TL.abilityScenes?.({ low: {}, top: {}, G: f, lay: f, put: f, xyOf: f, circle: f, band: f, path: f, fill: f, spot: f, neon: f, pic: f, dx: 1, ease: f, clamp: f, at: {}, U: {}, tail: f, base: {}, play: f, W3: f }); } catch (e) { /* read all the same */ } };
   let dye = 0; const parts = ch => { const b = ownBA(ch); pic(b.a[0], b.a[2] ? look(ch)[0] : null); pic(b.t, null, false, 256); 'pahrm'.split('').forEach(k => painted(ch, k)); };
-  const colour = todo => { clearTimeout(dye); const next = () => { const ch = todo.shift(); if (!ch) return; parts(ch); dye = setTimeout(next, 60); }; dye = setTimeout(() => { read(); dye = setTimeout(next, 60); }, 2500); }; // by then they have been loaded; the rest is coloured when the fight begins
+  const colour = todo => { clearTimeout(dye); const next = () => { const ch = todo.shift(); if (!ch) return; parts(ch); dye = setTimeout(next, 60); }; dye = setTimeout(() => { read(); TL.vfx?.warm(); dye = setTimeout(next, 60); }, 2500); }; // by then they have been loaded; the rest is coloured when the fight begins
   let asked = '';
   function prep(champs) { // everything these units may draw
     const all = [...new Set(champs)].filter(Boolean), word = gen + all.join(); if (word === asked) return; asked = word; if (TL.state.sim?.phase !== 'combat') colour(all.slice());
