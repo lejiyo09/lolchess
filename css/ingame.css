@@ -617,7 +617,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .fx-heart .gl{fill:#ff7a2a55;stroke:#ff8a3a;stroke-width:12;stroke-linejoin:round;filter:blur(5px)}.fx-heart .fr{fill:#e2893c;stroke:#ffb070;stroke-width:3;stroke-linejoin:round}.fx-heart .in{fill:#5a4a30;stroke:#7a3f1e;stroke-width:3;stroke-linejoin:round}.fx-heart .ba{stroke:#a99a62;stroke-width:9;fill:none;opacity:.9}.fx-heart .tg{stroke-width:11;stroke-linecap:round;opacity:.95}
 .fx-reach polygon{fill:#35d6d018;stroke:#7df3ea;stroke-width:2.5;stroke-opacity:.5}.fx-reach .me{fill:#35d6d030;stroke-opacity:.85}
 .cc-eye{pointer-events:auto;cursor:pointer}.cc-eye:hover{filter:brightness(1.6)}
-.ig-obj .ar-mon{pointer-events:none}.ig-obj.is3d .ar-mon{display:none}
+.ig-obj>.ar-mon.dum{position:absolute;left:19%;top:12%;width:62%;height:auto;aspect-ratio:1;border:2px solid #7d6a45;border-radius:50%}.ar-mon.dum,.ar-u>.ar-mon.dum{object-fit:cover;object-position:62% 50%;border-color:#7d6a45}.ar-u>.ar-mon.stat{filter:grayscale(1) contrast(1.1)}.ig-obj .ar-mon{pointer-events:none}.ig-obj.is3d .ar-mon{display:none}
 .ar-pad{position:absolute;inset:0;pointer-events:none}.ar-pad svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.has3d .ar-pad .fx-fan{display:none}
 .fx-rose{position:absolute;width:1.5%;aspect-ratio:1;border-radius:50% 50% 50% 0;background:radial-gradient(circle at 45% 40%,#ff9fb0 0 14%,#d6123a 30%,#7d0420 75%);filter:drop-shadow(0 0 6px #ff4a6a)}
 .ig.arriving .ig-count{opacity:0}.ig-count{transition:opacity .4s}

@@ -128,6 +128,9 @@ window.TL = window.TL || {};
       return image.url || (image.full ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-tactician/${encodeURIComponent(image.full)}` : null);
     },
     TACICON: 'https://raw.communitydragon.org/16.24/game/assets/characters/pettftavatar/hud/icon_tft_avatar_blue.png', // the River Sprite's round portrait, as the game shows it in the player list
+    DUMMY: 'https://explore.communitydragon.org/tft/19.1/tft/plugins/gamefeatures/character_tftdebug_dummy_base/content/ui/tfttrainingdummy.png', // the client's picture of the Training Dummy (no model of it is available)
+    /* A thing on the field without a champion: its picture where there is one, otherwise the first letters of its name */
+    thing: u => u.name === '훈련 봇' ? `<img class="ar-mon dum" src="${TL.img.DUMMY}" alt="" draggable="false">` : u.face ? `<img class="ar-mon stat" src="${TL.img.champ(u.face)}" alt="" draggable="false">` : `<span class="ar-mon">${TL.esc((u.name || '?').slice(0, 2))}</span>`,
     INSTRUMENT: `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-trait/DA_MysticInstrument19.png`, // The Songbringer's Mystical Instruments in the shop
     traitByName(name) { const t = TL.data.trait(/^(Rising Star|Superstar)$/.test(name) ? 'Indie' : name); return t && assetHas('traits', t.id) ? `assets/traits/${t.id}.svg` : null; },
     item(id) {
