@@ -21,4 +21,4 @@
 - 홈 아래쪽의 움직이는 건반 물결과 캐릭터의 움직임: 그림 파일로 있지 않다. 대신 클라이언트의 정지 그림을 쓴다.
 
 ## 온라인
-`js/online.js`, 규칙은 `server/firebase/firestore.rules`, 설정은 `js/online-config.js`. 결과는 각자의 기기가 보내므로 LP는 조작할 수 있다. 막으려면 서버에서 게임을 판정해야 한다.
+`js/online.js`, 규칙은 `server/firebase/firestore.rules`, 설정은 `js/online-config.js`. 결과는 각자의 기기가 보내므로 LP는 조작할 수 있다. Firebase 프로젝트는 연결되어 있다(2.73.0). 막으려면 서버에서 게임을 판정해야 한다.
