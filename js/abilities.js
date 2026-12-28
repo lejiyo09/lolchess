@@ -91,7 +91,7 @@
     garen: { cast: [heal(0), D(1, 'line', { ...P, pierce: { falloff: 0, min: 100 }, wave: 8.5, mark: 1 }), { op: 'weaken', sel: 'line', pct: 10, dur: 4 }] },
     graves: { cast: [{ op: 'next', k: 2, as: 125, ops: [dash(), { op: 'rays', k: 5, len: 3, deg: 24, ops: [D(0, 'tgt', { t: 'p', nextOnKill: 1, fx: 0 })] }] }] },
     jhin: { passive: { violins: true, captOnHit: 4 } },
-    jinx: { lock: 1, cast: [shot([D(0, 'tgt', { t: 'p', fx: 'boom' })], { sel: 'r2', hitsFn: 'jinx', spread: true, gap: 0.07, spd: 9 })] },
+    jinx: { lock: 1, cast: [shot([D(0, 'tgt', { t: 'p', fx: 'boom' })], { sel: 'tgt', hitsFn: 'jinx', spread: true, split: [0.75, 0.15, 0.1], gap: 0.06, spd: 9 })] },
     kayle: { passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'as', pct: 80, dur: 4.5 }, { op: 'range', k: 8, dur: 4.5 }, at(4.5, [{ op: 'fx', k: 'swordrain', sel: 'r2' }, at(0.4, [D(1, 'r2'), D(2, 'tgt', { hitsFn: 'kayle', fx: 0 })])])] },
     leona: { lock: 0.9, cast: [shield(0), times(7, 0.32, [D(1, 'randSelf2', { resist: 4, fx: 'sunbeam' })])] },
     locke: { lock: 1.15, passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'aimFar', sel: 'far4' }, times(3, 0.32, [D(1, 'line4', { nail: true })]), at(1.0, [{ op: 'dash', to: 'far4', hop: true }, D(2)])] },
@@ -114,9 +114,12 @@
     janna: { cast: [shot([D(0)], { sel: 'near3', fly: 0.7, gap: 0.2, k: 3, spread: true }), { op: 'every', k: 4, once: true, a: [{ op: 'fx', k: 'gale', d: 45 }, { op: 'dot', n: 1, sel: 'all', dur: 45 }], b: [] }] },
     'lee-sin': { cast: [{ op: 'combo', n0: 0, moves: [[D(1, 'others2', { mult: 0.4 }), D(1, 'tgt', { fx: 0 })], [D(2, 'others1', { mult: 0.5 }), D(2, 'tgt', { fx: 0 }), stun('tgt', 1, true)], [D(3, 'tgt', { markTrue: 4, fx: 'boom' })]] }] },
     'miss-fortune': { cast: [shot([D(0, 'tgt', { t: 'p', bounce: { n: 12, falloff: 0.3, min: 0.2 } })], { spd: 9 })] },
-    // The claw drags the 4 closest of the enemies it hits to him; from the first cast on he slams instead of attacking
-    mordekaiser: { lock: 0.9, cast: [{ op: 'dr', pct: 40, dur: 0.75 }, { op: 'fx', k: 'claw', sel: 'line9w1.5', d: 0.9 }, at(0.4, [D(0, 'line9w1.5', { closest: { k: 4, pct: 25 }, fx: 0 }), { op: 'pull', sel: 'line9w1.5', k: 4 }]),
-      { op: 'first', a: [{ op: 'vamp', pct: 20 }, { op: 'range', k: 1, dur: 0 }, { op: 'replaceAtk', ops: [D(2, 'others2', { fx: 'slam' }), D(1, 'tgt', { fx: 'mace' })] }], b: [] }] },
+    /* He casts once in a fight: his Mana is gone for good, and from then on he slams instead of attacking (BV1DhkoziEf5 7.5-20 s: the bar stays empty).
+       Times and sizes from the game's own files: the lane opens at 0.2 s, the claw rakes at 0.99 s, he is free again at 1.48 s; 1600 by 650 units long and wide, dragged 300 units at most
+       (a hex is 212), stunned for 0.5 s. At three stars there is no claw: four blows on the whole board that throw everyone up (BV1NfCtzUE5B 37-45 s) */
+    mordekaiser: { lock: 1.475, cast: [{ op: 'spend' }, { op: 'vamp', pct: 20 }, { op: 'range', k: 1, dur: 0 }, { op: 'replaceAtk', ops: [D(2, 'others2', { fx: 0 }), D(1, 'tgt', { fx: 'slam' })] }, { op: 'dr', pct: 40, dur: 1.475 },
+      { op: 'star3', a: [{ op: 'lock', dur: 8.977 }, { op: 'grow', k: 1.5 }, ...[1.993, 3.806, 5.508, 7.179].map(s => at(s, [{ op: 'fx', k: 'quake', sel: 'self1' }, D(2, 'all', { fx: 0 }), { op: 'stun', sel: 'all', dur: 1, up: true }])), at(8.977, [{ op: 'grow', k: 1.4 }])],
+        b: [at(0.207, [{ op: 'fx', k: 'claw', sel: 'line7.5w1.5', d: 1.42 }]), at(0.986, [D(0, 'line7.5w1.5', { closest: { k: 4, pct: 25 }, fx: 0 }), { op: 'pull', sel: 'line7.5w1.5', k: 4, max: 1.42, stun: 0.5 }]), at(1.475, [{ op: 'grow', k: 1.4 }])] }] },
     nidalee: { lock: 2, cast: [{ op: 'hpCheck', above: 75, a: [times(4, 0.5, [{ op: 'dash', hop: true }, D(0)], { ramp: 0.4 })], b: [heal(1), shot([D(2)], { spd: 12 }), at(1, [D(3, 'adj'), { op: 'fx', k: 'flowers', sel: 'adj' }], true)] }] },
     'nunu-and-willump': { passive: { manaRegen: 10, ball: { n: 0 } }, cast: [{ op: 'ballUp', pct: 30 }] }, // disco ball rolls into enemies (battle.js)
     pyke: { lock: 0.9, passive: { pyke: true }, cast: [{ op: 'fx', k: 'cross', sel: 'xO' }, at(0.55, [D(2, 'xO', P), D(1, 'tgt', { t: 'p', fx: 0 }), { op: 'execute', n: 3 }], true)] },

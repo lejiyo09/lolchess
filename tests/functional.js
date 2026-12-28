@@ -10,7 +10,7 @@ const APP = (() => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tftlab-'));
   for (const f of ['index.html', 'css', 'js', 'legacy', 'assets']) fs.cpSync(path.resolve(__dirname, '..', f), path.join(dir, f), { recursive: true });
   fs.mkdirSync(path.join(dir, 'data')); fs.copyFileSync(path.resolve(__dirname, 'fixtures/bundle.fixture.js'), path.join(dir, 'data/bundle.js'));
-  return dir;
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })); return dir;
 })();
 const URL = 'file://' + path.join(APP, 'index.html');
 const OUT = path.resolve(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
@@ -282,7 +282,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   // round-start rewind
   const g0 = await S(() => TL.state.sim.gold);
   await S(() => { TL.state.sim.gold += 0; }); await page.click('#sRoll').catch(() => { });
-  await page.click('#sGear'); await page.click('#sRestart'); await modalBtn('확인');
+  await S(() => TL.go('settings')); await page.click('#pRestart'); await modalBtn('확인');
   ok('라운드 시작 상태로 되돌리기', (await S(() => TL.state.sim.gold)) === g0);
   // play to game over quickly with auto mode
   await S(() => { TL.state.sim.combatMode = 'auto'; TL.state.sim.hp = 3; TL.views.sim.render(); });

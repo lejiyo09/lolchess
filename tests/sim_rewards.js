@@ -12,7 +12,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('리콤보뷸레이터 → 자석 제거기 2 + 무료 새로고침 3', JSON.stringify(P.rec.grants) === JSON.stringify([{ k: 'cons', type: 'remover', n: 2 }, { k: 'reroll', n: 3 }]));
   ok('실버 운명 → 무작위 실버 증강 + 2골드', P.sil.grants.some(g => g.k === 'randAug' && g.tier === 'Silver') && P.sil.grants.some(g => g.k === 'gold' && g.n === 2));
   ok('황금 도박 → 2골드 + 동전(앞 찬란한 상자/뒤 완성 모루 2)', P.gg.grants.some(g => g.k === 'coin' && g.tails[0].n === 2));
-  ok('하트스틸 왕관 → 상징 + 굳건한 심장 + 크산테', P.hs.grants.map(g => g.id).join() === 'heartsteel-emblem,steadfast-heart,k-sante');
+  ok('하트스틸 왕관 → 상징 + 굳건한 심장 + 크산테 + 케인 (19.2)', P.hs.grants.map(g => g.id).join() === 'heartsteel-emblem,steadfast-heart,k-sante,kayn');
   ok('최소최대 → 황금 제거기 + 재료 4 (+골드)', P.mm.grants.some(g => g.type === 'golden') && P.mm.grants.some(g => g.k === 'randComp' && g.n === 4));
   ok('관리인의 동료: 레벨업 반복 지급은 조건부로 분리', P.ch.grants.length === 1 && P.ch.triggers.length === 1 && P.ch.triggers[0].on === 'levelup', JSON.stringify(P.ch.triggers));
   const cover = await p.evaluate(() => TL.data.augs().filter(a => TL.augGrant.parse(a).grants.length).length);

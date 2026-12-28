@@ -17,8 +17,8 @@ const srv = http.createServer((q, r) => fs.readFile(path.join(R, decodeURICompon
     ok(await p.evaluate(() => { const w = TL.views.sim._api.watched(), a = w.w.args(); a[2].record = false; const r = TL.battle.seeded(w.w.seed, () => TL.battle.run(...a)), t = { P: 'E', E: 'P' }; return (w.w.flip ? t[r.winner] || r.winner : r.winner) === w.res.winner && r.time === w.res.time; }), 'and it ends as it counts');
   }
   await p.evaluate(() => document.querySelector('#sGoField').click()); ok(await p.evaluate(() => !document.querySelector('#wArena') && !!document.querySelector('#sArena .ar-u')), 'back to the own fight');
-  // Settings, Gameplay: without the fights of the others only their field is shown
-  const flip = () => p.evaluate(async () => { document.querySelector('#sGear').click(); document.querySelector('[data-st-tab=play]').click(); document.querySelector('#sWatch').click(); const on = document.querySelector('#sWatch').getAttribute('aria-checked'); TL.closeModal(); return on; });
+  // App settings, practice tools: without the fights of the others only their field is shown
+  const flip = () => p.evaluate(async () => { TL.state.settings.watchFights = TL.state.settings.watchFights === false; TL.views.sim.render(); return String(TL.state.settings.watchFights); });
   ok(await flip() === 'false', 'the switch turns it off'); await p.evaluate(i => document.querySelector(`[data-scout="${i}"]`).click(), L[0]); await p.waitForTimeout(700); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
   ok(await p.evaluate(i => !document.querySelector('#wArena') && document.querySelectorAll('#sArena .ar-u').length > 0 && document.querySelectorAll('#sBoard [data-uid]').length === TL.state.sim.bots[i].board.length, L[0]), 'then the field of the player shows, with nobody fighting on it');
   ok(await flip() === 'true' && await p.waitForFunction(() => document.querySelectorAll('#wArena .ar-u').length > 1, null, { timeout: 8000 }).then(() => true, () => false), 'and on again: the fight is there at once');

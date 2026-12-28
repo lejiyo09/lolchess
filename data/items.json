@@ -26,7 +26,7 @@
       "stats": "공격력 +10%",
       "description": "AD +10% Attack Damage",
       "status": "live",
-      "descriptionKo": "공격력 공격력 +10%"
+      "descriptionKo": "공격력 +10%"
     },
     {
       "id": "chain-vest",
@@ -38,7 +38,7 @@
       "stats": "방어력 +20",
       "description": "Armor +20 Armor",
       "status": "live",
-      "descriptionKo": "방어력 방어력 +20"
+      "descriptionKo": "방어력 +20"
     },
     {
       "id": "frying-pan",
@@ -62,7 +62,7 @@
       "stats": "체력 +150",
       "description": "Health +150 Health",
       "status": "live",
-      "descriptionKo": "체력 체력 +150"
+      "descriptionKo": "체력 +150"
     },
     {
       "id": "needlessly-large-rod",
@@ -74,7 +74,7 @@
       "stats": "주문력 +10%",
       "description": "AP +10% Ability Power",
       "status": "live",
-      "descriptionKo": "주문력 주문력 +10%"
+      "descriptionKo": "주문력 +10%"
     },
     {
       "id": "negatron-cloak",
@@ -86,7 +86,7 @@
       "stats": "마법 저항력 +20",
       "description": "MR +20 Magic Resist",
       "status": "live",
-      "descriptionKo": "마법 저항력 마법 저항력 +20"
+      "descriptionKo": "마법 저항력 +20"
     },
     {
       "id": "recurve-bow",
@@ -98,7 +98,7 @@
       "stats": "공격 속도 +10%",
       "description": "Attack Speed +10% Attack Speed",
       "status": "live",
-      "descriptionKo": "공격 속도 공격 속도 +10%"
+      "descriptionKo": "공격 속도 +10%"
     },
     {
       "id": "sparring-gloves",
@@ -110,7 +110,7 @@
       "stats": "치명타 확률 +20%",
       "description": "Crit Chance +20% Critical Strike Chance",
       "status": "live",
-      "descriptionKo": "치명타 확률 치명타 확률 +20%"
+      "descriptionKo": "치명타 확률 +20%"
     },
     {
       "id": "spatula",
@@ -134,7 +134,7 @@
       "stats": "마나 재생 +1",
       "description": "Mana Regen +1 Mana Regeneration",
       "status": "live",
-      "descriptionKo": "마나 재생 마나 재생 +1"
+      "descriptionKo": "마나 재생 +1"
     },
     {
       "id": "adaptive-helm",
@@ -1783,9 +1783,9 @@
       "type": "support",
       "recipe": null,
       "stats": "체력 +150",
-      "description": "Grant 33 Armor and Magic Resist to the holder and allies within 1 hex.",
+      "description": "Grant 40 Armor and Magic Resist to the holder and allies within 1 hex.",
       "status": "live",
-      "descriptionKo": "이 아이템은 장착 유닛과 1칸 이내 아군에게 방어력 및 마법 저항력을 33 부여합니다."
+      "descriptionKo": "이 아이템은 장착 유닛과 1칸 이내 아군에게 방어력 및 마법 저항력을 40 부여합니다."
     },
     {
       "id": "radiant-red-buff",

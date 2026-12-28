@@ -30,7 +30,7 @@ export const BLOWS = {
   'akali-true-damage': { 'AS_AkaliTrueDamage2Attack1': .33 },
   'dr-mundo': { 'AS_Attack1': .32, 'AS_Attack2': .35 },
   'gwen': { 'AS_GwenIonicSparkAttack1': .33 },
-  'mordekaiser': { 'AS_AutoAttack1': .58 },
+  'mordekaiser': { 'AS_AutoAttack1': .6, 'AS_AutoAttack2': .6, 'AS_Spell1': .8, 'AS_Spell1Short': .8 }, // the game's own events
   'nunu-and-willump': { 'AS_NunuAttack01': .41, 'AS_NunuAttack02': .53 },
   'pyke': { 'AS_PykeFiendQuellerAttack1': .25 },
   'baron-nashor': { 'AS_BaronNashorYordleAttack1': .39 },

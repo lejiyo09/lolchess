@@ -16,8 +16,9 @@ const { chromium } = require('playwright'); const path = require('path');
       const res = fight(['malzahar'], [dummy(10, 2600), dummy(4, 60000)], 2), b = ev(res, 'beam'), c = ev(res, 'cut'), k = b.find(x => c.some(y => y.t >= x.t && y.t < x.t + 1.95)), y = k && c.find(y => y.t >= k.t), other = k && res.units.find(u => u.side === 'E' && u.id !== k.to).id;
       o.beam = !!y && [y.t - k.t, at(res, k.to, y.t).hp, res.frames.filter(f => f.t > y.t && f.t <= y.t + 0.3).flatMap(f => f.e).filter(e => e[0] === 'd' && e[1] === other).length]; /* the ability's own hits; his next basic attack may already land */ }
     { // Mordekaiser: far enemies in the claw's path are dragged in and the 4 closest take 25% more
-      const res = fight(['mordekaiser'], [3, 9, 16, 22, 0, 6].map(k => dummy(k, 60000, { range: 9 })), 2), claw = ev(res, 'claw')[0], m = res.units[0].id; const d = (t, id) => TL.battle.dist(at(res, id, t), at(res, m, t)), E = res.units.filter(u => u.side === 'E');
-      o.morde = { claw: !!claw, before: E.map(u => d(claw.t, u.id)), after: E.map(u => d(claw.t + 0.5, u.id)), dmg: E.map(u => at(res, u.id, claw.t + 0.3).hp - at(res, u.id, claw.t + 0.5).hp), slam: ev(res, 'mace').length, slamBefore: ev(res, 'mace').filter(x => x.t < claw.t).length }; }
+      const res = fight(['mordekaiser'], [3, 2, 16, 22, 0, 6].map(k => dummy(k, 60000, { range: 9 })), 2), claw = ev(res, 'claw')[0], m = res.units[0].id; const d = (t, id) => TL.battle.dist(at(res, id, t), at(res, m, t)), E = res.units.filter(u => u.side === 'E');
+      o.morde = { claw: !!claw, before: E.map(u => d(claw.t, u.id)), after: E.map(u => d(claw.t + 1, u.id)), dmg: E.map(u => at(res, u.id, claw.t + 0.5).hp - at(res, u.id, claw.t + 0.9).hp), slam: ev(res, 'slam').length, slamBefore: ev(res, 'slam').filter(x => x.t < claw.t).length, claws: ev(res, 'claw').length, casts: res.frames.flatMap(f => f.e).filter(e => e[0] === 'c' && e[1] === m).length, mana: Math.max(...res.frames.filter(f => f.t > claw.t + 0.1).map(f => f.u.find(x => x[0] === m)?.[4] || 0)) };
+      const r3 = fight(['mordekaiser'], [3, 9, 16, 22, 0, 27].map(k => dummy(k, 60000, { range: 9 })), 3), q = ev(r3, 'quake'), F = r3.units.filter(u => u.side === 'E').map(u => u.id); o.morde3 = { claws: ev(r3, 'claw').length, quakes: q.length, all: q.every(x => F.every(id => at(r3, id, x.t + 0.05).hp <= 0 || at(r3, id, x.t - 0.1).hp - at(r3, id, x.t + 0.05).hp > 500)) }; }
     { // Gwen's snip hits the whole row and nothing else
       const row = [7, 9, 10, 13], res = fight(['gwen'], [...row.map(k => dummy(k)), dummy(3), dummy(0)], 2), s = ev(res, 'scissors')[0]; const E = res.units.filter(u => u.side === 'E'); const y = E.map(u => at(res, u.id, s.t).r), hit = E.map(u => at(res, u.id, s.t + 0.5).hp - at(res, u.id, s.t + 0.7).hp > 90); const ty = Math.round(s.p[1] / 0.866); o.gwen = E.every((u, i) => hit[i] === (y[i] === ty)); }
     { const res = fight(['pyke'], [3, 9, 10, 11, 17, 2, 4].map(k => dummy(k)), 2); o.pyke = ev(res, 'cross').length > 0; }
@@ -36,7 +37,9 @@ const { chromium } = require('playwright'); const path = require('path');
   });
   const M = r.morde, C = [
     ['every champion has a script, deals damage and shows an effect', r.bad.length === 0],
-    ['Mordekaiser: the claw pulls enemies to him', M.claw && M.after.filter((d, i) => d < M.before[i]).length >= 2 && Math.max(...M.after.slice(0, 4)) <= 2],
+    ['Mordekaiser: the claw pulls enemies one hex towards him', M.claw && M.after.filter((d, i) => d < M.before[i]).length >= 2 && M.after.every((d, i) => M.before[i] - d <= 1)],
+    ['Mordekaiser: one cast and one claw in a fight, no Mana afterwards', M.claws === 1 && M.casts === 1 && M.mana === 0],
+    ['Mordekaiser at three stars: no claw but four blows that hit the whole board', r.morde3.claws === 0 && r.morde3.quakes === 4 && r.morde3.all],
     ['Mordekaiser: 4 closest take 25% more, enemies outside the claw nothing', M.dmg.filter(x => x > 100).length === 4 && M.dmg[4] < 60 && M.dmg[5] < 60],
     ['Mordekaiser: slams replace attacks only after the first cast', M.slam > 0 && M.slamBefore === 0],
     ['Malzahar: the beam breaks off when its target dies ' + JSON.stringify(r.beam), r.beam && r.beam[0] < 1.95 && r.beam[1] <= 0 && r.beam[2] <= 0],

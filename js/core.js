@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.74.2';
+  const APP_VERSION = '2.74.3';
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
@@ -84,7 +84,7 @@ window.TL = window.TL || {};
     aug(id) {
       const a = TL.data?.aug?.(id); if (!a) return null; if (own('augments', id)) return own('augments', id);
       const file = (window.TFT_ASSETS || {}).augmentIcons?.[id] ?? a.apiName; if (!file) return null;
-      return file.startsWith('cd:') ? `https://raw.communitydragon.org/16.24/game/assets/maps/tft/icons/augments/hexcore/${file.slice(3)}.png`
+      return file.startsWith('ex:') ? `https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/${file.slice(3)}.png` : file.startsWith('cd:') ? `https://raw.communitydragon.org/16.24/game/assets/maps/tft/icons/augments/hexcore/${file.slice(3)}.png`
         : `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-augment/${encodeURIComponent(file)}.png`;
     },
     // The ability's own icon (js/ability-icons.js), else the champion's portrait
@@ -166,6 +166,11 @@ window.TL = window.TL || {};
     champion(id) { return (window.TFT_MODELS || {}).champions?.[String(id)] || null; },
     expected(kind, id) { return `assets/models/${kind}/${id}.glb`; },
   };
+  /* Some augment icons are published only as the client's mask: red is the sign, blue the light round it. The client colours it by tier; the shades here are measured on the finished icons of Data Dragon */
+  const TINT = { Silver: ['#c7f9ff', '#5c8591'], Gold: ['#fbf2b4', '#8f7e13'], Prismatic: ['#f3dcff', '#7a63b8'] }, tint = tier => {
+    if (typeof document !== 'undefined' && document.body && !document.getElementById('augTints')) document.body.insertAdjacentHTML('beforeend', `<svg id="augTints" width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(TINT).map(([k, [a, b]]) => `<filter id="aug${k}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0" result="m"/><feImage preserveAspectRatio="none" href="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" preserveAspectRatio="none"><linearGradient id="g" x2="0" y2="1"><stop offset=".28" stop-color="${a}"/><stop offset=".62" stop-color="${b}"/></linearGradient><path fill="url(#g)" d="M0 0h9v9H0z"/></svg>`)}" result="g"/><feComposite in="g" in2="m" operator="in" result="c"/><feFlood flood-color="#1d1d1c"/><feComposite in="c" operator="over"/></filter>`).join('')}</svg>`);
+    return tier;
+  };
   TL.ui = {
     // The client's role icons; its files call a Marksman 'carry' and an Assassin 'reaper'
     roleIcon(c) { const m = (c.role || '').match(/^(Attack|Magic|Hybrid) (\w+)$/); return m ? `<img class="role-ic" src="https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/tft/characterroles/tft_${m[1].toLowerCase()}_${({ Marksman: 'carry', Assassin: 'reaper' })[m[2]] || m[2].toLowerCase()}.png" alt="">` : ''; },
@@ -181,7 +186,7 @@ window.TL = window.TL || {};
       if (!src) return `<span class="ii iif ${cls} ${it?.type || ''}"${di}>${TL.esc((tip || '?').slice(0, 2))}</span>`;
       return `<img class="ii ${cls} ${it?.type || ''}" src="${src}" alt="${TL.esc(tip)}"${di} loading="lazy" draggable="false">`;
     },
-    aug(id, cls = '') { const src = TL.img.aug(id); return src ? `<img class="aug-art ${cls}" src="${src}" alt="" draggable="false" onerror="this.remove()">` : ''; },
+    aug(id, cls = '') { const src = TL.img.aug(id); if (src?.includes('explore.')) cls += ' mask m-' + tint(TL.data.aug(id).tier); return src ? `<img class="aug-art ${cls}" src="${src}" alt="" draggable="false" onerror="this.remove()">` : ''; },
     trait(name, style = 'none', cls = '') {
       const src = TL.img.traitByName(name); const kn = TL.data.tn(name);
       return `<span class="ti t-${style} ${cls}" title="${TL.esc(kn)}">${src ? `<img src="${src}" alt="" draggable="false">` : `<b>${TL.esc(kn.slice(0, 2))}</b>`}</span>`;
@@ -204,7 +209,7 @@ window.TL = window.TL || {};
   /* ---------------- toast & modal ---------------- */
   TL.toast = (msg, kind = '') => {
     const host = TL.$('#toasts'); if (!host) return;
-    const game = !!document.querySelector('#view-sim .ig')?.offsetParent; host.classList.toggle('in-game', game); if (game) host.textContent = ''; // in a game: one plain line, never a stack of boxes
+    const game = !!document.querySelector('#view-sim .ig')?.getClientRects().length; /* offsetParent is null for one that fills the screen */ host.classList.toggle('in-game', game); if (game) host.textContent = ''; // in a game: one plain line, never a stack of boxes
     const el = document.createElement('div'); el.className = 'toast ' + kind; el.textContent = msg; host.appendChild(el);
     setTimeout(() => el.remove(), 3200);
   };
@@ -363,7 +368,7 @@ window.TL = window.TL || {};
   TL.SCROLL = { beast: 'scroll-of-the-beast', prayer: 'scroll-of-heavenly-prayer' };
   const scroll = (id, name, nameKo, stats, description, descriptionKo) => ({ id, name, nameKo, type: 'unique', recipe: null, stats, status: 'live', description, descriptionKo });
   const SCROLLS = Object.fromEntries([
-    scroll(TL.SCROLL.beast, 'Scroll of The Beast', '짐승의 두루마리', '공격력 +20%, 주문력 +20, 모든 피해 흡혈 +15%, 마나 재생 +3', 'When you take this, gain XP equal to 20% of your Health. Gain 4 XP on winning a player combat. Losing 2 player combats in a row loses the game. Unlocks a path to Level 11.', '획득하면 플레이어 체력의 20%만큼 경험치를 얻습니다. 플레이어 전투에서 승리할 때마다 경험치를 4 얻습니다. 플레이어 전투에서 2번 연속 패배하면 게임에서 패배합니다. 11레벨에 도달할 수 있습니다.'),
+    scroll(TL.SCROLL.beast, 'Scroll of The Beast', '야수의 두루마리', '공격력 +20%, 주문력 +20, 모든 피해 흡혈 +15%, 마나 재생 +3', 'When you take this, gain XP equal to 20% of your Health. Gain 4 XP on winning a player combat. Losing 2 player combats in a row loses the game. Unlocks a path to Level 11.', '즉시 플레이어 체력의 20%에 해당하는 경험치를 얻습니다. 모든 노래를 삼키는 야수가 게임이 끝날 때까지 전장에 그림자를 드리웁니다. 플레이어 대상 전투에서 2번 연속 패배하면 야수가 당신을 집어삼킵니다! 플레이어 대상 전투에서 승리하면 4의 경험치를 얻습니다. 10레벨에서는 200의 경험치를 얻습니다. 999의 경험치를 획득해 11레벨을 달성하면 야수를 계몽하고 천상의 힘을 얻습니다. 고풍 챔피언만 이 아이템을 장착할 수 있습니다.'),
     scroll(TL.SCROLL.prayer, 'Scroll of Heavenly Prayer', '천상의 기도 두루마리', '', 'Becomes a random recommended item each combat.', '전투마다 무작위 추천 아이템으로 변합니다.')].map(x => [x.id, x]));
   const HORN_ITEM = { id: TL.HORN, name: "Bard's Horn of the Traveler", nameKo: '바드의 여행자 나팔', type: 'unique', recipe: null, stats: '', status: 'live',
     description: "Change Bard's Ability to one that summons meeps which you can sell for XP. This Ability costs 130 more Mana to cast. Only Bard can hold this item. Bench Bard to remove it! Temporarily breaks in rounds vs monsters and after casting in overtime.",
@@ -1333,8 +1338,8 @@ window.TL = window.TL || {};
         parsed.skipped = parsed.skipped.filter(x => !/on 3-3, gain gold equal to 125% of the stored gold/i.test(x));
       }
       if (aug.id === 'level-up') {
-        parsed.grants.push({ k: 'xp', n: 10 });
-        parsed.skipped = parsed.skipped.filter(x => !/^gain 10 immediately\.?$/i.test(x.trim()));
+        parsed.grants.push({ k: 'xp', n: 8 });
+        parsed.skipped = parsed.skipped.filter(x => !/^gain 8 immediately\.?$/i.test(x.trim()));
       }
       if (aug.id === 'component-quest') {
         const first = parsed.grants.find(g => g.k === 'randComp');
@@ -1375,7 +1380,7 @@ window.TL = window.TL || {};
       if (aug.id === 'strange-duet-iii') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 8, amp: 14 } });
       if (/^strange-duet(?:-ii|-iii)?$/.test(aug.id)) parsed.skipped = parsed.skipped.filter(x => !/allies that start combat isolated in pairs gain/i.test(x));
       if (aug.id === 'mad-science') {
-        parsed.buffs.push({ special: 'madScience', huge: { hpPct: 12, adap: 16 }, tiny: { dr: 11, as: 20 } });
+        parsed.buffs.push({ special: 'madScience', huge: { hpPct: 12, adap: 16 }, tiny: { dr: 11, as: 16 } });
         parsed.skipped = parsed.skipped.filter(x => !/huge units gain|tiny units gain/i.test(x));
       }
       if (aug.id === 'battle-of-the-bands') {
