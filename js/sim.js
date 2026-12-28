@@ -3329,7 +3329,7 @@ syncScroll();
 
   function shopCard(c, o = {}) {
     const art = TL.img.champSplash(c.id), small = TL.img.champ(c.id), nm = TL.data.name(c);
-    return `<button class="hb sc sc-r${c.cost} ${o.cls || ''}" ${o.attr || ''} title="${TL.esc(nm + ' · ' + c.cost + '코스트' + (o.tip || ''))}"><span class="sc-art">${art && small ? `<i class="sc-soon" style="background-image:url('${small}')"></i>` : ''}${art || small ? `<img class="${art ? '' : 'fb'}" src="${art || small}" alt="" draggable="false" onerror="this.onerror=null;${art && small ? `this.className='fb';this.src='${small}'` : 'this.remove()'}">` : ''}</span><span class="sc-tr">${(c.traits || []).map(t => { const i = TL.img.traitByName(t), k = TL.esc(TL.data.tn(t)); return `<span><i>${i ? `<img src="${i}" alt="" draggable="false">` : `<b>${k.slice(0, 1)}</b>`}</i>${k}</span>`; }).join('')}</span><span class="sc-fr"></span>${o.extra || ''}<span class="sc-nm">${TL.esc(nm)}</span>${o.noCoin ? '' : `<span class="sc-cost"><span class="hud-coin s"></span>${o.price || c.cost}</span>`}</button>`;
+    return `<button class="hb sc sc-r${c.cost} ${o.cls || ''}" ${o.attr || ''} data-tip="ability:${c.id}" aria-label="${TL.esc(nm + ' · ' + c.cost + '코스트' + (o.tip || ''))}"><span class="sc-art">${art && small ? `<i class="sc-soon" style="background-image:url('${small}')"></i>` : ''}${art || small ? `<img class="${art ? '' : 'fb'}" src="${art || small}" alt="" draggable="false" onerror="this.onerror=null;${art && small ? `this.className='fb';this.src='${small}'` : 'this.remove()'}">` : ''}</span><span class="sc-tr">${(c.traits || []).map(t => { const i = TL.img.traitByName(t), k = TL.esc(TL.data.tn(t)); return `<span><i>${i ? `<img src="${i}" alt="" draggable="false">` : `<b>${k.slice(0, 1)}</b>`}</i>${k}</span>`; }).join('')}</span><span class="sc-fr"></span>${o.extra || ''}<span class="sc-nm">${TL.esc(nm)}</span>${o.noCoin ? '' : `<span class="sc-cost"><span class="hud-coin s"></span>${o.price || c.cost}</span>`}</button>`;
   }
   function calcHTML() {
     const s = S(); const opts = TL.data.champs().filter(c => c.cost <= 5 && !c.formOf && (!c.unlock || s.unlocked[c.id]));
@@ -3345,7 +3345,7 @@ syncScroll();
   function selHTML() {
     const s = S(), u = findU(sel); if (looked && looked.car !== (s.phase === 'carousel')) { if (looked.id && !inSight() && scoutTarget == null && looked.u.side === 'P') { const own = s.board.find(x => x.pos === looked.u.startPos); looked = null; if (own) { sel = own.id; return selHTML(); } } if (!looked?.id && !looked?.see || looked.id && !inSight() || looked.see && looked.see !== seeKey()) looked = null; }
     if (looked) return TL.hud.unitCard(looked.u, { live: looked.id ? liveStat(inSight().res.frames[Math.max(0, (inSight().player?.at() || 1) - 1)], looked.id) : looked.live }); if (!u) return '';
-    return TL.hud.unitCard(u, { live: s.board.includes(u) && teamStat(s.board, u.id, { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }), button: baseId(u.champ) === 'sona' && s.phase === 'planning' && s.board.includes(u) ? (u.champ === 'sona' ? '밴드 고르기' : '밴드 바꾸기') : '' });
+    return TL.hud.unitCard({ ...u, edm: new Set(s.board.map(x => x.champ).filter(x => TL.data.champ(x)?.traits.includes('EDM'))).size > 1 }, { live: s.board.includes(u) && teamStat(s.board, u.id, { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }), button: baseId(u.champ) === 'sona' && s.phase === 'planning' && s.board.includes(u) ? (u.champ === 'sona' ? '밴드 고르기' : '밴드 바꾸기') : '' });
   }
   function bind(keptCombat) {
     const s = S();
