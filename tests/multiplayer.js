@@ -29,7 +29,7 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     await p.evaluate(([mode, port]) => { TL.state.sim = null; TL.state.settings.mpMode = mode; TL.state.settings.mpPeer = { host: '127.0.0.1', port, path: '/', secure: false, config: { iceServers: [] } }; TL.go('sim'); }, [MODE, PORT + 1]); await p.waitForTimeout(150);
     return p;
   };
-  let H, G;
+  let H, G; const PART = process.env.PART || 'all', NEED = PART === 'scout' ? 1 : 4; // PART=base | scout: half of it each, to run side by side
   try {
     H = await open(); G = await open();
     console.log('mode:', MODE);
@@ -94,11 +94,11 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     while (guard++ < 1600) {
       const [a, c] = [await H.evaluate(stepMP), await G.evaluate(stepMP)];
       await H.waitForTimeout(150);
-      if ((await pvps(H)) >= 4 && (await pvps(G)) >= 4) break;
+      if ((await pvps(H)) >= NEED && (await pvps(G)) >= NEED) break;
       if (a === 'over' || c === 'over') break;
     }
     const hp = await pvps(H), gp = await pvps(G);
-    ok(hp >= 4 && gp >= 4, `both played 4+ synced PvP rounds (host ${hp}, guest ${gp})`);
+    ok(hp >= NEED && gp >= NEED, `both played ${NEED}+ synced PvP rounds (host ${hp}, guest ${gp})`);
     await H.waitForTimeout(300);
     const v = async p => p.evaluate(() => { const s = TL.state.sim; return { me: s.hp, seat: s.mp.seat, r: `${s.stage}-${s.round}`, others: Object.fromEntries(s.bots.map(b => [b.seat, b.hp])), held: s.mp.held }; });
     const hv = await v(H), gv = await v(G);
@@ -112,6 +112,48 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     const replayMismatch = await G.evaluate(() => TL.state.sim.log.some(l => /호스트 계산과 달라/.test(l.t)));
     ok(!replayMismatch, 'guest replays every battle identically to the host (seeded)');
 
+    if (PART !== 'base') {
+    /* ---- scouting: what the others do is there at once ---- */
+    const until = (p, f, arg, ms = 12000) => p.waitForFunction(f, arg, { timeout: ms, polling: 60 }).then(() => true, () => false);
+    const calm = p => until(p, () => TL.state.sim.phase === 'planning' && TL.engine.roundType(TL.state.sim.stage, TL.state.sim.round) !== 'carousel' && !document.querySelector('.choose'), null, 60000);
+    const slow = p => p.evaluate(() => { Object.assign(TL.data.rules().timers, { planning: 12, augmentRounds: [12, 12, 12] }); }); await slow(H); await slow(G);
+    const drive = async f => { for (let i = 0; i < 500; i++) { const [a, c] = [await H.evaluate(stepMP), await G.evaluate(stepMP)]; if (a === 'over' || c === 'over') return false; if (await f()) return true; await H.waitForTimeout(120); } return false; };
+    const fresh = async () => { const r = await G.evaluate(() => TL.state.sim.stage + '-' + TL.state.sim.round); return drive(async () => (await G.evaluate(r => { const s = TL.state.sim; return s.phase === 'planning' && s.stage + '-' + s.round !== r; }, r)) && (await H.evaluate(() => TL.state.sim.phase === 'planning'))); };
+    ok(await fresh(), 'a new planning phase'); const seats = { h: hs.seat, g: gs.seat };
+    const look = (p, seat) => p.evaluate(seat => document.querySelector(`[data-scout="${TL.state.sim.bots.findIndex(b => b.seat === seat)}"]`).click(), seat);
+    await look(G, seats.h);
+    const own = p => p.evaluate(() => { const s = TL.state.sim, k = u => u.champ + u.star; return [s.board.map(u => k(u) + '@' + u.pos).sort().join(), s.bench.map(u => u ? k(u) : '-').join(), s.items.join(), s.gold, s.level].join('|'); });
+    const seen = (p, seat) => p.evaluate(seat => { const s = TL.state.sim, b = s.bots.find(b => b.seat === seat), k = u => u.champ + u.star, L = b.live; return L && [L.board.map(u => k(u) + '@' + u.pos).sort().join(), L.bench.map(u => u ? k(u) : '-').join(), L.items.join(), b.gold, b.level].join('|'); }, seat);
+    const same = async (p, q, seat) => { let a, b; for (let i = 0; i < 20; i++) { [a, b] = [await own(p), await seen(q, seat)]; if (a === b) return true; await p.waitForTimeout(60); } console.log('   ', a, '\n   ', b); return false; };
+    ok(await same(H, G, seats.h) && await same(G, H, seats.g), 'board, bench, items, gold and level of the other human are known on both sides');
+    await H.evaluate(() => { const s = TL.state.sim, A = TL.views.sim._api, u = s.board[0], free = [0, 7, 8, 9, 13].find(p => !s.board.some(x => x.pos === p)); A.moveUnit(u.id, { zone: 'board', pos: free }); s.gold += 7; TL.views.sim.render(); });
+    ok(await same(H, G, seats.h), 'a unit moved while planning is seen at once');
+    ok(await G.evaluate(seat => { const b = TL.state.sim.bots.find(b => b.seat === seat); return document.querySelectorAll('#sBoard .hex.occ[data-uid]').length >= b.live.board.length && document.querySelectorAll('#sBench .slot.occ').length === b.live.bench.filter(Boolean).length + b.live.anvils.length; }, seats.h), 'they stand on the field that is looked at, bench included');
+    ok(await G.evaluate(() => TL.state.sim.bots.filter(b => b.alive).every(b => b.live && b.live.board.length)), 'the AI seats are known, too');
+    // tacticians: the host's walks on its own field, the guest looks on; the guest's is a visitor there
+    await H.evaluate(() => { TL.ingame.TAC.me.at = [1300, 1500]; TL.ingame.TAC.me.to = null; });
+    await H.waitForTimeout(400); await H.evaluate(() => { const b = document.querySelector('.ig-home .ar-field').getBoundingClientRect(); document.querySelector('.ig').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.x + b.width * .62, clientY: b.y + b.height * .6 })); });
+    await G.waitForTimeout(500); const walk1 = await G.evaluate(() => ({ at: TL.ingame.TAC.op.at.slice(), run: TL.ingame.TAC.op.run })); await G.waitForTimeout(5000);
+    const walk2 = await G.evaluate(() => TL.ingame.TAC.op.at.slice()), there = await H.evaluate(() => TL.ingame.TAC.me.at.slice());
+    ok(walk1.run && Math.hypot(walk1.at[0] - walk2[0], walk1.at[1] - walk2[1]) > 100, 'the opponent\'s tactician is seen walking'); ok(Math.hypot(4000 - walk2[0] - there[0], 4000 - walk2[1] - there[1]) < 8, 'and stops where it stands on its own screen');
+    ok(await H.evaluate(seat => !!document.querySelector(`[data-tac="v${seat}"]`), seats.g), 'a visitor\'s tactician is on the field it visits');
+    // the fights of the others
+    await G.evaluate(() => document.querySelector('#sGoField').click());
+    ok(await drive(() => G.evaluate(() => TL.state.sim.phase === 'combat' && TL.state.sim.pendingBattle.kind === 'pvp' && TL.state.sim.pendingBattle.go < Date.now())), 'a PvP fight runs');
+    const other = await G.evaluate(() => { const s = TL.state.sim, i = s.bots.findIndex((b, i) => b.alive && i !== s.pendingBattle.opp && TL.views.sim._api.boutOf(i)); document.querySelector(`[data-scout="${i}"]`).click(); return i; });
+    ok(other >= 0 && await until(G, () => document.querySelectorAll('#wArena .ar-u').length > 1 && document.querySelector('.ig-watch')), 'somebody else\'s fight can be watched');
+    ok(await G.evaluate(() => { const s = TL.state.sim, w = TL.views.sim._api.watched(); return w.res.winner === (w.w.flip ? { P: 'E', E: 'P' }[w.w.won] : w.w.won); }), 'it ends as the host worked it out');
+    await G.evaluate(() => document.querySelector('#sGoField').click()); ok(await G.evaluate(() => !document.querySelector('#wArena') && !!document.querySelector('#sArena .ar-field') && !TL.views.sim._api.watched()), 'and back to the own fight');
+    await H.evaluate(fast); await G.evaluate(fast);
+    if (PART === 'scout') { // out of the game: the guest goes on watching
+      await G.evaluate(() => { TL.state.sim.hp = 0; TL.views.sim._api.gameOver(); }); await G.waitForSelector('#sWatch'); await G.click('#sWatch');
+      const r0 = await H.evaluate(() => TL.state.sim.stage + '-' + TL.state.sim.round); let seenIt = false, step = false;
+      for (let i = 0; i < 260 && !seenIt; i++) { await H.evaluate(stepMP); await H.waitForTimeout(100); step ||= await G.evaluate(r => TL.state.sim.stage + '-' + TL.state.sim.round !== r, r0);
+        seenIt = step && await G.evaluate(() => { const s = TL.state.sim, i = s.bots.findIndex((b, i) => b.alive && TL.views.sim._api.boutOf(i)?.foe != null); if (i < 0) return false; if (!document.querySelector('#wArena')) document.querySelector(`[data-scout="${i}"]`).click(); return document.querySelectorAll('#wArena .ar-u').length > 1; }); }
+      ok(step, 'who is out keeps up with the rounds of the lobby'); ok(seenIt, 'and can watch the fights'); ok(await H.evaluate(seat => !TL.state.sim.bots.find(b => b.seat === seat).alive, seats.g), 'the host has them out');
+    }
+    }
+    if (PART !== 'scout') {
     // dropped data channel mid-game → guest rejoins the same seat, no fallback to local AI
     const pv0 = await pvps(G), seat0 = await G.evaluate(() => TL.state.sim.mp.seat);
     await G.evaluate(() => TL.mp._drop());
@@ -129,6 +171,7 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     ok(await G.evaluate(() => TL.state.sim.bots.every(b => !b.mirror) && TL.state.sim.phase !== 'mpwait'), 'host left → guest converts mirrors to AI and keeps playing');
     let g2 = 0; while (g2++ < 80) { const c = await G.evaluate(stepFn); if (c === 'over' || (await pvps(G)) >= gp + 2) break; }
     ok((await pvps(G)) >= gp + 2 || (await G.evaluate(() => TL.state.sim.phase)) === 'over', 'local play continues after fallback');
+    }
   } catch (e) { fail++; console.log('  ✗ exception', e.message); }
   ok(!errs.length, 'no JS errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await b.close(); srv.kill(); if (sig) sig.kill();

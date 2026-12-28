@@ -13,7 +13,8 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ig .arena{height:100%}
 .ig .ar-scene{-webkit-mask-image:none;mask-image:none}
 .ig.ig-live:not(.ig-scout) .ig-home .ar-field{visibility:hidden}
-.ig.ig-scout #sArena{display:none}
+.ig.ig-scout #sArena,.ig.ig-watch .ig-home .ar-field{display:none}
+.ig.ig-watch .ar-u .ub>.ar-hp>i{background:linear-gradient(#a51512,#ff7f6c 22%,#ff7f6c 40%,#dc3a2c 44%,#dc3a2c 70%,#8a2320 74%)}
 .ig-home .ar-hex{transition:fill .15s,stroke .15s}
 .ig-home .ar-hex.en{visibility:hidden}
 .ig.ig-scout .ig-home .ar-hex.en{visibility:visible}.ig.ig-scout .ig-home .ar-hex.me{visibility:hidden}
@@ -175,7 +176,7 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 .ht p{position:absolute;left:52px;top:3px;height:46px;margin:0;box-sizing:border-box;min-width:112px;padding:4px 12px 0 38px;white-space:nowrap;border-radius:0 7px 7px 0;background:#1c211ed0;font-size:16.5px;line-height:19px}.ht p small{display:block;font-size:15px;color:#8f9088;letter-spacing:.02em}.ht p small b{color:#f5ecd6;font-weight:600}.ht.t-none p{padding-left:12px;color:#8f938b}.ht.t-none u{display:none}
 .ig button.ht-more{position:relative;margin:7px 0 0 8px;width:46px;height:50px;box-sizing:border-box;padding-top:15px;text-align:center;font-size:17px;background:var(--t-track) -3px -1px no-repeat}.ig button.ht-more:hover{background:var(--t-track) -55px -1px no-repeat}
 .ig-extra{margin:6px 0 0 8px;font-size:16px;color:#c9c4b2}.ig-extra:empty{display:none}.ig-extra .tiny{font-size:15px;padding:3px 6px;background:#0a1417cc}.ig-extra .divider{display:none}
-.ig-augs{position:absolute;left:23.4%;top:21.4%;display:flex;gap:calc(2px*var(--u));padding:calc(3px*var(--u));background:#050a0ccc;pointer-events:auto}.ig-augs:empty{display:none}.ig-augs .ta{display:grid;place-items:center;width:calc(34px*var(--u));height:calc(34px*var(--u));border:0;padding:0;background:none;font-size:calc(15px*var(--u));font-weight:800}.ig-augs .ta::before{content:"";width:62%;aspect-ratio:1;transform:rotate(45deg);border:calc(2px*var(--u)) solid currentColor;background:radial-gradient(#fff5,#0000 70%)}
+.ig-augs{position:absolute;left:23.4%;top:21.4%;display:flex;gap:calc(2px*var(--u));padding:calc(3px*var(--u));background:#050a0ccc;pointer-events:auto}.ig-augs.op{left:68.7%;top:25.1%}.ig-augs:empty{display:none}.ig-augs .ta{display:grid;place-items:center;width:calc(34px*var(--u));height:calc(34px*var(--u));border:0;padding:0;background:none;font-size:calc(15px*var(--u));font-weight:800}.ig-augs .ta::before{content:"";width:62%;aspect-ratio:1;transform:rotate(45deg);border:calc(2px*var(--u)) solid currentColor;background:radial-gradient(#fff5,#0000 70%)}
 
 /* ---- players ---- */
 .hud-score{position:absolute;right:0;top:94px;width:270px;height:838px;z-index:8;pointer-events:none}.ig .hud-score button.hb{pointer-events:auto}
