@@ -299,7 +299,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await closeModal();
   // scenario start
   if (await page.$('#sLeave')) await page.click('#sLeave');
-  await page.click('#sNew2'); await page.click('[data-preset]'); await page.uncheck('#ngTimer'); await page.click('#scStart'); await page.waitForTimeout(100);
+  await page.click('#sNew2'); ok('다시 플레이하기 → 대기실', await S(() => TL.current === 'lobby' && !TL.state.sim)); await S(() => TL.go('sim')); await page.click('[data-preset]'); await page.uncheck('#ngTimer'); await page.click('#scStart'); await page.waitForTimeout(100);
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, hp: TL.state.sim.hp, lv: TL.state.sim.level, board: TL.state.sim.board.length }));
   ok('상황 시나리오 시작 (3-2 표준)', sm.r === '3-2' && sm.hp === 70 && sm.lv === 5 && sm.board >= 3, JSON.stringify(sm));
   // rolldown calculator

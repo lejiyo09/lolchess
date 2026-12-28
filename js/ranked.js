@@ -43,9 +43,9 @@
     return 0;                 // Iron IV
   }
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-  const P = () => {
+  const P = (online = TL.online?.rank()) => { // signed in: the rank kept online; else the one of this device against AI
     if (!TL.state.ranked) TL.state.ranked = {};
-    const p = TL.state.ranked;
+    const p = online || TL.state.ranked;
     if (!Number.isFinite(p.rankIndex)) p.rankIndex = 2; // provisional start: Iron II
     if (!Number.isFinite(p.lp)) p.lp = 0;
     if (!Number.isFinite(p.placementsPlayed)) p.placementsPlayed = 0;
@@ -174,7 +174,7 @@
   function resultName(place) { return place === 1 ? '우승' : place <= 4 ? 'TOP 4' : '하위 4'; }
   function recordResult(sim) {
     if (!sim || !sim.rankedSession || sim.rankedSession.applied) return false;
-    const p = P();
+    const online = !!sim.rankedSession.online, p = P(online ? TL.online?.rank() : null);
     const place = clamp(Number(sim.placement) || 8, 1, 8);
     const provisional = p.placementsPlayed < 5;
     const beforeIndex = p.rankIndex;
@@ -210,7 +210,7 @@
     sim.rankedSession.applied = true;
     sim.rankedSession.result = entry;
     p.activeMatchId = null;
-    TL.state.ranked = p;
+    if (online) TL.online?.done(sim, entry, p); else TL.state.ranked = p;
     TL.save();
     const lpText = provisional
       ? `배치 점수 +${PLACEMENT_SCORE[place - 1]} · LP ${delta > 0 ? '+' + delta : '변동 없음'}`

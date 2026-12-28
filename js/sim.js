@@ -956,27 +956,28 @@
      Card frames, hexes and icons are the client's (teamplanner atlas on CommunityDragon). */
   const traitIcon = n => { const i = TL.img.traitByName(n); return i ? `<img src="${TL.esc(i)}" alt="" title="${TL.esc(TL.data.tn(n))}">` : ''; };
   let plannerOpen = false, plannerMore = false; const plannerUndo = [];
-  const unlockBar = c => { if (!c.unlock || S().unlocked[c.id]) return ''; const p = targetUnlockProgress(c).pct; return p ? `<span class="pl-bar"><i style="width:${p}%"></i></span>` : ''; }; // how far the unlock is, on the picture
+  const had = () => S()?.unlocked || {}, drawSim = () => { if (TL.current === 'sim') render(); };
+  const unlockBar = c => { if (!S() || !c.unlock || had()[c.id]) return ''; const p = targetUnlockProgress(c).pct; return p ? `<span class="pl-bar"><i style="width:${p}%"></i></span>` : ''; }; // how far the unlock is, on the picture
   /* "내 팀": the saved teams, as in the Set 19 video (846–852 s); words from the game's Korean texts */
   const TEAM_SORT = { viewed: '최근 확인', made: '최근 생성', used: '최근 사용', name: '이름순' };
   function myTeamsHTML() {
     const T = teamsBox(), list = [...T.list].sort(T.sort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'ko') : (a, b) => (b[T.sort] || 0) - (a[T.sort] || 0));
-    const face = id => { const c = TL.data.champ(id); return `<span class="mt-u c${c.cost}" title="${TL.esc(TL.data.name(c))}"><img src="${TL.img.champ(id) || ''}" alt="">${unlockBar(c)}${c.unlock ? `<i class="pl-lock ${S().unlocked[id] ? 'open' : ''}"></i>` : ''}</span>`; };
+    const face = id => { const c = TL.data.champ(id); return `<span class="mt-u c${c.cost}" title="${TL.esc(TL.data.name(c))}"><img src="${TL.img.champ(id) || ''}" alt="">${unlockBar(c)}${c.unlock ? `<i class="pl-lock ${had()[id] ? 'open' : ''}"></i>` : ''}</span>`; };
     return `<div class="pl mt"><h3>내 팀 <i class="pl-help" title="팀 구성에서 여러 팀을 저장해 두고 게임에서 활용하세요.">?</i></h3><button type="button" class="win-x" data-close aria-label="닫기"></button>
       <label class="mt-sort"><span>${TEAM_SORT[T.sort]}</span><em></em><select aria-label="정렬" data-mt-sort>${Object.entries(TEAM_SORT).map(([k, v]) => `<option value="${k}" ${k === T.sort ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <div class="mt-tools"><button type="button" class="pl-btn" data-mt-paste><i class="bp"></i>팀 붙여넣기</button><button type="button" class="pl-btn" data-mt-snapshot><i class="bs"></i>스냅샷</button><button type="button" class="pl-btn" data-mt-new><i class="bn"></i>새 팀</button></div>
       <div class="mt-list">${list.map(t => `<div class="mt-row" data-mt-row="${t.id}"><button type="button" class="mt-open" data-mt-open="${t.id}" aria-label="${TL.esc(t.name)} 열기"></button><b>${TL.esc(t.name)}</b><span class="mt-us">${t.champs.map(face).join('')}${'<span class="mt-u none"></span>'.repeat(Math.max(0, 10 - teamSlots(t.champs)))}</span>
         <button type="button" class="pl-tog ${T.active === t.id ? 'on' : ''}" role="switch" aria-checked="${T.active === t.id}" aria-label="${TL.esc(t.name)} 상점에 표시" data-mt-on="${t.id}"><i></i></button><button type="button" class="mt-dots" aria-label="${TL.esc(t.name)} 메뉴" data-mt-menu="${t.id}"><i></i></button></div>`).join('') || '<p class="mt-none">첫 팀을 생성해 보세요!</p>'}</div></div>`;
   }
-  const boardTeam = () => cleanTeam(S().board.map(u => baseId(u.champ)));
+  const boardTeam = () => cleanTeam((S()?.board || []).map(u => baseId(u.champ)));
   function openMyTeams() {
     const top = TL.$('#modalBody .mt-list')?.scrollTop || 0; plannerView = 'list'; if (draft && !draft.champs.length) draft = null;
     const T = teamsBox(); T.list = T.list.filter(t => t.champs.length || !DEFAULT_NAME.test(t.name)); if (!T.list.some(t => t.id === T.active)) T.active = null;
     TL.modal('내 팀', myTeamsHTML(), { className: 'planner-modal', onOpen: body => {
       scaleWindow(); body.querySelector('.mt-list').scrollTop = top; const win = body.querySelector('.pl');
-      const on = (q, fn) => body.querySelectorAll(q).forEach(b => b.onclick = e => fn(b, e)), get = id => T.list.find(t => t.id === id), redo = () => { TL.save(); render(); openMyTeams(); };
+      const on = (q, fn) => body.querySelectorAll(q).forEach(b => b.onclick = e => fn(b, e)), get = id => T.list.find(t => t.id === id), redo = () => { TL.save(); drawSim(); openMyTeams(); };
       const edit = t => { draft = T.list.includes(t) ? null : t; draftOn = true; if (!draft) { T.open = t.id; t.viewed = Date.now(); } plannerUndo.length = 0; TL.save(); openTargetPartyPlanner(); };
-      const add = (ids, name) => { const t = newTeam(ids, name); draft = t; draftOn = false; saveTeam(t); render(); edit(t); };
+      const add = (ids, name) => { const t = newTeam(ids, name); draft = t; draftOn = false; saveTeam(t); drawSim(); edit(t); };
       const box = (html, wire) => { win.insertAdjacentHTML('beforeend', `<div class="mt-ask"><div>${html}</div></div>`); const a = win.lastElementChild; a.onclick = e => { if (e.target === a) a.remove(); }; a.querySelector('[data-no]').onclick = () => a.remove(); wire(a); };
       on('[data-close]', TL.closeModal); on('[data-mt-open]', b => edit(get(b.dataset.mtOpen))); on('[data-mt-new]', () => edit(newTeam()));
       body.querySelector('[data-mt-sort]').onchange = e => { T.sort = e.target.value; redo(); };
@@ -1001,13 +1002,13 @@
   function targetPartyPlannerHTML() {
     const s = S(), now = openTeam(), selected = now.champs, on = teamOn(now), traits = targetPlannerTraits(), filter = traits.find(t => t.id === targetTraitFilter) || null;
     if (!filter) targetTraitFilter = 'all';
-    const roster = plannerData().champions.filter(c => (!plannerOpen || !c.unlock || s.unlocked[c.id]) && (!filter || (c.traits || []).includes(filter.name))).sort((a, b) => TL.data.name(a).localeCompare(TL.data.name(b), 'ko'));
+    const roster = plannerData().champions.filter(c => (!plannerOpen || !c.unlock || had()[c.id]) && (!filter || (c.traits || []).includes(filter.name))).sort((a, b) => TL.data.name(a).localeCompare(TL.data.name(b), 'ko'));
     const unit = c => { const on = selected.includes(c.id),  art = TL.img.champ(c.id);
-      return `<button type="button" class="pl-u c${c.cost} ${on ? 'on' : ''}" data-tp-pick="${c.id}" aria-pressed="${on}" title="${TL.esc(TL.data.name(c))}"><span class="pl-pic">${art ? `<img src="${art}" alt="" loading="lazy">` : ''}${c.unlock ? `<i class="pl-lock ${s.unlocked[c.id] ? 'open' : ''}" title="${s.unlocked[c.id] ? '해금됨' : '해금 필요'}"></i>` : ''}<span class="pl-ti">${(c.traits || []).map(traitIcon).join('')}</span></span><b>${TL.esc(TL.data.name(c))}</b></button>`; };
+      return `<button type="button" class="pl-u c${c.cost} ${on ? 'on' : ''}" data-tp-pick="${c.id}" aria-pressed="${on}" title="${TL.esc(TL.data.name(c))}"><span class="pl-pic">${art ? `<img src="${art}" alt="" loading="lazy">` : ''}${c.unlock ? `<i class="pl-lock ${had()[c.id] ? 'open' : ''}" title="${had()[c.id] ? '해금됨' : '해금 필요'}"></i>` : ''}<span class="pl-ti">${(c.traits || []).map(traitIcon).join('')}</span></span><b>${TL.esc(TL.data.name(c))}</b></button>`; };
     const costs = [...new Set(roster.map(c => c.cost))].sort((a, b) => a - b);
     const team = selected.map(id => TL.data.champ(id)).filter(Boolean), free = Math.max(0, 10 - teamSlots(selected));
     const cards = team.map(c => { const art = TL.img.champSplash(c.id) || TL.img.champ(c.id);
-      return `<button type="button" class="pl-card c${c.cost}" data-tp-remove="${c.id}" title="${TL.esc(TL.data.name(c))} 빼기">${art ? `<img src="${art}" alt="" onerror="this.onerror=null;this.src='${TL.img.champ(c.id)}'">` : ''}${unlockBar(c)}${c.unlock ? `<i class="pl-lock ${s.unlocked[c.id] ? 'open' : ''}"></i>` : ''}<span class="pl-ti">${(c.traits || []).map(traitIcon).join('')}</span><b>${TL.esc(TL.data.name(c))}</b></button>`; }).join('') + '<span class="pl-card none"></span>'.repeat(free);
+      return `<button type="button" class="pl-card c${c.cost}" data-tp-remove="${c.id}" title="${TL.esc(TL.data.name(c))} 빼기">${art ? `<img src="${art}" alt="" onerror="this.onerror=null;this.src='${TL.img.champ(c.id)}'">` : ''}${unlockBar(c)}${c.unlock ? `<i class="pl-lock ${had()[c.id] ? 'open' : ''}"></i>` : ''}<span class="pl-ti">${(c.traits || []).map(traitIcon).join('')}</span><b>${TL.esc(TL.data.name(c))}</b></button>`; }).join('') + '<span class="pl-card none"></span>'.repeat(free);
     const syn = traits.map(t => { const n = team.filter(c => (c.traits || []).includes(t.name)).length; if (!n) return null; const tiers = t.tiers || [], at = tiers.filter(x => n >= x.min).length; return { t, n, at, max: tiers.length, next: (tiers.find(x => x.min > n) || tiers[tiers.length - 1] || {}).min || n }; }).filter(Boolean).sort((a, b) => (b.at > 0) - (a.at > 0) || b.at / b.max - a.at / a.max || b.n - a.n);
     const tone = x => !x.at ? 0 : x.max === 1 ? 5 : x.at === x.max && x.max > 3 ? 4 : Math.min(3, x.max === 2 ? x.at * 2 - 1 : x.at);
     const code = TL.planner.encode(team.map(c => c.id)).code;
@@ -1027,14 +1028,14 @@
     const top = TL.$('#modalBody .pl-list')?.scrollTop || 0, now = openTeam(); plannerView = 'edit';
     TL.modal('팀 구성', targetPartyPlannerHTML(), { className: 'planner-modal', onOpen: body => {
       scaleWindow(); body.querySelector('.pl-list').scrollTop = top;
-      const on = (q, fn) => body.querySelectorAll(q).forEach(b => b.onclick = () => fn(b)), redo = () => { TL.save(); render(); openTargetPartyPlanner(); };
+      const on = (q, fn) => body.querySelectorAll(q).forEach(b => b.onclick = () => fn(b)), redo = () => { TL.save(); drawSim(); openTargetPartyPlanner(); };
       on('[data-close]', TL.closeModal); on('[data-tp-list]', openMyTeams); const set = ids => { keep(); now.champs = cleanTeam(ids); if (now.champs.length) saveTeam(now); redo(); }; TL.planner.bind(body);
       const keep = () => { plannerUndo.push(now.champs.slice()); if (plannerUndo.length > 30) plannerUndo.shift(); };
       on('[data-tp-open]', () => { plannerOpen = !plannerOpen; openTargetPartyPlanner(); }); on('[data-tp-more]', () => { plannerMore = true; openTargetPartyPlanner(); });
       on('[data-tp-undo]', () => { if (plannerUndo.length) { now.champs = plannerUndo.pop(); redo(); } });
       body.querySelector('[data-tp-filter]').onchange = e => { targetTraitFilter = e.target.value; openTargetPartyPlanner(); TL.$('#modalBody .pl-list').scrollTop = 0; };
       on('[data-tp-trait-use]', b => { targetTraitFilter = targetTraitFilter === b.dataset.tpTraitUse ? 'all' : b.dataset.tpTraitUse; openTargetPartyPlanner(); TL.$('#modalBody .pl-list').scrollTop = 0; });
-      body.querySelector('#tpName').onchange = e => { now.name = e.target.value.trim(); if (now.champs.length || now.name) saveTeam(now); TL.save(); render(); };
+      body.querySelector('#tpName').onchange = e => { now.name = e.target.value.trim(); if (now.champs.length || now.name) saveTeam(now); TL.save(); drawSim(); };
       on('[data-tp-show]', () => { if (now === draft) draftOn = !draftOn; else activate(teamOn(now) ? null : now); redo(); });
       on('[data-tp-pick]', b => {
         const id = b.dataset.tpPick, list = now.champs; if (list.includes(id)) return set(list.filter(x => x !== id));
@@ -1049,23 +1050,23 @@
   /* Settings window, laid out like the client's: categories on the left, buttons, switches and radio buttons on the right. */
   let settingsTab = 'general';
   function settingsHTML() {
-    const s = S(), set = TL.state.settings, enc0 = encOf(), me = power(s.board, TRS(s.board)), typ = typicalOpp(s.stage, s.round);
+    const s = S(), set = TL.state.settings, enc0 = s && encOf(), me = s && power(s.board, TRS(s.board)), typ = s && typicalOpp(s.stage, s.round); // s: null when opened from the client's home
     const btn = (id, t, cls = '') => `<button type="button" class="st-btn ${cls}" id="${id}">${t}</button>`;
     const sw = (id, on, t, off = '') => `<div class="st-sw"><button type="button" role="switch" aria-checked="${on}" class="${on ? 'on' : ''}" id="${id}" ${off ? 'disabled' : ''} aria-label="${t}"><i></i></button><span>${t}${off ? `<small>${off}</small>` : ''}</span></div>`;
     const radio = (name, t, list, cur) => `<div class="st-radio" role="radiogroup" aria-label="${t}"><b>${t}</b>${list.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(cur) === String(v) ? 'checked' : ''}/><i></i>${l}</label>`).join('')}</div>`;
     const page = {
-      general: `<p>현재 게임 ${rid()}${enc0 ? ' · 조우자 ' + TL.esc(TL.data.name(enc0)) : ''} · 봇 ${TL.esc(diffOf().ko)}</p><div class="st-col">${btn('sNew', '새 게임')}${btn('sRestart', '라운드 처음으로')}${btn('sSetTools', '도구 · 기록 · 규칙')}${btn('sSetReview', '복기')}</div>
+      general: !s ? '<p>기록, 데이터, 백업과 연구 도구는 앱 설정에 있어요.</p>' : `<p>현재 게임 ${rid()}${enc0 ? ' · 조우자 ' + TL.esc(TL.data.name(enc0)) : ''} · 봇 ${TL.esc(diffOf().ko)}</p><div class="st-col">${btn('sNew', '새 게임')}${btn('sRestart', '라운드 처음으로')}${btn('sSetTools', '도구 · 기록 · 규칙')}${btn('sSetReview', '복기')}</div>
         <small class="st-note" title="훈련용 전투력 (model): 내 보드 vs 이 라운드 표준 상대(Lv${typ.units})">전투력 ${me.p.toFixed(0)} · 이 라운드 표준 ${typ.p.toFixed(0)}</small>`,
       graphics: radio('stGfx', '그래픽 품질', [['auto', '자동'], ['high', '고성능']], set.gfx === 'high' ? 'high' : 'auto') + '<small class="st-note">고성능: 기기가 느려도 해상도, 모델, 그림자, 이펙트를 줄이지 않는다</small>' + sw('sSet3d', set.battle3d !== false, '3D 모델') + sw('sImm', simImm(), '전체 화면') + TL.localModels.settingsHTML(),
-      play: radio('stMode', '전투 방식', [['battle', '실전 전투'], ['auto', '자동 추정'], ['manual', '수동 입력']], s.combatMode) + sw('sWatch', set.watchFights !== false, '상대끼리의 전투 보기') + '<small class="st-note">끄면 전투 중에 다른 플레이어를 눌러도 전투 없이 배치만 보인다</small>' + sw('sTimer', timerOn(), '라운드 제한 시간', s.mp ? '멀티플레이 중에는 항상 켜져 있어' : ''),
+      play: (s ? radio('stMode', '전투 방식', [['battle', '실전 전투'], ['auto', '자동 추정'], ['manual', '수동 입력']], s.combatMode) : '') + sw('sWatch', set.watchFights !== false, '상대끼리의 전투 보기') + '<small class="st-note">끄면 전투 중에 다른 플레이어를 눌러도 전투 없이 배치만 보인다</small>' + (s ? sw('sTimer', timerOn(), '라운드 제한 시간', s.mp ? '멀티플레이 중에는 항상 켜져 있어' : '') : ''),
     }[settingsTab];
     return `<div class="stg"><header><h3>설정</h3><button type="button" class="win-x" data-close aria-label="닫기"></button></header>
       <nav>${[['general', '일반'], ['graphics', '그래픽'], ['play', '게임플레이']].map(([k, t]) => `<button type="button" class="${settingsTab === k ? 'on' : ''}" data-st-tab="${k}">${t}</button>`).join('')}</nav>
-      <small class="st-ver">${TL.esc(TL.APP_VERSION)}</small><div class="st-page">${page}</div>${settingsTab === 'general' ? `<footer>${s.board.length ? `<button type="button" data-tpcopy="${TL.esc(TL.planner.encode(s.board.map(u => u.champ)).code)}">내 보드 팀 코드</button>` : ''}<button type="button" id="sSetApp">앱 설정</button></footer>` : ''}</div>`;
+      <small class="st-ver">${TL.esc(TL.APP_VERSION)}</small><div class="st-page">${page}</div>${settingsTab === 'general' ? `<footer>${s?.board.length ? `<button type="button" data-tpcopy="${TL.esc(TL.planner.encode(s.board.map(u => u.champ)).code)}">내 보드 팀 코드</button>` : ''}<button type="button" id="sSetApp">앱 설정</button></footer>` : ''}</div>`;
   }
   function openSettings() {
     TL.modal('설정', settingsHTML(), { className: 'settings-modal', onOpen: body => {
-      scaleWindow(); const s = S(), q = (id, fn) => { const e = body.querySelector(id); if (e) e.onclick = fn; }, redo = () => { TL.save(); render(); openSettings(); };
+      scaleWindow(); const s = S(), q = (id, fn) => { const e = body.querySelector(id); if (e) e.onclick = fn; }, redo = () => { TL.save(); drawSim(); openSettings(); };
       body.querySelectorAll('[data-close]').forEach(b => b.onclick = TL.closeModal); TL.planner.bind(body);
       body.querySelectorAll('[data-st-tab]').forEach(b => b.onclick = () => { settingsTab = b.dataset.stTab; openSettings(); });
       q('#sNew', () => TL.confirm('새 게임', '진행 중인 게임을 버리고 새로 시작할까?' + (mpOn() ? ' (멀티플레이 방에서도 나가)' : ''), () => { if (mpOn() && TL.mp) TL.mp.disconnect(true); TL.state.sim = null; TL.save(); render(); }, '새 게임', 'danger'));
@@ -1073,7 +1074,7 @@
       q('#sSetTools', () => { TL.closeModal(); toolsOpen = true; render(); }); q('#sSetReview', review); q('#sSetApp', () => { TL.closeModal(); TL.go('settings'); });
       q('#sGlb', () => TL.localModels.openAdd());
       q('#sSet3d', () => { TL.state.settings.battle3d = TL.state.settings.battle3d === false; TL.ingame.closeHome(true); redo(); });
-      body.querySelectorAll('[name=stGfx]').forEach(r => r.onchange = () => { TL.state.settings.gfx = r.value; TL.graphics(); if (s.phase !== 'combat') TL.ingame.closeHome(true); redo(); });
+      body.querySelectorAll('[name=stGfx]').forEach(r => r.onchange = () => { TL.state.settings.gfx = r.value; TL.graphics(); if (s?.phase !== 'combat') TL.ingame.closeHome(true); redo(); });
       q('#sImm', () => { TL.state.settings.simImm = !simImm(); redo(); });
       q('#sWatch', () => { TL.state.settings.watchFights = TL.state.settings.watchFights === false; redo(); });
       q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; redo(); });
@@ -2192,7 +2193,7 @@
       const me = power(s.board, TRS(s.board)), op = power(eb, TRS(eb));
       s.pendingBattle = { kind: 'pvp', away, r: rid(), winner: res.winner, surv: res.survivors.E, mySurv: res.survivors.P, time: res.time, opp: oi, oppName: ob.name, deck: `Lv${ob.level} · ${(ob.board || []).length}명`, me: me.p, op: op.p, trk: battleTrack(res, 'P'), botStats: res.stats?.E || null, botUnits: res.units.filter(u => u.side === 'E' && u.champ === 'malzahar').map(u => ({ side: u.side, champ: u.champ, dealt: u.dealt })) };
     }
-    s.pendingBattle.go = Date.now() + TL.data.shift * 1000; s.phase = 'combat'; if (type === 'pve') tellBout(); TL.save(); render();
+    s.pendingBattle.go = Date.now() + TL.data.shift * 1000; s.phase = 'combat'; if (type === 'pve') tellBout(); TL.tour.fielded(s); TL.save(); render();
   }
   // One of the two players of a fight goes to the other's field; which one is a coin toss, known before planning ends
   const goesAway = () => { const s = S(), r = rid(); if (s.awayRoll?.r !== r) s.awayRoll = { r, v: Math.random() < .5 }; return s.awayRoll.v; };
@@ -2200,7 +2201,7 @@
     const s = S(); const pb = s.pendingBattle; if (!pb || s.phase !== 'combat') return;
     if (pb.drops) { if (liveRes) dropOrbs(liveRes.frames[liveRes.frames.length - 1], true); const rest = pb.drops.filter(d => !d.done).map(d => d.k); if (pb.winner === 'P') layOrbs(rest, undefined, true); else trk().orbsLeft = rest; }
     if (pb.away) wasStage = true; // back home through the portal
-    lastFight = liveRes && { res: liveRes, pb }; meterOpen = false; meterNow = null; // planning starts with the list of players
+    if (liveRes) TL.tour.note(liveRes.units); lastFight = liveRes && { res: liveRes, pb }; meterOpen = false; meterNow = null; // planning starts with the list of players
     s.pendingBattle = null; s.phase = 'planning'; liveRes = null; bout = null; if (livePlayer) { livePlayer.stop(); livePlayer = null; }
     applyTrack(pb, pb.winner === 'P', pb.kind !== 'pve');
     if (pb.kind === 'pve') {
@@ -2352,6 +2353,8 @@
   function gameOver() {
     const s = S(); const alive = s.bots.filter(b => b.alive).length; s.placement = s.hp > 0 ? 1 : alive + 1; s.phase = 'over'; sel = null; s.hp = Math.max(0, s.hp);
     if (s.rankedSession && TL.views.ranked && TL.views.ranked.recordResult) TL.views.ranked.recordResult(s);
+    if (s.online) TL.online?.done(s);
+    TL.tour.finish(s);
     log(`게임 종료 — ${s.placement}위`, 'sys');
     const tr = TRS(s.board).filter(t => t.active >= 0).slice(0, 4).map(t => `${t.ko} ${t.count}`);
     TL.state.simHistory.unshift({ id: s.id, date: new Date().toISOString(), placement: s.placement, end: rid(), level: s.level, hp: s.hp, traits: tr, augments: s.augments.map(a => a.name), stats: s.stats, levelLog: s.levelLog, decisions: s.decisions, dataVersion: s.dataVersion, mode: s.combatMode });
@@ -2487,7 +2490,7 @@
     const oi = s.bots.findIndex(b => b.seat === oppSeat); const ob = s.bots[oi] || { name: '?' }; const O = side === 'P' ? B : A;
     s.mp.lastRes = { r: m.r, seats: m.seats }; s.mp.clock = { key: rid() + '|cmb|pvp', at: end };
     s.pendingBattle = { kind: 'pvp', mp: true, ghost: !!p.ghost && side === 'P', away: side === 'E', go, r: rid(), winner, surv: side === 'P' ? p.sE : p.sP, mySurv: side === 'P' ? p.sP : p.sE, time: p.time, opp: oi, oppName: ob.name + (p.ghost && side === 'P' ? ' (유령 보드)' : ''), deck: `Lv${O.level} · ${(O.board || []).length}명${O.kind === 'human' ? ' · 사람' : ' · AI'}`, me: 0, op: 0, trk: battleTrack(res, 'P') };
-    s.phase = 'combat'; TL.save(); render();
+    s.phase = 'combat'; TL.tour.fielded(s); TL.save(); render();
   }
   function mpSpecStep() { // eliminated host keeps the lobby clock running: AI seats play the next round
     const s = S(); const R = TL.data.rules();
@@ -3073,12 +3076,12 @@
     }).join('');
   }
   /* Final standings, as after a game in the client: place, player, the board they ended on */
+  let endRows = [];
   function standingsHTML() {
     const s = S(), when = o => o ? +o.split('-')[0] * 10 + +o.split('-')[1] : 0;
-    const all = s.bots.map((b, i) => ({ name: b.name, tac: b.tac, pic: avatar(b), level: b.level, board: b.alive ? b.board : b.last, alive: b.alive, hp: b.hp, out: when(b.out) })).sort((a, b) => b.alive - a.alive || (a.alive ? b.hp - a.hp : b.out - a.out));
-    all.splice(TL.clamp((s.placement || 8) - 1, 0, 7), 0, { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', tac: TL.tactician.mine(), pic: avatar(), level: s.level, board: s.board });
-    return `<div class="ig-end"><ol>${all.map((r, i) => `<li class="p${i + 1} ${r.me ? 'me' : ''}"><b>${i + 1}</b><span class="en-pic" style="background-image:url(${r.pic})"></span><span class="en-nm">${TL.esc(r.name)}</span><span class="en-lv">${r.level || ''}</span><span class="en-b">${(r.board || []).slice().sort((a, b) => (TL.data.champ(b.champ)?.cost || 0) - (TL.data.champ(a.champ)?.cost || 0)).slice(0, 11).map(u => { const c = TL.data.champ(u.champ); return `<span class="cost-${c?.cost || 1}" title="${TL.esc(TL.data.name(c))}"><em>${'★'.repeat(u.star || 1)}</em><img src="${TL.img.champ(u.champ) || ''}" alt=""><u>${(u.items || []).slice(0, 3).map(x => `<img src="${TL.img.item(x) || ''}" alt="">`).join('')}</u></span>`; }).join('')}</span></li>`).join('')}</ol>
-      <aside><b>${s.placement}위</b><button type="button" class="hb en-go" id="sNew2">다시 플레이하기</button><button type="button" class="st-btn" id="sReview2">복기 보기</button></aside></div>`;
+    const all = s.bots.map((b, i) => ({ name: b.name, tac: b.tac, pic: avatar(b), level: b.level, augs: b.augs, board: b.alive ? b.board : b.last, alive: b.alive, hp: b.hp, out: when(b.out) })).sort((a, b) => b.alive - a.alive || (a.alive ? b.hp - a.hp : b.out - a.out));
+    all.splice(TL.clamp((s.placement || 8) - 1, 0, 7), 0, { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', tac: TL.tactician.mine(), pic: avatar(), level: s.level, augs: s.augments, board: s.board });
+    endRows = all; return TL.client.eog(s, all, tac => { const x = TL.data.tacticians().find(t => String(t.id) === TL.tactician.use(tac)); return x ? TL.data.name(x) : '강가 도깨비'; });
   }
   function phaseHTML() {
     const s = S();
@@ -3210,7 +3213,7 @@
     const q = (id, fn) => { const e = TL.$(id); if (e) e.onclick = fn; };
     { const t = TL.$('#sTools'); if (t) t.ontoggle = () => { const opened = t.open; if (opened && !toolsOpen) { toolsOpen = true; render(); } else toolsOpen = opened; }; }
     q('#sToolsOpen', () => { toolsOpen = true; render(); });
-    q('#sNew2', () => { TL.state.sim = null; TL.save(); render(); });
+    TL.client.eogWire(TL.$('#view-sim'), s, endRows); q('#sNew2', () => { const mode = s.online?.mode || (s.rankedSession ? 'ranked' : 'normal'); if (s.mp) TL.mp.disconnect(true); TL.state.sim = null; TL.save(); TL.client.lobby(mode); });
     q('#sBattleDone', finishBattle);
     q('#mpLocal', () => mpGoLocal('수동 전환'));
     TL.planner.bind(TL.$('#view-sim') || document);
@@ -3378,7 +3381,7 @@
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
+  V._api = { openTeams: openMyTeams, openSettings, gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
   V.cheat = cheatText;
   TL.views.sim = V;
 })(window.TL);

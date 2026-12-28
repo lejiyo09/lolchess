@@ -66,7 +66,7 @@ const { chromium } = require('playwright'), path = require('path');
   await S(() => { const s = TL.state.sim; s.placement = 1; s.hp = 30; s.bots.forEach(b => { b.alive = false; }); TL.views.sim.render(); });
   ok(/1위/.test(await p.textContent('.el.won')) && await count('.ig-end') === 0 && await count('#sWatch') === 0 && await count('[data-tac=me]') === 1, 'first: the placement window comes before the standings, too');
   await S(() => { const s = TL.state.sim; s.placement = 3; s.hp = 0; s.overView = 'end'; s.bots.forEach((b, i) => { b.alive = i < 2; }); TL.views.sim.render(); });
-  ok(await count('.ig-end li') === 8 && await count('.ig-end li.p3.me') === 1 && await p.locator('.en-go').isVisible(), 'final standings');
+  ok(await count('.ig-end li') === 8 && await count('.ig-end li.p3.me') === 1 && await p.locator('.cl-eog #sNew2').isVisible(), 'final standings');
   await S(() => { TL.views.sim._api.newGame({ encounter: 'golden-gala' }); TL.views.sim.render(); });
   ok(await count('.cc-p') === 8 && await count('.cc-host') === 1 && await count('.cc-say') === 1 && await count('.cc-shop') === 0, 'encounter: host on the concert stage, eight players around it, no button to the field');
   await p.click('[data-scout="1"]'); ok(await count('.cc') === 0 && await count('.cc-shop.to-stage') === 1, 'from another field the button leads back'); await p.click('#sGoField'); ok(await count('.cc') === 1 && await count('.cc-shop') === 0, 'to the stage'); await p.click('#sEncGo'); ok(await count('.cc') === 0 && await S(() => TL.state.sim.round) === 2, 'on to 1-2');

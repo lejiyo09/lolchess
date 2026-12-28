@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.72.0';
+  const APP_VERSION = '2.73.0';
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
@@ -18,7 +18,7 @@ window.TL = window.TL || {};
      over and nothing blinks. An element is the same if tag and name (id, place, content) are. Handlers are taken off everything, as with fresh elements. */
   {
     const NAMES = ['id', 'data-r', 'data-uid', 'data-pos', 'data-slot', 'data-buy', 'data-scout', 'data-item', 'data-cons', 'data-trait', 'data-aug', 'data-mon', 'data-tac', 'src'], HANDLERS = ['onclick', 'oncontextmenu', 'ondragstart', 'ondragover', 'ondragleave', 'ondrop', 'onkeydown', 'oninput', 'onpointerenter', 'onpointerleave', 'onscroll', 'ontoggle'];
-    const OWN = '.ig-home,#sBoard,#sBench,.ig-golds,.ig-count,.ig-orbs,.ig-tacs,#sSel,#sMeter,#rTimer,.combat-panel', FORM = ['INPUT', 'SELECT', 'TEXTAREA'], MARKS = ['is3d', 'item-in', 'item-wait', 'unit-in'], VARS = ['--head', '--in']; // OWN: filled by somebody else; MARKS, VARS: put on afterwards
+    const OWN = '.ig-home,#sBoard,#sBench,.ig-golds,.ig-count,.ig-orbs,.ig-tacs,#sSel,#sMeter,#rTimer,.combat-panel,.lb-field', FORM = ['INPUT', 'SELECT', 'TEXTAREA'], MARKS = ['is3d', 'item-in', 'item-wait', 'unit-in'], VARS = ['--head', '--in']; // OWN: filled by somebody else; MARKS, VARS: put on afterwards
     const ORDER = new Map(NAMES.map((n, i) => [n, i])), marked = v => VARS.some(x => v.includes(x));
     const stamp = n => { if (n.nodeType !== 1) return n.nodeType; let k = n.tagName; const l = n.attributes; let got = null; for (let i = 0; i < l.length; i++) { const at = ORDER.get(l[i].name); if (at !== undefined) (got ||= [])[at] = '|' + l[i].value; } if (got) k += got.join(''); /* in the order of NAMES */ if (n.classList.contains('sc')) k += n.title + n.className; else if (k === n.tagName) k += '.' + (n.classList[0] || ''); n._k = k; n._a = n.tagName === 'IMG' && n.className; for (const c of n.childNodes) if (c.nodeType === 1) stamp(c); return k; };
     const keyOf = n => n.nodeType === 1 ? n._k : n.nodeType;
