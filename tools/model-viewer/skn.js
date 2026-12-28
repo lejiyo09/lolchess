@@ -114,6 +114,11 @@ const SPARE = ['Horse_all', 'Mushroom_all', 'Ball_all'], parseGlb = async buf =>
 export const loadClips = async (url, part) => (await parseGlb(await glbBytes(url.replace(/\.glb(?=\?|$)/, part + '.glb')))).animations;
 
 // A see-through part whose texture and colour are missing from the file would show as a white sheet (Lulu's "Hair"): dropped
+/* Bodies whose picture has something else in its alpha channel: the export marks them see-through. They were drawn twice, without a shadow and without a front and a back:
+   Ashe's cloak lay over her chest, Zeri showed her back. Measured: how much of each part is really clear (Syndra's, Ashe's and Malzahar's compared by eye) */
+const SOLID = { annie: 'Body_all', ashe: 'Body_all', 'infernal-idol': 'Body_all', katarina: 'Body_all', malzahar: 'Body_all', syndra: 'Main_all', ekko: 'Body_all', vi: 'Main_all', zeri: 'Hair_all', rell: 'Body_all Armor_all',
+  'sona-heartsteel': 'Genre3_Glasses_all', yasuo: 'Keyboard_all ShoulderUnder_all ShoulderUpper_all',
+  /* tacticians */ 108001: 'Meshes_all', 108002: 'Meshes_all_5', 115001: 'Meshes_all', 128001: 'Meshes_all_1 Meshes_all_3', 128002: 'Meshes_all_3', 128003: 'Meshes_all_3 Meshes_all_1', 167002: 'Staff_all', 45003: 'Meshes_all', 45005: 'Meshes_all_1', 48002: 'Meshes_all_2', 49001: 'Meshes_all', 49004: 'Meshes_all_2 Meshes_all_3', 50001: 'Meshes_all_1', 50002: 'Meshes_all', 54001: 'Meshes_all_1', 56003: 'Meshes_all', 64003: 'Meshes_all Meshes_all_1 Meshes_all_2', 70003: 'Meshes_all Meshes_all_1 Meshes_all_2', 70004: 'Meshes_all_1', 80001: 'Meshes_all', 80002: 'Meshes_all', 94002: 'Meshes_all Meshes_all_1', 96003: 'Meshes_all_1' };
 async function loadGlb(url) {
   const gltf = await parseGlb(await glbBytes(url)), all = []; gltf.size = gltf.asset?.extras?.size;
   gltf.scene.traverse(o => { if (o.isMesh) all.push(o); });
@@ -126,6 +131,7 @@ async function loadGlb(url) {
       gl_FragColor = vec4(mix(mix(vec3(.10, .40, .45), vec3(.24, .66, .68), top), vec3(.36, .97, .95), smoothstep(.25, .75, rim)), mix(.8, 1., rim));`); };
     if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = m;
   });
+  const whole = SOLID[String(url).match(/([\w-]+)\.glb/)?.[1]]; if (whole) all.forEach(o => { if (whole.split(' ').includes(o.name) && o.material.transparent) { o.material.transparent = false; o.material.depthWrite = true; } });
   if (all.some(o => o.material.map)) all.filter(blank).forEach(o => { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); });
   return gltf;
 }

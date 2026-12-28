@@ -71,8 +71,10 @@ async function loadProto(url, scale = 1, height = 0, id = '') {
     for (const n of Object.keys(o.geometry.attributes)) if (/^(tangent|uv[1-9]|texcoord_|joints_|weights_)/i.test(n)) o.geometry.deleteAttribute(n);
   });
   meshes.forEach(o => { if ([].concat(o.material).map(lit).some(Boolean)) smooth(o.geometry); });
+  // See-through parts with two sides are drawn back side first. three.js takes that for a new material and looks for its shader anew, three times in every picture; the shader is the same for both sides
+  meshes.forEach(o => { for (const m of [].concat(o.material)) if (m.transparent && m.side === THREE.DoubleSide && m.isMeshBasicMaterial) Object.defineProperty(m, 'needsUpdate', { set() {}, configurable: true }); });
   if (clips.idle) { const m = new THREE.AnimationMixer(root); m.clipAction(clips.idle).play(); m.update(0); }
-  root.updateMatrixWorld(true);
+  root.updateMatrixWorld(true); { const pieces = new Set([...clips.after || []].flatMap(([c, l]) => l.length ? [c, ...l] : [])); Object.values(clips).flat().forEach(c => { c = c?.clip || c; if (!pieces.has(c)) trim(c, root); }); } // pieces: whole() joins them track by track
   const m = gltf.size || measure(meshes);
   // A model is in metres of 100 game units and a hex is 212 wide, so champions need only the game's own scale. height (in hexes): monsters
   // and the like, whose models come in any size. The limits catch models in other units, and Baron.
@@ -183,6 +185,46 @@ const lit = m => {
   };
   m.customProgramCacheKey = () => key + 'lit'; m.map.anisotropy = 4; return true;
 };
+/* The places of all bones of a figure in one plain run, from the root outward: a late board has some 1,500 bones, and three.js visits every one by itself, twice in each frame.
+   A shape that is not shown (the other one of Nidalee or Swain) is left alone */
+const still = () => {};
+const run = model => {
+  const tops = []; model.traverse(o => { if (!o.isBone) return; o.quaternion._onChange(still); /* the same turn kept a second time as three angles, which nobody reads */ if (!o.parent?.isBone) tops.push(o); });
+  tops.forEach(top => {
+    const list = [], odd = []; const walk = o => { list.push(o); for (const c of o.children) if (c.isBone) walk(c); else odd.push(c); }; walk(top);
+    if (list.some(o => !o.matrixAutoUpdate)) return; const n = list.length;
+    top.updateMatrixWorld = force => {
+      if (!model.visible && !force) return;
+      for (let i = 0; i < n; i++) {
+        const o = list[i], a = o.parent.matrixWorld.elements, w = o.matrixWorld.elements, { x, y, z, w: v } = o.quaternion, p = o.position, s = o.scale, sx = s.x, sy = s.y, sz = s.z, px = p.x, py = p.y, pz = p.z;
+        const x2 = x + x, y2 = y + y, z2 = z + z, xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, vx = v * x2, vy = v * y2, vz = v * z2;
+        const b0 = (1 - yy - zz) * sx, b1 = (xy + vz) * sx, b2 = (xz - vy) * sx, b4 = (xy - vz) * sy, b5 = (1 - xx - zz) * sy, b6 = (yz + vx) * sy, b8 = (xz + vy) * sz, b9 = (yz - vx) * sz, b10 = (1 - xx - yy) * sz;
+        const a0 = a[0], a1 = a[1], a2 = a[2], a4 = a[4], a5 = a[5], a6 = a[6], a8 = a[8], a9 = a[9], a10 = a[10];
+        w[0] = a0 * b0 + a4 * b1 + a8 * b2; w[1] = a1 * b0 + a5 * b1 + a9 * b2; w[2] = a2 * b0 + a6 * b1 + a10 * b2; w[3] = 0;
+        w[4] = a0 * b4 + a4 * b5 + a8 * b6; w[5] = a1 * b4 + a5 * b5 + a9 * b6; w[6] = a2 * b4 + a6 * b5 + a10 * b6; w[7] = 0;
+        w[8] = a0 * b8 + a4 * b9 + a8 * b10; w[9] = a1 * b8 + a5 * b9 + a9 * b10; w[10] = a2 * b8 + a6 * b9 + a10 * b10; w[11] = 0;
+        w[12] = a0 * px + a4 * py + a8 * pz + a[12]; w[13] = a1 * px + a5 * py + a9 * pz + a[13]; w[14] = a2 * px + a6 * py + a10 * pz + a[14]; w[15] = 1;
+      }
+      for (const c of odd) c.updateMatrixWorld(true);
+    };
+  });
+};
+const bend = k => {
+  const { bones, boneInverses, boneMatrices: m } = k;
+  for (let i = 0, j = 0, n = bones.length; i < n; i++, j += 16) {
+    const a = bones[i].matrixWorld.elements, b = boneInverses[i].elements, a0 = a[0], a1 = a[1], a2 = a[2], a4 = a[4], a5 = a[5], a6 = a[6], a8 = a[8], a9 = a[9], a10 = a[10];
+    for (let c = 0; c < 16; c += 4) { const x = b[c], y = b[c + 1], z = b[c + 2], w = c === 12 ? 1 : 0; m[j + c] = a0 * x + a4 * y + a8 * z + a[12] * w; m[j + c + 1] = a1 * x + a5 * y + a9 * z + a[13] * w; m[j + c + 2] = a2 * x + a6 * y + a10 * z + a[14] * w; m[j + c + 3] = w; }
+  }
+  if (k.boneTexture) k.boneTexture.needsUpdate = true;
+};
+/* A bone that a motion never moves from where the figure has it anyway need not be worked out in every frame: a sixth of all in most models */
+const trimmed = new WeakSet(), trim = (clip, root) => {
+  if (!clip?.tracks || trimmed.has(clip)) return; trimmed.add(clip);
+  clip.tracks = clip.tracks.filter(k => {
+    const at = k.name.lastIndexOf('.'), o = root.getObjectByName(k.name.slice(0, at)), own = o?.isBone && o[k.name.slice(at + 1)]; if (!own?.toArray) return true;
+    const n = k.getValueSize(), v = k.values, s = own.toArray(), flip = n === 4 && v[0] * s[0] + v[1] * s[1] + v[2] * s[2] + v[3] * s[3] < 0 ? -1 : 1; for (let i = 0; i < v.length; i++) if (Math.abs(v[i] * flip - s[i % n]) > 1e-5) return true; return false;
+  });
+};
 /* Parts of a figure that hang on the same bones share one skeleton, so its pose is worked out and sent to the graphics card once, not once per part */
 const cloneSkinned = root => {
   const model = cloneAll(root), sets = model.userData.skeletons = [];
@@ -191,7 +233,7 @@ const cloneSkinned = root => {
     const same = sets.find(q => q === k || q.bones.length === k.bones.length && q.bones.every((b, i) => b === k.bones[i] && q.boneInverses[i].equals(k.boneInverses[i])));
     if (same) { if (same !== k) { o.skeleton = same; k.dispose(); } } else sets.push(k);
   });
-  sets.forEach(k => { k.update = function () { if (!k.rests) THREE.Skeleton.prototype.update.call(k); }; }); model.traverse(o => { if (o.isMesh) shady(o); }); quiet(model);
+  sets.forEach(k => { k.update = () => { if (!k.rests) bend(k); }; }); run(model); model.traverse(o => { if (o.isMesh) shady(o); }); quiet(model);
   return model;
 };
 /* A unit that dies falls at its own pace for FALL seconds, then breaks up into flakes with white edges within MELT (read off the recording, 15 pictures a second) */
@@ -525,6 +567,9 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   const actors = new Map(); let wanted = new Map(), W = 0, H = 0, hidden = false, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map(), stars = new Map();
   const disc = new THREE.CircleGeometry(0.24, 28).rotateX(-Math.PI / 2);
   const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.24, depthWrite: false });
+  // The dark discs under the fighters of a side are drawn in one go, not one by one
+  const discs = Object.fromEntries(Object.entries(discMat).map(([k, m]) => { const d = new THREE.InstancedMesh(disc, m, 40); d.count = 0; d.visible = false; d.frustumCulled = false; d.renderOrder = -1; scene.add(d); return [k, d]; })); ground.renderOrder = -2;
+  const lay = () => { for (const k in discs) discs[k].count = 0; actors.forEach(a => { const d = a.ring && a.group.visible && a.group.parent && discs[a.unit.side]; if (!d || d.count > 39) return; const p = a.group.position, m = d.instanceMatrix.array, i = d.count++ * 16; m.fill(0, i, i + 16); m[i] = m[i + 5] = m[i + 10] = m[i + 15] = 1; m[i + 12] = p.x; m[i + 13] = p.y + .01; m[i + 14] = p.z; }); for (const k in discs) if (discs[k].visible = discs[k].count > 0) discs[k].instanceMatrix.needsUpdate = true; };
 
   const resize = () => {
     const w = field.clientWidth, h = field.clientHeight; hidden = !w; if (!w || !h || (w === W && h === H)) return;
@@ -601,7 +646,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       const rests = half && a.still && a.state === 'idle' && a.mix.length < 2 && !a.unit.tactician && !a.walking && !(a.lift > 0) && !a.rims && !a.golds && Math.abs(a.angle - a.seenAt) < 1e-3 && (nth++ + turn & 1) === 1 && !a.rests && a.pos; a.seenAt = a.angle;
       if (rests !== !!a.rests) { a.rests = !!rests; a.model.userData.skeletons?.forEach(k => { k.rests = a.rests; }); } if (a.rests) a.owed = dt; });
     actors.forEach(a => { if (!a.pos || a.rests) return; const own = dt; { const dt = own + (a.owed || 0); a.owed = 0; a.update(dt, ended ? 1 : speed); } a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
-    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); if (cast) shade(); gl.render(scene, camera);
+    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); lay(); if (cast) shade(); gl.render(scene, camera);
   };
   const stage = {
     regrade: () => step(quality),
@@ -637,7 +682,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
       gl.setAnimationLoop(null); sizer.disconnect(); skulls.length = 0; herd?.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; clear([...actors.values()]); actors.clear();
-      ground.geometry.dispose(); ground.material.dispose(); sun.dispose(); disc.dispose(); Object.values(discMat).forEach(m => m.dispose()); canvas.remove();
+      ground.geometry.dispose(); ground.material.dispose(); sun.dispose(); disc.dispose(); Object.values(discs).forEach(d => d.dispose()); Object.values(discMat).forEach(m => m.dispose()); canvas.remove();
     },
   };
   active = stage; gl.clear(); gl.setAnimationLoop(tick);
@@ -663,7 +708,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (proto.sent !== gl) { await send(proto, a).catch(() => {}); if (stopped || (still && wanted.get(u.id) !== u) || actors.has(u.id)) return a.dispose(); }
     if (u.form && !still) getProto(u.form.key, u.form.load, u.form.scale, u.form.height).then(p => { if (!stopped && actors.get(u.id) === a) a.setForm(p); }, () => {});
     if (u.mount && !still) { const m = proto.more; if (m) { proto.more = null; proto.late = m(); } Promise.all([a.model.getObjectByName('Horse_all') ? null : getRig(u.mount), proto.late]).then(([rig]) => { if (!stopped && actors.get(u.id) === a) a.setMount(rig, u.mount); }, () => {}); }
-    if (!still) { const ring = new THREE.Mesh(disc, discMat[u.side]); ring.position.y = 0.01; a.group.add(ring); }
+    if (!still) { a.ring = true; }
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group); leave(u.id);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     if (!still && u.key.includes('wukong')) idle().then(() => { if (!stopped) a.ready6(); }); // his clones must not wait for the cast

@@ -1057,7 +1057,7 @@
       general: `<p>현재 게임 ${rid()}${enc0 ? ' · 조우자 ' + TL.esc(TL.data.name(enc0)) : ''} · 봇 ${TL.esc(diffOf().ko)}</p><div class="st-col">${btn('sNew', '새 게임')}${btn('sRestart', '라운드 처음으로')}${btn('sSetTools', '도구 · 기록 · 규칙')}${btn('sSetReview', '복기')}</div>
         <small class="st-note" title="훈련용 전투력 (model): 내 보드 vs 이 라운드 표준 상대(Lv${typ.units})">전투력 ${me.p.toFixed(0)} · 이 라운드 표준 ${typ.p.toFixed(0)}</small>`,
       graphics: radio('stGfx', '그래픽 품질', [['auto', '자동'], ['high', '고성능']], set.gfx === 'high' ? 'high' : 'auto') + '<small class="st-note">고성능: 기기가 느려도 해상도, 모델, 그림자, 이펙트를 줄이지 않는다</small>' + sw('sSet3d', set.battle3d !== false, '3D 모델') + sw('sImm', simImm(), '전체 화면') + TL.localModels.settingsHTML(),
-      play: radio('stMode', '전투 방식', [['battle', '실전 전투'], ['auto', '자동 추정'], ['manual', '수동 입력']], s.combatMode) + sw('sTimer', timerOn(), '라운드 제한 시간', s.mp ? '멀티플레이 중에는 항상 켜져 있어' : ''),
+      play: radio('stMode', '전투 방식', [['battle', '실전 전투'], ['auto', '자동 추정'], ['manual', '수동 입력']], s.combatMode) + sw('sWatch', set.watchFights !== false, '상대끼리의 전투 보기') + '<small class="st-note">끄면 전투 중에 다른 플레이어를 눌러도 전투 없이 배치만 보인다</small>' + sw('sTimer', timerOn(), '라운드 제한 시간', s.mp ? '멀티플레이 중에는 항상 켜져 있어' : ''),
     }[settingsTab];
     return `<div class="stg"><header><h3>설정</h3><button type="button" class="win-x" data-close aria-label="닫기"></button></header>
       <nav>${[['general', '일반'], ['graphics', '그래픽'], ['play', '게임플레이']].map(([k, t]) => `<button type="button" class="${settingsTab === k ? 'on' : ''}" data-st-tab="${k}">${t}</button>`).join('')}</nav>
@@ -1075,6 +1075,7 @@
       q('#sSet3d', () => { TL.state.settings.battle3d = TL.state.settings.battle3d === false; TL.ingame.closeHome(true); redo(); });
       body.querySelectorAll('[name=stGfx]').forEach(r => r.onchange = () => { TL.state.settings.gfx = r.value; TL.graphics(); if (s.phase !== 'combat') TL.ingame.closeHome(true); redo(); });
       q('#sImm', () => { TL.state.settings.simImm = !simImm(); redo(); });
+      q('#sWatch', () => { TL.state.settings.watchFights = TL.state.settings.watchFights === false; redo(); });
       q('#sTimer', () => { s.timerOn = !s.timerOn; s.timer = null; redo(); });
       body.querySelectorAll('[name=stMode]').forEach(r => r.onchange = () => { if (s.phase !== 'combat' && !mpOn()) s.combatMode = r.value; else TL.toast(mpOn() ? '멀티플레이 중에는 실전 전투 고정이야.' : '전투가 끝난 뒤에 바꿀 수 있어.'); redo(); });
     } });
@@ -2609,7 +2610,7 @@
   /* ---------- watching the others fight ----------
      Every fight can be played out again from its boards and its seed. boutOf(i): the fight player i is in, if it is not one against the player */
   function boutOf(i) {
-    const s = S(), b = s?.bots?.[i]; if (!b || !window.TL.battle) return null;
+    const s = S(), b = s?.bots?.[i]; if (!b || !window.TL.battle || TL.state.settings.watchFights === false) return null; // settings: only their field then, with nobody fighting on it
     if (mpOn()) {
       const r = rid(), p = duels?.r === r && duels.pairs.find(q => q.a === b.seat || q.b === b.seat && !q.ghost);
       if (p) {

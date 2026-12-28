@@ -58,10 +58,16 @@
         if (s) { if (s.node) { s.node.classList.add('is3d'); s.node.style.setProperty('--head', view.headAt(s.at, h).toFixed(1) + '%'); } return; }
         const n = nodes[id]; if (!n) return; n.classList.add('is3d');
         // draw() rewrites the node's own style, so --head goes on the bars; the middle row is close enough for all of them
-        n.querySelector('.ub').style.setProperty('--head', view.head(4, 3, h).toFixed(1) + '%');
+        n.head0 = view.head(4, 3, h) / 100; n.querySelector('.ub').style.setProperty('--head', view.head(4, 3, h).toFixed(1) + '%');
       };
       // The bars go with the figure itself, frame by frame
-      const onMove = (id, x, z) => { const n = nodes[id]; if (n?.classList.contains('is3d')) Object.assign(n.style, view.spotBox(x, z)); };
+      /* Shifted, not laid out anew: a new left and top had the page work out its layout for everybody who walks, in every picture. The box itself follows only when draw() has moved it
+         or its size is clearly another one (further back everything is smaller); until then the shift keeps the foot of the bar exactly where it belongs */
+      const onMove = (id, x, z) => {
+        const n = nodes[id]; if (!n?.classList.contains('is3d')) return; const s = n.style, to = view.spotBox(x, z), b = [to.left, to.top, to.width, to.height].map(parseFloat), o = n.box0, k = n.head0 || 0;
+        if (!o || s.left !== o.left || Math.abs(b[2] / o[2] - 1) > .06) { Object.assign(s, to); s.translate = 'none'; n.box0 = b; b.left = s.left; return; }
+        s.translate = ((b[0] + b[2] / 2 - o[0] - o[2] / 2) / o[2] * 100).toFixed(1) + '% ' + ((b[1] + b[3] * k - o[1] - o[3] * k) / o[3] * 100).toFixed(1) + '%';
+      };
       async function open() {
         const t = ++token; opening = true;
         try {
