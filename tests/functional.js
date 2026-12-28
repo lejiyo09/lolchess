@@ -10,7 +10,7 @@ const APP = (() => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tftlab-'));
   for (const f of ['index.html', 'css', 'js', 'legacy', 'assets']) fs.cpSync(path.resolve(__dirname, '..', f), path.join(dir, f), { recursive: true });
   fs.mkdirSync(path.join(dir, 'data')); fs.copyFileSync(path.resolve(__dirname, 'fixtures/bundle.fixture.js'), path.join(dir, 'data/bundle.js'));
-  return dir;
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })); return dir;
 })();
 const URL = 'file://' + path.join(APP, 'index.html');
 const OUT = path.resolve(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });

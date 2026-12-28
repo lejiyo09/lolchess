@@ -1338,8 +1338,8 @@ window.TL = window.TL || {};
         parsed.skipped = parsed.skipped.filter(x => !/on 3-3, gain gold equal to 125% of the stored gold/i.test(x));
       }
       if (aug.id === 'level-up') {
-        parsed.grants.push({ k: 'xp', n: 10 });
-        parsed.skipped = parsed.skipped.filter(x => !/^gain 10 immediately\.?$/i.test(x.trim()));
+        parsed.grants.push({ k: 'xp', n: 8 });
+        parsed.skipped = parsed.skipped.filter(x => !/^gain 8 immediately\.?$/i.test(x.trim()));
       }
       if (aug.id === 'component-quest') {
         const first = parsed.grants.find(g => g.k === 'randComp');
@@ -1380,7 +1380,7 @@ window.TL = window.TL || {};
       if (aug.id === 'strange-duet-iii') parsed.buffs.push({ cond: { isolatedPair: true }, fx: { dr: 8, amp: 14 } });
       if (/^strange-duet(?:-ii|-iii)?$/.test(aug.id)) parsed.skipped = parsed.skipped.filter(x => !/allies that start combat isolated in pairs gain/i.test(x));
       if (aug.id === 'mad-science') {
-        parsed.buffs.push({ special: 'madScience', huge: { hpPct: 12, adap: 16 }, tiny: { dr: 11, as: 20 } });
+        parsed.buffs.push({ special: 'madScience', huge: { hpPct: 12, adap: 16 }, tiny: { dr: 11, as: 16 } });
         parsed.skipped = parsed.skipped.filter(x => !/huge units gain|tiny units gain/i.test(x));
       }
       if (aug.id === 'battle-of-the-bands') {

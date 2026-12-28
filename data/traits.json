@@ -50,7 +50,7 @@
         {
           "min": 1,
           "effect": "Combat start: If your strongest Alistar has over 450 bonus Health, he gains 15% Durability. Current: ? Bonus Health",
-          "effectKo": "Combat start: If your strongest Alistar has over 450 bonus Health, he gains 15% Durability. Current: ? Bonus 체력"
+          "effectKo": "전투 시작: 가장 강한 아군 알리스타의 추가 체력이 450 이상일 경우 알리스타가 내구력을 15% 얻습니다."
         }
       ],
       "champions": [
@@ -246,8 +246,8 @@
         },
         {
           "min": 5,
-          "effect": "AD AP 22%",
-          "effectKo": "공격력 주문력 22%"
+          "effect": "AD AP 25%",
+          "effectKo": "공격력 주문력 25%"
         }
       ],
       "champions": [
@@ -261,7 +261,7 @@
       "status": "live",
       "apiName": "DA_Collab19",
       "notes": [],
-      "descriptionKo": "Collab champions become inspired after taking or dealing damage 8 times, gaining Attack Damage and Ability Power. Every 7 inspirations during player combat, gain copies of Collab champions. (?/7) 게임마다 다른 챔피언 무리가 콜라보 특성을 얻습니다!"
+      "descriptionKo": "콜라보 챔피언은 피해를 8회 받거나 입힌 후 영감 상태가 되어 공격력과 주문력을 얻습니다. 플레이어 대상 전투 중 영감 돌입 7회마다 콜라보 챔피언 복사본을 획득합니다. 게임마다 다른 챔피언 무리가 콜라보 특성을 얻습니다!"
     },
     {
       "id": "rock",
@@ -321,7 +321,7 @@
         {
           "min": 1,
           "effect": "Gain a Record Contract now and every 4 rounds. Contracted champions gain 5% Damage Amp and their kills grant Dr. Mundo 25 permanent Health. Total Health: 25 Next Contract: ?/4 The Record Contract is returned when the Recording Artist is sold or benched.",
-          "effectKo": "Gain a Record Contract now and every 4 rounds. Contracted champions gain 5% Damage Amp and their kills grant Dr. Mundo 25 permanent Health. Total Health: 25 Next Contract: ?/4 The Record Contract is returned when the Recording Artist is sold or benched."
+          "effectKo": "즉시 및 4라운드마다 음반 계약을 얻습니다. 계약한 챔피언은 피해 증폭을 5% 얻고, 해당 챔피언이 적을 처치하면 문도 박사가 영구히 체력을 25 얻습니다. 음반 계약은 계약 아티스트를 판매하거나 대기석에 놓으면 반환됩니다."
         }
       ],
       "champions": [
@@ -941,7 +941,7 @@
         {
           "min": 4,
           "effect": "AND they drop 1 Gold! (Total: ?)",
-          "effectKo": "AND they drop 1 Gold! (Total: ?)"
+          "effectKo": "또한 1골드를 떨어뜨림!"
         }
       ],
       "champions": [
@@ -966,7 +966,7 @@
         {
           "min": 1,
           "effect": "Keep score of your team's damage dealt, with Miss Fortune’s damage contributing triple. When you beat a high score, get a prize. Current Score: ? High Scores: 50000 80000 125000 175000 275000 500000 700000 1000000",
-          "effectKo": "Keep score of your team's damage dealt, with Miss Fortune’s damage contributing triple. When you beat a high score, get a prize. Current Score: ? High Scores: 50000 80000 125000 175000 275000 500000 700000 1000000"
+          "effectKo": "아군이 입히는 피해량으로 점수를 얻습니다. 미스 포츈의 피해량은 세 배로 계산됩니다. 고득점을 경신하면 보상을 받습니다. 고득점: 50000 80000 125000 175000 275000 500000 700000 1000000"
         }
       ],
       "champions": [
@@ -1459,7 +1459,7 @@
         {
           "min": 1,
           "effect": "Whenever a Hyperpop champion deals 2500 damage or takes 2500 damage, store an extra Hyperpop Hype. Hype Stored This Combat: ?",
-          "effectKo": "Whenever a Hyperpop champion deals 2500 damage or takes 2500 damage, store an extra Hyperpop Hype. Hype Stored This Combat: ?"
+          "effectKo": "하이퍼팝 챔피언이 2500의 피해를 입히거나 2500의 피해를 입을 때마다 하이퍼팝 열광을 추가 저장합니다."
         }
       ],
       "champions": [

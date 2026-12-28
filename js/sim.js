@@ -369,8 +369,8 @@
       if (g.k === 'gold') { s.gold = Math.max(0, s.gold + n); got.push(`${n > 0 ? '+' : ''}${n}G`); }
       else if (g.k === 'dieGold') { const value = 1 + TL.rand(Math.max(2, g.sides || 6)); s.gold += value; got.push(`주사위 ${value}G`); }
       else if (g.k === 'mushrooms') {
-        const rewards = { 0: () => { s.freeRerolls = (s.freeRerolls || 0) + 1; return '무료 새로고침 +1'; }, 1: () => { addXp(2); return 'XP +2'; }, 2: () => { s.hp = Math.min(100, s.hp + 3); return '전략가 체력 +3'; } };
-        for (let i = 0; i < n; i++) { const roll = TL.rand(3); got.push(rewards[roll]()); }
+        const rewards = { 0: x => { s.freeRerolls = (s.freeRerolls || 0) + x; return '무료 새로고침 +' + x; }, 1: x => { addXp(2 * x); return 'XP +' + 2 * x; }, 2: x => { s.hp = Math.min(100, s.hp + 3 * x); return '전략가 체력 +' + 3 * x; } };
+        mushrooms(n).forEach(([kind, x]) => got.push((x > 1 ? '거대 버섯: ' : '') + rewards[kind](x)));
       }
       else if (g.k === 'randomStatCons') {
         const pool = ['is_ad', 'is_ap', 'is_as', 'is_crit', 'is_hp'];
@@ -1263,6 +1263,8 @@
     s.shop[slot] = null; trk().instruments.push(k); log(`신비로운 악기 (${k}등급) 무료 획득 · 보유 ${trk().instruments.length}/5 (아군 주문력 +${3 * trk().instruments.length}% · 말자하 2배)`, 'buy'); TL.save(); render();
   }
   /* Indie: the first 3-star turns Seraphine into a Rising Star, the 4th into a Superstar. Rewards per stage: tftraits.com and tftflow.com, Set 19 tables */
+  /* Bundle o' Shrooms, the client's values: at least 2 of them are not Health, each is HUGE (double) with 5%, at most 2 are */
+  const mushrooms = n => { let huge = 0; return Array.from({ length: n }, (_, i) => [TL.rand(i < 2 ? 2 : 3), huge < 2 && Math.random() < 0.05 ? (huge++, 2) : 1]); };
   const seraphineForm = n => n >= 4 ? 'seraphine-superstar' : n >= 1 ? 'seraphine-rising-star' : 'seraphine';
   function syncSeraphine() { const id = seraphineForm(trk().threeStars); units().forEach(u => { if (baseId(u.champ) === 'seraphine') u.champ = id; }); } // copies bought later join in the same stage
   function onThreeStar(cid) {
@@ -2102,7 +2104,7 @@ syncScroll();
       else if (g.k === 'sameChamp') times(() => add(why.champ)); else if (g.k === 'copyChamp') add(why.champ, g.star || 2); else if (g.k === 'cloneRandomBoard') { const u = (b.board || []).length && TL.pick(b.board); if (u) add(baseId(u.champ)); }
       else if (g.k === 'traitChamps') TL.shuffle(TL.data.champs().filter(c => !c.formOf && !c.unlock && c.cost <= 4 && c.traits.includes(g.trait) && (s.pool[c.id] || 0) > 0)).slice(0, n).forEach(c => add(c.id)); else if (g.k === 'eachCost') TL.data.champs().filter(c => c.cost === g.cost && !c.formOf && !c.unlock).forEach(c => add(c.id));
       else if (g.k === 'goldChamps') { let left = n, k = 20; while (left > 0 && k-- > 0) { const c = randChamp(1 + TL.rand(Math.min(5, left))); if (c) { add(c.id); left -= c.cost; } } }
-      else if (g.k === 'sliceChampion') { const c = randChamp(TL.clamp(s.stage, 1, 5)); if (c) add(c.id); } else if (g.k === 'mushrooms') times(() => [() => { b.freeRolls = (b.freeRolls || 0) + 1; }, () => botXp(b, 2), () => { b.hp = Math.min(100, b.hp + 3); }][TL.rand(3)]());
+      else if (g.k === 'sliceChampion') { const c = randChamp(TL.clamp(s.stage, 1, 5)); if (c) add(c.id); } else if (g.k === 'mushrooms') mushrooms(g.n || 1).forEach(([kind, x]) => [() => { b.freeRolls = (b.freeRolls || 0) + x; }, () => botXp(b, 2 * x), () => { b.hp = Math.min(100, b.hp + 3 * x); }][kind]());
       else if (g.k === 'coin') { const l = Math.random() < .5 ? g.heads : g.tails; if (l?.length) botGrants(b, l, why, depth + 1); }
       else if (g.k === 'randAug' && !depth) { const l = TL.data.augs().filter(a => a.tier === g.tier && a.status !== 'disabled' && (a.rounds || []).includes(rid()) && !b.augs.some(x => x.id === a.id) && TL.augRules.solo(a) && TL.augRules.bots(a)); if (l.length) { const a = TL.pick(l), own = { id: a.id, at: rid() }; b.augs.push(own); botGrants(b, TL.augRules.parse(a).grants, { id: a.id }, 1); TL.augRules.fire('take', holder(b), [own]); } }
       else if (g.k === 'cons') times(() => { // used at once, on the champion that needs it most

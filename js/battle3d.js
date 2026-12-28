@@ -91,7 +91,7 @@
         button.onclick = () => { TL.state.settings.battle3d = !enabled(); TL.save(); mark(); enabled() ? open() : close(); };
       }
       if (units.length && enabled()) open();
-      const forming = f => f.e?.forEach(e => { if (e[0] === 'v' && e[1] === 'form') forms.set(e[2], e[3].k); });
+      const forming = f => f.e?.forEach(e => { if (e[0] !== 'v') return; if (e[1] === 'form') forms.set(e[2], e[3].k); else if (e[1] === 'grow') { sized[e[2]] = e[3].k; stage?.size(e[2], e[3].k); } });
       return {
         note(f) { last = f; forming(f); f.s?.forEach(([id, hp]) => { const u = byId[id]; if (u && GROWS.has(u.champ)) sized[id] = growth(u.champ, u.star, hp); }); }, // goes on without being drawn
         rest(on) { if (on) close(); else if (units.length && enabled() && !stage && !opening) open(); },

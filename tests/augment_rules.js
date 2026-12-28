@@ -19,6 +19,27 @@ const { chromium } = require('playwright'), path = require('path');
   });
   const T = async (n, f) => { let r; try { r = await p.evaluate(f); } catch (e) { r = { err: e.message.slice(0, 300) }; } ok(n, r === true || r?.ok === true, r); };
 
+  /* 19.2: what the client's own data and Riot's notes say */
+  await T('효과 문장: 처리하는 규칙이 확인된 문장만 지우고, 모르는 문장은 남김', () => {
+    const left = TL.data.augs().filter(a => TL.augRules.parse(a).skipped.length).map(a => a.id), a = TL.clone(TL.data.aug('dummify')); a.description += ' Whenever it dies, gain 3 dragons.';
+    const seen = TL.augRules.parse(a).skipped; return { ok: !left.length && seen.length === 1 && /dragons/.test(seen[0]), left, seen };
+  });
+  await T('19.2 문장·왕관: 주는 챔피언과 재료', () => {
+    const want = { 'arcanist-circlet': 'swain1 karthus1', 'arcanist-crown': 'swain1 ziggs1', 'heartsteel-crown': 'k-sante1 kayn1', 'jazz-circlet': 'bard1 lucian2', 'k-da-crown': 'neeko1 gragas1', 'pentakill-circlet': 'karthus1', 'beach-pop-circlet': 'renekton1', 'swiftstriker-circlet': 'bard1 yunara2', 'true-damage-circlet': 'ekko1 qiyana1' }, bad = [];
+    for (const [id, w] of Object.entries(want)) { const g = TL.augRules.parse(TL.data.aug(id)).grants.filter(x => x.k === 'champ').map(x => x.id + (x.star || 1)).join(' '); if (g !== w) bad.push([id, g]); }
+    const q = TL.augRules.parse(TL.data.aug('renegade-crown')).grants.find(x => x.k === 'champ'), it = id => TL.augRules.parse(TL.data.aug(id)).grants.filter(x => x.k === 'item').map(x => x.id);
+    return { ok: !bad.length && q.n === 2 && it('illbeats-crown').includes('b-f-sword') && it('beach-pop-crown').includes('tear-of-the-goddess'), bad, q };
+  });
+  await T('19.2 수치: 레벨 업! XP 8 · 난도질 7골드 · 프리즘 운명 2골드 · 물린 자국 탱커 40%', () => {
+    const g = (id, k) => TL.augRules.parse(TL.data.aug(id)).grants.find(x => x.k === k)?.n, d = id => TL.data.aug(id).descriptionKo;
+    return { ok: g('level-up', 'xp') === 8 && g('prismatic-destiny', 'gold') === 2 && /7골드/.test(d('death-by-a-thousand-cuts')) && /120/.test(d('fourcing')) && /40%/.test(TL.data.champ('elise').heroVariant.ability.descKo), v: [g('level-up', 'xp'), g('prismatic-destiny', 'gold'), d('death-by-a-thousand-cuts')] };
+  });
+
+  await T('징크스: 미사일 16발, 대상에게 12발', () => {
+    const r = TL.battle.seeded(3, () => TL.battle.run([{ champ: 'jinx', star: 2, items: [], pos: 24 }], [3, 2, 9, 17, 6].map(pos => ({ monster: { name: 'd', hp: 60000, ad: 1, as: 0.1, armor: 0, mr: 0, range: 1 }, pos })), { enemyNoTraits: true })), c = r.frames.find(f => f.e.some(e => e[0] === 'c')).t, n = {};
+    r.frames.filter(f => f.t >= c && f.t < c + 2.2).flatMap(f => f.e).filter(e => e[0] === 'v' && e[1] === 'shot').forEach(e => { n[e[3].to] = (n[e[3].to] || 0) + 1; }); const v = Object.values(n); return { ok: v.reduce((a, b) => a + b, 0) === 16 && Math.max(...v) === 12, n };
+  });
+
   /* Pandora */
   await T('판도라의 아이템: 라운드 시작에 대기석 아이템이 바뀜 (주걱·프라이팬·전략가 아이템 제외)', () => {
     const s = mk('pandora-s-items'); s.items = ['b-f-sword', 'infinity-edge', 'spatula', 'tacticians-crown', 'frying-pan']; TL.augRules.fire('round', TL.views.sim._api.holder('me'), s.augments); const first = s.items.slice(); s.round = 2; s.phase = 'planning'; TL.views.sim._api.startPlanning(); const i = s.items;

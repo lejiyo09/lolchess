@@ -4,7 +4,8 @@ const choose = (clips, want, not) => clips.filter(c => want.test(c.name) && !(no
 /* Abilities of more than one clip, or whose clip cannot be told from its name. The files hold only what the game uses for the champion in Teamfight Tactics;
    the order follows the names (in → loop → out) and the ability's text. A clip is given by the end of its name, then how long:
      nothing: its own length · ':0.4': cut after so many seconds · '=0.4': squeezed or stretched into them · '~': again and again until the cast is over · '=': once, over the whole cast
-   next: attacks changed by the ability or a passive; third: every third cast */
+   next: attacks changed by the ability or a passive; third: every third cast; star3: the cast at three stars; way: how a swing goes on where the names do not say it;
+   close: the second of next is for a target beside it, the first for one further away */
 const PLAY = {
   'akali-k-da': { cast: ['Spell3DashSpraycan~', 'Spell3ToIdle'] },
   'akali-true-damage': { cast: ['Spell4Dash2:.4', 'Spell4Dash1Hit'] },
@@ -31,7 +32,8 @@ const PLAY = {
   locke: { cast: ['Spell1R:.27', 'Spell1L:.27', 'Spell1R:.6'] },
   malzahar: { cast: ['06spell4~'] },
   mel: { cast: ['RnBSpell'] },
-  mordekaiser: { cast: ['Spell3Cast=1.6'] },
+  mordekaiser: { cast: ['Spell3Cast:1.48'], next: ['AS_Spell1', 'AS_Spell1Short'], close: true, way: { AS_Spell1: 'AS_Spell1toIdle', AS_Spell1Short: 'AS_Spell1ShorttoIdle1' }, // he slams for the rest of the fight
+    star3: ['Spell4cast=.5', 'Spell4casttoIdle:.717', ...[1, 2, 3].flatMap(() => ['AS_Spell1Short=.72', 'AS_Spell1ShorttoIdle1:1.001']), 'AS_Spell1=.8', 'AS_Spell1toIdle'] },
   'nidalee-cougar': { cast: ['Spell2=.3', 'Spell2=.3', 'Spell2=.3', 'Spell2=.4'] }, // four pounces
   'nunu-and-willump': { cast: ['Spell2In'] },
   pyke: { cast: ['QuellerSpell4'] },
@@ -77,15 +79,15 @@ export function pickClips(clips, id) {
   let attack = choose(clips, /attack|auto|atk\d/i, /to_?idle|into|start$|end$|mid$|hit$|passive|tumble|ult|frenzy|spell|toidle/i);
   if (!attack.length) attack = choose(clips, /attack|crit/i, TO);
   if (attack.some(c => goesOn(clips, c).length)) attack = attack.filter(c => goesOn(clips, c).length); // a swing without its way back would break off
-  attack = attack.slice(0, 2); const after = new Map([...attack, ...(mine.next || []).map(n => find(clips, n)).filter(Boolean)].map(c => [c, goesOn(clips, c)]));
+  attack = attack.slice(0, 2); const after = new Map([...attack, ...(mine.next || []).map(n => find(clips, n)).filter(Boolean)].map(c => [c, mine.way?.[c.name] ? [find(clips, mine.way[c.name])].filter(Boolean) : goesOn(clips, c)]));
   const one = choose(clips, /spell|cast/i, /idle|run|loop|recall|out$|winddown|back|end$|windup|dash/i)[0] || choose(clips, /spell|channel/i, TO)[0];
-  const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean);
+  const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), star3 = steps(clips, mine.star3), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean);
   const death = choose(clips, /death/i)[0];
   const dance = choose(clips, /dance\d*_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
-  const short = [...mine.cast || [], ...mine.third || [], ...mine.next || []].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
-  return { idle, run, attack, after, cast, third, next, short, death, dance, blows: BLOWS[id] };
+  const short = [...mine.cast || [], ...mine.third || [], ...mine.star3 || [], ...mine.next || [], ...Object.values(mine.way || {})].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
+  return { idle, run, attack, after, cast, third, star3, next, close: mine.close, short, death, dance, blows: BLOWS[id] };
 }
 /* The other file has come: only what was missing changes */
-export const repick = (picked, clips, id) => { const { cast, third, next, short, attack, after } = pickClips(clips, id); Object.assign(picked, { cast, third, next, short, attack, after }); };
+export const repick = (picked, clips, id) => { const { cast, third, star3, next, short, attack, after } = pickClips(clips, id); Object.assign(picked, { cast, third, star3, next, short, attack, after }); };
 /* Every clip a pick stands for: what the first file must hold */
 export const clipsOf = p => [p.idle, p.run, p.death, ...p.attack, ...p.next, ...[...p.cast || [], ...p.third || []].map(s => s.clip)].filter(Boolean);

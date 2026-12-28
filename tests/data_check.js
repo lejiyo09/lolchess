@@ -424,7 +424,7 @@ const { chromium } = require('playwright'); const path = require('path');
   });
   ok('말자하 신비로운 악기 1~5등급 전부 무료: 0G 구매 및 UI 표시', augmentFlowCheck.freeUi && augmentFlowCheck.freeBuy, JSON.stringify({freeUi:augmentFlowCheck.freeUi,freeBuy:augmentFlowCheck.freeBuy,instruments:augmentFlowCheck.instruments}));
   ok('Capital Gains II: 보유 골드가 아닌 누적 이자 20G의 125% 지급', augmentFlowCheck.capitalGains.gold === 35 && augmentFlowCheck.capitalGains.stored === 0, JSON.stringify(augmentFlowCheck.capitalGains));
-  ok('증강 누적 조건: 물리 피해·마나·Swiftstriker 공격 보상 전부 지급', augmentFlowCheck.counters.swords >= 2 && augmentFlowCheck.counters.tears >= 2 && augmentFlowCheck.counters.items === 7 && augmentFlowCheck.counters.anvils === 2 && augmentFlowCheck.counters.gold === 34, JSON.stringify(augmentFlowCheck.counters));
+  ok('증강 누적 조건: 물리 피해·마나·Swiftstriker 공격 보상 전부 지급', augmentFlowCheck.counters.swords >= 2 && augmentFlowCheck.counters.tears >= 2 && augmentFlowCheck.counters.items === 7 && augmentFlowCheck.counters.anvils === 2 && augmentFlowCheck.counters.gold === 24, JSON.stringify(augmentFlowCheck.counters));
   await p.click('#modalClose').catch(() => {});
   ok('상점 후보 챔피언 존재', await p.evaluate(() => TL.data.champs().some(c => c.cost <= 5 && !c.unlock)));
   const a19 = await p.evaluate(() => ({ total: TL.data.augs().length, slay: !!TL.data.aug('100-chance-of-slay'), star: TL.data.aug('star-power') }));

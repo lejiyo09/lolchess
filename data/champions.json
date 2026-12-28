@@ -56,8 +56,8 @@
         "role": "Magic Assassin",
         "ability": {
           "name": "Bite Marks",
-          "desc": "Deal AP 250/375/600 magic damage to target, increased by 30% against Tanks. If this kills, ascend and become untargetable before dropping near the lowest health enemy within 4 hexes and casting again, dealing 70% damage.",
-          "descKo": "대상에게 주문력 250/375/600의 마법 피해를 입힙니다. 탱커 상대로 피해량이 30% 증가합니다. 이 스킬로 적을 처치하면 승천하여 대상으로 지정할 수 없는 상태가 된 후 4칸 내 체력이 가장 낮은 적 주변에 떨어지며 스킬을 다시 사용해 70%의 피해를 입힙니다.",
+          "desc": "Deal AP 250/375/600 magic damage to target, increased by 40% against Tanks. If this kills, ascend and become untargetable before dropping near the lowest health enemy within 4 hexes and casting again, dealing 70% damage.",
+          "descKo": "대상에게 주문력 250/375/600의 마법 피해를 입힙니다. 탱커 상대로 피해량이 40% 증가합니다. 이 스킬로 적을 처치하면 승천하여 대상으로 지정할 수 없는 상태가 된 후 4칸 내 체력이 가장 낮은 적 주변에 떨어지며 스킬을 다시 사용해 70%의 피해를 입힙니다.",
           "nameKo": "물린 자국"
         },
         "note": "Hero 증강 선택 시 바뀌는 형태"
@@ -1094,12 +1094,12 @@
       },
       "ability": {
         "name": "Instant Crush",
-        "desc": "Bash the current target, dealing AP 190/285/450 magic damage and healing for 20% of damage dealt. Gain 15% Attack Speed for the rest of combat. EDM Upgrade: Fire beams at the 2 nearest enemies that deal AP 42/63/100 magic damage, reduced by ? for each enemy they pass through.",
+        "desc": "Bash the current target, dealing AP 190/285/450 magic damage and healing for 20% of damage dealt. Gain 15% Attack Speed for the rest of combat. EDM Upgrade: Fire beams at the 2 nearest enemies that deal AP 42/63/100 magic damage, reduced by 40% for each enemy they pass through.",
         "manaStart": 0,
         "manaCost": 30,
         "nameKo": "즉시 분쇄",
-        "descKo": "현재 대상을 강타해 주문력 190/285/450의 마법 피해를 입히고 입힌 피해의 20%만큼 체력을 회복합니다. 남은 전투 동안 공격 속도가 15% 증가합니다. EDM 강화: 가장 가까운 적 2명에게 광선을 발사해 주문력 42/63/100의 마법 피해를 입힙니다. 피해량은 관통하는 적 하나당 ?만큼 감소합니다.",
-        "markKo": "현재 대상을 강타해 {m [AP]190/285/450}의 마법 피해를 입히고 입힌 피해의 {h 20%}만큼 체력을 회복합니다. 남은 전투 동안 공격 속도가 {t 15%} 증가합니다.\n\n{g:Set19.Trait.EDM.TwoPieceActive {b EDM 강화:} 가장 가까운 적 2명에게 광선을 발사해 {m [AP]42/63/100}의 마법 피해를 입힙니다. 피해량은 관통하는 적 하나당 ?만큼 감소합니다.}"
+        "descKo": "현재 대상을 강타해 주문력 190/285/450의 마법 피해를 입히고 입힌 피해의 20%만큼 체력을 회복합니다. 남은 전투 동안 공격 속도가 15% 증가합니다. EDM 강화: 가장 가까운 적 2명에게 광선을 발사해 주문력 42/63/100의 마법 피해를 입힙니다. 피해량은 관통하는 적 하나당 40% 감소합니다.",
+        "markKo": "현재 대상을 강타해 {m [AP]190/285/450}의 마법 피해를 입히고 입힌 피해의 {h 20%}만큼 체력을 회복합니다. 남은 전투 동안 공격 속도가 {t 15%} 증가합니다.\n\n{g:Set19.Trait.EDM.TwoPieceActive {b EDM 강화:} 가장 가까운 적 2명에게 광선을 발사해 {m [AP]42/63/100}의 마법 피해를 입힙니다. 피해량은 관통하는 적 하나당 40% 감소합니다.}"
       },
       "roleKo": "주문력 전사",
       "plannerCode": 1031
