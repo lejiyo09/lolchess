@@ -85,9 +85,11 @@
   // Painters are kept from one fight to the next, with the pictures they have sent to the graphics card
   const spare = {}, HIDE = 'hidden';
   function painter(cls, field, view, before) {
-    const W = view.crop.w, H = view.crop.h, wide = (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W, k = Math.min(1, Math.max(.5, wide / W)), old = spare[cls]; delete spare[cls];
+    const W = view.crop.w, H = view.crop.h, wide = (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W, k = Math.min(1, Math.max(.5, wide / W)), old = (spare[cls] ||= []).pop();
     const o = old && !old.lost() ? old : brush(cls); if (!o) return null; o.fit(view, Math.round(W * k), Math.round(H * k)); before ? before.after(o.canvas) : field.append(o.canvas); return o;
   }
+  // The first two are made while the player still plans: in the first fight that was the longest halt of all
+  let warmed = false; const warm = () => { if (warmed) return; warmed = true; const l = ['ar-vfx', 'ar-vfx ar-vfxlow'], next = () => { const cls = l.shift(); if (!cls) return; if (!spare[cls]?.length) { const o = brush(cls); if (o) (spare[cls] ||= []).push(o); } setTimeout(() => (window.requestIdleCallback || setTimeout)(next), 400); }; next(); };
   function brush(cls) {
     const c = document.createElement('canvas'); c.className = cls; c.style.visibility = HIDE;
     const gl = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return null;
@@ -110,7 +112,7 @@
         set.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t || set[0]); }); gl.uniform4f(has, +!!set[1], +!!set[2], +!!set[3], +!!set[4]); gl.uniform4f(mixer, ...e.mix); gl.uniform4f(fe, e.wIn, e.wOut, e.wide, 0); gl.uniform1f(add, e.add ? 1 : 0);
         if (room.length < data.length) room = new Float32Array(data.length * 2); room.set(data); gl.bufferData(gl.ARRAY_BUFFER, room.subarray(0, data.length), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, data.length / 15); used = true;
       },
-      free() { this.wipe(); this.show(); c.remove(); if (spare[cls] || this.lost()) gl.getExtension('WEBGL_lose_context')?.loseContext(); else spare[cls] = this; },
+      free() { this.wipe(); this.show(); c.remove(); const l = spare[cls] ||= []; if (l.length > 1 || this.lost()) gl.getExtension('WEBGL_lose_context')?.loseContext(); else l.push(this); }, // two: the own fight and one that is watched
     };
   }
   const pictures = {}, picture = src => pictures[src] || (pictures[src] = (() => { const p = { done: false, bad: false }, i = p.img = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { p.done = true; }; i.onerror = () => { p.bad = true; }; i.src = src; return p; })());
@@ -202,5 +204,5 @@
   const art = () => [...new Set(Object.values(USE).map(E => `${CD}data/characters/${E.bin[0]}/skins/skin${E.bin[1]}.bin.json`))];
   // For playing without internet: every definition in use and the pictures it names
   const keep = async () => { await Promise.all(Object.keys(USE).map(load)); for (let i = 0; i < 100 && Object.values(pictures).some(p => !p.done && !p.bad); i++) await new Promise(ok => setTimeout(ok, 200)); };
-  TL.vfx = { emitter, value, born, sum, about, euler, mul, keep, USE, entry, load, picture, book, attach, ready, art, pictures: () => Object.keys(pictures) };
+  TL.vfx = { warm, emitter, value, born, sum, about, euler, mul, keep, USE, entry, load, picture, book, attach, ready, art, pictures: () => Object.keys(pictures) };
 })(window.TL);

@@ -172,6 +172,7 @@
   const isHost = () => !!M.id && M.id === M.host;
   const connected = () => !!M.id && (M.mode === 'ws' ? !!M.ws && M.ws.readyState === 1 : M.id === M.host ? !!P.peer : !!(P.conn && P.conn.open));
   const reconnecting = () => !!P.rc;
+  const away = id => { const m = P.members.get(id); return !!m && !m.self && (!!m.away && Date.now() - m.away > 4000 || Date.now() - m.seen > 10000); }; // host: somebody whose connection is down, or who has said nothing for three heartbeats; nobody waits for them, they catch up when they are back
   function code() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from({ length: 5 }, () => A[Math.floor(Math.random() * A.length)]).join(''); }
   function lock() { M.started = true; if (M.mode === 'ws' && M.ws && M.ws.readyState === 1) M.ws.send(JSON.stringify({ t: 'lock' })); }
   window.addEventListener('beforeunload', () => { try { disconnect(true); } catch {} });
@@ -199,5 +200,5 @@
     q('#mpLeave', () => { M.err = ''; disconnect(); });
     q('#mpStart', () => { if (!isHost()) return; const enc = TL.$('#mpEnc')?.value || 'random'; TL.views.sim._api.mpHostStart({ enc }); });
   }
-  TL.mp = { state: M, connect, disconnect, send, isHost, connected, reconnecting, _drop: () => { try { P.conn && P.conn.close(); } catch {} } /* test hook: simulate a dropped data channel */, on: f => listeners.push(f), panelHTML, bindPanel, defaultUrl, lock };
+  TL.mp = { state: M, away, connect, disconnect, send, isHost, connected, reconnecting, _drop: () => { try { P.conn && P.conn.close(); } catch {} } /* test hook: simulate a dropped data channel */, on: f => listeners.push(f), panelHTML, bindPanel, defaultUrl, lock };
 })(window.TL);

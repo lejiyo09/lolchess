@@ -2091,9 +2091,13 @@
     const name = '바위 게', pos = [2, 4, 3, 1, 5, 9, 11];
     return Array.from({ length: n }, (_, i) => ({ pos: pos[i], monster: { name, hp: Math.round((st === 1 ? 260 : 330) * k), ad: Math.round((st === 1 ? 22 : 30) * k), as: 0.7, armor: 20 + st * 5, mr: 20 + st * 5, range: i % 2 && st === 1 ? 3 : 1 } }));
   }
-  function autoFill() { // real TFT: at combat start, bench units fill empty board slots up to the level cap
-    const s = S(); const used = new Set(s.board.map(u => u.pos)); const order = [3, 2, 4, 1, 5, 0, 6, 10, 9, 11, 8, 12, 7, 13, 24, 23, 25, 22, 26, 21, 27, 17, 16, 18, 15, 19, 14, 20];
-    for (let i = 0; i < s.bench.length && usedTeamSlots(s.board) < maxTeamSlots(); i++) { const u = s.bench[i]; if (!u) continue; if (u.lockedUntil) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) continue; } if (usedTeamSlots(s.board) + slotCost(u) > maxTeamSlots()) continue; const pos = order.find(p => !used.has(p)); if (pos == null) break; used.add(pos); s.bench[i] = null; u.pos = pos; s.board.push(u); if (u.champ === 'sona') s.bandPick = u.id; log(`자동 배치: ${TL.data.name(TL.data.champ(u.champ))} (전투 시작 시 빈 자리 채움 · ${slotCost(u)} 슬롯)`, 'sys'); }
+  function filling() { // real TFT: at combat start, bench units fill empty board slots up to the level cap. → [[slot of the bench, unit, place]]
+    const s = S(), used = new Set(s.board.map(u => u.pos)), most = maxTeamSlots(), out = []; let n = usedTeamSlots(s.board); const order = [3, 2, 4, 1, 5, 0, 6, 10, 9, 11, 8, 12, 7, 13, 24, 23, 25, 22, 26, 21, 27, 17, 16, 18, 15, 19, 14, 20];
+    for (let i = 0; i < s.bench.length && n < most; i++) { const u = s.bench[i]; if (!u) continue; if (u.lockedUntil) { const [a, b] = u.lockedUntil.split('-').map(Number); if (rid10() < a * 10 + b) continue; } if (n + slotCost(u) > most) continue; const pos = order.find(p => !used.has(p)); if (pos == null) break; used.add(pos); n += slotCost(u); out.push([i, u, pos]); }
+    return out;
+  }
+  function autoFill() {
+    const s = S(); filling().forEach(([i, u, pos]) => { s.bench[i] = null; u.pos = pos; s.board.push(u); if (u.champ === 'sona') s.bandPick = u.id; log(`자동 배치: ${TL.data.name(TL.data.champ(u.champ))} (전투 시작 시 빈 자리 채움 · ${slotCost(u)} 슬롯)`, 'sys'); });
   }
   /* The running fight can be played out again with an item put on in the middle: same boards, same seed */
   let bout = null;
@@ -2105,8 +2109,8 @@
   let guess = null, guessing = 0;
   function guessFight() {
     clearTimeout(guessing); guessing = setTimeout(() => {
-      const s = S(), ob = s?.bots?.[s.nextOpp]; if (!s || mpOn() || s.phase !== 'planning' || s.combatMode !== 'battle' || !ob?.alive || !s.board.length || E.roundType(s.stage, s.round) !== 'pvp' || !TL.ahead?.on) return;
-      const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1; let a; try { a = TL.battle.seeded(seed, () => [battleBoard(s.board), botBoard(ob), { pBuffs: augBuffs(s.augments), pLevel: s.level, eBuffs: augBuffs(ob.augs), eLevel: ob.level, ...myBattleOpts() }]); } catch (e) { return; }
+      const s = S(), ob = s?.bots?.[s.nextOpp], type = s && E.roundType(s.stage, s.round); if (!s || s.phase !== 'planning' || s.combatMode !== 'battle' || !(type === 'pve' || type === 'pvp' && !mpOn() && ob?.alive) || !TL.ahead?.on) return;
+      const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1; let a; const was = s.board, pick = s.bandPick; try { const add = filling(); if (add.length) { s.board = [...was, ...add.map(([, u, pos]) => ({ ...u, pos }))]; if (add.some(x => x[1].champ === 'sona')) s.bandPick = add.find(x => x[1].champ === 'sona')[1].id; } if (!s.board.length) return; a = TL.battle.seeded(seed, () => type === 'pve' ? [battleBoard(s.board), pveBoard(), { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }] : [battleBoard(s.board), botBoard(ob), { pBuffs: augBuffs(s.augments), pLevel: s.level, eBuffs: augBuffs(ob.augs), eLevel: ob.level, ...myBattleOpts() }]); } catch (e) { return; } finally { s.board = was; s.bandPick = pick; }
       const sig = JSON.stringify(a); if (guess?.sig === sig) return; const g = guess = { sig, seed, run: TL.battle.run }; TL.ahead.ask(seed, ...a).then(res => { g.res = res; });
     }, 350);
   }
@@ -2421,11 +2425,15 @@
       return { seat: x.seat, kind: x.kind, name: x.name, alive: !!b.alive && (buf[x.seat] ? p.hp > 0 : true), hp: buf[x.seat] && p.hp != null ? p.hp : b.hp, board: p.board || b.board || [], level: p.level || b.level || 1, augs: p.augs || b.augs || [], held: p.held || s.mp.held[x.seat] || {}, tr: p.tr || null };
     });
   }
-  function mpTryResolve(force) {
+  /* The host works all fights of the lobby out on the second thread (js/ahead.js); on the page itself, one after the other, they held its picture up for a second or more, and with it everybody's messages.
+     Whoever plays one of them has it played out again there, too, with the same seed */
+  let resolving = null; const mpOpts = (A, B) => ({ pBuffs: augBuffs(A.augs), pLevel: A.level, eBuffs: augBuffs(B.augs), eLevel: B.level, stage: S().stage, ...trOpts(A.tr, B.tr) });
+  const mpFight = async (seed, a, b, opts) => (TL.ahead?.on ? await TL.ahead.ask(seed, a, b, opts) : null) || TL.battle.seeded(seed, () => TL.battle.run(TL.clone(a), TL.clone(b), opts));
+  async function mpTryResolve(force) {
     const s = S(); if (!mpOn() || !s.mp.host) return;
-    const r = rid(); const buf = mpBuf[r] || {};
+    const r = rid(); const buf = mpBuf[r] || {}; if (resolving === s.mp.room + r) return;
     if (!force && !s.mp.spec && (s.phase !== 'mpwait' || !buf[s.mp.seat])) return; // host itself not ready yet
-    const roster = new Set(TL.mp.state.members.map(m => m.id));
+    const roster = new Set(TL.mp.state.members.map(m => m.id).filter(id => !TL.mp.away(id)));
     const aliveSeat = x => (x.seat === s.mp.seat ? s.hp > 0 : !!s.bots.find(b => b.seat === x.seat)?.alive);
     const need = s.mp.seats.filter(x => x.kind === 'human' && roster.has(x.pid) && aliveSeat(x));
     const missing = need.filter(x => !buf[x.seat]);
@@ -2435,11 +2443,12 @@
     let best = null, bestSc = 1e9; // avoid the last 2 opponents where possible (training model of Riot matchmaking)
     for (let k = 0; k < 40 && bestSc; k++) { const o = TL.shuffle(al); let sc = 0; for (let i = 0; i + 1 < o.length; i += 2) if ((s.mp.recent[o[i].seat] || []).includes(o[i + 1].seat)) sc++; if (sc < bestSc) { best = o; bestSc = sc; } }
     const out = Object.fromEntries(list.map(x => [x.seat, { ...x, win: null, opp: null }]));
-    const base = E.stageDamage(s.stage); const pairs = [];
-    for (let i = 0; i < best.length; i += 2) {
-      const a = best[i], ghost = !best[i + 1]; const b = best[i + 1] || TL.pick(best.filter(x => x !== a));
-      const seed = Math.floor(Math.random() * 4294967296);
-      const res = TL.battle.seeded(seed, () => TL.battle.run(TL.clone(a.board), TL.clone(b.board), { pBuffs: augBuffs(a.augs), pLevel: a.level, eBuffs: augBuffs(b.augs), eLevel: b.level, stage: S().stage, ...trOpts(a.tr, b.tr) }));
+    const base = E.stageDamage(s.stage); const pairs = [], draw = [];
+    for (let i = 0; i < best.length; i += 2) { const a = best[i], ghost = !best[i + 1]; draw.push({ a, b: best[i + 1] || TL.pick(best.filter(x => x !== a)), ghost, seed: Math.floor(Math.random() * 4294967296) }); }
+    const key = resolving = s.mp.room + r; let all; try { all = await Promise.all(draw.map(x => mpFight(x.seed, x.a.board, x.b.board, { ...mpOpts(x.a, x.b), record: false }))); } finally { if (resolving === key) resolving = null; }
+    if (S() !== s || !mpOn() || rid() !== r || duels?.r === r) return; // the lobby is gone or has gone on meanwhile
+    for (const [i, { a, b, ghost, seed }] of draw.entries()) {
+      const res = all[i];
       pairs.push({ a: a.seat, b: b.seat, ghost, seed, winner: res.winner, sP: res.survivors.P, sE: res.survivors.E, time: res.time });
       const A = out[a.seat]; A.win = res.winner === 'P'; A.opp = b.seat; A.dmg = A.win ? 0 : base + Math.max(1, res.survivors.E);
       if (!ghost) { const B = out[b.seat]; B.win = res.winner === 'E'; B.opp = a.seat; B.dmg = B.win ? 0 : base + Math.max(1, res.survivors.P); }
@@ -2461,7 +2470,7 @@
     });
   }
   function mirrorOut(b) { b.last = TL.clone(b.live?.board || b.board || []); b.live = null; b.alive = false; b.hp = 0; b.out = rid(); b.board = []; log(`${b.name} 탈락`, 'sys'); }
-  function mpOnResult(m) {
+  async function mpOnResult(m) {
     const s = S(); if (m.r !== rid() && !s.mp.spec && s.phase !== 'over') return;
     duels = { r: m.r, stage: m.stage, go: Date.now() + TL.data.shift * 1000, pairs: m.pairs, seats: m.seats };
     if (s.mp.spec || s.phase === 'over' || s.hp <= 0) { lateSeats(); later = m; laterT = setTimeout(lateSeats, Math.max(0, (m.cms || 0) - 1200)); return render(); } // who only watches learns the outcome when the fights are over
@@ -2469,14 +2478,14 @@
     if (!p) { mpApplySeats(m); return; }
     const side = p.a === seat ? 'P' : 'E'; const oppSeat = side === 'P' ? p.b : p.a;
     const A = m.seats.find(x => x.seat === p.a), B = m.seats.find(x => x.seat === p.b);
-    let res = TL.battle.seeded(p.seed, () => TL.battle.run(A.board, B.board, { pBuffs: augBuffs(A.augs), pLevel: A.level, eBuffs: augBuffs(B.augs), eLevel: B.level, stage: S().stage, ...trOpts(A.tr, B.tr) }));
+    const go = duels.go, end = Date.now() + (m.cms || 30000); let res = await mpFight(p.seed, A.board, B.board, mpOpts(A, B)); if (S() !== s || !mpOn() || rid() !== m.r || /^(combat|over)$/.test(s.phase)) return;
     if (side === 'E') res = TL.battle.flip(res);
     const sw = w => ({ P: 'E', E: 'P' }[w] || w); const winner = side === 'P' ? p.winner : sw(p.winner);
     if (res.winner !== winner) log('전투 재생이 호스트 계산과 달라 호스트 결과를 적용 (앱 버전이 서로 다를 수 있음)', 'sys');
     liveRes = res; livePlayer = null;
     const oi = s.bots.findIndex(b => b.seat === oppSeat); const ob = s.bots[oi] || { name: '?' }; const O = side === 'P' ? B : A;
-    s.mp.lastRes = { r: m.r, seats: m.seats }; s.mp.clock = { key: rid() + '|cmb|pvp', at: Date.now() + (m.cms || 30000) };
-    s.pendingBattle = { kind: 'pvp', mp: true, ghost: !!p.ghost && side === 'P', away: side === 'E', go: Date.now() + TL.data.shift * 1000, r: rid(), winner, surv: side === 'P' ? p.sE : p.sP, mySurv: side === 'P' ? p.sP : p.sE, time: p.time, opp: oi, oppName: ob.name + (p.ghost && side === 'P' ? ' (유령 보드)' : ''), deck: `Lv${O.level} · ${(O.board || []).length}명${O.kind === 'human' ? ' · 사람' : ' · AI'}`, me: 0, op: 0, trk: battleTrack(res, 'P') };
+    s.mp.lastRes = { r: m.r, seats: m.seats }; s.mp.clock = { key: rid() + '|cmb|pvp', at: end };
+    s.pendingBattle = { kind: 'pvp', mp: true, ghost: !!p.ghost && side === 'P', away: side === 'E', go, r: rid(), winner, surv: side === 'P' ? p.sE : p.sP, mySurv: side === 'P' ? p.sP : p.sE, time: p.time, opp: oi, oppName: ob.name + (p.ghost && side === 'P' ? ' (유령 보드)' : ''), deck: `Lv${O.level} · ${(O.board || []).length}명${O.kind === 'human' ? ' · 사람' : ' · AI'}`, me: 0, op: 0, trk: battleTrack(res, 'P') };
     s.phase = 'combat'; TL.save(); render();
   }
   function mpSpecStep() { // eliminated host keeps the lobby clock running: AI seats play the next round
@@ -2505,7 +2514,7 @@
   function mpHostTick() {
     const s = S(); if (!s || !mpOn() || !s.mp.host || !hostSched) return; const h = hostSched; const now = Date.now();
     if (h.type === 'pvp' && !h.resolved && now > h.planEnd + 1500) mpTryResolve(true);
-    const roster = new Set(TL.mp.state.members.map(m => m.id));
+    const roster = new Set(TL.mp.state.members.map(m => m.id).filter(id => !TL.mp.away(id)));
     const need = s.mp.seats.filter(x => x.kind === 'human' && roster.has(x.pid) && (x.seat === s.mp.seat ? s.hp > 0 && !s.mp.spec : !!s.bots.find(b => b.seat === x.seat)?.alive));
     const allDone = need.every(x => h.done.has(x.seat));
     if ((allDone && (h.type !== 'pvp' || h.resolved)) || now > h.cap) { hostSched = null; TL.mp.send('all', { k: 'adv', r: h.r }); }

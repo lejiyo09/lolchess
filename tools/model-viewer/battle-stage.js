@@ -60,6 +60,7 @@ function measure(meshes) {
   return { height: hi - floor, width: Math.max(w(0), w(2), 1e-3), floor, cx: at(0), cz: at(2) };
 }
 // 2 stars: measured in the same video; 3 and 4 stars carry the step on
+let sent = false; // some of the pictures are on the graphics chip alone: another drawing surface has to open the models anew
 const starSize = u => [1, 1.1, 1.2, 1.3][(u.star || 1) - 1] || 1;
 async function loadProto(url, scale = 1, height = 0, id = '') {
   const gltf = await loadModel(url);
@@ -79,28 +80,33 @@ async function loadProto(url, scale = 1, height = 0, id = '') {
   const dance = typeof url === 'string' && gltf.asset?.extras?.also?.includes('.dance') ? () => loadClips(url, '.dance').then(c => { clips.dance = pickClips(c).dance; }) : null; // a file of its own: only the end of a fight needs it
   const also = typeof url === 'string' && gltf.asset?.extras?.also || [], named = Object.fromEntries(gltf.animations.map(c => [c.name, c])); // every clip by its name, for tacticians
   const more = () => Promise.all((/\/tacticians\//.test(url) ? ['.more', '.dance'] : ['.more']).filter(x => also.includes(x)).map(x => loadClips(url, x).then(l => l.forEach(c => { named[c.name] = c; })).catch(() => {}))).then(() => repick(clips, Object.values(named), id));
+  /* Once the graphics chip has a picture, the unpacked one beside it only takes up memory: about as much again, 48 models long late in a game. Let go on slow devices; a picture two materials share stays */
+  if (quality > 1 && !high() && gltf.small) { const used = new Map(); meshes.forEach(o => { for (const m of [].concat(o.material)) if (m.map) used.set(m.map.source, (used.get(m.map.source) || new Set()).add(m.map)); }); used.forEach((l, s) => { const [t] = l; if (l.size === 1 && s.data?.close) t.onUpdate = () => { t.onUpdate = null; setTimeout(() => { s.data?.close(); sent = true; }); }; }); }
   return { root, clips, dance, named, more, small: gltf.small, gait: gltf.gait, ...m, fit: height ? Math.min(tall / m.height, 9 * tall / m.width) : tall / m.height };
 }
 /* On a slow device a figure is drawn with fewer triangles: corners are left out only where that moves the surface by less than half a hundredth of its size, which is less than one dot on the screen.
    All copies of a figure share the list of corners, so those already standing there change along */
+const slim = new Map(); // model → its lists of corners. Late in a game models are let go and opened again every round; the list is small and need not be worked out twice
 const thin = async p => {
-  if (p.thinned) return; p.thinned = true; await MeshoptSimplifier.ready; if (high()) { p.thinned = false; return; } const l = []; p.root.traverse(o => { if (o.isMesh) l.push(o.geometry); });
-  for (const g of new Set(l)) {
+  if (p.thinned) return; p.thinned = true; const old = p.key && slim.get(p.key), had = old ? null : []; await MeshoptSimplifier.ready; if (high()) { p.thinned = false; return; } const l = []; p.root.traverse(o => { if (o.isMesh) l.push(o.geometry); });
+  let at = 0; for (const g of new Set(l)) {
+    if (old) { const r = old[at++]; if (r && g.index && r.of === g.index.count) g.userData.full = g.index, g.setIndex(new THREE.BufferAttribute(r.to, 1)); continue; } if (at++ && quality > 1) await idle(); const put = had.push(null) - 1;
     const v = g.attributes.position, uv = g.attributes.uv, ix = g.index; if (!ix || ix.count < 900 || g.groups.length > 1) continue; const n = v.count, P = new Float32Array(n * 3), T = new Float32Array(n * 2), I = new Uint32Array(ix.count);
     for (let i = 0; i < n; i++) { P[i * 3] = v.getX(i); P[i * 3 + 1] = v.getY(i); P[i * 3 + 2] = v.getZ(i); if (uv) { T[i * 2] = uv.getX(i); T[i * 2 + 1] = uv.getY(i); } } for (let i = 0; i < I.length; i++) I[i] = ix.getX(i);
-    try { const [r] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, T, 2, [.5, .5], null, 3, .005); if (r.length > 2 && r.length < I.length * .9) g.userData.full = ix, g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(r) : r, 1)); } catch (e) { /* stays as it is */ }
+    try { const [r] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, T, 2, [.5, .5], null, 3, .005); if (r.length > 2 && r.length < I.length * .9) g.userData.full = ix, had[put] = { of: ix.count, to: n < 65536 ? new Uint16Array(r) : r }, g.setIndex(new THREE.BufferAttribute(had[put].to, 1)); } catch (e) { /* stays as it is */ }
   }
+  if (had && p.key) slim.set(p.key, had);
 };
 const thinLater = new Set(); // opened in the middle of a fight: made lighter when it is over
 const refill = p => { if (!p.thinned) return; p.thinned = false; p.root.traverse(o => { const g = o.isMesh && o.geometry; if (g?.userData.full) { g.setIndex(g.userData.full); delete g.userData.full; } }); };
 // The setting was changed: the figures change at once, the smoothing of the edges with the next field
-window.TFT_BATTLE_STATE = () => ({ chip: renderer?.chip, quality, soft, frame: renderer?.info.render.frame, dots: renderer && [renderer.domElement.width, renderer.domElement.height], triangles: renderer?.info.render.triangles, calls: renderer?.info.render.calls });
+window.TFT_BATTLE_STATE = () => ({ chip: renderer?.chip, quality, soft, frame: renderer?.info.render.frame, dots: renderer && [renderer.domElement.width, renderer.domElement.height], triangles: renderer?.info.render.triangles, calls: renderer?.info.render.calls, resting: active?.resting(), kept: protos.size, memory: renderer && { ...renderer.info.memory } });
 window.TFT_BATTLE_QUALITY = () => { recall(); lean(); protos.forEach((p, key) => { p.then(quality > 1 ? thin : refill, () => {}); if (high()) p.then(q => { if (q.small) protos.delete(key); }, () => {}); /* opened anew with its full pictures */ }); active?.regrade(); };
 function getProto(key, load, scale, height, ahead) { // ahead: nobody waits for it yet, so it is made lighter at once
   let p = protos.get(key);
   if (p) protos.delete(key);
   else {
-    p = (async () => { const { url, release } = await load(); try { const r = await loadProto(url, scale, height, key.match(/([\w-]+)(?:\.glb[^/]*)?$/)?.[1]); if (quality > 1) { if (window.TL?.state?.sim?.phase === 'combat') thinLater.add(r); else if (ahead) await thin(r); else soon(() => window.TL?.state?.sim?.phase === 'combat' ? thinLater.add(r) : thin(r)).catch(() => {}); /* it is shown first */ } return r; } finally { release?.(); } })();
+    p = (async () => { const { url, release } = await load(); try { const r = await loadProto(url, scale, height, key.match(/([\w-]+)(?:\.glb[^/]*)?$/)?.[1]); r.key = key; if (quality > 1) { if (window.TL?.state?.sim?.phase === 'combat') thinLater.add(r); else if (ahead) await thin(r); else soon(() => window.TL?.state?.sim?.phase === 'combat' ? thinLater.add(r) : thin(r)).catch(() => {}); /* it is shown first */ } return r; } finally { release?.(); } })();
     p.catch(() => protos.delete(key));
   }
   protos.set(key, p);
@@ -111,6 +117,8 @@ let line = Promise.resolve(); const soon = job => { const p = line.then(() => ne
 const rest = p => { const m = p.clips.short && p.more; if (!m) return null; p.more = null; return p.late = m(); }; // the rest of its ability
 const danced = new Map(); // proto → Promise, so a dance is fetched once
 const loadDance = p => { if (p.dance && !danced.has(p)) danced.set(p, p.dance().catch(() => {}).finally(() => { p.dance = null; danced.delete(p); })); return danced.get(p); };
+// Figures of a field that is gone are taken apart one at a time; all at once they held up the first picture of the next one
+const clear = l => { const go = () => { const t = performance.now(); while (l.length && performance.now() - t < 3) l.pop().dispose(); if (l.length) setTimeout(go, 20); }; setTimeout(go, 60); };
 function trimCache(used) {
   for (const [key, p] of [...protos]) {
     if (protos.size <= CACHE_MAX) return;
@@ -177,13 +185,13 @@ const lit = m => {
 };
 /* Parts of a figure that hang on the same bones share one skeleton, so its pose is worked out and sent to the graphics card once, not once per part */
 const cloneSkinned = root => {
-  const model = cloneAll(root), sets = [];
+  const model = cloneAll(root), sets = model.userData.skeletons = [];
   model.traverse(o => {
     if (!o.isSkinnedMesh) return; const k = o.skeleton;
     const same = sets.find(q => q === k || q.bones.length === k.bones.length && q.bones.every((b, i) => b === k.bones[i] && q.boneInverses[i].equals(k.boneInverses[i])));
     if (same) { if (same !== k) { o.skeleton = same; k.dispose(); } } else sets.push(k);
   });
-  model.traverse(o => { if (o.isMesh) shady(o); }); quiet(model);
+  sets.forEach(k => { k.update = function () { if (!k.rests) THREE.Skeleton.prototype.update.call(k); }; }); model.traverse(o => { if (o.isMesh) shady(o); }); quiet(model);
   return model;
 };
 /* A unit that dies falls at its own pace for FALL seconds, then breaks up into flakes with white edges within MELT (read off the recording, 15 pictures a second) */
@@ -485,7 +493,7 @@ window.TFT_BATTLE_WARM = async function warm(list) {
    frame(positions, events, speed): positions = [[id, x, z, alive]] in hex widths (the unit's feet). view: from TL.arena.view() */
 window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, onMove } = {}) {
   active?.fail(); // whoever drew before shows its portraits again and reopens by itself
-  if (renderer && !units.length && renderer.fine !== fine() && (renderer.fine || high() || !weak)) { const old = renderer; renderer = null; old.dispose(); old.forceContextLoss(); } // smoothed edges are settled when a drawing surface is made; a new one takes a moment, so not when a fight begins
+  if (renderer && !units.length && renderer.fine !== fine() && (renderer.fine || high() || !weak)) { const old = renderer; renderer = null; if (sent) { protos.clear(); sent = false; } old.dispose(); old.forceContextLoss(); } // smoothed edges are settled when a drawing surface is made; a new one takes a moment, so not when a fight begins
   probe(); if (!renderer) {
     renderer = new THREE.WebGLRenderer({ antialias: fine(), alpha: true, powerPreference: 'high-performance' });
     renderer.fine = fine(); const mine = renderer; { renderer.chip = chipOf(renderer.getContext()); soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer.chip); } renderer.debug.checkShaderErrors = false; // asking makes the page wait for the graphics driver
@@ -588,11 +596,16 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (!canvas.isConnected) { if ((lost += dt) > 1.5) stage.stop(); return; }
     lost = 0; if (fit || !W) { fit = false; resize(); } if (!W || hidden) return;
     const cast = gl.shadowMap.needsUpdate = !(turn++ % (high() ? 1 : quality > 2 ? 3 : 2)); // shadows move every other frame
-    actors.forEach(a => { if (!a.pos) return; a.update(dt, ended ? 1 : speed); a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
-    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); scene.updateMatrixWorld(); if (cast) shade(); gl.render(scene, camera);
+    /* On a slow device whoever only stands on the bench takes a new pose in every other picture, half of them in one, half in the next. Everybody on the field moves in all of them */
+    let nth = 0; const half = quality > 2 && !high(); actors.forEach(a => {
+      const rests = half && a.still && a.state === 'idle' && a.mix.length < 2 && !a.unit.tactician && !a.walking && !(a.lift > 0) && !a.rims && !a.golds && Math.abs(a.angle - a.seenAt) < 1e-3 && (nth++ + turn & 1) === 1 && !a.rests && a.pos; a.seenAt = a.angle;
+      if (rests !== !!a.rests) { a.rests = !!rests; a.model.userData.skeletons?.forEach(k => { k.rests = a.rests; }); } if (a.rests) a.owed = dt; });
+    actors.forEach(a => { if (!a.pos || a.rests) return; const own = dt; { const dt = own + (a.owed || 0); a.owed = 0; a.update(dt, ended ? 1 : speed); } a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
+    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); if (cast) shade(); gl.render(scene, camera);
   };
   const stage = {
     regrade: () => step(quality),
+    resting: () => [[...actors.values()].filter(a => a.rests).length, actors.size],
     keys: () => [...actors.values()].map(a => a.unit.key),
     swings: () => Object.fromEntries([...actors].map(([id, a]) => [id, [a.state, a.action?.getClip().name || '', +(a.action?.time || 0).toFixed(3), a.action?.timeScale || 0, a.swing, +(a.clock || 0).toFixed(3), a.beat]])), // the same in detail
     moves: () => Object.fromEntries([...actors].map(([id, a]) => [id, a.state])), // who does what just now (tests/battle3d.js)
@@ -623,7 +636,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
-      gl.setAnimationLoop(null); sizer.disconnect(); skulls.length = 0; herd?.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; actors.forEach(a => a.dispose()); actors.clear();
+      gl.setAnimationLoop(null); sizer.disconnect(); skulls.length = 0; herd?.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; clear([...actors.values()]); actors.clear();
       ground.geometry.dispose(); ground.material.dispose(); sun.dispose(); disc.dispose(); Object.values(discMat).forEach(m => m.dispose()); canvas.remove();
     },
   };
@@ -660,6 +673,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (!still && proto.clips.short && proto.more) soon(() => rest(proto));
     if (!still && proto.dance) setTimeout(() => { if (!stopped && proto.dance) soon(() => !stopped && a.alive && loadDance(proto)).then(() => { if (a.dancing) a.loop(); }); }, 4000);
   }
-  units.forEach(u => add(u, false));
+  /* The other side comes through its portals two seconds into the fight: its figures are made one per picture, not all in the one moment in which the fight begins */
+  units.filter(u => u.side === 'P').forEach(u => add(u, false)); (async () => { for (const u of units) if (u.side !== 'P') { if (!last?.some(p => p[0] === u.id)) await nextFrame(); if (stopped) return; add(u, false); } })();
   return stage;
 };
