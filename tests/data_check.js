@@ -566,10 +566,10 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('[data-tdopen]'); await p.waitForTimeout(150);
     ok('티어덱 상세: 레벨 탭 + 보드 + 유닛별 아이템', (await p.$$('[data-tdlv]')).length >= 3 && (await p.$$('.td-board .hex.occ')).length >= 4 && (await p.$$('.td-items')).length >= 3);
     const lvBtn = await p.$('[data-tdlv$="|6"]'); if (lvBtn) { await lvBtn.click(); await p.waitForTimeout(120); }
-    const want = await p.evaluate(() => { const b = document.querySelector('[data-tdboard]'); const [id, k] = b.dataset.tdboard.split('|'); const d = TL.data.tierDecks().decks.find(x => x.id === id); return { k, pos: (k === 'final' ? d.final : k === 'early' ? d.early.board : d.levels[k].board).map(x => x.champ + '@' + x.pos).sort() }; });
+    const want = await p.evaluate(() => { const b = document.querySelector('[data-tdboard]'); const [id, k] = b.dataset.tdboard.split('|'); const d = TL.data.tierDecks().decks.find(x => x.id === id); return { k, shown: document.querySelectorAll('.td-board .hex.occ').length, pos: TL.views.meta.boardUnits(d, k).map(x => x.champ + '@' + x.pos).sort() }; });
     await p.click('[data-tdload]'); await p.click('#modalFoot button:has-text("불러오기")'); await p.waitForTimeout(300);
     const got = await p.evaluate(() => TL.state.builder.board.map(u => u.champ + '@' + u.pos).sort());
-    ok('티어덱 레벨 배치 → 팀 빌더 (실제 칸 위치 그대로)', JSON.stringify(got) === JSON.stringify(want.pos), want.k + ' ' + got.length);
+    ok('티어덱 레벨 배치 → 팀 빌더 (화면의 칸 위치 그대로)', JSON.stringify(got) === JSON.stringify(want.pos) && got.length === want.shown, want.k + ' ' + got.length);
     // Opponent tracker: the last three opponents do not come back, also in the next stage
     const matchup = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 20, level: 5, xp: 0, streak: 0 } }); const s = TL.state.sim;
       const initial = A.possibleOpponents(); s.met = { me: [0] }; const after = A.possibleOpponents(); const picked = A.pickOpp();

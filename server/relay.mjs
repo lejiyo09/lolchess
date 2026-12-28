@@ -77,7 +77,7 @@ server.on('upgrade', (req, sock) => {
 
 function roster(r) {
   const room = rooms.get(r); if (!room) return;
-  const msg = { t: 'roster', room: r, host: room.host, members: [...room.members.values()].map(m => ({ id: m.id, name: m.name, tac: m.tac })) };
+  const msg = { t: 'roster', room: r, host: room.host, members: [...room.members.values()].map(m => ({ id: m.id, name: m.name, tac: m.tac, arena: m.arena })) };
   room.members.forEach(m => m.send(msg));
 }
 function onMessage(c, txt) {
@@ -89,7 +89,7 @@ function onMessage(c, txt) {
     if (room.ver !== m.ver) return c.send({ t: 'error', msg: `앱 버전이 서로 달라 함께할 수 없어 (방장 ${room.ver || '옛 버전'} · 참가자 ${m.ver || '옛 버전'}). 둘 다 새로고침해서 같은 버전으로 맞춰 줘.` });
     if (room.members.size >= 8) return c.send({ t: 'error', msg: 'room full (8)' });
     if (room.started && !m.rejoin) return c.send({ t: 'error', msg: 'game already started' });
-    c.name = String(m.name || '').trim().slice(0, 16) || c.id; c.tac = /^\d{1,7}$/.test(m.tac) ? String(m.tac) : '1'; c.room = r; room.members.set(c.id, c);
+    c.name = String(m.name || '').trim().slice(0, 16) || c.id; c.tac = /^\d{1,7}$/.test(m.tac) ? String(m.tac) : '1'; c.arena = /^[a-z]{1,16}$/.test(m.arena) ? m.arena : undefined; c.room = r; room.members.set(c.id, c);
     c.send({ t: 'welcome', ver: room.ver, id: c.id, host: room.host, room: r }); roster(r); return;
   }
   const room = c.room && rooms.get(c.room); if (!room) return;

@@ -192,14 +192,14 @@
     attach(el, flipped) { root = el; onFlip = flipped; fit(); watch.disconnect(); watch.observe(el); },
     isPortrait: () => !!root?.classList.contains('ig-port'),
     /* Arena without a fight. live: a battle is on screen, so its own stage draws the 3D units. */
-    home(el, live) {
+    home(el, live, look = TL.arena.worn) { // look: whose arena, and by day or by night
       const near = !!root?.classList.contains('ig-port');
       if (!home.field || home.near !== near) {
-        home.d3?.stop(); home.near = near; home.view = TL.arena.view(near);
+        home.d3?.stop(); home.near = near; home.view = TL.arena.view(near, undefined, look);
         const f = home.field = document.createElement('div'); f.className = 'ar-field'; f.innerHTML = home.view.hexes(); home.view.paint(f, true);
         home.d3 = TL.battle3d.attach(f, home.view, null, {}, null);
       }
-      if (home.field.parentNode !== el) el.prepend(home.field); if (live) home.d3.stop();
+      if (home.field.parentNode !== el) el.prepend(home.field); home.view.dress?.(look); if (live) home.d3.stop();
       return home;
     },
     closeHome(reset) { home.d3?.stop(); if (reset) home.field = null; }, // reset: build it again (3D switched on or off)
@@ -305,9 +305,11 @@
     /* The winner's boom. won: by the player; units: [[x, z]] that still stand; stage: damage of the stage; onHit(total) */
     boom(won, units, stage, onHit, dies, near = 'me') { // near: whose tactician is on the near side; dies: the Health the loser has left, if this ends it; 0 otherwise
       if (!cur) return; let down = false; const T = TL.tactician, [a, b] = won ? [TAC[near], TAC.op] : [TAC.op, TAC[near]], w = T.who(a.tac), l = T.who(b.tac), A = won ? near : 'op', Z = won ? 'op' : near, d3 = cur.d3; if (!won && near === 'me') { TAC.me.to = null; TAC.me.fly = true; setTimeout(() => { TAC.me.fly = false; if (TAC.me.to && !walking) walk(performance.now()); }, 2300); } // hit: it cannot walk for a moment
-      const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a);
-      T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); if (down) { const f = cur?.field; setTimeout(() => { b.dead = f; if (cur?.field === f) conceal(Z); }, 1900); } // it falls, then it is gone
+      const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a); const strike = () => T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); if (down) { const f = cur?.field; setTimeout(() => { b.dead = f; if (cur?.field === f) conceal(Z); }, 1900); } // it falls, then it is gone
         d3?.act('tac:' + Z, down ? l.death : l.hurt, down ? { stay: true } : undefined); } /* it falls with the hit that takes the last Health */ if (last && !dies) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / far * 80, b.at[1] + dz / far * 80]); } onHit?.(n, last); } });
+      /* The last Health taken by a tactician with a finisher of its own: its scene instead of the blows; the loser is not seen again (footage: 56-65 s of the Dragonmancer Ashe film) */
+      if (!dies || !TL.finisher?.has(a.tac)) return void strike(); const f = cur.field, host = root;
+      TL.finisher.play(String(a.tac), host, { gone: () => { b.dead = f; if (cur?.field === f) conceal(Z); }, end: () => { if (cur?.field === f) onHit?.(Math.max(dies, units.length + stage), true); } }).then(ok => { if (!ok && cur?.field === f) strike(); });
     },
     /* The fight begins: whatever unit is still in the player's hand goes back to where it stood */
     letGo() { if (drag?.u) { release(); } },

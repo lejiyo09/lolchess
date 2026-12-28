@@ -20,7 +20,9 @@
        floor   the texture lying on the board and the ground it covers; outer: what lies around the board, already in the player's view
        fires   where light flickers [x, height, z]
        gold    the treasures over the cups for every 10 gold: one sheet, a column per cup (mine in the first row, the opponent's in the second), and where each goes on the 1920×1080 view
-       props   where the objects of the traits stand (js/trait-fx.js) */
+       props   where the objects of the traits stand (js/trait-fx.js)
+       flat, night   instead of scene, floor and outer: the whole empty arena in the player's own view, and how it looks from the owner's level 7 on
+               (the client's cd_mapbehavior_planninglevelup7 in arena_cafecuties, arena_immortaljourney, arena_starguardian) */
   const ARENAS = {
     default: {
       scene: 'assets/arenas/default-arena.webp', // enlarged four times (Real-ESRGAN)
@@ -34,8 +36,15 @@
       portal: { at: [2000, 2390], land: [1165, 1350] }, // where a tactician comes out and lands
       props: { hype: [2905, 1600], table: [1150, 1380], fans: [800, 1930] },
     },
+    cafe: { name: '토끼 사탕 비스트로', en: 'Le Bunny Bonbon Bistro', riot: 125 }, court: { name: '천상의 궁정', en: "Heaven's Celestial Court", riot: 119 }, classroom: { name: 'Everything Goes On', en: 'Everything Goes On', riot: 78 },
   };
-  let worn = 'default'; // the player's own arena
+  Object.assign(ARENAS.default, { name: '기본 결투장', en: 'Default Arena', riot: 1 });
+  const THEIRS = { cafe: [[1339.2, 234.9], [1352.3, 288.8], [1364, 345.5], [1377.3, 403], [1392.4, 467.7]], court: [[1332.2, 288.9], [1341.3, 340.8], [1358, 390.5], [1370.3, 442], [1380.4, 492.7]], classroom: [[1330.2, 219.9], [1341.3, 268.8], [1353, 320.5], [1365.3, 375], [1378.4, 432.7]] }; // on the plates, the ripples and the chairs of each
+  ['cafe', 'court', 'classroom'].forEach(id => Object.assign(ARENAS[id], { flat: `assets/arenas/${id}.webp`, night: `assets/arenas/${id}-night.webp`, portal: ARENAS.default.portal, props: ARENAS.default.props, gold: { sheet: `assets/arenas/${id}-gold.webp`, w: 96, h: 96, mine: [[373.8, 512.4], [389.4, 450.3], [404.2, 391.6], [418.2, 336.2], [431.4, 283.7]], theirs: THEIRS[id] } }));
+  /* A field's look: the arena's id, with ":n" once its owner has reached level 7 */
+  const LOOK = look => { const [id, n] = String(look || 'default').split(':'), A = ARENAS[id] || ARENAS.default; return { A, id: ARENAS[id] ? id : 'default', src: A.flat && (n ? A.night : A.flat) }; };
+  const mine = () => (ARENAS[TL.state?.settings?.arena] ? TL.state.settings.arena : 'default'); // the player's own arena
+  const deal = s => { const l = Object.keys(ARENAS); let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return l[(h ^ h >>> 9) % l.length]; }; // an AI player's: the same on every device
   /* The light of the torches flickers with the pictures the game draws anyway, 20 times a second. As a CSS animation it made the browser put the whole screen together
      once more for every refresh, since the four of them stand in its four corners. */
   const GLOW = [[0, .55], [.35, .95], [.6, .7], [1, 1]], glow = q => { const i = GLOW.findIndex(([k]) => k >= q) || 1, [a, x] = GLOW[i - 1], [b, y] = GLOW[i], u = (q - a) / (b - a); return x + (y - x) * u * u * (3 - 2 * u); };
@@ -124,7 +133,8 @@
   const kept = {}; // finished backdrops: the page redraws the board often
   async function backdrop(skin, crop, cam, w) {
     const h = Math.round(w * crop.h / crop.w), key = [skin, crop.w, cam.x, cam.z, w].join(), K = kept[key]; if (K && (K.full || Date.now() - K.at < 3000)) return K;
-    const A = ARENAS[skin], put = o => { for (const x of Object.keys(kept)) if (Object.keys(kept).length > 3) delete kept[x]; return kept[key] = o; };
+    const { A, src } = LOOK(skin), put = o => { for (const x of Object.keys(kept)) if (Object.keys(kept).length > 3) delete kept[x]; return kept[key] = o; };
+    if (src) { const im = await image(src), k = im.naturalWidth / 1920, c = sheet(); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, crop.x * k, crop.y * k, crop.w * k, crop.h * k, 0, 0, w, h); return put({ at: Date.now(), full: true, flat: c }); }
     if (aside()) {
       const abs = u => u && new URL(u, document.baseURI).href, id = ++turn, got = await new Promise(ok => { waits.set(id, ok); hand.postMessage([id, { scene: abs(A.scene), sceneCD: abs(A.sceneCD), floor: abs(A.floor), outer: abs(A.outer), render: A.render, ground: A.ground, light: A.light, grade: A.grade, lift: A.lift, pale: A.pale }, crop, { ...cam }, w, h]); });
       if (got) { const flat = sheet(); flat.width = w; flat.height = h; flat.getContext('2d').drawImage(got.b, 0, 0); got.b.close(); return put({ at: Date.now(), full: got.full, flat }); }
@@ -134,11 +144,11 @@
     return put(out);
   }
 
-  function view(near, cam = GAME, skin = worn) {
+  function view(near, cam = GAME, skin = mine()) {
     const crop = near ? NEAR : WIDE, at = (x, y, z) => { const p = project(cam, x, y, z); return { x: p.x - crop.x, y: p.y - crop.y, scale: p.scale }; };
     const pc = (v, of) => (v / of * 100).toFixed(3) + '%';
     return {
-      near, crop, camera: cam, unit: HEX, at, arena: ARENAS[skin],
+      near, crop, camera: cam, unit: HEX, at, arena: LOOK(skin).A, look: skin,
       ground: (x, y) => unproject(cam, x + crop.x, y + crop.y), // pixels of the cropped view → [x, z]
       // Box of one hex on screen; its centre is where a unit's feet are.
       style(r, c) { return this.box(centre(r, c)); },
@@ -164,23 +174,25 @@
       },
       // Puts the arena under the hexes. Drawn for the size on screen, and again when that has clearly changed.
       paint(field, stays) {
-        const d = document.createElement('div'); d.className = 'ar-floor'; d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d); let drawn = 0, busy = false;
+        const V = this, d = document.createElement('div'); d.className = 'ar-floor'; d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d); let drawn = 0, busy = false;
         const show = b => {
-          d.querySelectorAll(':scope>canvas,:scope>img').forEach(x => x.remove());
+          const old = [...d.querySelectorAll(':scope>canvas,:scope>img')], soft = V.soft && old.length && b.flat; V.soft = false; const drop = () => old.forEach(x => x.remove()); if (soft) setTimeout(drop, 2600); else drop();
           if (b.flat) { let c = b.flat; if (stays || c.isConnected) { c = document.createElement('canvas'); c.width = b.flat.width; c.height = b.flat.height; c.getContext('2d').drawImage(b.flat, 0, 0); } // the planning field keeps a copy of its own, every fight uses the same picture again
-            c.className = 'ar-flat' + (b.full ? ' ar-full' : ''); d.prepend(c); }
+            c.className = 'ar-flat' + (b.full ? ' ar-full' : '') + (soft ? ' ar-dusk' : ''); if (soft) old[old.length - 1].after(c); else d.prepend(c); }
           else d.prepend(...b.layers.map(l => { const i = document.createElement('canvas'); i.width = l.w; i.height = l.h; i.getContext('2d').drawImage(l.img, 0, 0, l.w, l.h); i.className = l.cls; i.style.transform = matrix(l.from, l.to); return i; }));
-          if (!field.classList.contains('hasfloor')) { ARENAS[skin].fires?.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); }); flicker(field); field.classList.add('hasfloor'); }
+          if (!field.classList.contains('hasfloor')) { LOOK(skin).A.fires?.forEach(([x, y, z]) => { const p = at(x, y + 20, z), f = document.createElement('i'); f.className = 'ar-fire'; f.style.cssText = `left:${p.x}px;top:${p.y}px;width:${240 * p.scale}px;height:${240 * p.scale}px`; d.append(f); }); flicker(field); field.classList.add('hasfloor'); }
         };
         const fit = () => {
           const w = field.clientWidth; if (!w) return; TL.arena.wide[innerWidth + 'x' + innerHeight + crop.w] = w; d.style.transform = `scale(${w / crop.w})`;
           const px = Math.min(3840, Math.round(field.getBoundingClientRect().width * (devicePixelRatio || 1))); if (!px || busy || Math.abs(px - drawn) < Math.max(2, drawn * 0.04)) return;
           const now = kept[[skin, crop.w, cam.x, cam.z, px].join()]; drawn = px; if (now?.full) return show(now); // at once, without an empty moment
-          busy = true; backdrop(skin, crop, cam, px).then(show).catch(() => {}).finally(() => { busy = false; if (d.isConnected) fit(); });
+          const of = skin; busy = true; backdrop(skin, crop, cam, px).then(b => { if (of === skin) show(b); else drawn = 0; }).catch(() => {}).finally(() => { busy = false; if (d.isConnected) fit(); });
         }; fit();
+        /* another arena on the same field (somebody else's was looked at), or the same one at nightfall */
+        V.dress = look => { if (look === skin) return; V.soft = look.split(':')[0] === skin.split(':')[0]; skin = V.look = look; V.arena = LOOK(look).A; if (!V.arena.fires) d.querySelectorAll('.ar-fire').forEach(x => x.remove()); field.classList.remove('hasfloor'); drawn = 0; d.querySelectorAll('.ar-fire').forEach(x => x.remove()); fit(); };
         if (window.ResizeObserver) new ResizeObserver(fit).observe(field);
       },
     };
   }
-  TL.arena = { ARENAS, art, /* the textures the arenas load */ get worn() { return worn; }, wear(id) { if (ARENAS[id]) worn = id; }, /* takes effect when the field is built again */ wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE) };
+  TL.arena = { ARENAS, art, /* the textures the arenas load */ get worn() { return mine(); }, wear(id) { if (ARENAS[id]) { TL.state.settings.arena = id; TL.save(); } }, deal, /* every arena's own pictures: any player of the lobby may have brought it */ pics: () => Object.values(ARENAS).flatMap(A => (A.flat ? [A.flat, A.night, A.gold.sheet] : [])), wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE, 'default') };
 })(window.TL);

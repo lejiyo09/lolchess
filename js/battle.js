@@ -1322,7 +1322,7 @@
   function play(el, res, o = {}) {
     let i = 0, speed = o.speed || 1, timer = null, done = false, asleep = false; // asleep: nobody looks, the fight only goes on
     const U = Object.fromEntries(res.units.map(u => [u.id, u]));
-    const view = TL.arena.view(o.near ?? (el.clientWidth > 0 && el.clientWidth < 560));
+    const view = TL.arena.view(o.near ?? (el.clientWidth > 0 && el.clientWidth < 560), undefined, o.look);
     el.innerHTML = `<div class="arena${view.near ? ' near' : ''}"><div class="ar-field" style="aspect-ratio:${view.crop.w}/${view.crop.h}">${view.hexes()}
       ${res.units.map(u => { const art = !u.monster && TL.img.champ(u.champ); return `<div class="ar-u ${u.side === 'P' ? 'me' : 'en'} cost-${u.cost || 1}" data-u="${u.id}">${art ? `<img src="${art}" alt="" draggable="false">` : TL.img.thing(u)}${TL.ui.unitBar({ star: u.monster ? 0 : u.star, maxHp: u.maxHp, hasMana: !!u.maxMana, items: u.items })}</div>`; }).join('')}<div class="ar-fx"></div></div>
       <div class="ar-bar"><span class="ar-time">0.0s</span><button class="xs" data-sp="1">1×</button><button class="xs" data-sp="2">2×</button><button class="xs" data-sp="4">4×</button><button class="xs" data-sp="skip">결과로 건너뛰기</button><button class="xs ar-3dbtn" type="button" hidden>3D</button></div></div>`;
