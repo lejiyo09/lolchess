@@ -27,6 +27,14 @@ const { chromium } = require('playwright'), path = require('path');
     const on = TL.battle.run(A.battleBoard(s.board), E, {}), off = TL.battle.run(A.battleBoard(s.board).map(u => ({ ...u, items: [] })), E, {}); return { xp, worn: s.board[0].items.join(), ad: [on.units[0].ad, off.units[0].ad].map(Math.round), beast: !!s.trk.beast };
   });
   ok('짐승: 장착 즉시 체력 20%만큼 XP, 능력치 적용', beast.xp === 12 && beast.beast && beast.ad[0] > beast.ad[1], JSON.stringify(beast));
+  // the rest of the scroll of the Beast: XP for a win against a player, 200 at level 10, level 11 at 999, out after two losses in a row
+  const rest = await sim(() => {
+    const A = TL.views.sim._api, out = {}, play = winner => { const s = TL.state.sim; if (!s || s.over) return; s.phase = 'planning'; s.pendingBattle = null; s.stage = 4; s.round = 2; s.hp = 100; s.items = []; A.startBattle(); const pb = s.pendingBattle; if (!pb || pb.kind === 'pve') return out.bad = pb && pb.kind; pb.winner = winner; A.finishBattle(); };
+    const L = () => TL.state.sim.log.concat(TL.state.sim.logs || []).map(x => JSON.stringify(x)).join(), n = () => (L().match(/승리 → XP \+4\b/g) || []).length, m = () => (L().match(/승리 → XP \+200/g) || []).length;
+    const s = TL.state.sim; s.level = 8; s.xp = 0; let k = n(); play('P'); out.win4 = n() - k; s.level = 10; s.xp = 0; k = m(); play('P'); out.win200 = m() - k; out.xp10 = s.xp; s.level = 10; s.xp = 800; play('P'); out.lv = s.level;
+    play('E'); out.row1 = s.trk.beast.lossRow; play('P'); out.row0 = s.trk.beast.lossRow; play('E'); out.alive = s.hp > 0; play('E'); out.dead = s.hp <= 0; return out;
+  });
+  ok('짐승: 승리 XP 4, 10레벨 200, 999로 11레벨, 이기면 연패 초기화, 2연패 탈락', rest.win4 === 1 && rest.win200 === 1 && rest.xp10 >= 200 && rest.lv === 11 && rest.row1 === 1 && rest.row0 === 0 && rest.alive && rest.dead, JSON.stringify(rest));
 
   await fresh();
   const chest = await set(() => { const s = TL.state.sim, A = TL.views.sim._api; s.board = [{ id: 'j', champ: 'jinx', star: 2, items: [], pos: 24 }]; s.cons.lucky = 1; s.cons.luckyRadiant = 1; A.useCons('lucky', 'j'); return { left: s.cons.lucky, o: s.choices[0]?.options || [], best: TL.hud.best(TL.data.champ('jinx').role) }; });
