@@ -2352,6 +2352,7 @@
   function gameOver() {
     const s = S(); const alive = s.bots.filter(b => b.alive).length; s.placement = s.hp > 0 ? 1 : alive + 1; s.phase = 'over'; sel = null; s.hp = Math.max(0, s.hp);
     if (s.rankedSession && TL.views.ranked && TL.views.ranked.recordResult) TL.views.ranked.recordResult(s);
+    if (s.online) TL.online?.done(s);
     log(`게임 종료 — ${s.placement}위`, 'sys');
     const tr = TRS(s.board).filter(t => t.active >= 0).slice(0, 4).map(t => `${t.ko} ${t.count}`);
     TL.state.simHistory.unshift({ id: s.id, date: new Date().toISOString(), placement: s.placement, end: rid(), level: s.level, hp: s.hp, traits: tr, augments: s.augments.map(a => a.name), stats: s.stats, levelLog: s.levelLog, decisions: s.decisions, dataVersion: s.dataVersion, mode: s.combatMode });

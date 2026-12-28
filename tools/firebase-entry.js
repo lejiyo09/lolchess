@@ -1,0 +1,5 @@
+// → js/vendor/firebase.min.js (npx esbuild tools/firebase-entry.js --bundle --minify --format=iife); fetched only when somebody plays online
+import { initializeApp } from 'firebase/app';
+import { getAuth, connectAuthEmulator, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInAnonymously, linkWithPopup, signOut } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator, doc, collection, query, where, orderBy, limit, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch, serverTimestamp, arrayUnion, arrayRemove, deleteField } from 'firebase/firestore';
+window.TL_FB = { initializeApp, getAuth, connectAuthEmulator, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInAnonymously, linkWithPopup, signOut, getFirestore, connectFirestoreEmulator, doc, collection, query, where, orderBy, limit, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch, serverTimestamp, arrayUnion, arrayRemove, deleteField };

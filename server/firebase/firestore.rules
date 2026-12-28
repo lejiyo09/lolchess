@@ -1,0 +1,73 @@
+rules_version = '2';
+// Online play (js/online.js). Fights are worked out by the players' browsers, not by a server: these rules keep people from touching what belongs to
+// others and from counting a game twice, but they cannot tell whether a reported place is true.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.uid; }
+    function on() { return request.auth != null; }
+    function person(d) { return d.name is string && d.name.size() >= 2 && d.name.size() <= 16 && d.tag is string && d.tag.matches('[0-9]{4}') && d.key == d.name.lower() + '#' + d.tag && d.tac is string && d.tac.matches('[0-9]{1,7}'); }
+    function fresh(r) { return r.rankIndex == 2 && r.lp == 0 && r.placementsPlayed == 0 && r.provisionalPoints == 0 && r.stats.games == 0; }
+    function rank(r, s) { return r.rankIndex is int && r.rankIndex >= 0 && r.rankIndex <= 30 && r.lp is int && r.lp >= 0 && (r.rankIndex >= 28 || r.lp < 100) && s == (r.placementsPlayed < 5 ? -1 : r.rankIndex * 1000 + r.lp); }
+    // one game more, one step up or down at the most (the fifth placement game settles the rank)
+    function step(a, b) { return b.stats.games == a.stats.games + 1 && b.placementsPlayed <= a.placementsPlayed + 1 && b.placementsPlayed >= a.placementsPlayed && b.placementsPlayed <= 5
+      && (a.placementsPlayed < 5 ? (b.placementsPlayed == a.placementsPlayed + 1 && b.rankIndex <= 12 && b.lp == 0) : (b.rankIndex - a.rankIndex <= 1 && a.rankIndex - b.rankIndex <= 1 && b.lp - a.lp <= 100)); }
+
+    match /users/{uid} {
+      allow read: if on();
+      allow create: if on() && uid == me() && person(request.resource.data) && fresh(request.resource.data.rank) && request.resource.data.sort == -1;
+      allow update: if on() && uid == me() && person(request.resource.data) && (
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rank', 'sort'])
+        || (rank(request.resource.data.rank, request.resource.data.sort) && step(resource.data.rank, request.resource.data.rank)
+          && !exists(/databases/$(db)/documents/users/$(uid)/games/$(resource.data.open.match)) && existsAfter(/databases/$(db)/documents/users/$(uid)/games/$(resource.data.open.match))
+          && uid in get(/databases/$(db)/documents/matches/$(resource.data.open.match)).data.uids));
+      match /games/{id} {
+        allow read: if on();
+        allow create: if on() && uid == me() && request.resource.data.place in [1, 2, 3, 4, 5, 6, 7, 8] && uid in get(/databases/$(db)/documents/matches/$(id)).data.uids;
+      }
+    }
+
+    match /parties/{code} {
+      allow get: if on();
+      allow create: if on() && request.resource.data.leader == me() && request.resource.data.uids == [me()];
+      // the leader decides; anybody may come in while there is room, go out, and talk
+      allow update: if on() && request.resource.data.uids.size() <= 8 && request.resource.data.chat.size() <= 20 && (
+        resource.data.leader == me()
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uids', 'people', 'leader', 'chat', 'ticket'])
+          && request.resource.data.uids.toSet().difference(resource.data.uids.toSet()).hasOnly([me()]) && resource.data.uids.toSet().difference(request.resource.data.uids.toSet()).hasOnly([me()])
+          && request.resource.data.leader == resource.data.leader
+          && (me() in resource.data.uids || me() in request.resource.data.uids)));
+      allow delete: if on() && (resource.data.leader == me() || resource.data.uids == [me()]);
+    }
+
+    match /queue/{uid} {
+      allow read: if on();
+      allow create, update: if on() && uid == me() && me() in request.resource.data.uids && request.resource.data.uids.size() <= (request.resource.data.mode == 'ranked' ? 3 : 8)
+        && (request.resource.data.uids.size() == 1 || (get(/databases/$(db)/documents/parties/$(request.resource.data.party)).data.leader == me() && get(/databases/$(db)/documents/parties/$(request.resource.data.party)).data.uids == request.resource.data.uids));
+      // whoever puts a match together takes the tickets into it
+      allow update: if on() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'match']) && resource.data.state == 'wait' && request.resource.data.state == 'taken'
+        && getAfter(/databases/$(db)/documents/matches/$(request.resource.data.match)).data.host == me() && getAfter(/databases/$(db)/documents/matches/$(request.resource.data.match)).data.uids.hasAll(resource.data.uids);
+      allow delete: if on() && (uid == me() || request.time > resource.data.seen + duration.value(2, 'm'));
+    }
+
+    match /matches/{id} {
+      allow read: if on();
+      allow create: if on() && request.resource.data.host == me() && me() in request.resource.data.uids && request.resource.data.uids.size() <= 8 && request.resource.data.state == 'accept' && request.resource.data.ok == [] && request.resource.data.no == [];
+      allow update: if on() && me() in resource.data.uids && request.resource.data.uids == resource.data.uids && request.resource.data.host == resource.data.host && request.resource.data.mode == resource.data.mode
+        && request.resource.data.ok.toSet().difference(resource.data.ok.toSet()).hasOnly([me()]) && request.resource.data.no.toSet().difference(resource.data.no.toSet()).hasOnly([me()])
+        && resource.data.wait.toSet().difference(request.resource.data.wait.toSet()).hasOnly([me()])
+        && (resource.data.host == me() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['state', 'room']));
+    }
+
+    match /friends/{id} {
+      allow read: if on() && (resource == null || me() in resource.data.uids);
+      allow create: if on() && request.resource.data.by == me() && me() in request.resource.data.uids && request.resource.data.uids.size() == 2 && id == request.resource.data.uids[0] + '_' + request.resource.data.uids[1] && request.resource.data.uids[0] < request.resource.data.uids[1] && request.resource.data.state == 'ask';
+      allow update: if on() && me() in resource.data.uids && resource.data.by != me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']) && request.resource.data.state == 'yes';
+      allow delete: if on() && me() in resource.data.uids;
+    }
+
+    match /invites/{id} {
+      allow read, delete: if on() && (resource == null || resource.data.to == me() || resource.data.from == me());
+      allow create, update: if on() && request.resource.data.from == me() && id == request.resource.data.to + '_' + me() && get(/databases/$(db)/documents/friends/$(request.resource.data.pair)).data.uids.hasAll([me(), request.resource.data.to]) && get(/databases/$(db)/documents/friends/$(request.resource.data.pair)).data.state == 'yes';
+    }
+  }
+}
