@@ -248,7 +248,7 @@
     x.mana += iv(x, 'protectors-vow', 20, 40);
     { const n = items.filter(i => /infinity-edge|jeweled-gauntlet/.test(i)).length; if (n > 1) x.critDmg += 10 * (n - 1); }
     if (hasIt(x, 'dawncore') && x.maxMana) x.maxMana = Math.max(15, x.maxMana - 10);
-    if (hasIt(x, 'fishbones')) x.range += 2; if (hasIt(x, 'rapid-firecannon')) { x.range += 1; x.amp += 3; } /* its text says 8% Damage Amp, its stat line still 5% */
+    if (hasIt(x, 'fishbones')) x.range += 2; if (hasIt(x, 'rapid-firecannon')) x.range += 1;
     x.hp *= 1 + acc.hpPct / 100; x.adp = acc.adp; x.ad0 = x.baseAd; x.ad = x.baseAd * (1 + x.adp / 100); x.asB = acc.as; x.as = x.baseAs * (1 + x.asB / 100); x.maxHp = x.hp;
     if (x.crit > 100) { x.critDmg += x.crit - 100; x.crit = 100; }
     x.drBase0 = x.dr;
@@ -1159,7 +1159,7 @@
       if (hasIt(u, 'eternal-pact')) u.pact = mates.filter(v => v.champ && !v.clone).sort((a, b) => b.maxHp - a.maxHp)[0] || null;
       if (hasIt(u, 'chalice-of-power')) row(2).forEach(v => { v.ap += 25; v.manaRegen += 1; });
       if (hasIt(u, 'zekes-herald')) row(2).forEach(v => { v.asB += 33; setAs(v); });
-      if (hasIt(u, 'randuins-omen')) mates.concat(u).filter(v => dist(u, v) <= 1).forEach(v => { v.armor += 33; v.mr += 33; });
+      if (hasIt(u, 'randuins-omen')) mates.concat(u).filter(v => dist(u, v) <= 1).forEach(v => { v.armor += 40; v.mr += 40; });
       if (u.flags.hoj) { const d = [0, 36, 70][u.flags.hoj]; u.adp += d; u.ap += d; u.st.hojHi = true; setAd(u); } // 18 % ×2 while above 50 % Health
       startPassive(u); if (u.champ === 'jhin') setAs(u);
       if (u.missingScale) { const f = (pT.concat(eT).find(x => x.id === 'slayer' && u.traits.includes(x.name)) || {}).member || {}; u.slayerBase = { as: f.as || 0, vamp: f.vamp || 0 }; u.slayerVamp = 0; }
@@ -1187,7 +1187,7 @@
       if (fresh('quicksilver')) u.unstop = t + 18; if (fresh('radiant-quicksilver')) u.unstop = t + 45; if (fresh('silvermere-dawn') || fresh('the-indomitable')) u.unstop = 999; if (fresh('the-indomitable')) { u.maxHp *= 1.15; u.hp *= 1.15; }
       if (fresh('gamblers-blade')) u.asB += Math.min(30, (foe ? opts.eTr : opts.pTr)?.gold || 0); if (fresh('dawncore') && u.maxMana) u.maxMana = Math.max(15, u.maxMana - 10); if (fresh('zzrot-portal')) voidspawn(u); if (fresh('cappa-juice') && u.fx.hats) { u.adp += u.fx.hats; u.ap += u.fx.hats; }
       { const mates = allies(u).filter(v => v !== u && v.champ), row = mates.concat(u).filter(v => v.r === u.r && Math.abs(v.c - u.c) <= 2); // what these give, they give from the moment they are worn
-        if (fresh('eternal-pact')) u.pact = mates.filter(v => !v.clone).sort((x, y) => y.maxHp - x.maxHp)[0] || null; if (fresh('chalice-of-power')) row.forEach(v => { v.ap += 25; v.manaRegen += 1; }); if (fresh('zekes-herald')) row.forEach(v => { v.asB += 33; setAs(v); }); if (fresh('randuins-omen')) mates.concat(u).filter(v => dist(u, v) <= 1).forEach(v => { v.armor += 33; v.mr += 33; }); }
+        if (fresh('eternal-pact')) u.pact = mates.filter(v => !v.clone).sort((x, y) => y.maxHp - x.maxHp)[0] || null; if (fresh('chalice-of-power')) row.forEach(v => { v.ap += 25; v.manaRegen += 1; }); if (fresh('zekes-herald')) row.forEach(v => { v.asB += 33; setAs(v); }); if (fresh('randuins-omen')) mates.concat(u).filter(v => dist(u, v) <= 1).forEach(v => { v.armor += 40; v.mr += 40; }); }
       u.range = Math.max(1, u.range + b.range - a.range);
       if (fresh('hand-of-justice') || fresh('radiant-hand-of-justice')) { const hi = hpPct(u) >= 0.5, d = [0, 18, 35][u.flags.hoj] * (hi ? 2 : 1); u.adp += d; u.ap += d; u.st.hojHi = hi; }
       setAd(u); setAs(u);

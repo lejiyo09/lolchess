@@ -1468,8 +1468,7 @@ syncScroll();
   }
   function botCarouselChoice(b, left = carLeft(), units = S().carousel) {
     const s = S(); if (!b || !b.alive || !left.length) return null;
-    const d = deckOf(b); const wantItems = d ? d.units.filter(u => d.carries.includes(u.champ)).flatMap(u => u.items).flatMap(i => [i, ...(TL.data.item(i)?.recipe || [])]) : [];
-    const sc = Object.fromEntries(left.map(k => { const o = units[k]; return [k, (wantItems.includes(o.item) ? 3 : 0) + (TL.data.item(o.item)?.type === 'completed' ? 1.5 : 0) + (b.units && botWants(b, o.champ) > 1 ? 1 : 0) + Math.random()]; }));
+    const sc = Object.fromEntries(left.map(k => { const o = units[k]; return [k, (b.units && !b.mirror && TL.data.item(o.item) ? itemGain(b, o.item) : 0) + (b.units && !b.mirror ? Math.min(3, botWants(b, o.champ)) * .5 * (1 + (TL.data.champ(o.champ)?.cost || 1) * .15) : 0) + Math.random() * .6]; }));
     return left.sort((x, y) => sc[y] - sc[x])[0];
   }
   function botCarouselPick(b, k = botCarouselChoice(b)) { // one unit each
@@ -1735,6 +1734,19 @@ syncScroll();
       : 0;
     return Math.max(base, botFlexWant(b, cid));
   }
+  // Which way an opening points: the early champions, then the components (the owner's video on openings, statistics of 19.2b)
+  const OPENINGS = [[['gnar', 'olaf'], ['recurve-bow'], 'trickshot-vayne'], [['gnar', 'olaf'], ['needlessly-large-rod', 'sparring-gloves'], 'jazz-kayle'], [['kennen', 'lillia', 'qiyana'], ['tear-of-the-goddess', 'b-f-sword'], 'qiyana-evelynn-reroll'], [['kennen', 'lillia', 'jax'], ['tear-of-the-goddess', 'b-f-sword'], 'bodyguard-jax'],
+    [['ziggs', 'kobuko'], ['b-f-sword'], 'ashe-lulu-reroll'], [['katarina', 'renata-glasc', 'nasus'], ['b-f-sword', 'sparring-gloves'], 'classical-jazz'], [['yunara', 'elise', 'annie'], ['guinsoos-rageblade', 'recurve-bow'], 'ionic-spark-jinx'], [['yunara', 'elise'], ['guinsoos-rageblade', 'recurve-bow'], 'jazz-jinx'],
+    [['kayn', 'viego'], ['b-f-sword', 'sparring-gloves'], 'slayer-viego'], [['zoe', 'karthus', 'ziggs', 'yunara'], ['spear-of-shojin', 'tear-of-the-goddess'], 'ahri-yuumi-jazz']];
+  function openingFit(b, id) {
+    const all = b.items.concat(b.units.flatMap(u => u.items || [])), parts = all.concat(all.flatMap(i => isComp(i) ? [] : TL.data.item(i)?.recipe || []));
+    return Math.max(0, ...OPENINGS.filter(o => o[2] === id).map(([champs, need]) => { const c = champs.filter(x => botCopies(b, x)).length / champs.length, n = Math.min(2, parts.filter(i => need.includes(i)).length) / 2; return c >= .5 && n ? (id === 'ionic-spark-jinx' && botCopies(b, 'annie') < 3 ? .3 : 1) * (c + n) * .9 : 0; }));
+  }
+  // How many others are after the same carries: decides between an economy and a combat augment, and how early to roll
+  const rivals = b => { const d = deckOf(b); return d ? S().bots.filter(x => x !== b && x.alive).filter(x => d.carries.some(c => (x.units || []).some(u => u.champ === c) && (deckOf(x)?.carries.includes(c) || (x.units || []).filter(u => u.champ === c).length > 1))).length : 0; };
+  // How the decks did when the AI players played them against each other here (36 games, 252 places, after the item stats of 19.2): [times played, average place]
+  const SELF_PLAY = { 'slayer-viego': [24, 2.88], 'bodyguard-jax': [32, 3.32], 'alune-ap-flex': [2, 3.50], 'qiyana-evelynn-reroll': [30, 3.60], 'classical-jazz': [13, 3.77], 'ashe-lulu-reroll': [20, 3.97], 'kaisa-draven-reroll': [32, 4.38], 'pentakill-mordekaiser': [16, 4.40], 'ahri-yuumi-jazz': [21, 4.46], 'jazz-jinx': [15, 4.49], 'jazz-kayle': [24, 4.80], 'ionic-spark-jinx': [3, 5.33], 'trickshot-vayne': [5, 5.42], 'zeri-fast9': [1, 6.00], 'aurora-locke': [1, 6.00] };
+  const selfPlay = id => { const r = SELF_PLAY[id]; return r ? TL.clamp((4.1 - r[1]) * 1.6 * r[0] / (r[0] + 10), -1.6, 1.8) : 0; };
   function botChooseDeck(b, allowPivot = false, forceCommit = false) {
     const s = S(); const D = decks(); if (!D.length) return;
     const current = deckOf(b);
@@ -1754,7 +1766,15 @@ syncScroll();
         if ((b.board || []).some(x => x.champ === u.champ)) sc += d.carries.includes(u.champ) ? 1.8 : 0.65;
       });
       const want = d.units.filter(u => d.carries.includes(u.champ)).flatMap(u => u.items || []).flatMap(i => TL.data.item(i)?.recipe || []);
-      comps.forEach(cmp => { if (want.includes(cmp)) sc += 1.5; });
+      // the components are spent once: whole recipes of the deck first, then single parts of one
+      const parts = comps.slice(), take = id => { const at = parts.indexOf(id); if (at < 0) return false; parts.splice(at, 1); return true; };
+      d.units.slice().sort((x, y) => d.carries.includes(y.champ) - d.carries.includes(x.champ)).forEach(u => (u.items || []).forEach(id => { const r = TL.data.item(id)?.recipe || []; if (r.length === 2 && take(r[0])) { if (take(r[1])) sc += d.carries.includes(u.champ) ? 3.4 : 2; else parts.push(r[0]); } }));
+      parts.forEach(cmp => { if (want.includes(cmp)) sc += .8; });
+      // emblems and augments already held, and what the others have taken of its carries
+      const has = n => (d.traits || []).some(t => t.name === n);
+      b.items.concat(b.units.flatMap(u => u.items || [])).forEach(id => { const t = TL.data.item(id)?.grantsTrait; if (t) sc += has(t) ? 2 : -.4; });
+      (b.augs || []).forEach(a => { const A = TL.data.aug(a.id); if (A?.kind === 'trait' && (A.relatedTraits || []).length) sc += A.relatedTraits.some(has) ? 2 : -.6; });
+      d.carries.forEach(c => { const cost = TL.data.champ(c)?.cost || 1, all = ({ 1: 30, 2: 25, 3: 18, 4: 10, 5: 9 })[cost] || 9, gone = s.bots.filter(x => x !== b && x.alive).concat({ units: [...(s.board || []), ...(s.bench || [])].filter(Boolean) }).reduce((n, x) => n + (x.units || []).reduce((k, u) => k + (u.champ === c ? E.copies(u.star || 1) : 0), 0), 0); sc -= Math.min(1, gone / all) * 4; });
       const doneIt = b.items.concat(b.units.flatMap(u => u.items || [])).filter(i => TL.data.item(i)?.type === 'completed');
       doneIt.forEach(it => {
         const fit = Math.max(0, ...d.units.map(u => itemFit(d, u.champ, it) * (d.carries.includes(u.champ) ? 1.5 : 1)));
@@ -1764,6 +1784,7 @@ syncScroll();
       if (Number.isFinite(d.avgPlace)) sc += Math.max(-1.5, Math.min(1.0, (4.5 - d.avgPlace) * 1.35));
       if (Number.isFinite(d.top4)) sc += Math.max(-1.0, Math.min(1.0, (d.top4 - 0.5) * 5));
       if (Number.isFinite(d.win)) sc += Math.max(-0.7, Math.min(0.7, (d.win - 0.1) * 2));
+      sc += selfPlay(d.id) + (s.stage < 4 ? openingFit(b, d.id) : 0);
       const mt = d.metaTier || d.tier;
       sc += ({ S: 0.9, A: 0.45, B: 0, C: -0.3, D: -0.6 }[mt] ?? 0);
       const coverage = new Set(d.sourceCoverage || []);
@@ -1850,30 +1871,75 @@ syncScroll();
       const top = ((parseD(d.unitStats)[cid] || {}).top || []).map(t => t.item); const k = top.indexOf(it); if (k >= 0) return 2.2 - Math.min(4, k) * 0.2; }
     return itemFitAll()[cid + '|' + it] || 0;
   }
-  function botItems(b) {
-    // real players build the items their units actually use (Blitz stats) and give each one to the unit that uses it
-    const d = deckOf(b); const carries = d ? d.carries : [];
-    const field = () => { const brd = (b.board || []).map(x => x.champ); const us = b.units.slice().sort((x, y) => (brd.includes(y.champ) - brd.includes(x.champ)) || (carries.includes(y.champ) - carries.includes(x.champ)) || (y.star * 10 + TL.data.champ(y.champ).cost) - (x.star * 10 + TL.data.champ(x.champ).cost)); const seen = new Set(); return us.filter(u => !seen.has(u.champ) && seen.add(u.champ)).slice(0, Math.max(b.level, 1)); };
-    const wUnit = u => (carries.includes(u.champ) ? 3 : 1) * (1 + 0.3 * (u.star - 1)) * (d && d.units.some(x => x.champ === u.champ) ? 1.2 : 1);
-    const value = (it, fl) => { const best = Math.max(fl.reduce((m, u) => Math.max(m, itemFit(d, u.champ, it) * wUnit(u)), 0), d ? Math.max(0, ...d.units.map(u => itemFit(d, u.champ, it) * (carries.includes(u.champ) ? 2.4 : 1))) : 0); return best + (Number.isFinite(b.skill) ? (Math.random() - 0.5) * (1 - b.skill) * 0.7 : 0); };
-    const comps = () => b.items.filter(i => TL.data.item(i)?.type === 'component');
-    let guard = 10;
-    while (comps().length >= 2 && guard-- > 0) {
-      const cs = comps(); const fl = field(); let best = null;
-      for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) { const r = TL.data.combine(cs[i], cs[j]); if (!r || r.id === TL.THIEF || !['completed', 'emblem'].includes(TL.data.item(r.id)?.type)) continue; const v = value(r.id, fl); if (TL.data.item(r.id).type === 'emblem' && v < 2) continue; /* an emblem only where the deck really wears one */ if (!best || v > best.v) best = { a: cs[i], b: cs[j], id: r.id, v }; }
-      if (!best) break;
-      // always slam the best-fitting recipe: any completed item beats a held component in a fight (tested)
-      b.items.splice(b.items.indexOf(best.a), 1); b.items.splice(b.items.indexOf(best.b), 1); b.items.push(best.id);
+  // What an item does for a champion: the deck's own build first, then the client's recommendations for its role, then its stats
+  const roleFitMemo = {};
+  // Tier list of the finished items in patch 19.2 and what a radiant version adds (the owner's videos, December 2026); the numbers are only weights
+  const tiers = l => Object.fromEntries(l.flatMap(([w, s]) => s.split(' ').map(i => [i, w])));
+  const ITEM_TIER = tiers([[1.2, 'spear-of-shojin infinity-edge spirit-visage morellonomicon titans-resolve blue-buff strikers-flail gargoyle-stoneplate last-whisper crownguard jeweled-gauntlet'], [1.08, 'warmogs-armor guinsoos-rageblade deathblade sunfire-cape bloodthirster ionic-spark void-staff red-buff'],
+    [.95, 'protectors-vow steraks-gage archangels-staff bramble-vest hand-of-justice rabadons-deathcap evenshroud nashors-tooth steadfast-heart'], [.8, 'hextech-gunblade giant-slayer edge-of-night thiefs-gloves krakens-fury adaptive-helm'], [.65, 'quicksilver dragons-claw']]);
+  const RADIANT_TIER = tiers([[.9, 'hand-of-justice infinity-edge guinsoos-rageblade spear-of-shojin blue-buff giant-slayer'], [.6, 'steraks-gage jeweled-gauntlet strikers-flail titans-resolve edge-of-night spirit-visage bloodthirster gargoyle-stoneplate hextech-gunblade krakens-fury dragons-claw archangels-staff adaptive-helm warmogs-armor'], [.4, 'rabadons-deathcap deathblade nashors-tooth']]);
+  const radiantPlus = it => /^(radiant|prismatic)-/.test(it) ? RADIANT_TIER[it.replace(/^radiant-/, '')] || .2 : 0;
+  function roleFit(cid, it) { // about 1.7 for the role's first recommendation … 0 for a defence item on a carry or an attack item on a tank
+    const k = cid + '|' + it; if (roleFitMemo[k] != null) return roleFitMemo[k];
+    const c = TL.data.champ(cid), I = TL.data.item(it), plain = it.replace(/^(radiant|prismatic)-/, ''), at = (TL.hud?.best?.(c?.role) || []).indexOf(plain); let v = 0;
+    if (at >= 0) v = 1.7 - at * .1;
+    else if (c && I) {
+      const st = I.stats || '', tank = / Tank$/.test(c.role), body = /체력 \+|방어력 \+|저항력 \+/.test(st), ad = /공격력 \+/.test(st), ap = /주문력 \+/.test(st), hit = /공격 속도|치명타|증폭/.test(st), mine = /^Attack/.test(c.role) ? ad : /^Magic/.test(c.role) ? ap : ad || ap;
+      v = tank ? (body ? (ad || ap || hit ? .5 : .95) : 0) : mine ? .8 : ad || ap ? .1 : hit ? .6 : body ? (/ Fighter$/.test(c.role) ? .45 : .08) : .4;
     }
-    // re-seat completed items (model of removers/reforgers/selling over a game): each to the fielded unit that uses it most
-    const pool = b.items.filter(i => TL.data.item(i)?.type !== 'component'); b.items = b.items.filter(i => TL.data.item(i)?.type === 'component');
-    b.units.forEach(u => { pool.push(...(u.items || [])); u.items = []; });
-    const fl = field();
-    pool.map(it => ({ it, v: value(it, fl) })).sort((x, y) => y.v - x.v).forEach(({ it }) => {
-      const cand = fl.filter(u => u.items.length < 3);
-      const sc = u => (itemFit(d, u.champ, it) + 0.15) * wUnit(u) * (1 + 0.45 * u.items.length); /* people stack 3 items on one or two holders */ const h = cand.slice().sort((x, y) => sc(y) - sc(x))[0];
-      if (h) h.items.push(it); else b.items.push(it);
-    });
+    return roleFitMemo[k] = v * (ITEM_TIER[plain] || 1) + (v ? radiantPlus(it) : 0);
+  }
+  const wears = (u, tr) => !!TL.data.champ(u.champ)?.traits.includes(tr) || (u.items || []).some(i => TL.data.item(i)?.grantsTrait === tr);
+  function itemOn(b, d, u, it) { // the use of one more item on this unit, with what it already wears
+    const I = TL.data.item(it), carry = !!d?.carries.includes(u.champ), cost = TL.data.champ(u.champ)?.cost || 1;
+    const du = d?.units.find(x => x.champ === u.champ), w = (carry ? 1.7 + Math.min(3, du?.avgItems ?? 3) * .3 : 1) * (1 + .3 * (u.star - 1)) * (.85 + cost * .06) * (du ? 1.2 : 1);
+    if (I?.grantsTrait) return wears(u, I.grantsTrait) ? -1 : (d?.traits || []).some(t => t.name === I.grantsTrait) ? (carry ? 1.6 : 2.2) : .4;
+    let f = Math.max(roleFit(u.champ, it), itemFit(d, u.champ, it.replace(/^(radiant|prismatic)-/, '')) + radiantPlus(it));
+    const same = u.items.filter(x => x === it).length, built = (d?.final || []).find(x => x.champ === u.champ)?.items || [];
+    if (same && built.filter(x => x === it).length <= same) f *= .3; // a second one of the same only where the build has two
+    return f * w * (1 + .25 * u.items.length); // three on one holder before one on three
+  }
+  function botSeat(b, units, pool) { // every item to where it does the most; what fits nobody stays on the bench
+    const d = deckOf(b); let left = pool.slice(); units.forEach(u => { u.items = []; });
+    while (left.length) {
+      let best = null;
+      left.forEach((it, i) => units.forEach(u => { if (u.items.length >= 3) return; const v = itemOn(b, d, u, it); if (!best || v > best.v) best = { i, u, v }; }));
+      if (!best || best.v <= .12) break;
+      best.u.items.push(left[best.i]); left.splice(best.i, 1);
+    }
+    // two items change places when both are better off
+    for (let round = 0; round < 3; round++) { let moved = false;
+      units.forEach(a => units.forEach(c => { if (a === c) return; a.items.forEach((x, i) => c.items.forEach((y, k) => { if (a.items[i] !== x || c.items[k] !== y) return;
+        const val = (u, l) => { const t = { ...u, items: [] }; return l.reduce((n, it) => { const v = itemOn(b, d, t, it); t.items.push(it); return n + v; }, 0); };
+        const A = a.items.slice(), C = c.items.slice(); A[i] = y; C[k] = x; if (val(a, A) + val(c, C) > val(a, a.items) + val(c, c.items) + .05) { a.items = A; c.items = C; moved = true; } })); }));
+      if (!moved) break; }
+    return left;
+  }
+  const deckParts = d => (d?.units || []).filter(u => d.carries.includes(u.champ)).flatMap(u => u.items || []).flatMap(i => TL.data.item(i)?.recipe || []);
+  const itemGain = (b, id) => botItems(b, id, true) - botItems(b, null, true);
+  const bestItem = (b, list) => list.map(id => [id, itemGain(b, id)]).sort((x, y) => y[1] - x[1])[0]?.[0];
+  const isComp = i => TL.data.item(i)?.type === 'component';
+  function botItems(b, more, ask) { // ask: only the worth of the plan with `more` in hand (what to take from a carousel or an anvil)
+    const s = S(), d = deckOf(b), carries = d ? d.carries : [];
+    const brd = new Set((b.board || []).map(x => x.champ)), seen = new Set();
+    const field = b.units.slice().sort((x, y) => (carries.includes(y.champ) - carries.includes(x.champ)) || (brd.has(y.champ) - brd.has(x.champ)) || (y.star * 10 + TL.data.champ(y.champ).cost) - (x.star * 10 + TL.data.champ(x.champ).cost)).filter(u => !seen.has(u.champ) && seen.add(u.champ)).slice(0, Math.max(b.level, 1));
+    const done = [...b.items.filter(i => !isComp(i)), ...b.units.flatMap(u => u.items || [])], bare = u => ({ champ: u.champ, star: u.star || 1, items: [] });
+    // the worth of a finished item: on the board now, or on the deck's carry that is still to come
+    const later = d ? d.units.filter(u => carries.includes(u.champ) && !field.some(f => f.champ === u.champ)).map(u => bare(u)) : [];
+    const have = {}; done.forEach(i => { have[i] = (have[i] || 0) + 1; });
+    const noise = {}, worth = id => { const now = Math.max(0, ...field.map(u => itemOn(b, d, bare(u), id))), then = Math.max(0, ...later.map(u => itemOn(b, d, u, id))) * (s.stage < 3 ? .35 : .65); noise[id] ??= Number.isFinite(b.skill) ? (Math.random() - .5) * (1 - b.skill) * .7 : 0; return Math.max(now, then) * (have[id] ? .6 : 1) + noise[id]; };
+    // all the components at once: the set of recipes with the greatest total, not one good item that spoils the next
+    const comps = (more ? b.items.concat(more) : b.items).filter(isComp).slice(0, 10), memo = {}, late = s.stage >= 4 || b.hp < 45, floor = late || comps.length >= 5 ? .2 : .5; // only a recipe nobody can use waits for a better component
+    const plan = mask => {
+      if (memo[mask]) return memo[mask]; let i = 0; while (i < comps.length && mask & (1 << i)) i++; if (i >= comps.length) return { v: 0, l: [] };
+      const skip = plan(mask | (1 << i)); let best = { v: skip.v, l: skip.l };
+      for (let j = i + 1; j < comps.length; j++) { if (mask & (1 << j)) continue; const r = TL.data.combine(comps[i], comps[j]), t = r && TL.data.item(r.id)?.type; if (!r || r.id === TL.THIEF || !(t === 'completed' || t === 'emblem')) continue; const w = worth(r.id); if (w < (t === 'emblem' ? 1.5 : floor)) continue; const rest = plan(mask | (1 << i) | (1 << j)); const got = rest.l.some(x => x.id === r.id) ? w * .3 : w; /* a second of the same is worth little */ if (got + rest.v > best.v) best = { v: got + rest.v, l: [{ a: comps[i], b: comps[j], id: r.id }, ...rest.l] }; }
+      return memo[mask] = best;
+    };
+    if (ask) return more && !isComp(more) ? worth(more) + plan(0).v : plan(0).v + (more && deckParts(d).includes(more) ? .4 : 0);
+    plan(0).l.forEach(r => { b.items.splice(b.items.indexOf(r.a), 1); b.items.splice(b.items.indexOf(r.b), 1); b.items.push(r.id); });
+    const pool = b.items.filter(i => !isComp(i)); b.items = b.items.filter(isComp); b.units.forEach(u => { pool.push(...(u.items || [])); u.items = []; });
+    b.items.push(...botSeat(b, field, pool));
   }
   function botPickBoard(b, d, cand) { // fill the board greedily by real board power incl. active traits (people field synergies, not just their best singles)
     const n = Math.min(b.level, cand.length); if (cand.length <= n) return cand;
@@ -1887,7 +1953,7 @@ syncScroll();
     return out;
   }
   function botBoardBuild(b) {
-    b.units = (b.units || []).filter(u => u && u.champ && TL.data.champ(u.champ));
+    b.units = (b.units || []).filter(u => u && u.champ && TL.data.champ(u.champ)); b.items ||= [];
     const d = deckOf(b); const posOf = {}; (d ? (d.levels[String(b.level)]?.board || d.final) : []).forEach(x => { posOf[x.champ] = x.pos; }); (d?.final || []).forEach(x => { if (posOf[x.champ] == null) posOf[x.champ] = x.pos; });
     const seen = new Set();
     const pick0 = b.units.slice().sort((x, y) => { const dx = d && d.units.some(u => u.champ === x.champ), dy = d && d.units.some(u => u.champ === y.champ); return (dy - dx) || (y.star * 3 + TL.data.champ(y.champ).cost + y.items.length) - (x.star * 3 + TL.data.champ(x.champ).cost + x.items.length); })
@@ -1898,12 +1964,8 @@ syncScroll();
     out.forEach(o => { if (o.p != null) used.add(o.p); });
     out.forEach(o => { if (o.p == null) { const c = TL.data.champ(o.u.champ); const order = /Tank|Fighter/.test(c?.role || '') ? front : back; o.p = order.find(x => !used.has(x)) ?? [...front, ...back].find(x => !used.has(x)); used.add(o.p); } });
     // items belong on fielded units: bench holders hand theirs over (real players sell or use a remover) — carries first, then the strongest
-    const onB = new Set(pick); const loose = []; b.units.forEach(u => { if (!onB.has(u) && (u.items || []).length) { loose.push(...u.items); u.items = []; } });
-    if (loose.length) { const carries = d ? d.carries : []; const want = d ? d.units.filter(u => carries.includes(u.champ)).flatMap(u => u.items || []) : [];
-      const order = pick.slice().sort((x, y) => (carries.includes(y.champ) - carries.includes(x.champ)) || (y.star * TL.data.champ(y.champ).cost) - (x.star * TL.data.champ(x.champ).cost));
-      loose.forEach(it => { const comp = TL.data.item(it)?.type === 'component';
-        const h = (comp ? null : order.find(u => carries.includes(u.champ) && want.includes(it) && u.items.length < 3)) || order.find(u => u.items.length < 3 && (comp ? true : !carries.includes(u.champ) || !want.length)) || order.find(u => u.items.length < 3);
-        if (h && !comp) h.items.push(it); else b.items.push(it); }); }
+    const loose = b.items.filter(i => !isComp(i)); b.units.forEach(u => { loose.push(...(u.items || [])); u.items = []; });
+    b.items = b.items.filter(isComp).concat(botSeat(b, pick, loose));
     b.board = out.map(o => ({ champ: o.u.champ, star: o.u.star, items: o.u.items.slice(0, 3), pos: o.p }));
     b.boardRound = rid();
   }
@@ -1953,7 +2015,7 @@ syncScroll();
     const desiredItems = new Set((d?.units || []).flatMap(u => u.items || []).map(id => {
       const it = TL.data.item(id); return [it?.name, it?.nameKo].filter(Boolean).map(x => String(x).toLowerCase());
     }).flat());
-    const augScore = a => {
+    const apart = !rivals(b), augScore = a => {
       const text = [a.name, a.nameKo, a.description, a.descriptionKo].filter(Boolean).join(' ').toLowerCase();
       const cats = new Set((a.categories || []).map(x => String(x).toLowerCase()));
       let v = 0;
@@ -1963,6 +2025,7 @@ syncScroll();
       if (d?.styleGroup === 'reroll' && /(reroll|refresh|three star|3-star|3 star)/.test(text)) v += 1.5;
       if (d?.styleGroup === 'fast' && /(level|experience|xp|shop odds|level up)/.test(text)) v += 0.9;
       if (cats.has('econ') && b.gold < 35) v += 0.8;
+      if (d && cats.has('econ')) v += apart ? -.4 : 1.2; if (d && apart && (cats.has('combat') || /(damage|health|shield|attack speed|ability power)/.test(text))) v += .9; // contested: gold; alone on the deck: strength
       if (cats.has('items') && d) v += 0.5;
       if (b.hp < 35 && /(combat|damage|health|shield|heal|armor)/.test(text)) v += 0.8;
       if (a.kind === 'trait' && (a.relatedTraits || []).some(t => traits.has(String(t).toLowerCase()))) v += 1.0;
@@ -1980,13 +2043,13 @@ syncScroll();
   }
   function botGrants(b, grants, why = {}, depth = 0) {
     const s = S(), comps = itemPool('component'), carries = () => { const d = deckOf(b); return b.units.slice().sort((x, y) => ((d?.carries || []).includes(y.champ) - (d?.carries || []).includes(x.champ)) || y.star * TL.data.champ(y.champ).cost - x.star * TL.data.champ(x.champ).cost); };
-    const add = (id, star = 1) => { if (!id || b.units.length >= 24 || (s.pool[baseId(id)] || 0) < E.copies(star)) return; s.pool[baseId(id)] -= E.copies(star); b.units.push({ id: TL.uid('b'), champ: id, star, items: [] }); b.lastChamp ||= id; why.last = id; }, best = () => { const u = carries()[0]; return u ? suited(u.champ).find(i => !u.items.includes(i)) || TL.pick(itemPool('completed')).id : TL.pick(itemPool('completed')).id; };
+    const add = (id, star = 1) => { if (!id || b.units.length >= 24 || (s.pool[baseId(id)] || 0) < E.copies(star)) return; s.pool[baseId(id)] -= E.copies(star); b.units.push({ id: TL.uid('b'), champ: id, star, items: [] }); b.lastChamp ||= id; why.last = id; }, best = () => bestItem(b, itemPool('completed').map(i => i.id)) || TL.pick(itemPool('completed')).id;
     (grants || []).forEach(g => { const n = g.n || 1, times = f => { for (let i = 0; i < n; i++) f(i); };
       if (g.k === 'gold') b.gold = Math.max(0, b.gold + n); else if (g.k === 'dieGold') b.gold += 1 + TL.rand(Math.max(2, g.sides || 6)); else if (g.k === 'xp') botXp(b, n); else if (g.k === 'hp') b.hp += n; else if (g.k === 'reroll') b.freeRolls = (b.freeRolls || 0) + (g.perLevel ? b.level + 1 : n);
       else if (g.k === 'item') times(() => b.items.push(g.id)); else if (g.k === 'randComp') times(() => b.items.push(botComp(b, comps))); else if (g.k === 'randItem') times(() => b.items.push(TL.pick(itemPool(g.pool)).id));
       else if (g.k === 'randDone' || g.k === 'randEmblem') times(() => b.items.push(TL.pick(itemPool(g.k === 'randDone' ? 'completed' : 'emblem', g)).id));
       else if (g.k === 'emblemOfLast') { const l = itemPool('emblem').filter(i => TL.data.champ(why.last)?.traits.includes(i.grantsTrait)); b.items.push((l.length ? TL.pick(l) : TL.pick(itemPool('emblem'))).id); }
-      else if (g.k === 'choice') b.items.push(g.pool === 'completed' ? best() : g.pool === 'component' ? botComp(b, comps) : TL.pick(itemPool(g.pool, g)).id);
+      else if (g.k === 'choice') b.items.push(g.pool === 'completed' ? best() : g.pool === 'component' ? bestItem(b, comps.map(i => i.id)) || botComp(b, comps) : TL.pick(itemPool(g.pool, g)).id);
       else if (g.k === 'champ') times(() => add(g.id, g.star || 1));
       else if (g.k === 'randChamp') { const f = c => !g.tank || (g.tank === 'tank') === /Tank/.test(c.role || ''), one = g.same && randChamp(g.cost, f)?.id; times(() => add(one || (g.tank ? randChamp(g.cost, f)?.id : botDraw(b, 9, g.cost, true, {}, false)), g.star || 1)); }
       else if (g.k === 'sameChamp') times(() => add(why.champ)); else if (g.k === 'copyChamp') add(why.champ, g.star || 2); else if (g.k === 'cloneRandomBoard') { const u = (b.board || []).length && TL.pick(b.board); if (u) add(baseId(u.champ)); }
@@ -1996,7 +2059,7 @@ syncScroll();
       else if (g.k === 'coin') { const l = Math.random() < .5 ? g.heads : g.tails; if (l?.length) botGrants(b, l, why, depth + 1); }
       else if (g.k === 'randAug' && !depth) { const l = TL.data.augs().filter(a => a.tier === g.tier && a.status !== 'disabled' && (a.rounds || []).includes(rid()) && !b.augs.some(x => x.id === a.id) && TL.augRules.solo(a) && TL.augRules.bots(a)); if (l.length) { const a = TL.pick(l), own = { id: a.id, at: rid() }; b.augs.push(own); botGrants(b, TL.augRules.parse(a).grants, { id: a.id }, 1); TL.augRules.fire('take', holder(b), [own]); } }
       else if (g.k === 'cons') times(() => { // used at once, on the champion that needs it most
-        if (g.type === 'compAnvil') b.items.push(botComp(b, comps)); else if (g.type === 'doneAnvil' || g.type === 'lucky' || g.type === 'luckyChest') b.items.push(best()); else if (g.type === 'artAnvil') b.items.push(TL.pick(itemPool('artifact')).id);
+        if (g.type === 'compAnvil') b.items.push(bestItem(b, comps.map(i => i.id)) || botComp(b, comps)); else if (g.type === 'doneAnvil' || g.type === 'lucky' || g.type === 'luckyChest') b.items.push(best()); else if (g.type === 'artAnvil') b.items.push(TL.pick(itemPool('artifact')).id);
         else if (g.type === 'radiantChest' || g.type === 'luckyRadiant') b.items.push(radiantOf(best()) || best()); else if (g.type === 'grayOrb') b.gold += 1;
         else if (g.type === 'masterwork') { const u = carries().find(x => x.items.some(radiantOf)), k = u ? u.items.findIndex(radiantOf) : -1; if (k >= 0) u.items[k] = radiantOf(u.items[k]); }
         else if (['dup', 'lesser', 'tiny'].includes(g.type)) { const max = { dup: 5, lesser: 3, tiny: 1 }[g.type], u = carries().find(x => x.star < 3 && TL.data.champ(x.champ).cost <= max); if (u) add(baseId(u.champ)); } });
@@ -2031,8 +2094,8 @@ syncScroll();
     // Re-select from current meta if a saved game still has a retired 19.1 deck id.
     if (b.deck && !deckOf(b)) b.deck = null;
     // Commit to a likely 19.2b line before the 3-2 augment so its trait/item synergies can be evaluated.
-    if (!b.deck && now >= 32) botChooseDeck(b, false, now >= 41);
-    else if (b.deck && now === 41) botChooseDeck(b, true, true);
+    if (!b.deck && now >= 27) botChooseDeck(b, false, now >= 41);
+    else if (b.deck && (now === 32 || now === 37 || now === 41)) botChooseDeck(b, true, true);
     if (E.isAugmentRound(s.stage, s.round) && !(b.augs || []).some(a => a.at === rid())) botAugment(b);
     const d = deckOf(b);
     // level up to the deck's real timing (Blitz levelTiming) — buy XP 4g/4xp
@@ -2101,7 +2164,7 @@ syncScroll();
     const s = S(), comps = itemPool('component'), list = [...roundOrbs(), ...(effOf().type === 'pve-bonus' ? ['c'] : [])];
     s.bots.forEach(b => { if (!b.alive || b.mirror) return; list.forEach(() => botAugFire(b, 'orb')); list.forEach(k => TL.orbs.inside(k, s.stage).forEach(([kind, a, n = 1]) => {
       if (kind === 'gold') b.gold += a; else if (kind === 'component' || kind === 'anvil' && a === 'component') for (let i = 0; i < n; i++) b.items.push(botComp(b, comps));
-      else if (kind === 'item') { if (TL.data.item(a) && a !== TL.THIEF) b.items.push(a); } else if (kind === 'radiant' || kind === 'anvil') for (let i = 0; i < n; i++) b.items.push(TL.pick(itemPool(kind === 'radiant' ? 'radiant' : a)).id);
+      else if (kind === 'item') { if (TL.data.item(a) && a !== TL.THIEF) b.items.push(a); } else if (kind === 'radiant' || kind === 'anvil') for (let i = 0; i < n; i++) { const l = itemPool(kind === 'radiant' ? 'radiant' : a); b.items.push(bestItem(b, TL.shuffle(l).slice(0, 5).map(i => i.id)) || TL.pick(l).id); }
       else if (kind === 'unit') for (let i = 0; i < n; i++) { const c = randChamp(a); if (c) { s.pool[c.id]--; b.units.push({ id: TL.uid('b'), champ: c.id, star: 1, items: [] }); botMerge(b); } }
     })); });
   }
@@ -3533,7 +3596,7 @@ syncScroll();
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { holder, augIds, augBuffs, botAugment, botGrants, botTurn, startBattle, openOrb, openAnvil, takeCarousel, possibleOpponents, interestOf, augFire, touchCarousel, fightNow: () => ({ res: liveRes, duels, dead: pos => { const x = liveRes?.units.find(u => u.side === 'P' && u.startPos === pos && u.champ && !u.clone); return !x || !!livePlayer?.nodes[x.id]?.classList.contains('dead'); } }), openTeams: openMyTeams, openSettings, gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, useCons, refreshShop, itemPool, render, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
+  V._api = { botItems, botBoardBuild, holder, augIds, augBuffs, botAugment, botGrants, botTurn, startBattle, openOrb, openAnvil, takeCarousel, possibleOpponents, interestOf, augFire, touchCarousel, fightNow: () => ({ res: liveRes, duels, dead: pos => { const x = liveRes?.units.find(u => u.side === 'P' && u.startPos === pos && u.champ && !u.clone); return !x || !!livePlayer?.nodes[x.id]?.classList.contains('dead'); } }), openTeams: openMyTeams, openSettings, gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, useCons, refreshShop, itemPool, render, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
   V.cheat = cheatText;
   TL.views.sim = V;
 })(window.TL);
