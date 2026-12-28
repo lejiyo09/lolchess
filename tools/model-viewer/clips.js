@@ -35,7 +35,7 @@ const PLAY = {
   mordekaiser: { cast: ['Spell3Cast:1.48'], next: ['AS_Spell1', 'AS_Spell1Short'], close: true, way: { AS_Spell1: 'AS_Spell1toIdle', AS_Spell1Short: 'AS_Spell1ShorttoIdle1' }, // he slams for the rest of the fight
     star3: ['Spell4cast=.5', 'Spell4casttoIdle:.717', ...[1, 2, 3].flatMap(() => ['AS_Spell1Short=.72', 'AS_Spell1ShorttoIdle1:1.001']), 'AS_Spell1=.8', 'AS_Spell1toIdle'] },
   'nidalee-cougar': { cast: ['Spell2=.3', 'Spell2=.3', 'Spell2=.3', 'Spell2=.4'] }, // four pounces
-  'nunu-and-willump': { cast: ['Spell2In'] },
+  'nunu-and-willump': { cast: ['AttackBloodboil02out'] }, // three stars: up goes the ball. Until then he pushes it: Spell2 (battle-stage.js rolls)
   pyke: { cast: ['QuellerSpell4'] },
   qiyana: { cast: ['BaseSpell2'] },
   rakan: { cast: ['Wdash:.3', 'Wactivate'] },

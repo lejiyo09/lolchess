@@ -457,7 +457,7 @@
     const thrown = u => ({ note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' })[look(U[u].champ)[2]] || 'orb';
     return {
       frame(f, sp) {
-        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; if (!al) p.fell = at[id]?.dead ? at[id].fell : performance.now(); p.sh = sh; at[id] = p;
+        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const b = f.b?.find(x => x[0] === id), p = b ? [b[1], b[2]] : [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; p.ball = b && { h: [b[3], b[4]], m: b[5] }; if (!al) p.fell = at[id]?.dead ? at[id].fell : performance.now(); p.sh = sh; at[id] = p;
           if (p.dead && red[id] && U[id]?.champ) { const [when, by] = red[id]; delete red[id]; if (now - when < .4) { let k = list.find(x => x.kind === 'cards'); if (!k) { add('cards', by, { fell: [] }); k = list.find(x => x.kind === 'cards'); } if (k) k.fell.push([U[id].champ, p[0], p[1], now]); } } });
         const won = list.find(x => x.kind === 'cards' && x.go == null); if (won && f.u.every(([id, , , , , , al]) => !al || U[id]?.side === U[won.u].side)) won.go = now + 4;
         if (sp > 8) return;

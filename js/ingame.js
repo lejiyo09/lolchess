@@ -238,6 +238,8 @@
       el.onclick = e => { const o = orbs.find(x => x.id === e.target.closest('[data-orb]')?.dataset.orb); if (o) goTo(o.at); };
     },
     orbDrop(o, from, fl) { const now = performance.now(), x = { ...o, from, fl, air: now + (fl || 550) }; /* fl: how long it is in the air */ orbs.push(x); const el = root?.querySelector('.ig-orbs'); if (!el || !cur || !document.querySelector('.ig:not(.ig-scout)')) return; el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); const n = orbNode(o.id); seat(n, o.at); fly(n, x, now); setTimeout(() => { if (!walking) touch(); }, (fl || 550) + 50); },
+    /* The record player pays out (Set 19 game, December 2026): it bursts in orange light with the mark of the trait flying off all round, then violet light and rays; gold and orbs come out of it */
+    cashout(at) { const l = fxLayer(); if (!l || !cur) return; const b = document.createElement('div'); b.className = 'td-out'; b.innerHTML = '<i></i><u></u>' + Array.from({ length: 14 }, (_, k) => `<s style="--a:${k / 14 * 360 + (k * 37) % 19}deg;--r:${70 + (k * 53) % 60};--w:${16 + (k * 29) % 14}"></s>`).join('') + '<b></b><b></b><b></b><b></b>'; l.append(b); seat(b, at); setTimeout(() => b.remove(), 1500); },
     /* The player's own fighters take items: dropped on them. Closest one under the pointer. */
     /* Items taken off a champion fly together into the inventory. box: where the champion stood */
     takeOff(box, ids) { const now = performance.now(), r = { left: box.left + box.width / 2, top: box.top + box.height * .3 }; ids.forEach((v, k) => { const sel = `.hud-inv [data-item="${v}"]`, f = { sel, n: 0, at: now + 380 + k * 25 }; fresh.push(f); fresh.forEach(x => { if (x !== f && x.sel === sel) x.n++; }); flyIn(f, r, TL.ui.item(v), k * 25); }); arrivals(); },

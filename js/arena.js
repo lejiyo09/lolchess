@@ -148,6 +148,7 @@
       },
       // Same spot for the 3D layer: hex widths from the board centre, z toward the player
       spot(r, c) { return this.spotAt(centre(r, c)); },
+      spotOn(x, y) { return this.spotAt([MID + (x - 3.25) * HEX, MID + (3.5 - y / 0.8660254) * ROW]); }, // a place of the fight's own plane (1 = one hex)
       spotAt: ([x, z]) => [(x - MID) / HEX, (MID - z) / HEX],
       spotBox(x, z) { return Object.fromEntries(this.box([x * HEX + MID, MID - z * HEX]).split(';').map(l => l.split(':'))); }, // the same place back to a box on the page
       centre, bench: benchXZ, gold: goldXZ,

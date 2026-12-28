@@ -24,7 +24,7 @@
   const P3 = [[[K('remover'), A('artifact', 2)], 15], [[K('masterwork'), K('remover'), A('component')], 15], [[G(24), K('masterwork')], 15], [[G(18), K('reforger'), A('completed'), A('component'), I('spatula')], 15], [[G(25), K('remover'), A('artifact')], 10], [[['radiant'], G(10)], 15], [[G(18), K('reforger'), A('completed'), A('component'), I('frying-pan')], 15]];
   const draw = table => { let x = Math.random() * TL.sum(table.map(r => r[1])); for (const r of table) if ((x -= r[1]) < 0) return r[0]; return table[0][0]; };
   const inside = (k, stage) => k === 'c' ? [['component']] : k === 'a' ? [A('component')] : k === 'd' ? [A('completed')] : draw(k === 's' ? stage < 3 ? S12 : stage < 5 ? S3 : S5 : k === 'b' ? stage < 4 ? B13 : B4 : k === 'g' ? stage < 4 ? G23 : G4 : P3);
-  const colour = k => ({ s: 'silver', b: 'blue', c: 'blue', a: 'blue', g: 'gold', d: 'gold', p: 'prismatic' })[k];
+  const colour = k => ({ s: 'silver', b: 'blue', c: 'blue', a: 'blue', g: 'gold', d: 'gold', p: 'prismatic', t: 'td' })[k]; // t: out of the True Damage record player, its contents already drawn
 
   TL.orbs = {
     STAGE, DRAGON, inside, colour,

@@ -85,11 +85,12 @@ function onMessage(c, txt) {
   if (m.t === 'join') {
     if (c.room) return;
     const r = String(m.room || '').trim().slice(0, 24).toUpperCase(); if (!r) return c.send({ t: 'error', msg: 'room required' });
-    let room = rooms.get(r); if (!room) { room = { members: new Map(), host: c.id }; rooms.set(r, room); }
+    let room = rooms.get(r); if (!room) { room = { members: new Map(), host: c.id, ver: m.ver }; rooms.set(r, room); }
+    if (room.ver !== m.ver) return c.send({ t: 'error', msg: `앱 버전이 서로 달라 함께할 수 없어 (방장 ${room.ver || '옛 버전'} · 참가자 ${m.ver || '옛 버전'}). 둘 다 새로고침해서 같은 버전으로 맞춰 줘.` });
     if (room.members.size >= 8) return c.send({ t: 'error', msg: 'room full (8)' });
     if (room.started && !m.rejoin) return c.send({ t: 'error', msg: 'game already started' });
     c.name = String(m.name || '').trim().slice(0, 16) || c.id; c.tac = /^\d{1,7}$/.test(m.tac) ? String(m.tac) : '1'; c.room = r; room.members.set(c.id, c);
-    c.send({ t: 'welcome', id: c.id, host: room.host, room: r }); roster(r); return;
+    c.send({ t: 'welcome', ver: room.ver, id: c.id, host: room.host, room: r }); roster(r); return;
   }
   const room = c.room && rooms.get(c.room); if (!room) return;
   if (m.t === 'lock') { if (c.id === room.host) room.started = true; return; }

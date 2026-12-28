@@ -323,6 +323,7 @@ class Actor {
   }
   loop() {
     if (!this.alive) return;
+    if (this.rolling && this.named['AS_NunuSpell2']) { if (this.state !== 'roll') this.play('roll', this.named['AS_NunuSpell2'], true); return; }
     const state = this.dancing && !(this.moving > 0) && this.clips.dance ? 'dance' : (this.moving > 0 || this.walking) && this.clips.run ? 'run' : 'idle';
     if (this.state !== state) this.play(state, this.aloft && state === 'idle' ? this.clips.run : this.clips[state], true);
   }
@@ -453,6 +454,11 @@ class Actor {
     this.way.push({ x, y, v: L > 1.3 ? Math.hypot(x - this.pos.x, y - this.pos.y) / LEAP : 1 / HEX_T }); if (this.way.length === 1) this.face(x, y, this.pos); this.moving = 1;
     if (this.state === 'idle' || this.state === 'attack' || this.state === 'cast' && this.busy <= 0) this.loop(); // it does not slide along in the pose of a blow
   }
+  /* Nunu pushes his disco ball: told his place ten times a second, he goes there in a tenth of one, always in that motion */
+  glide(x, y) {
+    if (!this.pos) return this.moveTo(x, y, true); const L = Math.hypot(x - this.pos.x, y - this.pos.y); if (Math.hypot(x - this.to.x, y - this.to.y) > .01) this.face(x, y, this.pos); this.to = { x, y }; this.way = L > .001 ? [{ x, y, v: L / .1 }] : []; this.moving = L > .001 ? 1 : 0;
+  }
+  rolls(on) { if (!!this.rolling === on) return; this.rolling = on; if (this.alive) this.loop(); }
   face(x, y, from = this.to) { const dx = x - from.x, dz = y - from.y; if (dx || dz) this.want = Math.atan2(dx, dz); }
   update(dt, speed) {
     if (this.script) { let d = (this.want - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; this.angle += d * Math.min(1, dt * 12); this.body.rotation.y = this.angle; this.blend(dt * speed); this.mixer.update(dt * speed); return; } // the finale moves it (finale.js)
@@ -605,7 +611,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       const p = at.get(id); a.group.visible = !!p && (a.alive || a.gone < 1.8);
       if (!p) continue;
       if (instant && !p[3]) { a.alive = false; a.gone = 9; a.group.visible = false; a.moveTo(p[1], p[2], true); continue; }
-      a.setAlive(!!p[3]); a.moveTo(p[1], p[2], instant);
+      a.setAlive(!!p[3]); a.rolls(!!p[5]); p[5] && !instant ? a.glide(p[1], p[2]) : a.moveTo(p[1], p[2], instant);
     }
     const struck = new Set();
     for (const [type, id, target, up, n, hold] of events) {
@@ -617,7 +623,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
         if (struck.has(a)) continue; struck.add(a); if (a.told > 0) { a.told--; const n = (a.due?.length || 0) - a.told; if (n > 0) for (let i = 0; i < n; i++) a.due[i].t = 0; continue; }
       }
       if (t) a.face(t[1], t[2]);
-      if (type === 'a') a.attack(up); else if (type === 'c') { if (hold) a.later = { t: hold, lock: up - hold, n }; else a.cast(up, n); }
+      if (type === 'a') a.attack(up); else if (type === 'c') { if (a.rolling) continue; /* he goes on rolling */ if (hold) a.later = { t: hold, lock: up - hold, n }; else a.cast(up, n); }
     }
   };
   /* Rell at three stars, mounted: a herd of her horses gallops over the whole board from her side (YouTube stills yJoiS9GQeK0, H0MCQ9V1hck). Three of them move, the others are

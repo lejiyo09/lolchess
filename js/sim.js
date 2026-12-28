@@ -336,16 +336,40 @@
   }
   // The client's armory popup (tftarmory): anvils, artifact and scroll choices, Sona's band. Its own textures and coordinates, css .hud-arm
   const armoryHTML = (cards, id, label, own) => `<div class="hud-arm" id="${id}" role="dialog" aria-label="${label}"><h3>하나 선택</h3>${timerOn() ? `<div class="arm-bar"><i class="${own ? 'own' : 't-bar'}"></i><b class="${own ? 'own' : 't-sec'}"></b></div>` : ''}<div class="arm-row" style="zoom:${Math.min(1, 5 / cards.length).toFixed(3)}">${cards.map(c => `<button class="hb arm-card ${c.radiant ? 'radiant' : ''} ${c.on ? 'on' : ''}" ${c.attr} title="${c.tip || c.name}"><span class="arm-art">${c.art}</span><b>${c.name}</b></button>`).join('')}</div></div>`;
+  /* ---------- True Damage: the cashout ----------
+     After every fourth fight against a player an armory with two cards: turn the Bling into loot, or go on collecting. The steps, what each is worth and what it can hold are the tables of
+     the 19.2 client (data/game-rules.json trueDamageConvert). The loot jumps out of the record player as gold and orbs and lies there until the tactician takes it. */
+  const tdRules = () => M19().trueDamageConvert || {}, tdLevel = bling => tdRules().levels.filter(x => bling >= x).length - 1;
+  function tdLoot(bling) { // one bundle, drawn and made concrete: [gold, orbs: [[kind, what, n], …]]
+    let gold = 0; const orbs = [], seen = [], one = (l, own) => { const f = l.filter(x => !own.includes(x)); const id = TL.pick(f.length ? f : l); own.push(id); return id; }, ids = (kind, f = () => true) => itemPool(kind).filter(f).map(i => i.id);
+    const plain = i => !/^tacticians-/.test(i.id), L = { component: () => ids('component'), completed: () => ids('completed', plain), craftable: () => [...ids('completed', plain), ...ids('emblem')], emblem: () => ids('emblem'), radiant: () => ids('radiant', plain), tactician: () => ['tacticians-crown', 'tacticians-cape', 'tacticians-shield'] };
+    TL.pick(tdRules().table[tdLevel(bling)]).forEach(([k, a, n = 1]) => {
+      const draw = (same, f) => { let c = null; for (let i = 0; i < n; i++) { c = same && c || randChamp(a, f); if (c) { orbs.push(['champ', c.id]); if (same === 0) seen.push(c.id); } } };
+      if (k === 'gold') gold += a; else if (k === 'cons' || k === 'anvil') orbs.push([k, a, n]); else if (k === 'item') for (let i = 0; i < n; i++) orbs.push(['item', a]); else if (k === 'champ') for (let i = 0; i < n; i++) orbs.push(['champ', a]);
+      else if (k === 'cost') draw(false); else if (k === 'costSame') draw(true); else if (k === 'costUnique') draw(0, c => !seen.includes(c.id)); else if (k === 'member') { const l = TL.data.champs().filter(c => c.cost === a && !c.formOf && c.traits.includes('True Damage')); for (let i = 0; i < n; i++) orbs.push(['champ', TL.pick(l).id]); }
+      else if (k === 'componentAny') for (let i = 0; i < a; i++) orbs.push(['item', TL.pick(L.component())]); else { const own = []; for (let i = 0; i < a; i++) orbs.push(['item', one(L[k](), own)]); }
+    }); return [gold, orbs];
+  }
+  function tdTake(yes) {
+    const s = S(), T = trk(); if (!T.tdOffer) return; T.tdOffer = false; T.tdAt = 0; if (!yes) { log('True Damage: 계속 올라가기', 'sys'); return; }
+    const lv = tdLevel(T.bling), [gold, orbs] = tdLoot(T.bling), from = homeView().arena.props?.table || [1150, 1380]; log(`True Damage: 블링 ${T.bling} → 전리품 (추정 가치 ${tdRules().values[lv]}골드)`, 'gold'); T.bling = 0;
+    s.orbs ||= []; const same = []; orbs.forEach(x => { const o = x[0] === 'champ' && same.find(y => y[0] === 'champ' && y[1] === x[1]); if (o) o[2]++; else same.push([x[0], x[1], x[2] || 1]); }); // copies of one champion share an orb
+    TL.ingame.cashout?.(from); layLoot(same, from); if (gold) layCoins(gold, from, false, 40);
+  }
+  const tdHTML = () => { const T = trk(); if (!T.tdOffer || S().phase !== 'planning') return ''; const card = (yes, a, b) => `<button class="hb arm-card arm-word" data-td="${yes}"><b>${a}</b><small>${b}</small></button>`;
+    return `<div class="hud-arm" id="sTdPanel" role="dialog" aria-label="True Damage"><h3>하나 선택</h3>${timerOn() ? '<div class="arm-bar"><i class="own"></i><b class="own"></b></div>' : ''}<div class="arm-row">${card(1, '블링을 전리품으로 변환', `추정 가치: ${tdRules().values[tdLevel(T.bling)]}골드`)}${card(0, '계속 올라가기', '블링을 계속 모으세요!')}</div></div>`; };
   function choiceHTML() {
+    if (!(S().choices || []).length && tdHTML()) return tdHTML();
     const s = S(); const ch = (s.choices || [])[0]; if (!ch) return s.scrollOffer ? armoryHTML([['scrollPrayer', '천상의 기도 두루마리', '전투마다 무작위 추천 아이템으로 변합니다'], ['scrollBeast', '야수의 두루마리', '즉시 XP(체력의 20%) · 2연패 시 탈락 · 승리 시 XP 4(10레벨 200) · 999 XP로 11레벨']].map(([k, name, tip]) => ({ attr: `data-scroll="${k}"`, art: consIcon(k), name, tip })), 'sScrollPick', '고풍 두루마리') : '';
     return armoryHTML(ch.options.map(id => { const it = TL.data.item(id); return { attr: `data-pickc="${id}"`, art: TL.ui.item(id), name: TL.esc(TL.data.itn(id)), tip: TL.esc(TL.data.desc(it)), radiant: it?.type === 'radiant' }; }), 'sChoicePanel', TL.esc(ch.title), true);
   }
   /* The armory has its own thirty seconds, whatever the round is doing; then it takes one by itself */
   const ARMORY = 30000;
   function choiceTick() {
-    const s = S(), ch = s?.choices?.[0]; if (!ch || !timerOn()) return; const now = Date.now(); if (!ch.at || now - ch.at > 3e5) ch.at = now + ARMORY; const left = Math.max(0, ch.at - now);
+    const s = S(), ch = s?.choices?.[0], T = !ch && s?.trk?.tdOffer && s.phase === 'planning' && s.trk; if (!ch && !T || !timerOn()) return; const now = Date.now(), o = ch || T, k = ch ? 'at' : 'tdAt'; if (!o[k] || now - o[k] > 3e5) o[k] = now + ARMORY; const left = Math.max(0, o[k] - now);
+    if (!left && T) { tdTake(false); TL.save(); if (TL.current === 'sim') render(); return; }
     if (!left) { takeChoice(TL.pick(ch.options), '(시간 초과 — 자동 선택)'); TL.save(); if (TL.current === 'sim') render(); return; }
-    const bar = TL.$('#sChoicePanel i.own'), sec = TL.$('#sChoicePanel b.own'); if (sec) sec.textContent = Math.ceil(left / 1000); if (bar && !bar._on) { bar._on = true; bar.animate([{ transform: `scaleX(${left / ARMORY})` }, { transform: 'scaleX(0)' }], { duration: left, fill: 'forwards' }); }
+    const bar = TL.$('.hud-arm i.own'), sec = TL.$('.hud-arm b.own'); if (sec) sec.textContent = Math.ceil(left / 1000); if (bar && !bar._on) { bar._on = true; bar.animate([{ transform: `scaleX(${left / ARMORY})` }, { transform: 'scaleX(0)' }], { duration: left, fill: 'forwards' }); }
   }
   /* ---------- augment immediate rewards (parsed from the official description) ---------- */
   function itemPool(kind, opt = {}) {
@@ -873,7 +897,8 @@
         if (side === 'A') { const m = txt.match(/(\d+) Bling on kill \+ (\d+) if you win/); if (m) g = b.tdKills * +m[1] + (win ? +m[2] : 0); T.bLoss = 0; }
         else { const m = (L.B || [])[0]?.match(/gain (\d+) Bling \+ (\d+) per consecutive loss/); if (!win) { g = m ? +m[1] + +m[2] * T.bLoss : 0; T.bLoss++; } else { const lost = Math.floor(T.bling * +((L.B || [])[0]?.match(/lose (\d+)% of your Bling/) || [0, 10])[1] / 100); T.bling -= lost; T.bLoss = 0; if (lost) log(`True Damage B면: 승리 → 블링 −${lost}`, 'sys'); }
           if (td.active >= 1) { s.hp = Math.min(100, s.hp + 2); addXp(2); log('True Damage B면: 플레이어 체력 +2 · XP +2', 'sys'); } }
-        if (g) { T.bling += g; T.blingEarned += g; log(`True Damage ${side}면: 블링 +${g} (보유 ${T.bling} · 누적 ${T.blingEarned})`, 'sys'); } }
+        if (g) { T.bling += g; T.blingEarned += g; log(`True Damage ${side}면: 블링 +${g} (보유 ${T.bling} · 누적 ${T.blingEarned})`, 'sys'); }
+        if (++T.tdRounds % (tdRules().every || 4) === 0) { T.tdOffer = true; T.tdAt = 0; } }
     }
   }
   /* unlock checks: return true/false, or null = manual (requirement number not published) */
@@ -1327,7 +1352,6 @@
     const previousBiasSlots = T.biasGiven; const biasState = syncHeartsteelBias();
     if (biasState.available !== previousBiasSlots) log(biasState.available ? `하트스틸: 최애 선택기 ${biasState.available}개 사용 가능` : '하트스틸 비활성화: 최애 지정과 선택기가 초기화됨', 'item');
 syncScroll();
-    if (actT('True Damage')) { T.tdRounds++; if (T.tdRounds % 4 === 0 && T.bling > 0) { T.tdOffer = true; log(`True Damage: 블링 ${T.bling} — 보상으로 전환하거나 Keep Rising (특성 패널)`, 'sys'); } }
     benchReturns();
   }
   /* The Beast itself (the owner's video, 7:00–13:50 of it): it lands by its player's tactician a second after the scroll is put on, stands calm, rears up over them after a lost fight, backs off after the next win and
@@ -1380,7 +1404,6 @@ syncScroll();
     if (on('Ionic Spark')) out.push(`<div class="tiny">Ionic Spark 플레이어 전투 ${T.ionicPc}회 (7: 2회마다 골드+소모품) ${mdl(R.ionicSpark?.note)}</div>`);
     const ib = mixState(tr); if (ib?.dec) out.push(`<div class="tiny">일류 비트 믹서: ${ib.dec} 데시벨 · 체력 ${ib.mix.hp} · 공격력 ${ib.mix.ad} · 주문력 ${ib.mix.ap} · 골드 ${ib.mix.gold} ${mdl(R.illbeats?.note)}</div>`);
     if (T.beast) out.push(`<div class="tiny red-t">야수의 두루마리: 플레이어 전투 연패 ${T.beast.lossRow}/2 · 11레벨 경로 ${s.level >= 10 ? `(XP ${s.xp}/999)` : ''}</div>`);
-    if (T.tdOffer) out.push(`<div class="tiny">True Damage 블링 ${T.bling}: <button class="xs" id="sTdConv">보상으로 전환 (${Math.floor(T.bling / ((R.trueDamageConvert || {}).blingPerGold || 5))}G)</button><button class="xs" id="sTdKeep">Keep Rising</button> ${mdl(R.trueDamageConvert?.note)}</div>`);
     const show = act ? out.filter(x => x.includes('<button')).map(x => x.replace(/<span class="pill[^>]*>.*?<\/span>/g, '')) : out;
     return show.length ? `<div class="divider"></div>${show.join('')}` : '';
   }
@@ -1389,8 +1412,6 @@ syncScroll();
     TL.$$('[data-scroll]').forEach(b => b.onclick = () => { s.scrollOffer = false; s.items.push(TL.SCROLL[b.dataset.scroll === 'scrollBeast' ? 'beast' : 'prayer']); log(`고풍: ${b.dataset.scroll === 'scrollBeast' ? '야수의 두루마리' : '천상의 기도 두루마리'} 선택 → 고풍 챔피언에게 장착`, 'item'); TL.save(); render(); });
     TL.$$('[data-band]').forEach(b => b.onclick = () => { const u = s.board.find(x => x.id === s.bandPick); s.bandPick = null; if (u && s.phase === 'planning' && u.champ !== b.dataset.band) { u.champ = b.dataset.band; log(`프로듀서: 소나 → ${TL.data.name(TL.data.champ(u.champ))}`, 'sys'); } TL.save(); b.classList.add('taken'); setTimeout(render, 260); });
     const again = TL.$('#sBand'); if (again) again.onclick = () => { s.bandPick = sel; TL.save(); render(); };
-    const cv = TL.$('#sTdConv'); if (cv) cv.onclick = () => { const g = Math.floor(T.bling / ((M19().trueDamageConvert || {}).blingPerGold || 5)); s.gold += g; log(`True Damage: 블링 ${T.bling} → ${g}G 전환 (모델)`, 'gold'); T.bling = 0; T.tdOffer = false; TL.save(); render(); };
-    const kp = TL.$('#sTdKeep'); if (kp) kp.onclick = () => { T.tdOffer = false; log('True Damage: Keep Rising', 'sys'); TL.save(); render(); };
   }
 
   /* ---------- round flow ---------- */
@@ -1456,6 +1477,9 @@ syncScroll();
     if (mpOn() && carDeal?.r === rid()) { // multiplayer: the whole lobby stands round the same stage
       const s = S(), D = carDeal, who = seat => seat === s.mp.seat ? 'me' : s.bots.findIndex(b => b.seat === seat); s.carDeal = null;
       s.carousel = D.units.map(o => ({ champ: o.champ, item: o.item })); s.carouselLayout = D.layout || {}; s.carouselOrder = D.order.map(who).filter(w => w !== -1); s.car = { at: Date.now(), go: {}, shared: true }; return;
+    }
+    if (mpOn() && !hostDealing) { // the lobby's stage has not come: ask the host for it and draw nothing of one's own
+      const s = S(); s.carDeal = null; s.carousel = []; s.carouselOrder = []; s.car = { at: Date.now(), go: {}, shared: true }; TL.mp.send('host', { k: 'car?', r: rid() }); return;
     }
     // Size, cost line-up and item line-up as in the Set 19 carousel tables (tftflow, data/game-rules.json carousel + carouselCosts).
     const s = S(); const st = Math.min(s.stage, 7); const cr = (TL.data.rules().carousel || {})[String(st)] || {};
@@ -1796,7 +1820,7 @@ syncScroll();
   // How the decks did when the AI players played them against each other here (36 games, 252 places, after the item stats of 19.2): [times played, average place]
   const SELF_PLAY = { 'slayer-viego': [24, 2.88], 'bodyguard-jax': [32, 3.32], 'alune-ap-flex': [2, 3.50], 'qiyana-evelynn-reroll': [30, 3.60], 'classical-jazz': [13, 3.77], 'ashe-lulu-reroll': [20, 3.97], 'kaisa-draven-reroll': [32, 4.38], 'pentakill-mordekaiser': [16, 4.40], 'ahri-yuumi-jazz': [21, 4.46], 'jazz-jinx': [15, 4.49], 'jazz-kayle': [24, 4.80], 'ionic-spark-jinx': [3, 5.33], 'trickshot-vayne': [5, 5.42], 'zeri-fast9': [1, 6.00], 'aurora-locke': [1, 6.00] };
   const selfPlay = id => { const r = SELF_PLAY[id]; return r ? TL.clamp((4.1 - r[1]) * 1.6 * r[0] / (r[0] + 10), -1.6, 1.8) : 0; };
-  function botChooseDeck(b, allowPivot = false, forceCommit = false) {
+  function botChooseDeck(b, allowPivot = false, forceCommit = false, list = false) {
     const s = S(); const D = decks(); if (!D.length) return;
     const current = deckOf(b);
     const taken = {}; s.bots.forEach(x => { if (x !== b && x.alive && x.deck) taken[x.deck] = (taken[x.deck] || 0) + 1; });
@@ -1850,7 +1874,7 @@ syncScroll();
       return sc;
     };
     const ranked = D.map(d => [d, score(d)]).sort((x, y) => y[1] - x[1]);
-    const best = ranked[0]; if (!best) return;
+    if (list) return ranked; const best = ranked[0]; if (!best) return;
     if (!current && !forceCommit && S().stage < 4) {
       const evidence = botDeckEvidence(b, best[0]);
       const skill = Number.isFinite(b.skill) ? b.skill : 0.75;
@@ -2003,15 +2027,14 @@ syncScroll();
   }
   function botBoardBuild(b) {
     b.units = (b.units || []).filter(u => u && u.champ && TL.data.champ(u.champ)); b.items ||= [];
-    const d = deckOf(b); const posOf = {}; (d ? (d.levels[String(b.level)]?.board || d.final) : []).forEach(x => { posOf[x.champ] = x.pos; }); (d?.final || []).forEach(x => { if (posOf[x.champ] == null) posOf[x.champ] = x.pos; });
+    const d = deckOf(b);
     const seen = new Set();
     const pick0 = b.units.slice().sort((x, y) => { const dx = d && d.units.some(u => u.champ === x.champ), dy = d && d.units.some(u => u.champ === y.champ); return (dy - dx) || (y.star * 3 + TL.data.champ(y.champ).cost + y.items.length) - (x.star * 3 + TL.data.champ(x.champ).cost + x.items.length); })
       .filter(u => { if (seen.has(u.champ)) return false; seen.add(u.champ); return true; });
     const pick = botPickBoard(b, d, pick0);
-    const used = new Set(); const front = [3, 2, 4, 1, 5, 0, 6, 10, 9, 11, 8, 12, 7, 13], back = [21, 27, 22, 26, 23, 25, 24, 14, 20, 15, 19, 16, 18, 17];
-    const out = pick.map(u => { let p = posOf[u.champ]; if (p == null || used.has(p)) p = null; return { u, p }; });
-    out.forEach(o => { if (o.p != null) used.add(o.p); });
-    out.forEach(o => { if (o.p == null) { const c = TL.data.champ(o.u.champ); const order = /Tank|Fighter/.test(c?.role || '') ? front : back; o.p = order.find(x => !used.has(x)) ?? [...front, ...back].find(x => !used.has(x)); used.add(o.p); } });
+    if (b.flip == null || Math.random() < .15) b.flip = Math.random() < .5; // both corners are used alike; now and then a player changes sides
+    const at = TL.place.board(pick.map(u => u.champ), { flip: b.flip }), used = new Set(Object.values(at));
+    const out = pick.map(u => { let p = at[u.champ]; if (p == null) { p = [...Array(28).keys()].find(x => !used.has(x)); used.add(p); } return { u, p }; });
     // items belong on fielded units: bench holders hand theirs over (real players sell or use a remover) — carries first, then the strongest
     const loose = b.items.filter(i => !isComp(i)); b.units.forEach(u => { loose.push(...(u.items || [])); u.items = []; });
     b.items = b.items.filter(isComp).concat(botSeat(b, pick, loose));
@@ -2143,7 +2166,8 @@ syncScroll();
     // Re-select from current meta if a saved game still has a retired 19.1 deck id.
     if (b.deck && !deckOf(b)) b.deck = null;
     // Commit to a likely 19.2b line before the 3-2 augment so its trait/item synergies can be evaluated.
-    if (!b.deck && now >= 27) botChooseDeck(b, false, now >= 41);
+    if (b.plan && b.plan.until >= now && decks().some(d => d.id === b.plan.deck)) b.deck = b.plan.deck; // decided from outside (a language model)
+    else if (!b.deck && now >= 27) botChooseDeck(b, false, now >= 41);
     else if (b.deck && (now === 32 || now === 37 || now === 41)) botChooseDeck(b, true, true);
     if (E.isAugmentRound(s.stage, s.round) && !(b.augs || []).some(a => a.at === rid())) botAugment(b);
     const d = deckOf(b);
@@ -2185,7 +2209,7 @@ syncScroll();
     const rerollHard = !!m && !hitCarry && (b.hp < 45 || s.stage >= 5);
     const rerollSlow = !!m && !hitCarry && !rerollHard && b.level >= +m[1] && s.stage >= 3 && b.gold > 50;
     const settle = !m && b.level >= 8 && s.stage >= 4 && (b.board || []).filter(x => x.star >= 2).length < 6 && b.gold >= 14; // at level 8 every round's gold goes into the board until it stands
-    const plannedRollNow = settle || stabilize || rd4 || behind || (d && (d.rollRounds || []).includes(roundKey)) || rerollSlow || rerollHard || (b.hp < 40 && s.stage >= 3) || spike || (!m && d && b.level >= mainLv && s.stage >= 4 && b.gold > 55);
+    const plan = b.plan?.until >= now ? b.plan.play : ''; const plannedRollNow = plan === 'roll' ? b.gold >= 12 : plan === 'save' ? b.hp < 25 : settle || stabilize || rd4 || behind || (d && (d.rollRounds || []).includes(roundKey)) || rerollSlow || rerollHard || (b.hp < 40 && s.stage >= 3) || spike || (!m && d && b.level >= mainLv && s.stage >= 4 && b.gold > 55);
     const skill = Number.isFinite(b.skill) ? b.skill : 1; const rollError = (1 - skill) * 0.12;
     const rollNow = plannedRollNow ? Math.random() >= rollError : (s.stage >= 3 && b.gold >= 30 && Math.random() < rollError * 0.25);
     const keepInt = Math.min(50, Math.floor(b.gold / 10) * 10); // don't break an interest bracket for a non-essential buy
@@ -2365,15 +2389,16 @@ syncScroll();
     f.e.forEach(e => { if (e[0] !== 'g' || liveRes.units.find(u => u.id === e[1])?.side !== 'P') return; const k = [f.t, e[1], f.e.indexOf(e)].join('|'); pb.coins ||= []; if (pb.coins.includes(k)) return; pb.coins.push(k); pb.laid = (pb.laid || 0) + e[2]; if (e[3]) (pb.got ||= {})[e[3]] = (pb.got[e[3]] || 0) + e[2];
       const x = f.u.find(y => y[0] === e[1]); s.orbs ||= []; layCoins(e[2], x ? homeView().centre(x[1], x[2]) : [2000, 2150], true); TL.save(); });
   }
-  function layOrbs(kinds, from = [2000, 2150], still) {
+  function layOrbs(kinds, from = [2000, 2150], still, wide) {
     const s = S(); s.orbs ||= []; kinds.forEach(k => { // they jump a little way off and do not lie on top of each other
-      let at, n = 0; do { const a = Math.random() * 2 * Math.PI, r = 110 + Math.random() * 150 + n * 14; at = [TL.clamp(from[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(from[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round); } while (++n < 20 && s.orbs.some(o => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 150));
-      const o = { id: TL.uid('o'), k, at, stage: s.stage }; s.orbs.push(o); if (!still) TL.ingame.orbDrop(o, from);
+      let at, n = 0; do { const a = Math.random() * 2 * Math.PI, r = wide ? 120 + Math.random() * 480 : 110 + Math.random() * 150 + n * 14, c = wide ? [1900, 1850] : from; at = [TL.clamp(c[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(c[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round); } while (++n < 20 && s.orbs.some(o => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 150));
+      const o = { id: TL.uid('o'), ...(k.k ? k : { k }), at, stage: s.stage }; s.orbs.push(o); if (!still) TL.ingame.orbDrop(o, from);
     }); if (!still) TL.save();
   }
-  function layCoins(gold, from, fight) { // gold out of an orb: at most ten coins, a little way off towards the middle. They lie there, round after round, until the tactician walks over them
-    const s = S(), n = Math.min(10, gold), dir = Math.atan2(2150 - from[1], 2000 - from[0]) + (Math.random() - .5) * (fight ? 3.6 : 1), off = fight ? 420 + Math.random() * 380 : n > 1 ? 330 : 190, mid = [from[0] + Math.cos(dir) * off, from[1] + Math.sin(dir) * off], far = n > 1 ? 70 + n * 8 : 0;
-    for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI + dir, r = far * (i % 2 ? 1 : .55), o = { id: TL.uid('o'), k: 'coin', ...(s.phase === 'combat' ? { f: rid() } : {}) /* seen on the other's field, too */, g: Math.floor(gold / n) + (i < gold % n ? 1 : 0), at: [TL.clamp(mid[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(mid[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round) }; s.orbs.push(o); TL.ingame.orbDrop(o, from, fight && 1100); }
+  const layLoot = (list, from) => layOrbs(list.map(x => ({ k: 't', in: [x] })), from, false, 1); // the orbs of a cashout
+  function layCoins(gold, from, fight, most = 10) { // gold out of an orb: at most ten coins, a little way off towards the middle. They lie there, round after round, until the tactician walks over them
+    const s = S(), n = Math.min(most, gold), dir = Math.atan2(2150 - from[1], 2000 - from[0]) + (Math.random() - .5) * (fight ? 3.6 : 1), off = fight ? 420 + Math.random() * 380 : n > 1 ? 330 : 190, mid = [from[0] + Math.cos(dir) * off, from[1] + Math.sin(dir) * off], far = n > 1 ? 70 + n * 8 : 0; if (most > 10) mid.splice(0, 2, 1950, 1900);
+    for (let i = 0; i < n; i++) { const a = most > 10 ? i * 2.4 : i / n * 2 * Math.PI + dir, r = most > 10 ? 90 + 520 * Math.sqrt(i / n) : far * (i % 2 ? 1 : .55), o = { id: TL.uid('o'), k: 'coin', ...(s.phase === 'combat' ? { f: rid() } : {}) /* seen on the other's field, too */, g: Math.floor(gold / n) + (i < gold % n ? 1 : 0), at: [TL.clamp(mid[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(mid[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round) }; s.orbs.push(o); TL.ingame.orbDrop(o, from, fight && 1100); }
   }
   function openOrb(id) { // the tactician has reached it → true when it is gone
     const s = S(), o = (s.orbs || []).find(x => x.id === id); if (!o || s.phase === 'over') return false; const got = [], show = [];
@@ -2384,9 +2409,9 @@ syncScroll();
       else if (kind === 'component' || kind === 'item' || kind === 'radiant') { const it = kind === 'item' ? a : TL.pick(itemPool(kind)).id; if (s.augFlags?.buffet && TL.data.item(it)?.type === 'component') { got.push(gain(it)); return; } s.items.push(it); got.push(TL.data.itn(it)); show.push(['item', it]); }
       else if (kind === 'cons') { const k = a === 'remover' && s.cons.golden ? 'reforger' : a, had = s.cons[k] > 0; got.push(addCons(a, n)); show.push(['cons', k, had]); }
       else if (kind === 'anvil') for (let i = 0; i < n; i++) { if (benchFree() < 0) { left.push([kind, a, n - i]); break; } got.push(addAnvil(a)); show.push(['unit', addAnvil.last.id]); }
-      else for (let i = 0; i < n; i++) { const c = benchFree() >= 0 && randChamp(a), u = c && grantChamp(c.id); if (u) { got.push(TL.data.name(c)); show.push(['unit', u.id]); } else { left.push([kind, a, n - i]); break; } }
+      else for (let i = 0; i < n; i++) { const c = benchFree() >= 0 && (kind === 'champ' ? TL.data.champ(a) : randChamp(a)), u = c && grantChamp(c.id); if (u) { got.push(TL.data.name(c)); show.push(['unit', u.id]); } else { left.push([kind, a, n - i]); break; } }
     });
-    const c = TL.orbs.colour(o.k); if (got.length) log(`전리품 구슬(${{ silver: '은색', blue: '파란색', gold: '금색', prismatic: '프리즘' }[c]}): ${got.join(', ')}`, 'item');
+    const c = TL.orbs.colour(o.k); if (got.length) log(`전리품 구슬(${{ silver: '은색', blue: '파란색', gold: '금색', prismatic: '프리즘', td: 'True Damage' }[c]}): ${got.join(', ')}`, 'item');
     if (left.length) { o.in = left; TL.toast('대기석이 가득 차서 구슬 속 보상을 받을 수 없어.'); } else { s.orbs.splice(s.orbs.indexOf(o), 1); augFire('orb'); }
     merge(); TL.save(); setTimeout(render); return left.length ? false : show;
   }
@@ -2521,8 +2546,15 @@ syncScroll();
     }
   }
   function botOut(b) { const s = S(); b.last = TL.clone(b.board || []); b.alive = false; b.hp = 0; b.out = rid(); b.units.forEach(u => { s.pool[u.champ] = (s.pool[u.champ] || 0) + E.copies(u.star); }); b.units = []; b.board = []; log(`${b.name} 탈락 (보유 챔피언 풀에 반환)`, 'sys'); }
+  /* An opponent's record player: A-Side, how many its members took down is reckoned (3 in a won fight, 1 in a lost one). It cashes out when the next step is out of reach or its Health is low */
+  function botBling(b, win) {
+    const t = b.units && TRS(botBoard(b)).find(x => x.name === 'True Damage' && x.active >= 0); if (!t) return; const i = Math.min(2, t.active);
+    b.bling = (b.bling || 0) + [2, 4, 10][i] * (win ? 3 : 1) + (win ? [15, 20, 30][i] : 0); b.tdN = (b.tdN || 0) + 1; if (b.tdN % (tdRules().every || 4)) return;
+    const next = tdRules().levels.find(x => x > b.bling); if (b.hp > 35 && S().stage < 6 && next && next - b.bling <= 4 * (b.streak > 0 ? [18, 28, 50][i] : 12)) return;
+    const [gold, orbs] = tdLoot(b.bling); b.bling = 0; botGrants(b, [{ k: 'gold', n: gold }, ...orbs.map(([k, a, n = 1]) => k === 'item' ? { k, id: a } : k === 'champ' ? { k, id: a } : k === 'anvil' ? { k: 'choice', pool: a, n } : { k, type: a, n })]);
+  }
   function botResult(b, win) {
-    if (!b) return;
+    if (!b) return; if (!b.mirror && b.alive) botBling(b, win);
     const step = TL.augRules.streakStep(b.augs); b.streak = win ? (b.streak > 0 ? b.streak + step : step) : (b.streak < 0 ? b.streak - step : -step);
     b.lastResult = win ? 'win' : 'loss'; if (win) b.gold += TL.data.rules().pvpWinGold ?? 1;
     if (b.level >= 8) {
@@ -2732,11 +2764,11 @@ syncScroll();
   }
   /* ---------- the carousel of the lobby ----------
      The host draws the units and the order once for everybody (sent along with the step into the round), lets the AI seats walk and decides who touched a unit first. */
-  let carDeal = null, hostCar = null;
+  let carDeal = null, hostCar = null, hostDealing = false;
   function lobbyCar() { // for the round that follows
     const s = S(), n = following(s); if (E.roundType(n.stage, n.round) !== 'carousel') return null;
     const keep = Object.fromEntries(['stage', 'round', 'carousel', 'carouselLayout', 'carouselOrder', 'car'].map(k => [k, s[k]])); carDeal = null; Object.assign(s, n); let car = null;
-    try { genCarousel(); car = { r: rid(), units: s.carousel.map(o => ({ champ: o.champ, item: o.item })), layout: s.carouselLayout, order: s.carouselOrder.map(w => w === 'me' ? (s.hp > 0 ? s.mp.seat : -1) : s.bots[w].seat).filter(x => x >= 0) }; } finally { Object.assign(s, keep); }
+    hostDealing = true; try { genCarousel(); car = { r: rid(), units: s.carousel.map(o => ({ champ: o.champ, item: o.item })), layout: s.carouselLayout, order: s.carouselOrder.map(w => w === 'me' ? (s.hp > 0 ? s.mp.seat : -1) : s.bots[w].seat).filter(x => x >= 0) }; } finally { hostDealing = false; Object.assign(s, keep); }
     return car;
   }
   function hostCarTick() {
@@ -2767,7 +2799,7 @@ syncScroll();
     const roster = new Set(TL.mp.state.members.map(m => m.id).filter(id => !TL.mp.away(id)));
     const need = s.mp.seats.filter(x => x.kind === 'human' && roster.has(x.pid) && (x.seat === s.mp.seat ? s.hp > 0 && !s.mp.spec : !!s.bots.find(b => b.seat === x.seat)?.alive));
     const allDone = need.every(x => h.done.has(x.seat));
-    if ((allDone && (h.type !== 'pvp' || h.resolved)) || now > h.cap) { hostSched = null; lateSeats(); const car = lobbyCar(); hostCar = car && { r: car.r, order: car.order, units: car.units.map(o => ({ ...o, by: null })), at: Date.now(), go: {} }; TL.mp.send('all', { k: 'adv', r: h.r, ...(car ? { car } : {}) }); }
+    if ((allDone && (h.type !== 'pvp' || h.resolved)) || now > h.cap) { hostSched = null; lateSeats(); const car = lobbyCar(); hostCar = car && { r: car.r, layout: car.layout, order: car.order, units: car.units.map(o => ({ ...o, by: null })), at: Date.now(), go: {} }; TL.mp.send('all', { k: 'adv', r: h.r, ...(car ? { car } : {}) }); }
   }
   const goodCar = c => c && Array.isArray(c.units) && Array.isArray(c.order) && c.units.length && c.units.every(o => o && TL.data.champ(o.champ) && TL.data.item(o.item));
   function mpOnAdv(m) {
@@ -2916,6 +2948,8 @@ syncScroll();
       if (m.k === 'phase') { if (s.phase === 'over' && !s.mp.spec && /^\d+-\d+$/.test(m.r) && m.r !== rid()) { lateSeats(); [s.stage, s.round] = m.r.split('-').map(Number); TL.save(); render(); } /* who is out goes on watching with the lobby */ if (m.r === rid() || s.mp.spec) { s.mp.clock = { key: m.r + '|plan', at: Date.now() + m.ms }; TL.save(); } return; }
       if (m.k === 'done' && s.mp.host) { const x = s.mp.seats.find(y => y.seat === m.seat && y.pid === d.from); if (x && hostSched && hostSched.r === m.r) hostSched.done.add(m.seat); return; }
       if (m.k === 'grab' && s.mp.host) return onGrab(m, d.from);
+      if (m.k === 'car?' && s.mp.host) { const H = hostCar; if (H?.r === m.r) TL.mp.send(d.from, { k: 'car', car: { r: H.r, units: H.units.map(o => ({ champ: o.champ, item: o.item })), layout: H.layout, order: H.order }, took: H.units.map((o, i) => [i, o.by]).filter(x => x[1] != null), ago: Date.now() - H.at }); return; }
+      if (m.k === 'car' && d.from === s.mp.hostPid) { if (s.phase === 'carousel' && !s.carousel.length && goodCar(m.car) && m.car.r === rid()) { carDeal = m.car; genCarousel(); s.car.at = Date.now() - (+m.ago || 0); (m.took || []).forEach(([i, seat]) => onTook({ r: rid(), i, seat })); TL.save(); render(); } return; }
       if (d.from === s.mp.hostPid && m.k === 'took') return onTook(m);
       if (d.from === s.mp.hostPid && m.k === 'going') { const i = s.bots.findIndex(b => b.seat === m.seat); if (i >= 0 && s.car?.shared && m.r === rid() && s.carousel[m.i]) s.car.go[i] = { k: m.i, at: +m.at || 0 }; return; }
       if (m.k === 'walk') { const b = ownerOf(m.seat, d.from), ok = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite); if (b && m.r === rid() && ok(m.at) && ok(m.to)) TL.concert.walk(s.bots.indexOf(b), m.at, m.to); return; }
@@ -3578,6 +3612,7 @@ syncScroll();
       const key = b.dataset.consInfo; if (!CONS_KO[key]) return;
       TL.modal(`${CONS_KO[key]} 효과`, consInfoHTML(key), { buttons: [{ label: '닫기' }] });
     });
+    TL.$$('[data-td]').forEach(b => b.onclick = () => { tdTake(b.dataset.td === '1'); TL.save(); render(); });
     TL.$$('[data-pickc]').forEach(b => b.onclick = () => { if (!s.choices.length) return; takeChoice(b.dataset.pickc); TL.save(); render(); });
     TL.$$('#sItems [data-idx]').forEach(x => { x.ondragstart = e => { TL.ingame.onItemDrag(e, x); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'item', from: 'sim', idx: x.dataset.idx, item: x.dataset.item })); }; });
     const inv = TL.$('.hud-inv'); if (inv) { inv.ondragover = e => { if (e.dataTransfer.types.includes('text/plain')) e.preventDefault(); }; inv.ondrop = dropOnItems; }
@@ -3651,7 +3686,7 @@ syncScroll();
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V.practice = practice; V._api = { botItems, botBoardBuild, holder, augIds, augBuffs, botAugment, botGrants, botTurn, startBattle, openOrb, openAnvil, takeCarousel, possibleOpponents, interestOf, augFire, touchCarousel, fightNow: () => ({ res: liveRes, duels, dead: pos => { const x = liveRes?.units.find(u => u.side === 'P' && u.startPos === pos && u.champ && !u.clone); return !x || !!livePlayer?.nodes[x.id]?.classList.contains('dead'); } }), openTeams: openMyTeams, openSettings, gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, useCons, refreshShop, itemPool, render, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
+  V.practice = practice; V._api = { tdLoot, tdTake, botResult, afterCombat: (trk, win, pc) => applyTrack({ trk }, win, pc), botItems, botBoardBuild, holder, augIds, augBuffs, botAugment, botGrants, botTurn, startBattle, openOrb, openAnvil, takeCarousel, possibleOpponents, interestOf, augFire, touchCarousel, fightNow: () => ({ res: liveRes, duels, dead: pos => { const x = liveRes?.units.find(u => u.side === 'P' && u.startPos === pos && u.champ && !u.clone); return !x || !!livePlayer?.nodes[x.id]?.classList.contains('dead'); } }), openTeams: openMyTeams, openSettings, gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, useCons, refreshShop, itemPool, render, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
   V.cheat = cheatText;
   TL.views.sim = V;
 })(window.TL);

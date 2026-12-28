@@ -27,7 +27,7 @@
    Player pos p (row r = p/7, col c) → (4 + r, c). Enemy pos → (3 - r, 6 - c) (the opponent's board is rotated). */
 'use strict';
 (function (TL) {
-  const DT = 0.1, MOVE_T = 212 / 550 /* a hex at 550 units a second (LoL Wiki) */, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1.1, AFTER = 0.3;
+  const DT = 0.1, MOVE_T = 212 / 550 /* a hex at 550 units a second (LoL Wiki) */, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1, AFTER = 0.3;
   /* Read off the mana bars of Jax, Katarina and Qiyana (BV1vgUYzsEg1 564-598, shown at twice the speed): no Mana for a second from the start of the cast on; the time between two attacks runs on during the cast,
      and if one has come due, it follows about a third of its time after the cast; the cast itself waits 0.3 s after the attack that filled the bar */
   const STAR_HP = [1, 1, 1.8, 3.24, 5.83], STAR_AD = [1, 1, 1.5, 2.25, 3.375];
@@ -515,10 +515,11 @@
     const foes = u => all.filter(v => v.alive && v.side !== u.side);
     const allies = u => all.filter(v => v.alive && v.side === u.side);
     const shieldOf = u => u.shields.reduce((a, s) => a + s.v, 0);
+    const rolls = u => u.ball && u.alive && !u.ball.up;
     let snaps = 0; const tally = () => all.filter(u => !u.monster).map(u => [u.id, ...(u.by || [0, 0, 0]).map(Math.round), Math.round(u.taken || 0), Math.round(u.recv || 0)]);
     const by = (u, type, v) => { (u.by = u.by || [0, 0, 0])[type === 'physical' ? 0 : type === 'magic' ? 1 : 2] += v; };
     const now = u => [u.id, Math.round(u.maxHp), Math.round(u.ad), Math.round(u.adp || 0), Math.round(u.ap - 100), Math.round(armorOf(u)), Math.round(mrOf(u)), +u.as.toFixed(2), Math.round(u.crit), Math.round(u.vamp + (u.slayerVamp || 0) + hojVamp(u)), Math.round(u.amp), Math.round(drOf(u)), +(u.manaRegen || 0).toFixed(1), u.range]; // STAT below
-    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally(), s: all.filter(u => u.alive).map(now) }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(u.alive ? 1 : 0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0, ...(countsOf(u).length ? [countsOf(u)] : [])]), e: ev.splice(0), ...(all.some(u => u.ball && u.alive) ? { b: all.filter(u => u.ball && u.alive).map(u => [u.id, u.ball.r, u.ball.c]) } : {}) }); // b: disco balls
+    const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally(), s: all.filter(u => u.alive).map(now) }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(u.alive ? 1 : 0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0, ...(countsOf(u).length ? [countsOf(u)] : [])]), e: ev.splice(0), ...(all.some(rolls) ? { b: all.filter(rolls).map(u => [u.id, ...[u.ball.x, u.ball.y, u.ball.hx, u.ball.hy, u.ball.wait > 0.3 ? 0 : u.ball.mult].map(v => +v.toFixed(3))]) } : {}) }); // b: who rolls a disco ball: where, which way, how big (0: not out yet)
     const setAd = u => { u.ad = u.baseAd * (1 + u.adp / 100); }, setAs = u => { if (hasIt(u, 'silvermere-dawn')) { u.as = 0.5; return; } if (u.champ === 'jhin') { const e = u.asB * 0.8 - (u.asConv || 0); u.asConv = (u.asConv || 0) + e; u.adp += e; setAd(u); u.as = u.baseAs; return; } u.as = u.baseAs * (1 + u.asB / 100); }; // Jhin: 1% bonus Attack Speed → 0.8% Attack Damage
     const hpPct = u => u.hp / u.maxHp, hojVamp = u => [0, 12, 25][u.flags?.hoj || 0] * (hpPct(u) < 0.5 ? 2 : 1);
     const armorOf = u => u.armor * (u.deb.sunder > t ? 0.7 : 1), mrOf = u => u.mr * (u.deb.shred > t ? 0.7 : 1);
@@ -534,7 +535,7 @@
     const otN = () => (t > OT ? Math.floor(t - OT + 1e-6) : 0), otCut = () => 1 - Math.min(0.7, 0.1 * otN());
     function addShield(u, v, dur, decay, kda) { v *= (1 + iv(u, 'crownguard', 0.2, 0.5)) * (u.healMult || 1) * otCut(); u.recv = (u.recv || 0) + v; if (hasIt(u, 'forbidden-idol')) { u.maxHp += v * 0.5; u.hp += v * 0.5; return; } u.shields.push({ v, v0: v, until: t + dur, decay: decay ? dur : 0 }); if (rec && v >= 1 && u.alive) fx('shield', u, { d: dur, ...(kda ? { kda: 1 } : {}) }); }
     function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t && !hasIt(u, 'mittens') ? 0.67 : 1) * (1 + iv(u, 'crownguard', 0.2, 0.5)) * (u.healMult || 1) * otCut(); const got = Math.min(v, u.maxHp - u.hp); if (v > got) augs(u.side, 'over', u, v - got); u.recv = (u.recv || 0) + got; if (rec && got >= 10) ev.push(['h', u.id, Math.round(got)]); u.hp = Math.min(u.maxHp, u.hp + v); }
-    function gainMana(u, v) { if (!u.maxMana || u.manaLock > 0 || u.castLock > 0) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
+    function gainMana(u, v) { if (!u.maxMana || u.manaLock > 1e-6 || u.castLock > 1e-6) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
     function kill(u, src) {
       if (u.revive && !u.flags.revived) { u.flags.revived = true; u.hp = u.maxHp; u.asB += u.revive.asPct; setAs(u); u.drain = u.revive.drainPct; fx('revive', u, {}); return; } // Olaf: heal to full, +100% AS, lose 22% max Health each second
       if (u.hurtBy) u.hurtBy.forEach(v => { v.takedowns = (v.takedowns || 0) + 1; });
@@ -758,7 +759,8 @@
       return o.hits || o.k || 1;
     }
     function dmgOp(u, tgt, o) {
-      const targets = pick(u, tgt, o.sel || 'tgt'); if (!targets.length) return;
+      let targets = pick(u, tgt, o.sel || 'tgt'); if (!targets.length && !o.sub && /^(line|cone)/.test(o.sel || '') && u.aim) { const v = next(u); if (v) { u.aim = aimAt(u, v); targets = pick(u, v, o.sel); } } // nobody left where it was going: what is still to come goes to the next one
+      if (!targets.length) return;
       let base = o.ofHp ? u.maxHp * o.ofHp / 100 : o.ad ? u.ad * o.ad : NV(u, o.n); base *= o.mult || 1;
       if (o.kda3) base *= 1 + o.kda3 / 100 * kda3(u);
       if (o.beats) base += NV(u, 3) * (u.beats || 0);
@@ -833,7 +835,7 @@
             break; }
           case 'rays': { const a = T ? aimAt(u, T) : u.aim; if (!a) break; const base = Math.atan2(a.t.y - a.o.y, a.t.x - a.o.x); // bullets of a shotgun blast: each stops at the first enemy in its way
             fx('cone', u, { p: xy(a.o), q: xy(a.t), r: o.len + 0.3, deg: o.deg });
-            for (let i = 0; i < o.k; i++) { const g = base + (i / (o.k - 1) - 0.5) * 2 * o.deg / 57.2958; const v = inLine(u, null, o.len, LINE_W, { o: a.o, t: { x: a.o.x + Math.cos(g), y: a.o.y + Math.sin(g) } })[0] || (T && T.alive ? T : null); if (v) exec(u, o.ops, v, { free: true }); } break; }
+            for (let i = 0; i < o.k; i++) { const g = base + (i / (o.k - 1) - 0.5) * 2 * o.deg / 57.2958; const v = inLine(u, null, o.len, LINE_W, { o: a.o, t: { x: a.o.x + Math.cos(g), y: a.o.y + Math.sin(g) } })[0] || (T && T.alive ? T : foes(u).filter(e => !(e.untarg > t) && dist(e, u) <= o.len + 1).sort((x, y) => dist(x, T || u) - dist(y, T || u))[0]); if (v) exec(u, o.ops, v, { free: true }); } break; }
           case 'burst': { if (!T) break; const o0 = px(T), seen = new Set(), go = () => { for (let i = 0; i < o.k; i++) { const g = i / o.k * 6.2832 + 0.4, a = { o: o0, t: { x: o0.x + Math.cos(g), y: o0.y + Math.sin(g) } }; fx('bolt', u, { p: xy(o0), q: xy({ x: o0.x + Math.cos(g) * o.len, y: o0.y + Math.sin(g) * o.len }) }); inLine(u, null, o.len, 0.45 * Math.min(1, 6 / o.k), a).filter(v => v !== T && !seen.has(v)).forEach(v => { seen.add(v); exec(u, o.ops, v, { free: true }); }); } }; if (o.wait) later.push({ at: t + o.wait, u, ops: [{ op: 'call', f: go }], tgt: null, aim: u.aim }); else go(); break; }
           case 'drain': { const v0 = NV(u, o.n) / o.dur; const L = pick(u, T, o.sel); L.forEach(v => { fx('drain', u, { to: v.id, d: o.dur }); for (let k = 1; k <= o.dur; k++) later.push({ at: t + k, u, tgt: v, ops: [{ op: 'call', f: () => { if (!u.alive) return; if (!v.alive) { const w = foes(u).filter(e => !L.includes(e)).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (!w) return; L.push(w); v = w; fx('drain', u, { to: v.id, d: +(o.dur - k + 1).toFixed(2) }); } const x = Math.min(v0, v.maxHp - 1); hit(u, v, x, 'magic', true, k > 1); v.maxHp = Math.max(1, v.maxHp - x); v.hp = Math.min(v.hp, v.maxHp); u.maxHp += x; u.hp += x; } }] }); }); break; }
           case 'discs': { if (!T || !T.discs || T.discs.length < 5) break; const sum = TL.sum(T.discs); T.discs = []; fx('pile', u, { on: T.id, n: 0 }); const L = foes(u).filter(v => v !== T).sort((a, b) => dist(a, T) - dist(b, T)).slice(0, 4); fx('ring', u, { p: xy(T), r: 1.6 }); hit(u, T, sum * 0.45, 'magic', true); L.forEach(v => { fx('shot', u, { p: xy(T), to: v.id, d: 0.25 }); hit(u, v, sum * 0.4 / L.length, 'magic', true); }); break; }
@@ -867,8 +869,8 @@
           case 'sunder': pick(u, T, o.sel).forEach(v => { v.deb.sunder = Math.max(v.deb.sunder || 0, t + o.dur); }); break;
           case 'burn': pick(u, T, o.sel).forEach(v => { v.deb.burn = { until: t + o.dur, src: u, pct: 1 }; v.deb.wound = Math.max(v.deb.wound || 0, t + o.dur); }); break;
           case 'dot': { const tot = NV(u, o.n) * (o.mult || 1); pick(u, T, o.sel).forEach(v => { (v.dots = v.dots || []).push({ src: u, per: tot / o.dur, until: t + o.dur, type: u.defType }); if (o.viral) { if (v.viral !== u) fx('viral', u, { to: v.id }); v.viral = u; } }); break; }
-          case 'zone': { const C = o.at === 'self' ? u : o.at === 'tgt' ? T : null; if (C) fx('zone', u, { p: xy(C), r: o.rad + 0.4, d: o.dur || 30 }); else if (/^self/.test(o.sel)) fx('zone', u, { on: u.id, r: +o.sel[4] + 0.4, d: o.dur || 30 });
-            (u.zones = u.zones || []).push({ n: o.n, sel: o.sel, until: o.dur ? t + o.dur : 99, split: o.split, t: o.t, tgt: T, bonus: 0, mult: o.mult || 1, rad: o.rad, heal: o.heal, at: C ? { r: C.r, c: C.c } : null, capt: o.capt }); break; }
+          case 'zone': { const C = o.at === 'self' ? u : o.at === 'tgt' ? T : null; if (C) fx('zone', u, { p: xy(C), r: o.rad + 0.4, d: o.dur || 30, ...(o.go ? { z: u.zoneN = (u.zoneN || 0) + 1 } : {}) }); else if (/^self/.test(o.sel)) fx('zone', u, { on: u.id, r: +o.sel[4] + 0.4, d: o.dur || 30 });
+            (u.zones = u.zones || []).push({ n: o.n, sel: o.sel, until: o.dur ? t + o.dur : 99, split: o.split, t: o.t, tgt: T, bonus: 0, mult: o.mult || 1, rad: o.rad, heal: o.heal, at: C ? { r: C.r, c: C.c } : null, capt: o.capt, go: o.go && u.zoneN }); break; }
           case 'zoneUp': (u.zones || []).forEach(z => { z.bonus += NV(u, o.n); }); break;
           case 'next': if (o.as) temp(u, 'asB', o.as, 99); u.next = { k: o.k, ops: o.ops, as: o.as || 0 }; if (o.ready) { u.atkCd = 0; u.loose = true; } // Ashe looses the first flurry straight from the cast
             fx('haste', u, { d: 1.5 }); break;
@@ -900,7 +902,7 @@
           case 'tickUp': u.tickMult = 1 + o.pct / 100; break;
           case 'capt': pick(u, T, o.sel).forEach(v => { if (o.lessHp && v.maxHp >= u.maxHp) return; captivate(u, v, o.starDur && v.star < u.star ? o.starDur : o.dur); }); break;
           case 'ifFlag': exec(u, u[o.f] ? o.a : o.b, T); break;
-          case 'ballUp': if (u.ball) { u.ball.spd /= 1 + o.pct / 100; u.ball.mult *= 1 + o.pct / 100; } break;
+          case 'ballUp': if (u.ball) { if (u.star >= 3) { if (!u.ball.up) { u.ball.up = true; u.ball.beam = t + 1.3; u.ball.k = 0; fx('ballUp', u, {}); } } else { u.ball.v = Math.min(900, u.ball.v + 75); u.ball.mult *= 1 + o.pct / 100; } } break;
         }
       }
     }
@@ -932,7 +934,7 @@
       if (p.captOnHit) u.captOnHit = p.captOnHit;
       if (p.captEvery) u.captEvery = p.captEvery;
       if (p.captDebuffed) u.captDebuffed = true;
-      if (p.ball) u.ball = { r: u.r, c: u.c, n: p.ball.n, cd: 0.5, spd: p.ball.spd || 0.75, mult: 1, tgt: null };
+      if (p.ball) { const p0 = px(u), d = u.side === 'P' ? -1 : 1; u.ball = { x: p0.x, y: p0.y, hx: 0, hy: d, n: p.ball.n, wait: 0.35, v: 250, mult: 1, tgt: null }; }
       if (p.start) exec(u, p.start, pickTarget(u));
     }
 
@@ -998,6 +1000,24 @@
         heal(u, u.lane.heal);
       }
     }
+    /* Nunu & Willump push the disco ball along in front of them and never strike themselves (BV1xpmoz6EQo 1405-1413, BV1vgUYzsEg1 1369-1370): off slowly, then faster and faster (client: 250 to 900 units a second,
+       +75 per cast; the gain of 130 a second is read off that fight), through everybody and round again in a curve. Whoever the ball touches is hit once a second.
+       At three stars the first cast throws it into the air: a beam of 2000 about every third of a second (duel; one enemy after the other is a model, the duel has only one) */
+    function roll(u) {
+      const b = u.ball, here = px(u); if (Math.hypot(here.x - b.x, here.y - b.y) > 0.75) { b.x = here.x; b.y = here.y; } // pulled or pushed
+      if ((b.wait -= DT) > 0) return; b.v = Math.min(900, b.v + 130 * DT); const L = foes(u).filter(v => !(v.untarg > t)), far = v => { const q = px(v); return Math.hypot(q.x - b.x, q.y - b.y); };
+      if (!b.tgt || !b.tgt.alive || b.tgt.st.ballCd > t) b.tgt = L.filter(v => !(v.st.ballCd > t + 0.4)).sort((x, y) => far(x) - far(y))[0] || null;
+      const to = b.tgt ? px(b.tgt) : b.x < 0.3 || b.x > 6.2 || b.y < 0.3 || b.y > 5.76 ? { x: 3.25, y: 3.031 } : null;
+      if (to) { const w = Math.atan2(to.y - b.y, to.x - b.x), a = Math.atan2(b.hy, b.hx); let d = w - a; d = Math.atan2(Math.sin(d), Math.cos(d)); const n = a + Math.sign(d) * Math.min(Math.abs(d), 4.4 * DT); b.hx = Math.cos(n); b.hy = Math.sin(n); }
+      const go = b.v / 212 * DT; b.x = Math.max(0, Math.min(6.5, b.x + b.hx * go)); b.y = Math.max(0, Math.min(6.062, b.y + b.hy * go));
+      u.r = Math.max(0, Math.min(7, Math.round(b.y / 0.8660254))); u.c = Math.max(0, Math.min(6, Math.round(b.x - (u.r & 1 ? 0.5 : 0))));
+      const cx = b.x + b.hx * 0.7, cy = b.y + b.hy * 0.7, R = 0.35 + 0.45 * Math.min(2.6, b.mult);
+      L.forEach(v => { const q = px(v); if (v.st.ballCd > t || Math.min(Math.hypot(q.x - cx, q.y - cy), Math.hypot(q.x - b.x, q.y - b.y)) > R) return; v.st.ballCd = t + 1; hit(u, v, NV(u, b.n) * b.mult, 'magic', true); });
+    }
+    const wander = () => all.forEach(u => (u.zones || []).forEach(z => { // Draven's vortex: its target is dead and nobody else stands in it
+      if (!z.go || z.until < t || t < (z.busy || 0) || z.tgt?.alive || foes(u).some(e => dist(e, z.at) <= z.rad)) return; const v = foes(u).filter(e => !(e.untarg > t)).sort((a, b) => dist(a, z.at) - dist(b, z.at))[0]; if (!v) return;
+      const d = +Math.max(0.2, dist(v, z.at) / 6).toFixed(2); z.busy = t + d; z.tgt = v; z.at = { r: v.r, c: v.c }; fx('zoneGo', u, { z: z.go, q: xy(v), d }); }));
+    const beams = () => all.forEach(u => { const b = u.ball; if (!u.alive || !b?.up || t < b.beam) return; b.beam = t + 1 / 3; const L = foes(u).sort((x, y) => dist(u, x) - dist(u, y)), v = L[b.k++ % L.length]; if (v) { hit(u, v, 2000 * u.ap / 100, 'magic', true); } });
     function attack(u) {
       if (hasIt(u, 'fishbones')) { const L = foes(u).filter(v => dist(u, v) <= u.range && !(v.untarg > t)); if (L.length) u.target = TL.pick(L); }
       const tg = u.target; let more = 0; /* an attack changed by an ability or a passive */ u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
@@ -1228,13 +1248,6 @@
       ['P', 'E'].forEach(S => { const X = SIDE[S]; if (!X.ionic || X.ionic.tier < 3 || t + 1e-6 < 1.5 * ((X.ionic.waves || 0) + 1)) return; // 10 Ionic Spark: a wave of fans every 1.5 s for 700 magic damage past half the Magic Resist (patch 19.2). It "ramps up over combat": +10 % a wave is a model
         const w = X.ionic.waves = (X.ionic.waves || 0) + 1, by = X.units.find(u => u.alive && u.isT(X.ionic.name)) || X.units.find(u => u.alive); if (!by) return; if (rec) ev.push(['x', 'fans', S]);
         foes(by).forEach(v => { const mr = Math.max(0, v.mr || 0); hit(by, v, 700 * (1 + .1 * (w - 1)) * (100 + mr) / (100 + mr / 2), 'magic', true, true); }); });
-      all.forEach(u => { // Nunu & Willump: the disco ball slowly rolls into enemies, hitting every enemy it passes through (speed/size: model)
-        if (!u.alive || !u.ball) return; const b = u.ball; b.cd -= DT; if (b.cd > 0) return; b.cd = b.spd;
-        if (!b.tgt || !b.tgt.alive) b.tgt = foes(u).filter(v => !(v.st.ballCd > t + 0.5)).sort((x, y) => dist(b, x) - dist(b, y))[0] || foes(u)[0]; if (!b.tgt) return;
-        if (dist(b, b.tgt) > 0) { const nb = nbrs(b.r, b.c).sort((x, y) => dist({ r: x[0], c: x[1] }, b.tgt) - dist({ r: y[0], c: y[1] }, b.tgt))[0]; if (nb) { b.r = nb[0]; b.c = nb[1]; fx('roll', u, { q: xy(b), d: b.spd, m: b.mult }); } }
-        foes(u).filter(v => dist(v, b) === 0 && !(v.st.ballCd > t)).forEach(v => { v.st.ballCd = t + 1; hit(u, v, NV(u, b.n) * b.mult, 'magic', true); });
-        if (dist(b, b.tgt) === 0) b.tgt = null;
-      });
       all.forEach(u => {
         if (u.timed && u.alive) u.timed.forEach(b => { if (!b.on && t >= b.after) { b.on = true; addFx(u, b.fx); } });
         u.shields = u.shields.filter(s => s.until > t && s.v > 0.5); u.shields.forEach(s => { if (s.decay) s.v = Math.min(s.v, s.v0 * (s.until - t) / s.decay); });
@@ -1244,7 +1257,7 @@
           if (x.decay) { const nv = x.v * (x.until - t) / x.dur; u[x.key] += nv - x.cur; x.cur = nv; if (x.key === 'asB') setAs(u); } return true; });
       });
       ['P', 'E'].forEach(S => { const g = SIDE[S].gust; if (!g || t > g.until + DT) return; const y = g.y + g.dir * g.v * t; foes(g.u).forEach(v => { const q = px(v); if (g.met.has(v) || Math.abs(q.x - g.x) > 0.8 || (y - q.y) * g.dir < -0.45 || (y - q.y) * g.dir > 0.9) return; g.met.add(v); if (!unstoppable(v)) { v.stun = Math.max(v.stun, g.dur); if (rec) ev.push(['s', v.id, g.dur, 1]); zap(g.u, v); } }); }); // Janna's tornado
-      breakOff(); turnOver(); runLater(); breakOff(); turnOver();
+      beams(); wander(); breakOff(); turnOver(); runLater(); breakOff(); turnOver();
       const order = shuffle(all.filter(u => u.alive)); // Fisher-Yates: sort() with a random comparator is not reproducible across JIT tiers (breaks seeded multiplayer replays)
       for (const u of order) {
         if (!u.alive) continue;
@@ -1252,6 +1265,7 @@
         if (u.stun > 0) { if (unstoppable(u)) u.stun = 0; else { u.stun -= DT; continue; } }
         if (u.castLock > 0) { u.castLock -= DT; u.atkCd -= DT; if (u.castLock <= 1e-9 && u.loose) { u.loose = false; u.atkCd = 0; } else if (u.castLock <= 1e-9) u.atkCd = Math.max(u.atkCd, 0.3 / Math.max(0.2, Math.min(5, u.as))); continue; }
         if (!foes(u).length) break;
+        if (rolls(u)) { if (u.maxMana && u.mana >= u.maxMana) { cast(u); if (rolls(u)) u.castLock = 0; else continue; } roll(u); continue; }
         if (u.stand) continue; // a Training Dummy, a statue
         if (!u.target || !u.target.alive || u.target.untarg > t) { const prev = u.target; u.target = pickTarget(u); u.chase = 0; if (u.hookshot && prev && !prev.alive && u.target) { const from = xy(u); moveTo(u, u.target); fx('dash', u, { p: from, q: xy(u) }); exec(u, u.hookshot, u.target); } else if (u.dashNew && prev && u.target && dist(u, u.target) > u.range) { const from = xy(u); moveTo(u, u.target); fx('dash', u, { p: from, q: xy(u) }); } } // Camille: "When the target dies, hookshot to the next one"
         if (!u.target) continue;
@@ -1301,7 +1315,7 @@
     const sw = x => (x === 'P' ? 'E' : x === 'E' ? 'P' : x);
     const over = l => (l || []).map(h => ({ ...h, side: sw(h.side), r: 7 - h.r, c: 6 - h.c })); // Beach Pop's instruments and the Manager's hexes turn with their owner
     return { ...res, insts: over(res.insts), spots: over(res.spots), winner: sw(res.winner), survivors: { P: res.survivors.E, E: res.survivors.P }, units: res.units.map(u => ({ ...u, side: sw(u.side) })), stats: res.stats ? { P: res.stats.E, E: res.stats.P } : undefined,
-      frames: res.frames.map(f => ({ ...f, u: f.u.map(([id, r, c, ...rest]) => [id, 7 - r, 6 - c, ...rest]), e: (f.e || []).map(turn), ...(f.b ? { b: f.b.map(([id, r, c]) => [id, 7 - r, 6 - c]) } : {}) })) };
+      frames: res.frames.map(f => ({ ...f, u: f.u.map(([id, r, c, ...rest]) => [id, 7 - r, 6 - c, ...rest]), e: (f.e || []).map(turn), ...(f.b ? { b: f.b.map(([id, x, y, hx, hy, m]) => [id, +(6.5 - x).toFixed(3), +(6.0621778 - y).toFixed(3), -hx, -hy, m]) } : {}) })) };
   }
 
   /* ---------- playback (in-game style arena) ---------- */

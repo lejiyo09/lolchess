@@ -24,30 +24,21 @@
     return `<div class="mc-u" title="${TL.esc(TL.data.name(c) + ' · ' + c.traits.map(TL.data.tn).join(', ') + (u.role ? '\n역할: ' + ({ carry: '캐리', tank: '탱커', fighter: '전사' }[u.role] || u.role) : '') + (u.threeStarRate != null ? '\n3성 비율 ' + pct(u.threeStarRate) : ''))}">${u.star3 ? TL.ui.stars(3) : ''}${TL.ui.champ(c)}${u.priority ? `<span class="prio" title="아이템 우선순위">${u.priority}</span>` : ''}<span class="uitems">${u.items.map(i => TL.ui.item(i)).join('')}</span><span class="un">${TL.esc(TL.data.name(c))}</span></div>`;
   }
   function delta(d, invert) { if (d == null) return ''; const good = invert ? d < 0 : d > 0; return `<span class="${good ? 'delta-good' : 'delta-bad'}">${d > 0 ? '+' : ''}${d.toFixed(2)}</span>`; }
-  /* stats decks (tft.ninja) carry no hex positions → borrow them from the most similar Blitz tier deck, role-based for the rest */
-  function borrowPositions(ids) {
-    const T = TL.data.tierDecks(); const set = new Set(ids); let best = null;
-    (T ? T.decks : []).forEach(d => { const boards = [d.final, ...Object.values(d.levels).map(l => l.board)];
-      boards.forEach(b => { const hit = b.filter(x => set.has(x.champ)).length; const score = hit * 10 - Math.abs(b.length - ids.length); if (hit && (!best || score > best.score)) best = { d, b, hit, score }; }); });
-    const used = new Set(); const pos = {};
-    if (best) best.b.forEach(x => { if (set.has(x.champ) && pos[x.champ] == null && !used.has(x.pos)) { pos[x.champ] = x.pos; used.add(x.pos); } });
-    const rest = placeUnits(ids.filter(id => pos[id] == null).map(id => ({ champ: id, items: [] })), used);
-    rest.forEach(u => { if (u.pos != null) pos[u.champ] = u.pos; });
-    return { pos, src: best ? { title: deckTitle(best.d), hit: best.hit } : null };
-  }
+  /* neither the stats decks nor the guides carry hexes: they come from the counts of real games (js/place.js) */
+  const borrowPositions = ids => ({ pos: TL.place.board(ids) });
   function shapeBoard(c) {
     const k = shapeSel[c.slug] ?? (c.boardShapes.length ? c.boardShapes.length - 1 : 'full');
     const ids = k === 'full' ? c.units.map(u => u.champ) : (c.boardShapes[k]?.units || []);
-    const { pos, src } = borrowPositions(ids); const it = Object.fromEntries(c.units.map(u => [u.champ, u]));
+    const { pos } = borrowPositions(ids); const it = Object.fromEntries(c.units.map(u => [u.champ, u]));
     const units = ids.filter(id => pos[id] != null).map((id, i) => ({ id: 'ms' + i, champ: id, pos: pos[id], star: it[id]?.star3 ? 3 : 2, items: (it[id]?.items || []).filter(x => TL.data.item(x)) }));
-    return { k, units, src, n: ids.length };
+    return { k, units, n: ids.length };
   }
   function shapeHTML(c) {
     const sb = shapeBoard(c);
     return `<h4>레벨별 배치 <span class="tiny">(인원 수 = 레벨, 참고용)</span></h4>
       <div class="td-tabs">${c.boardShapes.map((b, i) => `<button class="xs ${sb.k === i ? 'gold' : ''}" data-shape="${TL.esc(c.slug)}|${i}" title="평균 ${b.avp ?? '-'}등 · ${pct(b.share)}">${b.count}명</button>`).join('')}<button class="xs ${sb.k === 'full' ? 'gold' : ''}" data-shape="${TL.esc(c.slug)}|full">덱 전체</button></div>
       <div class="board td-board" data-msboard="${TL.esc(c.slug)}"></div>
-      <div class="tiny" style="margin-top:4px">${sb.src ? `위치: 현재 패치 티어덱 "<b>${TL.esc(sb.src.title)}</b>"의 가이드 배치 예시에서 ${sb.src.hit}/${sb.n}명 참고` : '비슷한 현재 패치 티어덱 없음'}${sb.src && sb.src.hit < sb.n ? ' · 나머지는 역할 기반 자동 배치' : ''} · 원본 통계는 실제 칸 좌표를 제공하지 않아 가이드 예시와 역할 기반 자동 배치를 사용 · 위쪽 줄 = 최전방</div>
+      <div class="tiny" style="margin-top:4px">위치: 실제 경기의 칸별 배치 횟수 (MetaTFT 19.2b) · 원본 통계는 실제 칸 좌표를 제공하지 않아 가이드 예시와 역할 기반 자동 배치를 사용 · 위쪽 줄 = 최전방</div>
       <div class="row" style="margin-top:6px"><button class="sm gold" data-shapeload="${TL.esc(c.slug)}">이 배치로 팀 빌더에 불러오기</button>${TL.planner.chipHTML(sb.units.map(u => u.champ), (sb.k === 'full' ? '덱 전체' : sb.n + '명') + ' 팀 코드')}</div>`;
   }
   function detailHTML(c) {
@@ -125,7 +116,8 @@
     const b = key === 'final' ? d.final : key === 'early' ? d.early?.board : d.levels[key]?.board; if (!b) return [];
     const star = Object.fromEntries(d.units.map(u => [u.champ, u.star])), its = Object.fromEntries(d.units.map(u => [u.champ, u.items]));
     const lv = key === 'final' ? 9 : key === 'early' ? 4 : +key;
-    return b.map((x, i) => ({ id: 'td' + i, champ: x.champ, pos: x.pos, star: lv >= 7 ? (star[x.champ] || 2) : Math.min(2, star[x.champ] || 2), items: (x.items || (lv >= 6 ? its[x.champ] : []) || []).filter(z => z !== 'any-emblem' && TL.data.item(z)) }));
+    const at = TL.place.board(b.map(x => x.champ));
+    return b.map((x, i) => ({ id: 'td' + i, champ: x.champ, pos: at[x.champ] ?? x.pos, star: lv >= 7 ? (star[x.champ] || 2) : Math.min(2, star[x.champ] || 2), items: (x.items || (lv >= 6 ? its[x.champ] : []) || []).filter(z => z !== 'any-emblem' && TL.data.item(z)) }));
   }
   function levelKeys(d) { return [...(d.early?.board?.length ? ['early'] : []), ...Object.keys(d.levels).sort((a, b) => a - b), 'final']; }
   function tdDetail(d) {
@@ -139,7 +131,7 @@
       <div class="td-board-col">
         <div class="td-tabs">${keys.map(k => `<button class="xs ${k === cur ? 'gold' : ''}" data-tdlv="${TL.esc(d.id)}|${k}">${lab(k)}</button>`).join('')}</div>
         <div class="board td-board" data-tdboard="${TL.esc(d.id)}|${cur}"></div>
-        <div class="tiny" style="margin-top:4px">${d.boardSource === 'generated-guide' ? `${lab(cur)} 추천 전환 예시 · 역할 기반 배치(실제 매치 좌표 통계 아님)` : L ? `${lab(cur)} 추천 배치 · ${L.games != null ? L.games.toLocaleString() + '판' : '표본 수 비공개'}${L.avgPlace != null ? ' · 평균 ' + L.avgPlace + '등' : ''}` : '최종 보드(완성형) · 아이템 = 유닛별 추천'} · 위쪽 줄 = 최전방</div>
+        <div class="tiny" style="margin-top:4px">${d.boardSource === 'generated-guide' ? `${lab(cur)} 추천 전환 예시 · 칸은 실제 경기의 배치 횟수 기준 (MetaTFT 19.2b)` : L ? `${lab(cur)} 추천 배치 · ${L.games != null ? L.games.toLocaleString() + '판' : '표본 수 비공개'}${L.avgPlace != null ? ' · 평균 ' + L.avgPlace + '등' : ''}` : '최종 보드(완성형) · 아이템 = 유닛별 추천'} · 위쪽 줄 = 최전방</div>
         ${L?.alts?.length ? `<div class="tiny dim">대안: ${L.alts.map(a => a.units.map(nm).join('·') + ` (${a.avgPlace}등)`).join(' / ')}</div>` : ''}
         <div class="row" style="margin-top:6px"><button class="sm gold" data-tdload="${TL.esc(d.id)}|${cur}">이 배치로 팀 빌더에 불러오기</button>${TL.planner.chipHTML(boardUnits(d, cur).map(u => u.champ), lab(cur) + ' 팀 코드')}</div>
         <h4>운영</h4>

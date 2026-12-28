@@ -53,7 +53,7 @@
       const at0 = view.spot(0, 0), atX = view.spot(0, 1), atY = view.spot(2, 0), onto = ([x, y]) => [0, 1].map(i => at0[i] + (atX[i] - at0[i]) * x + (atY[i] - at0[i]) / 1.7320508 * y); // a point given in hexes
       const shades = l => l.map(e => e[0] === 'v' && e[1] === 'line' && e[3].rim ? [e[0], e[1], e[2], { ...e[3], p: onto(e[3].p), q: onto(e[3].q) }] : e[0] === 'v' && e[1] === 'finale' ? [e[0], e[1], e[2], { ...e[3], pts: e[3].pts.map(onto) }] : e[0] === 'v' && e[1] === 'rim' ? [e[0], e[1], e[2], { ...e[3], pts: e[3].pts.map(onto), q: onto(e[3].q) }] : e);
       const forms = new Map(), gone = new Set(); // what a fighter has turned into; who had fallen before the models were opened
-      const conv = f => f.u.filter(x => x[6] || !gone.has(x[0])).map(([id, r, c, , sh, , al]) => [id, ...view.spot(r, c), al, sh]);
+      const conv = f => f.u.filter(x => x[6] || !gone.has(x[0])).map(([id, r, c, , sh, , al]) => { const b = f.b?.find(x => x[0] === id); return b ? [id, ...view.spotOn(b[1], b[2]), al, sh, b[5]] : [id, ...view.spot(r, c), al, sh]; }); // 1: rolls its disco ball
       const lit = new Map(), stars = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
         const left = (lit.get(id) || 0) - performance.now(); if (left > 0) stage?.glow(id, left); else lit.delete(id);

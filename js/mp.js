@@ -27,8 +27,11 @@
   TL.bgEvery = bgEvery;
   function emit(ev, data) { listeners.forEach(f => { try { f(ev, data); } catch (e) { console.error(e); } }); }
   /* messages from the "room server" (relay or the host's browser) — same protocol for both transports */
+  /* Two versions of the app work a round out differently (another carousel, another fight): only the same one may play together */
+  const vers = (host, mine) => `앱 버전이 서로 달라 함께할 수 없어 (방장 ${host || '옛 버전'} · 참가자 ${mine || '옛 버전'}). 둘 다 새로고침해서 같은 버전으로 맞춰 줘.`;
   function handle(m) {
-    if (m.t === 'welcome') { M.id = m.id; M.host = m.host; M.room = m.room; M.status = 'lobby'; emit('status'); }
+    if (m.t === 'welcome' && m.ver !== TL.APP_VERSION && !M.id) { disconnect(true); M.err = vers(m.ver, TL.APP_VERSION); emit('status'); }
+    else if (m.t === 'welcome') { M.id = m.id; M.host = m.host; M.room = m.room; M.status = 'lobby'; emit('status'); }
     else if (m.t === 'roster') { M.members = m.members; M.host = m.host; emit('roster'); emit('status'); }
     else if (m.t === 'error') { M.err = m.msg; emit('status'); }
     else if (m.t === 'msg') emit('msg', { from: m.from, data: m.data });
@@ -51,7 +54,7 @@
   function p2pHost(room, name) {
     if (!window.Peer) return needPeer(() => p2pHost(room, name));
     const peer = new window.Peer(PREFIX + room, peerOpts()); P.peer = peer;
-    peer.on('open', id => { if (P.members.has(id)) return; /* broker re-open after reconnect */ const me = { id, name, tac: TL.tactician.mine(), send: handle, self: true }; P.members = new Map([[id, me]]); M.started = false; handle({ t: 'welcome', id, host: id, room }); hostRoster();
+    peer.on('open', id => { if (P.members.has(id)) return; /* broker re-open after reconnect */ const me = { id, name, tac: TL.tactician.mine(), send: handle, self: true }; P.members = new Map([[id, me]]); M.started = false; handle({ t: 'welcome', ver: TL.APP_VERSION, id, host: id, room }); hostRoster();
       startHb(() => { const now = Date.now(); P.members.forEach(m => { if (m.self) return;
         if (m.away) { if (now - m.away > AWAY_MAX) hostLeave(m.id); return; }
         if (now - m.seen > DEAD) { const c = m.conn; hostAway(m.id, c); try { c && c.close(); } catch {} return; }
@@ -77,12 +80,13 @@
       if (old) { // rejoin after a drop: same peer id → same seat; deliver what was missed while away
         if (old.conn && old.conn !== conn) try { old.conn.close(); } catch {}
         old.conn = conn; old.away = 0; old.seen = Date.now(); old.send = x => { try { conn.send(x); } catch {} };
-        conn.send({ t: 'welcome', id: conn.peer, host: M.id, room: M.room }); const q = old.outq || []; old.outq = []; q.forEach(x => old.send(x)); return hostRoster();
+        conn.send({ t: 'welcome', ver: TL.APP_VERSION, id: conn.peer, host: M.id, room: M.room }); const q = old.outq || []; old.outq = []; q.forEach(x => old.send(x)); return hostRoster();
       }
+      if (m.ver !== TL.APP_VERSION) { conn.send({ t: 'error', msg: vers(TL.APP_VERSION, m.ver) }); return setTimeout(() => conn.close(), 300); }
       if (M.started) { conn.send({ t: 'error', msg: '이미 시작한 게임이야.' }); return setTimeout(() => conn.close(), 300); }
       if (P.members.size >= 8) { conn.send({ t: 'error', msg: '방이 가득 찼어 (8명).' }); return setTimeout(() => conn.close(), 300); }
       P.members.set(conn.peer, { id: conn.peer, name: String(m.name || '').trim().slice(0, 16) || '플레이어', tac: tacOf(m.tac), send: x => { try { conn.send(x); } catch {} }, conn, seen: Date.now() });
-      conn.send({ t: 'welcome', id: conn.peer, host: M.id, room: M.room }); return hostRoster();
+      conn.send({ t: 'welcome', ver: TL.APP_VERSION, id: conn.peer, host: M.id, room: M.room }); return hostRoster();
     }
     if (m.t === 'send' && P.members.has(conn.peer)) route(conn.peer, m.to, m.data);
   }
@@ -106,7 +110,7 @@
     const dial = () => { // one data channel to the host (first join or a rejoin with the same peer id → same seat)
       if (P.peer !== peer || peer.destroyed) return;
       const conn = peer.connect(PREFIX + room, { reliable: true, serialization: 'json' }); P.conn = conn;
-      conn.on('open', () => { if (P.conn !== conn) return; const re = opened; opened = true; clearTimeout(fail); P.seen = Date.now(); conn.send({ t: 'join', room, name, tac: TL.tactician.mine(), rejoin: re });
+      conn.on('open', () => { if (P.conn !== conn) return; const re = opened; opened = true; clearTimeout(fail); P.seen = Date.now(); conn.send({ t: 'join', ver: TL.APP_VERSION, room, name, tac: TL.tactician.mine(), rejoin: re });
         if (P.rc) { clearInterval(P.rc.timer); P.rc = null; M.status = M.id ? 'lobby' : M.status; M.err = ''; const q = P.outq; P.outq = []; q.forEach(x => { try { conn.send(x); } catch {} }); emit('status'); } });
       conn.on('data', m => { if (P.conn !== conn) return; P.seen = Date.now();
         if (m && m.t === 'bye') { P.conn = null; if (P.rc) { clearInterval(P.rc.timer); P.rc = null; } try { conn.close(); } catch {} M.err = ''; return lost('호스트가 방을 닫았어.'); }
@@ -138,7 +142,7 @@
     set().mpUrl = url; TL.save();
     let ws; try { ws = new WebSocket(url); } catch (e) { M.status = 'off'; M.err = '연결 실패: ' + e.message; return emit('status'); }
     M.ws = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', room, name, tac: TL.tactician.mine() }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', ver: TL.APP_VERSION, room, name, tac: TL.tactician.mine() }));
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch { return; } handle(m); };
     ws.onclose = () => { if (M.ws !== ws) return; M.ws = null; lost(); };
     ws.onerror = () => { M.err = '서버에 연결할 수 없어 (' + url + ')'; };

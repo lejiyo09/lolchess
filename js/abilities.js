@@ -22,7 +22,7 @@
 'use strict';
 (function (TL) {
   const D = (n, sel = 'tgt', o = {}) => ({ op: 'dmg', n, sel, ...o });
-  const VORTEX = { op: 'zone', n: 1, dur: 3, split: true, t: 'p', at: 'tgt', rad: 1 };
+  const VORTEX = { op: 'zone', n: 1, dur: 3, split: true, t: 'p', at: 'tgt', rad: 1, go: true }; // go: whoever it turned under has died: the record itself travels on to the next enemy
   // Helpers. shot: projectiles that fly to their enemy (k of them, `gap` seconds apart); times: strikes one after another; at: something that happens a moment later
   const shot = (ops, o = {}) => ({ op: 'shot', ops, ...o }), times = (k, gap, ops, o = {}) => ({ op: 'times', k, gap, ops, ...o }), at = (dur, ops, free) => ({ op: 'delay', dur, ops, free });
   const P = { t: 'p' }, heal = n => ({ op: 'heal', n }), shield = (n, dur = 4) => ({ op: 'shield', n, dur }), stun = (sel, dur, up) => ({ op: 'stun', sel, dur, up }), dash = to => ({ op: 'dash', to }), capt = (sel, dur, o = {}) => ({ op: 'capt', sel, dur, ...o });
