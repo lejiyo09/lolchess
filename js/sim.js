@@ -2552,7 +2552,7 @@
   /* ---------- the others as they are at this moment (multiplayer) ----------
      live: what stands on a player's field, sent whenever it has changed; the host sends the AI seats'. tac: where a tactician is and where it walks to. bout: a PvE fight, to be played out
      again by whoever looks. None of it decides anything: fights and Health stay with the host. All of it is "vol": thrown away while a connection is down, sent whole after a rejoin. */
-  let told = {}, tellT = 0, tacTold = '', tacs = {}, duels = null, solos = {}, later = null, laterT = 0, drawT = 0;
+  let told = {}, tellT = 0, tacTold = '', tacs = {}, duels = null, solos = {}, later = null, laterT = 0, drawT = 0, drawAt = 0;
   function clearLive() { told = {}; tacTold = ''; tacs = {}; duels = null; solos = {}; later = null; clearTimeout(laterT); }
   const thin = u => u && u.champ ? { id: u.id, champ: u.champ, star: u.star || 1, items: (u.items || []).slice(), ...(u.pos == null ? {} : { pos: u.pos }), ...(u.bias ? { bias: true } : {}) } : null;
   const nine = l => Array.from({ length: 9 }, (_, i) => thin(l[i]));
@@ -2566,16 +2566,16 @@
     }, 120);
   }
   const ownerOf = (seat, from) => { const s = S(), x = s.mp.seats.find(y => y.seat === seat); return x && seat !== s.mp.seat && from === (x.kind === 'human' ? x.pid : s.mp.hostPid) ? s.bots.find(b => b.seat === seat) : null; };
-  const redraw = () => { if (!drawT) drawT = setTimeout(() => { drawT = 0; if (!S() || TL.current !== 'sim') return; if (TL.ingame.dragging()) return redraw(); render(); }, 50); };
+  const redraw = (ms = 50) => { const at = performance.now() + ms; if (drawT && drawAt <= at) return; /* the sooner one stands */ clearTimeout(drawT); drawAt = at; drawT = setTimeout(() => { drawT = 0; if (!S() || TL.current !== 'sim') return; if (TL.ingame.dragging()) return redraw(); render(); }, 50); };
   function onLive(m, from) {
-    const s = S(); let show = false;
+    const s = S(); let show = false, list = false;
     (m.seats || []).forEach(x => {
       const b = ownerOf(x.seat, from); if (!b?.mirror || !b.alive || !Array.isArray(x.board) || !Array.isArray(x.bench)) return; const was = [b.hp, b.level, b.streak].join();
       b.live = { board: x.board, bench: x.bench, anvils: x.anvils || [], objs: x.objs || [], items: x.items || [], cons: x.cons || [] }; b.level = x.level; b.gold = x.gold; b.augs = x.augs || []; mpHeld(x.seat, x.held || {});
       if (!(s.phase === 'combat' && s.pendingBattle?.kind === 'pvp') && !later) { b.hp = x.hp; b.streak = x.streak; } // not before the fight is over here, too
-      show ||= was !== [b.hp, b.level, b.streak].join() || s.bots[scoutTarget] === b || s.phase === 'combat' && s.bots[s.pendingBattle?.opp] === b;
+      list ||= was !== [b.hp, b.level, b.streak].join(); show ||= s.bots[scoutTarget] === b || s.phase === 'combat' && s.bots[s.pendingBattle?.opp] === b;
     });
-    if (show) redraw();
+    if (show) redraw(); else if (list) redraw(400); // only the list of players: the seats' news of the next moments go into the same redraw
   }
   function lateSeats() { clearTimeout(laterT); const m = later; later = null; if (m && mpOn()) { mpApplySeats(m); TL.save(); redraw(); } }
   /* A PvE fight of one's own, for whoever comes to look */

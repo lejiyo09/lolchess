@@ -19,15 +19,17 @@ window.TL = window.TL || {};
   {
     const NAMES = ['id', 'data-r', 'data-uid', 'data-pos', 'data-slot', 'data-buy', 'data-scout', 'data-item', 'data-cons', 'data-trait', 'data-aug', 'data-mon', 'data-tac', 'src'], HANDLERS = ['onclick', 'oncontextmenu', 'ondragstart', 'ondragover', 'ondragleave', 'ondrop', 'onkeydown', 'oninput', 'onpointerenter', 'onpointerleave', 'onscroll', 'ontoggle'];
     const OWN = '.ig-home,#sBoard,#sBench,.ig-golds,.ig-count,.ig-orbs,.ig-tacs,#sSel,#sMeter,#rTimer,.combat-panel', FORM = ['INPUT', 'SELECT', 'TEXTAREA'], MARKS = ['is3d', 'item-in', 'item-wait', 'unit-in'], VARS = ['--head', '--in']; // OWN: filled by somebody else; MARKS, VARS: put on afterwards
-    const stamp = n => { if (n.nodeType !== 1) return n.nodeType; let k = n.tagName; for (const a of NAMES) { const v = n.getAttribute(a); if (v != null) k += '|' + v; } if (n.classList.contains('sc')) k += n.title + n.className; else if (k === n.tagName) k += '.' + (n.classList[0] || ''); n._k = k; n._a = n.tagName === 'IMG' && n.className; for (const c of n.childNodes) if (c.nodeType === 1) stamp(c); return k; };
+    const ORDER = new Map(NAMES.map((n, i) => [n, i])), marked = v => VARS.some(x => v.includes(x));
+    const stamp = n => { if (n.nodeType !== 1) return n.nodeType; let k = n.tagName; const l = n.attributes; let got = null; for (let i = 0; i < l.length; i++) { const at = ORDER.get(l[i].name); if (at !== undefined) (got ||= [])[at] = '|' + l[i].value; } if (got) k += got.join(''); /* in the order of NAMES */ if (n.classList.contains('sc')) k += n.title + n.className; else if (k === n.tagName) k += '.' + (n.classList[0] || ''); n._k = k; n._a = n.tagName === 'IMG' && n.className; for (const c of n.childNodes) if (c.nodeType === 1) stamp(c); return k; };
     const keyOf = n => n.nodeType === 1 ? n._k : n.nodeType;
     const attrs = (a, b) => {
       if (a.tagName === 'IMG' && a._a === b._a) return; // the same picture; it may have fallen back to another one
-      for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== 'style' && name !== 'class') a.removeAttribute(name);
-      for (const { name, value } of b.attributes) if (name !== 'style' && name !== 'class' && a.getAttribute(name) !== value) a.setAttribute(name, value);
-      const cls = [b.getAttribute('class') || '', ...MARKS.filter(c => a.classList.contains(c))].join(' ').trim(); if ((a.getAttribute('class') || '') !== cls) a.setAttribute('class', cls);
+      const la = a.attributes, lb = b.attributes; // plain loops: this runs for every element of the page at every redraw
+      for (let i = la.length; i--;) { const n = la[i].name; if (n !== 'style' && n !== 'class' && !b.hasAttribute(n)) a.removeAttribute(n); }
+      for (let i = 0; i < lb.length; i++) { const { name: n, value: v } = lb[i]; if (n !== 'style' && n !== 'class' && a.getAttribute(n) !== v) a.setAttribute(n, v); }
+      const had = a.getAttribute('class') || '', now = b.getAttribute('class') || ''; if (had !== now) { const cls = [now, ...MARKS.filter(c => a.classList.contains(c))].join(' ').trim(); if (had !== cls) a.setAttribute('class', cls); }
       if (a.id === 'rBar' || a.classList.contains('ig')) return; // sized by the clock and by the window
-      const css = (b.getAttribute('style') || '') + VARS.map(v => { const x = a.style?.getPropertyValue(v); return x ? `;${v}:${x}` : ''; }).join(''); if (a._css !== css || a.getAttribute('style') !== a._live) { css ? a.setAttribute('style', css) : a.removeAttribute('style'); a._css = css; a._live = a.getAttribute('style'); }
+      const live = a.getAttribute('style'), css = (b.getAttribute('style') || '') + (live && marked(live) ? VARS.map(v => { const x = a.style?.getPropertyValue(v); return x ? `;${v}:${x}` : ''; }).join('') : ''); if ((a._css ?? '') !== css || live !== (a._live ?? null)) { css ? a.setAttribute('style', css) : a.removeAttribute('style'); a._css = css; a._live = a.getAttribute('style'); }
     };
     const sync = (a, b) => {
       if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }

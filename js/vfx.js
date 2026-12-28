@@ -84,16 +84,27 @@
     q.a=clamp(q.a,0.,1.);gl_FragColor=vec4(q.rgb*q.a,add>0.?0.:q.a);}`;
   // Painters are kept from one fight to the next, with the pictures they have sent to the graphics card
   const spare = {}, HIDE = 'hidden';
+  const size = (field, view) => { const W = view.crop.w, wide = (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W, k = Math.min(1, Math.max(.5, wide / W)); return [Math.round(W * k), Math.round(view.crop.h * k)]; };
   function painter(cls, field, view, before) {
-    const W = view.crop.w, H = view.crop.h, wide = (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W, k = Math.min(1, Math.max(.5, wide / W)), old = (spare[cls] ||= []).pop();
-    const o = old && !old.lost() ? old : brush(cls); if (!o) return null; o.fit(view, Math.round(W * k), Math.round(H * k)); before ? before.after(o.canvas) : field.append(o.canvas); return o;
+    const old = (spare[cls] ||= []).pop(), o = old && !old.lost() ? old : brush(cls); if (!o) return null; o.fit(view, ...size(field, view)); before ? before.after(o.canvas) : field.append(o.canvas); return o;
   }
   // The first two are made while the player still plans: in the first fight that was the longest halt of all
-  let warmed = false; const warm = () => { if (warmed) return; warmed = true; const l = ['ar-vfx', 'ar-vfx ar-vfxlow'], next = () => { const cls = l.shift(); if (!cls) return; if (!spare[cls]?.length) { const o = brush(cls); if (o) (spare[cls] ||= []).push(o); } setTimeout(() => (window.requestIdleCallback || setTimeout)(next), 400); }; next(); };
-  function brush(cls) {
-    const c = document.createElement('canvas'); c.className = cls; c.style.visibility = HIDE;
+  const nap = ms => new Promise(ok => setTimeout(ok, ms));
+  let warmed = false; const warm = async () => {
+    if (warmed) return; warmed = true;
+    for (const cls of ['ar-vfx', 'ar-vfx ar-vfxlow']) {
+      const calm = () => window.TFT_BATTLE_CALM?.(); // making a drawing surface waits for all the graphics chip still has to do: only when that is nothing
+      await calm(); if (spare[cls]?.length) continue; const f = document.querySelector('.ar-field'), v = f?.clientWidth ? TL.arena.view(f.clientWidth < 560) : null, o = begin(cls, v && size(f, v)); // in the size it will have in the fight
+      await nap(300); await calm(); const p = o && brush(cls, o); if (p) (spare[cls] ||= []).push(p); await nap(400);
+    }
+  };
+  function begin(cls, wh) {
+    const c = document.createElement('canvas'); if (wh) [c.width, c.height] = wh; c.className = cls; c.style.visibility = HIDE;
     const gl = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return null;
-    const pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }); ['p', 't', 'c', 'x'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+    const pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }); ['p', 't', 'c', 'x'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); return { c, gl, pr };
+  }
+  function brush(cls, o = begin(cls)) {
+    if (!o) return null; const { c, gl, pr } = o; if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     const U = n => gl.getUniformLocation(pr, n);
     ['a', 'm', 'w', 'r', 'l'].forEach((n, i) => gl.uniform1i(U(n), i)); const has = U('has'), mixer = U('mixer'), fe = U('fe'), add = U('add'), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); [[3, 0], [4, 12], [4, 28], [4, 44]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 60, o); });
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);

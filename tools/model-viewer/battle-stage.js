@@ -103,6 +103,12 @@ const thinLater = new Set(); // opened in the middle of a fight: made lighter wh
 const refill = p => { if (!p.thinned) return; p.thinned = false; p.root.traverse(o => { const g = o.isMesh && o.geometry; if (g?.userData.full) { g.setIndex(g.userData.full); delete g.userData.full; } }); };
 // The setting was changed: the figures change at once, the smoothing of the edges with the next field
 window.TFT_BATTLE_STATE = () => ({ chip: renderer?.chip, quality, soft, frame: renderer?.info.render.frame, dots: renderer && [renderer.domElement.width, renderer.domElement.height], triangles: renderer?.info.render.triangles, calls: renderer?.info.render.calls, resting: active?.resting(), kept: protos.size, memory: renderer && { ...renderer.info.memory } });
+// Resolves when the graphics chip has nothing left to do of what it was given so far (4 s at the most); asks without waiting for it
+window.TFT_BATTLE_CALM = async () => {
+  const g = renderer?.getContext(), f = g?.fenceSync?.(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; g.flush();
+  for (let i = 0; i < 80 && !g.isContextLost(); i++) { await new Promise(ok => setTimeout(ok, 50)); if (g.getSyncParameter(f, g.SYNC_STATUS) === g.SIGNALED) break; }
+  g.deleteSync(f);
+};
 window.TFT_BATTLE_QUALITY = () => { recall(); lean(); protos.forEach((p, key) => { p.then(quality > 1 ? thin : refill, () => {}); if (high()) p.then(q => { if (q.small) protos.delete(key); }, () => {}); /* opened anew with its full pictures */ }); active?.regrade(); };
 function getProto(key, load, scale, height, ahead) { // ahead: nobody waits for it yet, so it is made lighter at once
   let p = protos.get(key);
@@ -504,6 +510,8 @@ const FEW = `vec2 uv = shadowCoord.xy * shadowMapSize - 0.5, f = fract( uv ); uv
   shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( e.x, 0.0 ), shadowCoord.z ), f.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0.0, e.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv + e, shadowCoord.z ), f.x ), f.y );`;
 const lighter = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', () => THREE.ShaderChunk.shadowmap_pars_fragment.replace(/#if defined\( SHADOWMAP_TYPE_PCF \)[\s\S]*?#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?#elif/, () => '#if defined( SHADOWMAP_TYPE_PCF_SOFT )\n' + FEW + '\n#elif')); }; m.customProgramCacheKey = () => 'few'; return m; };
 let warming = 0;
+// Kept from one field to the next: thrown away with the field, their shaders were put together anew at the start and at the end of every fight
+const kept = {}, keep = (k, make) => kept[k] ||= make();
 /* What draws here? Asked of a tiny drawing surface, because smoothed edges are settled when the real one is made */
 const chipOf = g => { const x = g.getExtension('WEBGL_debug_renderer_info'); return String(x && g.getParameter(x.UNMASKED_RENDERER_WEBGL) || g.getParameter(g.RENDERER)); };
 let probed = false; const probe = () => {
@@ -551,9 +559,10 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   const aim = new THREE.Vector3((cam.x - 2000) / unit, 0, (2000 - cam.z) / unit);
   camera.position.set(aim.x, Math.sin(pitch) * cam.dist / unit, aim.z + Math.cos(pitch) * cam.dist / unit); camera.lookAt(aim);
   // Units throw a short shadow toward the lower left (footage 93:20)
-  const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14, 40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14, 40, 40).rotateX(-Math.PI / 2), null), few = quality > 1 && !high();
+  ground.material = keep(few ? 'few' : 'soft', () => { const m = new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }); return few ? lighter(m) : m; });
   sun.position.set(2.8, 9, -3.4); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 1 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
-  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); if (quality > 1 && !high()) lighter(ground.material); ground.receiveShadow = true; ground.frustumCulled = false; scene.add(sun, ground);
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; ground.frustumCulled = false; scene.add(sun, ground);
   /* The see-through ground that takes the shadows was more than half of what a frame costs the graphics chip, because it asked for shadows on the whole board. Only the squares a shadow can fall on are
      drawn: those round the points under the bones of everything that throws one, looked for along the light */
   const N = 40, all = ground.geometry.index.array.slice(), some = new Uint8Array(N * N); ground.geometry.index.setUsage(THREE.DynamicDrawUsage); scene.matrixWorldAutoUpdate = false;
@@ -566,7 +575,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   };
   const actors = new Map(); let wanted = new Map(), W = 0, H = 0, hidden = false, last = null, speed = 1, stopped = false, ended = false, lost = 0; const held = new Map(), stars = new Map();
   const disc = new THREE.CircleGeometry(0.24, 28).rotateX(-Math.PI / 2);
-  const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.24, depthWrite: false });
+  const discMat = { P: 0x0c140c, E: 0x1a0c0c }; for (const k in discMat) discMat[k] = keep(k, () => new THREE.MeshBasicMaterial({ color: discMat[k], transparent: true, opacity: 0.24, depthWrite: false }));
   // The dark discs under the fighters of a side are drawn in one go, not one by one
   const discs = Object.fromEntries(Object.entries(discMat).map(([k, m]) => { const d = new THREE.InstancedMesh(disc, m, 40); d.count = 0; d.visible = false; d.frustumCulled = false; d.renderOrder = -1; scene.add(d); return [k, d]; })); ground.renderOrder = -2;
   const lay = () => { for (const k in discs) discs[k].count = 0; actors.forEach(a => { const d = a.ring && a.group.visible && a.group.parent && discs[a.unit.side]; if (!d || d.count > 39) return; const p = a.group.position, m = d.instanceMatrix.array, i = d.count++ * 16; m.fill(0, i, i + 16); m[i] = m[i + 5] = m[i + 10] = m[i + 15] = 1; m[i + 12] = p.x; m[i + 13] = p.y + .01; m[i + 14] = p.z; }); for (const k in discs) if (discs[k].visible = discs[k].count > 0) discs[k].instanceMatrix.needsUpdate = true; };
@@ -623,7 +632,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   let slow = 0, free = 0, spent = 0; const gaps = []; const step = q => {
     quality = q; settle = 1; slow = free = 0; if (!high()) try { localStorage.setItem('tftLab19.3dq4', q + ':' + Date.now()); } catch (e) { /* storage blocked */ } lean();
     if (q > 1) protos.forEach(p => p.then(thin, () => {}));
-    const m = q > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; } gl.setPixelRatio(ratio()); W = 0;
+    const m = q > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; } const d = ratio(); if (d !== gl.getPixelRatio()) gl.setPixelRatio(d); // makes the drawing surface anew by itself; once is enough
   };
   let calm = null; const ease = dt => {
     if (high()) return; const P = window.TL?.pace, at30 = !!P?.slow; if (calm !== at30) { calm = at30; gaps.length = spent = 0; settle = Math.max(settle, 1); slow = free = 0; } // times of the two paces are not mixed
@@ -682,7 +691,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
       gl.setAnimationLoop(null); sizer.disconnect(); skulls.length = 0; herd?.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; clear([...actors.values()]); actors.clear();
-      ground.geometry.dispose(); ground.material.dispose(); sun.dispose(); disc.dispose(); Object.values(discs).forEach(d => d.dispose()); Object.values(discMat).forEach(m => m.dispose()); canvas.remove();
+      ground.geometry.dispose(); sun.dispose(); disc.dispose(); Object.values(discs).forEach(d => d.dispose()); canvas.remove();
     },
   };
   active = stage; gl.clear(); gl.setAnimationLoop(tick);
@@ -712,7 +721,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     a.group.visible = !!still; actors.set(u.id, a); scene.add(a.group); leave(u.id);
     if (still) { a.moveTo(u.x, u.z, true); if (held.has(u.id)) a.put(held.get(u.id)); } else { if (last) apply(last, [], true); if (ended) party(); }
     if (!still && u.key.includes('wukong')) idle().then(() => { if (!stopped) a.ready6(); }); // his clones must not wait for the cast
-    if (!still && !proto.warm) { proto.warm = []; idle().then(() => { if (stopped) return; const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([, m]) => [].concat(m).forEach(x => { if (x.map) gl.initTexture(x.map); })); gl.compile(a.model, camera, scene); /* before it comes through the portal */ l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
+    if (!proto.warm) { proto.warm = []; idle().then(() => { if (stopped) { if (!proto.warm.length) proto.warm = null; return; } gl.compile(discs.P, camera, scene); const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([, m]) => [].concat(m).forEach(x => { if (x.map) gl.initTexture(x.map); })); gl.compile(a.model, camera, scene); /* before it comes through the portal */ l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
     ready(u, a); if (stars.has(u.id)) shine(u.id, a); if (u.line != null) a.glow(Infinity, u.line);
     if (u.tactician && proto.more) { const m = proto.more; proto.more = null; still && u.id !== 's:me' ? soon(m) : still ? idle().then(m) : soon(m); }
     if (!still && proto.clips.short && proto.more) soon(() => rest(proto));

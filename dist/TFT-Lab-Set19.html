@@ -119,15 +119,17 @@ window.TL = window.TL || {};
   {
     const NAMES = ['id', 'data-r', 'data-uid', 'data-pos', 'data-slot', 'data-buy', 'data-scout', 'data-item', 'data-cons', 'data-trait', 'data-aug', 'data-mon', 'data-tac', 'src'], HANDLERS = ['onclick', 'oncontextmenu', 'ondragstart', 'ondragover', 'ondragleave', 'ondrop', 'onkeydown', 'oninput', 'onpointerenter', 'onpointerleave', 'onscroll', 'ontoggle'];
     const OWN = '.ig-home,#sBoard,#sBench,.ig-golds,.ig-count,.ig-orbs,.ig-tacs,#sSel,#sMeter,#rTimer,.combat-panel', FORM = ['INPUT', 'SELECT', 'TEXTAREA'], MARKS = ['is3d', 'item-in', 'item-wait', 'unit-in'], VARS = ['--head', '--in']; // OWN: filled by somebody else; MARKS, VARS: put on afterwards
-    const stamp = n => { if (n.nodeType !== 1) return n.nodeType; let k = n.tagName; for (const a of NAMES) { const v = n.getAttribute(a); if (v != null) k += '|' + v; } if (n.classList.contains('sc')) k += n.title + n.className; else if (k === n.tagName) k += '.' + (n.classList[0] || ''); n._k = k; n._a = n.tagName === 'IMG' && n.className; for (const c of n.childNodes) if (c.nodeType === 1) stamp(c); return k; };
+    const ORDER = new Map(NAMES.map((n, i) => [n, i])), marked = v => VARS.some(x => v.includes(x));
+    const stamp = n => { if (n.nodeType !== 1) return n.nodeType; let k = n.tagName; const l = n.attributes; let got = null; for (let i = 0; i < l.length; i++) { const at = ORDER.get(l[i].name); if (at !== undefined) (got ||= [])[at] = '|' + l[i].value; } if (got) k += got.join(''); /* in the order of NAMES */ if (n.classList.contains('sc')) k += n.title + n.className; else if (k === n.tagName) k += '.' + (n.classList[0] || ''); n._k = k; n._a = n.tagName === 'IMG' && n.className; for (const c of n.childNodes) if (c.nodeType === 1) stamp(c); return k; };
     const keyOf = n => n.nodeType === 1 ? n._k : n.nodeType;
     const attrs = (a, b) => {
       if (a.tagName === 'IMG' && a._a === b._a) return; // the same picture; it may have fallen back to another one
-      for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== 'style' && name !== 'class') a.removeAttribute(name);
-      for (const { name, value } of b.attributes) if (name !== 'style' && name !== 'class' && a.getAttribute(name) !== value) a.setAttribute(name, value);
-      const cls = [b.getAttribute('class') || '', ...MARKS.filter(c => a.classList.contains(c))].join(' ').trim(); if ((a.getAttribute('class') || '') !== cls) a.setAttribute('class', cls);
+      const la = a.attributes, lb = b.attributes; // plain loops: this runs for every element of the page at every redraw
+      for (let i = la.length; i--;) { const n = la[i].name; if (n !== 'style' && n !== 'class' && !b.hasAttribute(n)) a.removeAttribute(n); }
+      for (let i = 0; i < lb.length; i++) { const { name: n, value: v } = lb[i]; if (n !== 'style' && n !== 'class' && a.getAttribute(n) !== v) a.setAttribute(n, v); }
+      const had = a.getAttribute('class') || '', now = b.getAttribute('class') || ''; if (had !== now) { const cls = [now, ...MARKS.filter(c => a.classList.contains(c))].join(' ').trim(); if (had !== cls) a.setAttribute('class', cls); }
       if (a.id === 'rBar' || a.classList.contains('ig')) return; // sized by the clock and by the window
-      const css = (b.getAttribute('style') || '') + VARS.map(v => { const x = a.style?.getPropertyValue(v); return x ? `;${v}:${x}` : ''; }).join(''); if (a._css !== css || a.getAttribute('style') !== a._live) { css ? a.setAttribute('style', css) : a.removeAttribute('style'); a._css = css; a._live = a.getAttribute('style'); }
+      const live = a.getAttribute('style'), css = (b.getAttribute('style') || '') + (live && marked(live) ? VARS.map(v => { const x = a.style?.getPropertyValue(v); return x ? `;${v}:${x}` : ''; }).join('') : ''); if ((a._css ?? '') !== css || live !== (a._live ?? null)) { css ? a.setAttribute('style', css) : a.removeAttribute('style'); a._css = css; a._live = a.getAttribute('style'); }
     };
     const sync = (a, b) => {
       if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
@@ -7063,7 +7065,7 @@ window.TFT_TACS={
   /* ---------- the others as they are at this moment (multiplayer) ----------
      live: what stands on a player's field, sent whenever it has changed; the host sends the AI seats'. tac: where a tactician is and where it walks to. bout: a PvE fight, to be played out
      again by whoever looks. None of it decides anything: fights and Health stay with the host. All of it is "vol": thrown away while a connection is down, sent whole after a rejoin. */
-  let told = {}, tellT = 0, tacTold = '', tacs = {}, duels = null, solos = {}, later = null, laterT = 0, drawT = 0;
+  let told = {}, tellT = 0, tacTold = '', tacs = {}, duels = null, solos = {}, later = null, laterT = 0, drawT = 0, drawAt = 0;
   function clearLive() { told = {}; tacTold = ''; tacs = {}; duels = null; solos = {}; later = null; clearTimeout(laterT); }
   const thin = u => u && u.champ ? { id: u.id, champ: u.champ, star: u.star || 1, items: (u.items || []).slice(), ...(u.pos == null ? {} : { pos: u.pos }), ...(u.bias ? { bias: true } : {}) } : null;
   const nine = l => Array.from({ length: 9 }, (_, i) => thin(l[i]));
@@ -7077,16 +7079,16 @@ window.TFT_TACS={
     }, 120);
   }
   const ownerOf = (seat, from) => { const s = S(), x = s.mp.seats.find(y => y.seat === seat); return x && seat !== s.mp.seat && from === (x.kind === 'human' ? x.pid : s.mp.hostPid) ? s.bots.find(b => b.seat === seat) : null; };
-  const redraw = () => { if (!drawT) drawT = setTimeout(() => { drawT = 0; if (!S() || TL.current !== 'sim') return; if (TL.ingame.dragging()) return redraw(); render(); }, 50); };
+  const redraw = (ms = 50) => { const at = performance.now() + ms; if (drawT && drawAt <= at) return; /* the sooner one stands */ clearTimeout(drawT); drawAt = at; drawT = setTimeout(() => { drawT = 0; if (!S() || TL.current !== 'sim') return; if (TL.ingame.dragging()) return redraw(); render(); }, 50); };
   function onLive(m, from) {
-    const s = S(); let show = false;
+    const s = S(); let show = false, list = false;
     (m.seats || []).forEach(x => {
       const b = ownerOf(x.seat, from); if (!b?.mirror || !b.alive || !Array.isArray(x.board) || !Array.isArray(x.bench)) return; const was = [b.hp, b.level, b.streak].join();
       b.live = { board: x.board, bench: x.bench, anvils: x.anvils || [], objs: x.objs || [], items: x.items || [], cons: x.cons || [] }; b.level = x.level; b.gold = x.gold; b.augs = x.augs || []; mpHeld(x.seat, x.held || {});
       if (!(s.phase === 'combat' && s.pendingBattle?.kind === 'pvp') && !later) { b.hp = x.hp; b.streak = x.streak; } // not before the fight is over here, too
-      show ||= was !== [b.hp, b.level, b.streak].join() || s.bots[scoutTarget] === b || s.phase === 'combat' && s.bots[s.pendingBattle?.opp] === b;
+      list ||= was !== [b.hp, b.level, b.streak].join(); show ||= s.bots[scoutTarget] === b || s.phase === 'combat' && s.bots[s.pendingBattle?.opp] === b;
     });
-    if (show) redraw();
+    if (show) redraw(); else if (list) redraw(400); // only the list of players: the seats' news of the next moments go into the same redraw
   }
   function lateSeats() { clearTimeout(laterT); const m = later; later = null; if (m && mpOn()) { mpApplySeats(m); TL.save(); redraw(); } }
   /* A PvE fight of one's own, for whoever comes to look */
@@ -10189,16 +10191,27 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
     q.a=clamp(q.a,0.,1.);gl_FragColor=vec4(q.rgb*q.a,add>0.?0.:q.a);}`;
   // Painters are kept from one fight to the next, with the pictures they have sent to the graphics card
   const spare = {}, HIDE = 'hidden';
+  const size = (field, view) => { const W = view.crop.w, wide = (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W, k = Math.min(1, Math.max(.5, wide / W)); return [Math.round(W * k), Math.round(view.crop.h * k)]; };
   function painter(cls, field, view, before) {
-    const W = view.crop.w, H = view.crop.h, wide = (TL.arena.wide[innerWidth + 'x' + innerHeight + W] ||= field.clientWidth) || W, k = Math.min(1, Math.max(.5, wide / W)), old = (spare[cls] ||= []).pop();
-    const o = old && !old.lost() ? old : brush(cls); if (!o) return null; o.fit(view, Math.round(W * k), Math.round(H * k)); before ? before.after(o.canvas) : field.append(o.canvas); return o;
+    const old = (spare[cls] ||= []).pop(), o = old && !old.lost() ? old : brush(cls); if (!o) return null; o.fit(view, ...size(field, view)); before ? before.after(o.canvas) : field.append(o.canvas); return o;
   }
   // The first two are made while the player still plans: in the first fight that was the longest halt of all
-  let warmed = false; const warm = () => { if (warmed) return; warmed = true; const l = ['ar-vfx', 'ar-vfx ar-vfxlow'], next = () => { const cls = l.shift(); if (!cls) return; if (!spare[cls]?.length) { const o = brush(cls); if (o) (spare[cls] ||= []).push(o); } setTimeout(() => (window.requestIdleCallback || setTimeout)(next), 400); }; next(); };
-  function brush(cls) {
-    const c = document.createElement('canvas'); c.className = cls; c.style.visibility = HIDE;
+  const nap = ms => new Promise(ok => setTimeout(ok, ms));
+  let warmed = false; const warm = async () => {
+    if (warmed) return; warmed = true;
+    for (const cls of ['ar-vfx', 'ar-vfx ar-vfxlow']) {
+      const calm = () => window.TFT_BATTLE_CALM?.(); // making a drawing surface waits for all the graphics chip still has to do: only when that is nothing
+      await calm(); if (spare[cls]?.length) continue; const f = document.querySelector('.ar-field'), v = f?.clientWidth ? TL.arena.view(f.clientWidth < 560) : null, o = begin(cls, v && size(f, v)); // in the size it will have in the fight
+      await nap(300); await calm(); const p = o && brush(cls, o); if (p) (spare[cls] ||= []).push(p); await nap(400);
+    }
+  };
+  function begin(cls, wh) {
+    const c = document.createElement('canvas'); if (wh) [c.width, c.height] = wh; c.className = cls; c.style.visibility = HIDE;
     const gl = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return null;
-    const pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }); ['p', 't', 'c', 'x'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+    const pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }); ['p', 't', 'c', 'x'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); return { c, gl, pr };
+  }
+  function brush(cls, o = begin(cls)) {
+    if (!o) return null; const { c, gl, pr } = o; if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     const U = n => gl.getUniformLocation(pr, n);
     ['a', 'm', 'w', 'r', 'l'].forEach((n, i) => gl.uniform1i(U(n), i)); const has = U('has'), mixer = U('mixer'), fe = U('fe'), add = U('add'), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); [[3, 0], [4, 12], [4, 28], [4, 44]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 60, o); });
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
