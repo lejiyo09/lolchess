@@ -131,8 +131,11 @@
   async function called(id, m) {
     if (entered[id]) return; const ref = D('matches', id), mine = x => F.updateDoc(ref, x);
     if (!O.match) {
-      if (!O.ticket || m.state !== 'accept' || now() - ms(m.at) > 30000) { entered[id] = true; return void mine({ wait: F.arrayRemove(uid()) }).catch(() => {}); } // from another time
-      const q = (await F.getDoc(D('queue', O.party ? O.party.leader : uid()))).data(); if (q?.match !== id || O.match) return; // only the match one's own ticket is in
+      const old = () => { entered[id] = true; return void mine({ wait: F.arrayRemove(uid()) }).catch(() => {}); };
+      if (m.state !== 'accept' || now() - ms(m.at) > 30000) return old(); // from another time
+      const q = (await F.getDoc(D('queue', O.party ? O.party.leader : uid()))).data(); if (O.match || entered[id]) return;
+      if (q?.match !== id) return O.ticket ? undefined : old(); // only the match one's own ticket is in
+      O.ticket ||= { mode: m.mode, at: ms(q.at), member: !boss() }; // found at once: the match can be here before the leader's word that the party is looking
       O.match = { id, ...m, end: Date.now() + ACCEPT * 1000 }; matchOff = F.onSnapshot(ref, s => s.exists() && called(id, s.data()).catch(fail), fail);
       O.match.timer = setTimeout(() => { if (O.match?.id !== id) return; if (m.host === uid()) mine({ state: 'cancel' }).catch(fail); else O.match.timer = setTimeout(() => over(id, true), 5000); }, ACCEPT * 1000 + 1500);
       return emit();

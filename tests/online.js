@@ -9,6 +9,8 @@ let n = 0, bad = 0; const ok = (c, t) => { n++; if (!c) bad++; console.log((c ? 
   const open = async name => {
     const p = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 720 } })).newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message));
     await p.addInitScript(() => { if (window.TL) return; let fb; Object.defineProperty(window, '__fb', { get: () => ({ apiKey: 'demo', projectId: 'demo-tft', emulator: { auth: 'http://127.0.0.1:9099', store: ['127.0.0.1', 8085] } }) }); });
+    // the leader's word to the party is slow, so that a match found at once reaches the member first
+    if (name === '알파') await p.route('**/js/online.js*', async r => { const x = await r.fetch(), s = await x.text(), f = "if (O.code) await F.updateDoc(D('parties', O.code), { ticket: s.data().at"; if (!s.includes(f)) throw new Error('queue() changed'); await r.fulfill({ response: x, body: s.replace(f, 'if (O.code) await new Promise(k => setTimeout(k, 1500)); ' + f) }); });
     await p.goto(`http://localhost:${PORT}/`); await p.waitForFunction(() => window.TL?.state && TL.online);
     await p.evaluate(([port, name]) => { TL.FIREBASE = __fb; Object.assign(TL.state.settings, { battle3d: false, mpName: name, mpPeer: { host: '127.0.0.1', port, path: '/', secure: false, config: { iceServers: [] } } }); return TL.online.guest(); }, [PORT + 1, name]);
     await p.waitForFunction(() => TL.online.state.me, null, { timeout: 15000 }); return p;
@@ -31,7 +33,7 @@ let n = 0, bad = 0; const ok = (c, t) => { n++; if (!c) bad++; console.log((c ? 
   await on(X, () => TL.online.queue('normal')); await w(300); await on(A, () => TL.online.queue('normal')); ok(await wait(B, () => TL.online.state.ticket?.member), 'the member of the party sees the queue, too');
   const found = await Promise.all([A, B, X].map(p => wait(p, () => TL.online.state.match, 20000))); ok(found.every(Boolean), 'a match is found for all three'); ok(await on(A, () => TL.online.state.match.uids.length) === 3, 'the party and the single player are in one match');
   await on(B, () => TL.online.accept()); await on(X, () => TL.online.accept()); await on(A, () => TL.online.decline());
-  ok(await wait(X, () => !TL.online.state.match && TL.online.state.ticket) && await wait(A, () => !TL.online.state.match && !TL.online.state.ticket), 'one does not accept: that party leaves the queue, the other goes on waiting');
+  ok(await wait(X, () => !TL.online.state.match && TL.online.state.ticket) && await wait(A, () => !TL.online.state.match && !TL.online.state.ticket) && await wait(B, () => !TL.online.state.match && !TL.online.state.ticket), 'one does not accept: that party leaves the queue, the other goes on waiting');
   await on(A, () => TL.online.queue('normal')); await Promise.all([A, B, X].map(p => wait(p, () => TL.online.state.match, 20000))); await Promise.all([A, B, X].map(p => on(p, () => TL.online.accept())));
   const started = await Promise.all([A, B, X].map(p => wait(p, () => TL.state.sim?.mp && TL.state.sim.online, 30000))); ok(started.every(Boolean), 'everybody accepted: the game begins for all three'); ok(await on(A, () => TL.state.sim.mp.seats.map(s => s.kind[0]).join('')) === 'hhhaaaaa', 'five AI take the empty seats');
   ok(new Set(await Promise.all([A, B, X].map(p => on(p, () => TL.state.sim.online.match)))).size === 1, 'and it is the same game');
