@@ -26,7 +26,14 @@ const { chromium } = require('playwright'), path = require('path');
     const s = TL.state.sim, A = TL.views.sim._api, E = [{ champ: 'nasus', star: 1, items: [], pos: 3 }]; s.hp = 60; s.level = 8; s.xp = 0; s.items = [TL.SCROLL.beast]; A.equipFromBench(0, s.board[0].id); const xp = s.xp;
     const on = TL.battle.run(A.battleBoard(s.board), E, {}), off = TL.battle.run(A.battleBoard(s.board).map(u => ({ ...u, items: [] })), E, {}); return { xp, worn: s.board[0].items.join(), ad: [on.units[0].ad, off.units[0].ad].map(Math.round), beast: !!s.trk.beast };
   });
-  ok('짐승: 장착 즉시 체력 20%만큼 XP, 능력치 적용', beast.xp === 12 && beast.beast && beast.ad[0] > beast.ad[1], JSON.stringify(beast));
+  ok('야수: 장착 즉시 체력 20%만큼 XP, 능력치 적용', beast.xp === 12 && beast.beast && beast.ad[0] > beast.ad[1], JSON.stringify(beast));
+  const fin = await sim(() => {
+    const E = ['nasus', 'garen', 'ashe'].map((champ, i) => ({ id: 'e' + i, champ, star: 3, items: [], pos: 2 + i })), P = no => ['wukong', 'xayah', 'janna', 'lee-sin'].filter(c => c !== no).map((champ, i) => ({ id: 'p' + i, champ, star: 1, items: champ === 'xayah' ? [TL.SCROLL.beast] : [], pos: i * 2 }));
+    const go = (level, no) => { const r = TL.battle.run(P(no), E, { pLevel: level }); return [r.winner, r.frames.some(f => (f.e || []).some(e => e[0] === 'v' && e[1] === 'finale'))]; }; return { full: go(11), low: go(9), none: go(11, 'janna') };
+  });
+  ok('야수: 11레벨에 고풍 넷이면 천상의 힘으로 이기고, 아니면 보통 전투', fin.full[0] === 'P' && fin.full[1] && !fin.low[1] && !fin.none[1], JSON.stringify(fin));
+  const book = await p.evaluate(async () => { TL.tour.state().seen = 99; TL.go('tour'); for (let i = 0; i < 80 && !document.querySelector('.tr-book'); i++) await new Promise(r => setTimeout(r, 50)); TL.tour.book('a'); await new Promise(r => setTimeout(r, 200)); const l = [...document.querySelectorAll('.bk-l .au button')]; const out = { n: l.length, none: l.filter(b => !b.querySelector('img')).length, blend: l.filter(b => { const i = b.querySelector('img'); return i && getComputedStyle(i).mixBlendMode !== 'normal'; }).length }; TL.go('sim'); return out; });
+  ok('추억 일지: 증강 아이콘이 모두 있고 배경에 묻히지 않음', book.n > 300 && !book.none && !book.blend, JSON.stringify(book));
   // the rest of the scroll of the Beast: XP for a win against a player, 200 at level 10, level 11 at 999, out after two losses in a row
   const rest = await sim(() => {
     const A = TL.views.sim._api, out = {}, play = winner => { const s = TL.state.sim; if (!s || s.over) return; s.phase = 'planning'; s.pendingBattle = null; s.stage = 4; s.round = 2; s.hp = 100; s.items = []; A.startBattle(); const pb = s.pendingBattle; if (!pb || pb.kind === 'pve') return out.bad = pb && pb.kind; pb.winner = winner; A.finishBattle(); };
@@ -34,7 +41,7 @@ const { chromium } = require('playwright'), path = require('path');
     const s = TL.state.sim; s.level = 8; s.xp = 0; let k = n(); play('P'); out.win4 = n() - k; s.level = 10; s.xp = 0; k = m(); play('P'); out.win200 = m() - k; out.xp10 = s.xp; s.level = 10; s.xp = 800; play('P'); out.lv = s.level;
     play('E'); out.row1 = s.trk.beast.lossRow; play('P'); out.row0 = s.trk.beast.lossRow; play('E'); out.alive = s.hp > 0; play('E'); out.dead = s.hp <= 0; return out;
   });
-  ok('짐승: 승리 XP 4, 10레벨 200, 999로 11레벨, 이기면 연패 초기화, 2연패 탈락', rest.win4 === 1 && rest.win200 === 1 && rest.xp10 >= 200 && rest.lv === 11 && rest.row1 === 1 && rest.row0 === 0 && rest.alive && rest.dead, JSON.stringify(rest));
+  ok('야수: 승리 XP 4, 10레벨 200, 999로 11레벨, 이기면 연패 초기화, 2연패 탈락', rest.win4 === 1 && rest.win200 === 1 && rest.xp10 >= 200 && rest.lv === 11 && rest.row1 === 1 && rest.row0 === 0 && rest.alive && rest.dead, JSON.stringify(rest));
 
   await fresh();
   const chest = await set(() => { const s = TL.state.sim, A = TL.views.sim._api; s.board = [{ id: 'j', champ: 'jinx', star: 2, items: [], pos: 24 }]; s.cons.lucky = 1; s.cons.luckyRadiant = 1; A.useCons('lucky', 'j'); return { left: s.cons.lucky, o: s.choices[0]?.options || [], best: TL.hud.best(TL.data.champ('jinx').role) }; });

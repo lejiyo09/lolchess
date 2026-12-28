@@ -41,6 +41,7 @@
   const roleOf = ch => String(ch && ch.role || '').split(' ').pop() || 'Fighter';
 
   /* ---------- generic ability text → numbers (fallback for champions without a script) ---------- */
+  const KICK = i => 6.45 + i * .07 + .1; // Lee Sin's shades: when the i-th of them kicks
   const num3 = s => s.split('/').map(Number);
   const abCache = {};
   const AREA = /adjacent|within\s+\d\s+hex|hex radius|radius|around|nearby|in a line|\bline\b|cone|wave|all enemies|enemies in|enemies hit|surrounding/i;
@@ -1192,8 +1193,31 @@
       if (fresh('hand-of-justice') || fresh('radiant-hand-of-justice')) { const hi = hpPct(u) >= 0.5, d = [0, 18, 35][u.flags.hoj] * (hi ? 2 : 1); u.adp += d; u.ap += d; u.st.hojHi = hi; }
       setAd(u); setAs(u);
     }
-    let lastSec = 0;
-    while (t < MAX_T) {
+    let lastSec = 0, done = false;
+    /* Heavenly power (the scroll of The Beast at level 11): no fight, but a finale that always runs the same way. Times from the client's chronicle of it, checked against the owner's video (12:54, 13:34 of it).
+       The Beast stamps: everybody of the own side falls but Xayah, Wukong, Lee Sin and Janna, who go to the middle; eight enemies are drawn into a ring round them, thrown up by Wukong's clones, held by Janna's
+       storm, pinned by Xayah's feathers and kicked into the maw one after the other by Lee Sin's shades, the last one by himself. What happens when one of the four is missing is published nowhere: then it is an ordinary fight */
+    const HEROES = ['xayah', 'wukong', 'lee-sin', 'janna'], heaven = ['P', 'E'].map(S => {
+      const U = SIDE[S].units.filter(u => u.alive), four = HEROES.map(c => U.filter(u => u.champ === c && !u.clone).sort((a, b) => b.star - a.star)[0]);
+      return SIDE[S].level >= 11 && four.every(Boolean) && SIDE[S].units.some(u => u.fx?.scroll === 'beast' || u.items?.includes(TL.SCROLL.beast)) && { S, four };
+    }).filter(Boolean)[0];
+    if (heaven) {
+      const { S, four } = heaven, [x, w, l, j] = four, own = SIDE[S].units, all2 = foes(x), dir = S === 'P' ? 1 : -1, mid = { x: 3.25, y: 3.0310889 }, R = 500 / 212, set = (u, p) => { let b = null, bd = 9; for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) { const q = px({ r, c }), d = Math.hypot(q.x - p[0], q.y - p[1]); if (d < bd) { bd = d; b = [r, c]; } } u.r = b[0]; u.c = b[1]; };
+      // the ring, counted from the last one's place (right in front) round to the Beast's side; whoever is nearest takes a place
+      const spots = [1, 0, 7, 6, 5, 4, 3, 2].map(i => { const a = i * Math.PI / 4; return [mid.x + dir * R * Math.cos(a), mid.y + dir * R * Math.sin(a)]; }), left = all2.slice(), ring = [];
+      spots.slice(0, left.length).forEach(p => { left.sort((a, b) => Math.hypot(px(a).x - p[0], px(a).y - p[1]) - Math.hypot(px(b).x - p[0], px(b).y - p[1])); ring.push([left.shift(), p]); });
+      const last = ring.shift(), kicked = ring.slice().sort((a, b) => dir * (a[1][0] - b[1][0])); /* those next to the Beast go first */
+      const cues = [], at = (s, f) => cues.push([s, f]), num = (v, n, crit, type, maw) => { if (rec) ev.push(['d', v.id, Math.max(1, Math.round(n)), crit ? 1 : 0, 0, type, ...(maw ? [S] : [])]); }, fell = v => { if (!v.alive) return; v.alive = false; v.hp = 0; v.shields = []; if (rec) ev.push(['k', v.id]); };
+      at(.1, () => fx('finale', x, { w: w.id, l: l.id, j: j.id, ring: [...kicked, last].map(r => r[0].id), pts: [...kicked, last].map(r => r[1].map(v => +v.toFixed(3))), t: .1 }));
+      at(.6, () => { own.filter(u => u.alive && !four.includes(u)).forEach(u => { num(u, u.maxHp, 0, 't'); fell(u); }); [...kicked, last].forEach(([v, p]) => set(v, p)); const c = [[-.55, .5], [.55, -.5], [-.55, -.5], [.55, .5]]; four.forEach((u, i) => set(u, [mid.x + dir * c[i][0], mid.y + dir * c[i][1]])); });
+      [...kicked, last].forEach(([v], i) => at(4.7 + [0, .04, .07, .11, .14, .17, .2, .23][i], () => { const n = Math.min(v.hp - 1, 70 * 100 / (100 + Math.max(0, armorOf(v)))); v.deb.sunder = t + 99; if (n > 0) { v.hp -= n; x.dealt += n; by(x, 'physical', n); num(v, n, 1, 'p'); } })); // 500 damage each, a tenth of it in the finale, critical
+      const ate = v => { if (!v.alive) return; const n = v.hp; l.dealt += n; by(l, 'true', n); num(v, n, 0, 't', 1); fell(v); const st = stats[S]; st.kills++; l.kills = (l.kills || 0) + 1; };
+      kicked.forEach(([v], i) => at(KICK(i) + .6, () => ate(v)));
+      at(12.5, () => { if (last) ate(last[0]); all2.forEach(ate); });
+      while (cues.length) { t += DT; for (let i = 0; i < cues.length; i++) if (cues[i][0] <= t + 1e-6) { cues[i][1](); cues.splice(i--, 1); } if (rec) snap(t); }
+      done = true;
+    }
+    while (!done && t < MAX_T) {
       t += DT; while (equips.length && t >= equips[0].t) wear(equips.shift());
       const sec = Math.floor(t + 1e-6); if (sec > lastSec) { lastSec = sec; second(sec); traitSecond('P', sec); traitSecond('E', sec); augs('P', 'second', sec); augs('E', 'second', sec); }
       ['P', 'E'].forEach(S => { const X = SIDE[S]; if (!X.ionic || X.ionic.tier < 3 || t + 1e-6 < 1.5 * ((X.ionic.waves || 0) + 1)) return; // 10 Ionic Spark: a wave of fans every 1.5 s for 700 magic damage past half the Magic Resist (patch 19.2). It "ramps up over combat": +10 % a wave is a model
@@ -1304,7 +1328,7 @@
         if (e[0] === 'x') tfx?.on(e);
         if (e[0] === 'c') swing(e[1], 'cast');
         if (e[0] === 'a') swing(e[1], 'atk');
-        if ((e[0] === 'd' || e[0] === 'h') && speed <= 2) { const n = nodes[e[1]]; if (!n) return; const s = document.createElement('span'), up = e[0] === 'h'; s.className = up ? 'ar-dmg heal' : 'ar-dmg' + (e[3] ? ' crit' : '') + (e[4] ? ' ab' : '') + ' t-' + (e[5] || 'p'); s.textContent = (up ? '+' : '') + e[2]; s.style.cssText = n.style.cssText; fx.appendChild(s); setTimeout(() => s.remove(), 700); }
+        if ((e[0] === 'd' || e[0] === 'h') && speed <= 2) { const n = nodes[e[1]]; if (!n) return; const s = document.createElement('span'), up = e[0] === 'h'; s.className = up ? 'ar-dmg heal' : 'ar-dmg' + (e[3] ? ' crit' : '') + (e[4] ? ' ab' : '') + ' t-' + (e[5] || 'p'); s.textContent = (up ? '+' : '') + e[2]; s.style.cssText = n.style.cssText; if (e[6]) { const k = U[e[1]].side === 'E' ? 1 : -1, j = Math.random() - .5, p = view.at(2000 - k * 640 + j * 90, 560, 2000 - k * 520 + j * 60); s.style.cssText = `left:${p.x / view.crop.w * 100}%;top:${p.y / view.crop.h * 100}%;width:auto;height:auto;translate:-50% 0`; s.classList.add('maw'); } /* swallowed: the number shows at the Beast's neck */ fx.appendChild(s); setTimeout(() => s.remove(), 700); }
       });
       el.querySelector('.ar-time').textContent = f.t.toFixed(1) + 's' + (f.t > OT ? ' 연장전' : '');
       if (f.n) o.onMeter && o.onMeter(f.n);

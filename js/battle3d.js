@@ -3,9 +3,11 @@
 (function (TL) {
   const MONSTER = { '지옥의 우상': 'infernal-idol', '강철의 여인': 'the-iron-maiden', '구울': 'pentakill-ghoul', '바위 게': 'scuttle-crab', '미니언': 'minion-b', '마법사 미니언': 'minion', '돌거북': 'krug', '어스름 늑대': 'murkwolf',
     '칼날부리': 'razorbeak', '큰 칼날부리': 'razorbeak-big', '협곡의 전령': 'riff-herald', '드래곤': 'dragon', '장로 드래곤': 'elder-dragon',
-    '북': 'beach-drum', '마라카스': 'beach-maracas', '드럼': 'drum', '트럼펫': 'trumpet', '오르간': 'accordion', '첼로': 'cello', '공허 생물': 'voidspawn', '열혈 팬': 'ionic-spark-fan', '정령': 'meep', '조합 아이템 모루': 'anvil-component', '완성 아이템 모루': 'anvil-completed', '유물 아이템 모루': 'anvil-artifact' };
+    '북': 'beach-drum', '마라카스': 'beach-maracas', '드럼': 'drum', '트럼펫': 'trumpet', '오르간': 'accordion', '첼로': 'cello', '공허 생물': 'voidspawn', '열혈 팬': 'ionic-spark-fan', '정령': 'meep', '야수': 'the-beast-who-devours-all-song', '조합 아이템 모루': 'anvil-component', '완성 아이템 모루': 'anvil-completed', '유물 아이템 모루': 'anvil-artifact' };
   // Heights in hexes, measured in a Set 19 game (PvE rounds of the video the owner supplied)
-  const TALL = { minion: .38, 'minion-b': .4, krug: .58, murkwolf: .44, razorbeak: .4, 'razorbeak-big': .65, 'riff-herald': .85, dragon: .78, 'elder-dragon': .95, 'beach-drum': .86, 'beach-maracas': 1.05, drum: .8, trumpet: .8, accordion: .95, cello: .8, 'ionic-spark-fan': .3, voidspawn: .7, meep: .42, 'anvil-component': .56, 'anvil-completed': .6, 'anvil-artifact': .6 };
+  const TALL = { minion: .38, 'minion-b': .4, krug: .58, murkwolf: .44, razorbeak: .4, 'razorbeak-big': .65, 'riff-herald': .85, dragon: .78, 'elder-dragon': .95, 'beach-drum': .86, 'beach-maracas': 1.05, drum: .8, trumpet: .8, accordion: .95, cello: .8, 'ionic-spark-fan': .3, voidspawn: .7, 'the-beast-who-devours-all-song': 2.56, meep: .42, 'anvil-component': .56, 'anvil-completed': .6, 'anvil-artifact': .6 };
+  // How the Beast of Gu Feng's scroll stands: calm, over the player after a lost fight, dancing once enlightened (names of the client's clips, from its chronicles)
+  const BEAST = { calm: { in: 'AS_ChogathSummonIdle2toIdle1', loop: 'AS_chogathskin32idle1' }, near: { in: 'AS_ChogathSummonIdle1toIdle2', loop: 'AS_ChogathSummonIdle2' }, high: { in: 'AS_ChogathSummonDanceIn', loop: 'AS_ChogathSummonDanceLoop' } };
   function monsterKey(name) {
     return MONSTER[name] || null;
   }
@@ -44,11 +46,12 @@
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
       let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];
       const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: growth(u.champ, u.star, u.maxHp), line: u.alone ? 0x7a1cff : null /* Amumu, Emo: a violet line round him as long as he fights alone (Riot's video nnTuD221moQ) */, form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
+      const fin = res?.frames?.slice(0, 4).flatMap(f => f.e || []).find(e => e[0] === 'v' && e[1] === 'finale'); if (fin) units.forEach(u => { if ([fin[2], fin[3].w, fin[3].l, fin[3].j].includes(u.id)) u.rare = true; }); // the finale's own clips
       const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
       const off = n => n && n.classList.remove('is3d');
       const clear = () => { field.classList.remove('has3d'); Object.values(nodes).forEach(off); still.forEach(u => off(u.node)); };
       const at0 = view.spot(0, 0), atX = view.spot(0, 1), atY = view.spot(2, 0), onto = ([x, y]) => [0, 1].map(i => at0[i] + (atX[i] - at0[i]) * x + (atY[i] - at0[i]) / 1.7320508 * y); // a point given in hexes
-      const shades = l => l.map(e => e[0] === 'v' && e[1] === 'line' && e[3].rim ? [e[0], e[1], e[2], { ...e[3], p: onto(e[3].p), q: onto(e[3].q) }] : e[0] === 'v' && e[1] === 'rim' ? [e[0], e[1], e[2], { ...e[3], pts: e[3].pts.map(onto), q: onto(e[3].q) }] : e);
+      const shades = l => l.map(e => e[0] === 'v' && e[1] === 'line' && e[3].rim ? [e[0], e[1], e[2], { ...e[3], p: onto(e[3].p), q: onto(e[3].q) }] : e[0] === 'v' && e[1] === 'finale' ? [e[0], e[1], e[2], { ...e[3], pts: e[3].pts.map(onto) }] : e[0] === 'v' && e[1] === 'rim' ? [e[0], e[1], e[2], { ...e[3], pts: e[3].pts.map(onto), q: onto(e[3].q) }] : e);
       const forms = new Map(), gone = new Set(); // what a fighter has turned into; who had fallen before the models were opened
       const conv = f => f.u.filter(x => x[6] || !gone.has(x[0])).map(([id, r, c, , sh, , al]) => [id, ...view.spot(r, c), al, sh]);
       const lit = new Map(), stars = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
@@ -94,14 +97,14 @@
         rest(on) { if (on) close(); else if (units.length && enabled() && !stage && !opening) open(); },
         frame(f, sp, soon) { // soon: [[a frame to come, seconds until then]]. Its attacks begin now, so that blow and damage fall together
           last = f; speed = sp; forming(f); const next = (soon || []).flatMap(([g, lead]) => { const seen = new Set(); return (g?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', e[1], e[2], e[3], lead]); });
-          stage?.frame(conv(f), [...shades(f.e), ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) { sized[id] = growth(u.champ, u.star, hp); stage?.size(id, sized[id] * (wild[id] ? 1.5 : 1)); } });
+          stage?.frame(conv(f), [...shades(f.e), ...next], sp, f.t); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) { sized[id] = growth(u.champ, u.star, hp); stage?.size(id, sized[id] * (wild[id] ? 1.5 : 1)); } });
           // Lulu's Wild Growth: the ally stands half as big again until it runs out (duel BV1vgUYzsEg1 362.6-366)
           f.e?.forEach(e => { if (e[0] === 'v' && e[1] === 'heal' && e[3]?.on && byId[e[2]]?.champ === 'lulu') { const id = e[3].on; wild[id] = f.t + (e[3].d || 5); stage?.size(id, (sized[id] || 1) * 1.5); } });
           for (const id in wild) if (f.t >= wild[id]) { delete wild[id]; stage?.size(id, sized[id] || 1); } },
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
-          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, bias: u.bias, grow: u.grow, x, z, at: u.at, node: u.node }; }).filter(Boolean);
+          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, bias: u.bias, grow: u.grow, x, z, at: u.at, node: u.node, ...(u.beast ? { face: u.face, pose: u.pose, poses: BEAST, enter: u.enter, line: u.line, rare: true } : {}) }; }).filter(Boolean);
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
         },
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
@@ -111,6 +114,8 @@
         act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name
         async flair(id, part) { for (let i = 0; i < 40 && !stage; i++) await new Promise(r => setTimeout(r, 100)); return !!stage && stage.flair('s:' + id, part); }, // one of the rare clips, by its name
         hands: id => stage?.hands(id),
+        devour: () => !!stage?.devour(), eaten: () => !stage || stage.eaten(),
+        debug: () => stage?.swings(),
         stop: close,
       };
     },
