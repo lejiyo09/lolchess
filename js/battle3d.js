@@ -92,8 +92,8 @@
       return {
         note(f) { last = f; forming(f); f.s?.forEach(([id, hp]) => { const u = byId[id]; if (u && GROWS.has(u.champ)) sized[id] = growth(u.champ, u.star, hp); }); }, // goes on without being drawn
         rest(on) { if (on) close(); else if (units.length && enabled() && !stage && !opening) open(); },
-        frame(f, sp, soon) { // soon: the frame in 0.3 s. Its attacks begin now, so that blow and damage fall together
-          last = f; speed = sp; forming(f); const seen = new Set(), next = (soon?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', ...e.slice(1)]);
+        frame(f, sp, soon) { // soon: [[a frame to come, seconds until then]]. Its attacks begin now, so that blow and damage fall together
+          last = f; speed = sp; forming(f); const next = (soon || []).flatMap(([g, lead]) => { const seen = new Set(); return (g?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', e[1], e[2], e[3], lead]); });
           stage?.frame(conv(f), [...shades(f.e), ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) { sized[id] = growth(u.champ, u.star, hp); stage?.size(id, sized[id] * (wild[id] ? 1.5 : 1)); } });
           // Lulu's Wild Growth: the ally stands half as big again until it runs out (duel BV1vgUYzsEg1 362.6-366)
           f.e?.forEach(e => { if (e[0] === 'v' && e[1] === 'heal' && e[3]?.on && byId[e[2]]?.champ === 'lulu') { const id = e[3].on; wild[id] = f.t + (e[3].d || 5); stage?.size(id, (sized[id] || 1) * 1.5); } });

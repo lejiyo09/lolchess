@@ -124,5 +124,5 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
   document.addEventListener('mousemove', e => { if (cur) !cur.isConnected ? hide() : cur.closest('.aug-win') || place(e); });
   document.addEventListener('pointerdown', e => e.target.closest?.('.aug-win') || hide(), true); addEventListener('blur', hide);
 
-  TL.hud = { refreshTip: again, unitCard, updateCard, elimination, top4, ART: [...Object.values(ATLAS).map(a => a[0]), `${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png`, `${UX}${TOP4}top4_evergreen_nameplate.png`] };
+  TL.hud = { best: role => BEST[role], refreshTip: again, unitCard, updateCard, elimination, top4, ART: [...Object.values(ATLAS).map(a => a[0]), `${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png`, `${UX}${TOP4}top4_evergreen_nameplate.png`] };
 })(window.TL);

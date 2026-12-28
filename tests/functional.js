@@ -189,7 +189,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   ok('1-1 → 1-2, 기본 수입 2G (규칙) · 시작 유닛 자동 배치', sm.r === '1-2' && sm.g === 2 && sm.bench === 0 && sm.board === 1 && sm.items === 0 && sm.lv === 1, JSON.stringify(sm));
   const consOriginal = await S(() => TL.clone(TL.state.sim.cons || {}));
   await S(() => {
-    const keys = ['remover','golden','reforger','dup','lesser','tiny','contract','bias','scrollBeast','scrollPrayer','is_ad','is_ap','is_as','is_crit','is_hp','isL_ap','isL_as','isL_crit','isL_hp','is_cookie'];
+    const keys = ['remover','golden','reforger','dup','lesser','tiny','contract','bias','lucky','luckyRadiant','is_ad','is_ap','is_as','is_crit','is_hp','isL_ap','isL_as','isL_crit','isL_hp','is_cookie'];
     TL.state.sim.cons = Object.fromEntries(keys.map(k => [k, 1])); TL.views.sim.render();
   });
   const consUI = await S(() => ({

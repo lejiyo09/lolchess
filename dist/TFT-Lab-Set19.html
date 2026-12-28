@@ -241,6 +241,7 @@ window.TL = window.TL || {};
     item(id) {
       const it = TL.data.item(id); if (!it) return null;
       if (assetHas('items', id)) return `assets/items/${id}.webp`;
+      if (id === TL.SCROLL.beast || id === TL.SCROLL.prayer) return (window.TFT_CONSUMABLE_ASSETS || {})[id === TL.SCROLL.beast ? 'scrollBeast' : 'scrollPrayer'];
       if (id === TL.HORN) return `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-item/DA_Bard19_UniqueItem.png`;
       return it.type === 'emblem' && it.grantsTrait ? TL.img.traitByName(it.grantsTrait) : null;
     },
@@ -461,6 +462,12 @@ window.TL = window.TL || {};
   const D = { bundle: null, base: null, idx: null, overridden: false };
   // Bard brings it along; only he can hold it. Not in items.json, so nothing hands it out.
   TL.HORN = 'bards-horn-of-the-traveler';
+  /* Gu Feng (4): the two scrolls are worn like items, by Gu Feng champions only. Text and numbers: LoL Wiki "Scroll of The Beast", "Scroll of Heavenly Prayer" */
+  TL.SCROLL = { beast: 'scroll-of-the-beast', prayer: 'scroll-of-heavenly-prayer' };
+  const scroll = (id, name, nameKo, stats, description, descriptionKo) => ({ id, name, nameKo, type: 'unique', recipe: null, stats, status: 'live', description, descriptionKo });
+  const SCROLLS = Object.fromEntries([
+    scroll(TL.SCROLL.beast, 'Scroll of The Beast', '짐승의 두루마리', '공격력 +20%, 주문력 +20, 모든 피해 흡혈 +15%, 마나 재생 +3', 'When you take this, gain XP equal to 20% of your Health. Gain 4 XP on winning a player combat. Losing 2 player combats in a row loses the game. Unlocks a path to Level 11.', '획득하면 플레이어 체력의 20%만큼 경험치를 얻습니다. 플레이어 전투에서 승리할 때마다 경험치를 4 얻습니다. 플레이어 전투에서 2번 연속 패배하면 게임에서 패배합니다. 11레벨에 도달할 수 있습니다.'),
+    scroll(TL.SCROLL.prayer, 'Scroll of Heavenly Prayer', '천상의 기도 두루마리', '', 'Becomes a random recommended item each combat.', '전투마다 무작위 추천 아이템으로 변합니다.')].map(x => [x.id, x]));
   const HORN_ITEM = { id: TL.HORN, name: "Bard's Horn of the Traveler", nameKo: '바드의 여행자 나팔', type: 'unique', recipe: null, stats: '', status: 'live',
     description: "Change Bard's Ability to one that summons meeps which you can sell for XP. This Ability costs 130 more Mana to cast. Only Bard can hold this item. Bench Bard to remove it! Temporarily breaks in rounds vs monsters and after casting in overtime.",
     descriptionKo: '바드의 스킬이 판매해 경험치를 얻을 수 있는 정령을 소환하도록 바뀝니다. 스킬 마나 소모량이 130 증가하고, 기본 공격 시 추가 마나를 2/7/20 얻습니다. 바드만 장착할 수 있으며, 바드를 대기석으로 옮기면 해제됩니다. 몬스터 라운드와 연장전에서 스킬을 사용한 뒤에는 일시적으로 파괴됩니다.' };
@@ -515,7 +522,7 @@ window.TL = window.TL || {};
     traits: () => D.bundle.traits.traits,
     trait: n => D.idx.trait[n],
     items: () => D.bundle.items.items,
-    item: id => D.idx.item[id] || (id === TL.HORN ? HORN_ITEM : undefined),
+    item: id => D.idx.item[id] || (id === TL.HORN ? HORN_ITEM : SCROLLS[id]),
     itemByName: n => D.idx.itemName[String(n || '').toLowerCase()] || D.idx.itemName[n],
     combine: (a, b) => D.idx.recipe[[a, b].sort().join('+')] || null,
     augs: () => D.bundle.augments.augments,
@@ -1570,11 +1577,13 @@ window.TL = window.TL || {};
       const it = TL.data.item(itemId); const ch = TL.data.champ(unit.champ); if (!it || !ch) return { ok: false, msg: '알 수 없는 아이템' };
       const items = (unit.items || []).slice();
       if (itemId === TL.HORN && (unit.champ !== 'bard' || items.includes(TL.HORN))) return { ok: false, msg: '여행자 나팔은 바드만 장착할 수 있어.' };
-      if (it.type === 'emblem' && (ch.traits.includes(it.grantsTrait) || items.some(x => TL.data.item(x)?.grantsTrait === it.grantsTrait))) return { ok: false, msg: `${TL.data.name(ch)}은(는) 이미 ${TL.data.tn(it.grantsTrait)} 특성을 가지고 있어 상징을 장착할 수 없어.` };
+      const has = (e, skip = -1) => e?.type === 'emblem' && (ch.traits.includes(e.grantsTrait) || items.some((x, i) => i !== skip && TL.data.item(x)?.grantsTrait === e.grantsTrait)), no = e => ({ ok: false, msg: `${TL.data.name(ch)}은(는) 이미 ${TL.data.tn(e.grantsTrait)} 특성을 가지고 있어 상징을 장착할 수 없어.` });
+      if (has(it)) return no(it);
+      if (itemId === TL.SCROLL.beast || itemId === TL.SCROLL.prayer) { if (!ch.traits.includes('Gu Feng') && !items.some(x => TL.data.item(x)?.grantsTrait === 'Gu Feng')) return { ok: false, msg: '고풍 챔피언만 두루마리를 장착할 수 있어.' }; if (items.includes(itemId)) return { ok: false, msg: '이미 장착한 두루마리야.' }; }
       if (items.includes(TL.THIEF)) return { ok: false, msg: '도적의 장갑은 아이템 슬롯 3개를 차지해.' };
       if (it.type === 'component') {
         const ci = items.findIndex(x => TL.data.item(x)?.type === 'component');
-        if (ci >= 0) { const res = TL.data.combine(items[ci], itemId); if (res) { if (res.id === TL.THIEF && items.length > 1) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지 — 다른 아이템이 있으면 완성 불가.' }; items[ci] = res.id; return { ok: true, items, msg: `${TL.data.name(res)} 완성!`, combined: res }; } }
+        if (ci >= 0) { const res = TL.data.combine(items[ci], itemId); if (res) { if (has(res, ci)) return no(res); /* nor can the two parts be put together on it */ if (res.id === TL.THIEF && items.length > 1) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지 — 다른 아이템이 있으면 완성 불가.' }; items[ci] = res.id; return { ok: true, items, msg: `${TL.data.name(res)} 완성!`, combined: res }; } }
       }
       if (items.length >= maxItems) return { ok: false, msg: `아이템은 최대 ${maxItems}개까지야.` };
       if (itemId === TL.THIEF && items.length) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지해.' };
@@ -2665,7 +2674,9 @@ window.TL = window.TL || {};
    Player pos p (row r = p/7, col c) → (4 + r, c). Enemy pos → (3 - r, 6 - c) (the opponent's board is rotated). */
 'use strict';
 (function (TL) {
-  const DT = 0.1, MOVE_T = 212 / 550 /* a hex at 550 units a second (LoL Wiki) */, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1;
+  const DT = 0.1, MOVE_T = 212 / 550 /* a hex at 550 units a second (LoL Wiki) */, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1.1, AFTER = 0.3;
+  /* Read off the mana bars of Jax, Katarina and Qiyana (BV1vgUYzsEg1 564-598, shown at twice the speed): no Mana for a second from the start of the cast on; the time between two attacks runs on during the cast,
+     and if one has come due, it follows about a third of its time after the cast; the cast itself waits 0.3 s after the attack that filled the bar */
   const STAR_HP = [1, 1, 1.8, 3.24, 5.83], STAR_AD = [1, 1, 1.5, 2.25, 3.375];
   const MANA_ATK = { Assassin: 10, Marksman: 10, Fighter: 10, Caster: 7, Tank: 5, Specialist: 10 };
   const cube = (r, c) => { const x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; };
@@ -2737,6 +2748,7 @@ window.TL = window.TL || {};
     return (itCache[id] = fx);
   }
   const hasIt = (u, id) => u.items.includes(id);
+  const emb = (u, trait) => u.items.includes(trait + '-emblem');
   const nIt = (u, id) => u.items.filter(i => i === id).length;
   /* The yellow number under an item on the unit bar: attack speed gained by Guinsoo's Rageblade in %, stacks of Titan's Resolve and Kraken's Fury */
   /* An item and its Radiant version in one line: iv(u, 'sunfire-cape', 1, 2) is 1 with the normal one, 2 with the Radiant one, 0 without */
@@ -2912,7 +2924,7 @@ window.TL = window.TL || {};
     });
     units.forEach(u => {
       if (u.monster) return; const row = u.side === 'P' ? u.r - 4 : 3 - u.r; // 0 = front row
-      buffs.forEach(b => { if (b.special) {
+      buffs.forEach(b => { if (b.aug) return; if (b.special) {
         if (b.special === 'madScience') { const huge = Math.random() < 0.5; u.augScienceSize = huge ? 'huge' : 'tiny'; addFx(u, huge ? b.huge : b.tiny); }
         else u.augSpecials = { ...(u.augSpecials || {}), [b.special]: { ...b } };
         return;
@@ -2957,7 +2969,7 @@ window.TL = window.TL || {};
       const mem = U.filter(u => !u.monster && u.isT(hs.name)); const want = hs.tier >= 2 ? 2 : 1;
       let bias = mem.filter(u => u.fx.bias).slice(0, want);
       if (!bias.length && !tr.noAutoBias) bias = mem.slice().sort((a, b) => b.star - a.star || b.items.length - a.items.length || b.cost - a.cost).slice(0, want); // no choice sent (bots): best members
-      bias.forEach(u => { u.bias = true; });
+      bias.forEach(u => { u.bias = true; if (!u.fx.bias && emb(u, 'heartsteel')) addFx(u, hs.team || {}, 1.25); });
     }
     U.forEach(u => { if (u.champ && /^sona/.test(u.champ)) { u.ap += Math.max(0, u.adp) + Math.max(0, u.asB); u.adp = 0; u.asB = 0; } }); // Producer: "Sona converts all bonus Attack Damage and Attack Speed into Ability Power" (1:1 — model)
   }
@@ -2969,7 +2981,8 @@ window.TL = window.TL || {};
     const P = playerBoard.map((u, k) => makeUnit(u, 'P', k, pT, CL)).filter(Boolean);
     const Eb = enemyBoard.map((u, k) => makeUnit(u, 'E', k, eT, CL)).filter(Boolean);
     [[P, pT], [Eb, eT]].forEach(([side, tf]) => { const hm = tf.find(t => t.id === 'hitmaker'); if (!hm) return; // Big Shots = Hitmakers with the most items
-      side.filter(u => u.traits.includes(hm.name)).sort((a, b) => b.items.length - a.items.length).slice(0, hm.special.bigShots).forEach(u => { u.adp += hm.special.ad; u.bigShot = true; }); });
+      side.filter(u => u.traits.includes(hm.name)).sort((a, b) => b.items.length - a.items.length).slice(0, hm.special.bigShots).forEach(u => { u.adp += hm.special.ad; u.bigShot = true; });
+      side.filter(u => !u.bigShot && emb(u, 'hitmaker')).forEach(u => { u.adp += hm.special.ad; u.bigShot = true; }); }); // the Emblem: "Become an additional Big Shot"
     applyBuffs(P, playerBoard, opts.pBuffs, opts.pLevel, pT); applyBuffs(Eb, enemyBoard, opts.eBuffs, opts.eLevel, eT);
     teamExtras(P, pT, opts.pTr || {}); teamExtras(Eb, eT, opts.eTr || {});
     const all = [...P, ...Eb]; const frames = [], ev = []; const rec = opts.record !== false;
@@ -2980,6 +2993,7 @@ window.TL = window.TL || {};
       u.ad = u.baseAd * (1 + u.adp / 100); u.as = u.baseAs * (1 + (u.champ === 'jhin' ? 0 : u.asB) / 100); u.armor0 = u.armor; u.mr0 = u.mr;
     });
     let t = 0;
+    const augOf = l => Object.fromEntries((l || []).filter(b => b.aug).map(b => [b.aug, b])); // augments whose effect runs during the fight (js/aug-rules.js)
 
     /* ---------- trait mechanics written in the official trait / ability text (Set 19) ----------
        Numbers are read from data/traits.json tier text. Model parts (no published value): where bots put Beach Pop instruments
@@ -3005,7 +3019,8 @@ window.TL = window.TL || {};
     // Gold that drops during the fight: a coin jumps out of the champion at that moment (BV1jEC7zKEqk 20.3, BV1DLStzzEkU 31). by: the item it comes from
     const coin = (u, n, by) => { const st = stats[u.side]; st.augGold += n; if (by) { st.itemGold = st.itemGold || {}; st.itemGold[by] = (st.itemGold[by] || 0) + n; } if (rec) ev.push(['g', u.id, n, by]); };
     const executed = v => { if (rec) ev.push(['v', 'exec', v.id, { p: xy(v) }]); };
-    const SIDE = { P: { tf: pT, units: P }, E: { tf: eT, units: Eb } };
+    const SIDE = { P: { tf: pT, units: P, aug: augOf(opts.pBuffs), tr: opts.pTr || {}, level: opts.pLevel || 1 }, E: { tf: eT, units: Eb, aug: augOf(opts.eBuffs), tr: opts.eTr || {}, level: opts.eLevel || 1 } };
+    const augs = (S, hook, ...a) => { const A = SIDE[S].aug; for (const id in A) { const f = TL.augRules?.combat?.[id]?.[hook]; if (f) f(API, S, A[id], ...a); } };
     const trOf = (S, id) => SIDE[S].tf.find(x => x.id === id);
     const nums = str => (String(str || '').match(/\d+(?:\.\d+)?/g) || []).map(Number);
     ['P', 'E'].forEach(S => { const X = SIDE[S]; X.classical = trOf(S, 'classical');
@@ -3016,7 +3031,10 @@ window.TL = window.TL || {};
     function onDeath(u, src) {
       takers(u).forEach(v => { // takedowns
         if (hasIt(v, 'seekers-armguard')) { v.armor += 15; v.mr += 15; v.vamp += 25; }
-        if (hasIt(v, 'cappa-juice')) { v.adp++; v.ap++; setAd(v); } });
+        if (hasIt(v, 'cappa-juice')) { v.adp++; v.ap++; setAd(v); v.hats = (v.hats || 0) + 1; } });
+      if (hasIt(u, 'cappa-juice')) u.hatsLost = true;
+      if (hasIt(u, 'tacticians-shield') && !u.clone && Math.random() < .1) coin(u, 1, 'tacticians-shield');
+      augs(u.side, 'fall', u, src); augs(u.side === 'P' ? 'E' : 'P', 'down', u, src, takers(u));
       if (hasIt(u, 'lightshield-crest')) allies(u).forEach(a => addShield(a, (armorOf(u) + mrOf(u)) * 0.7, 5));
       if (hasIt(u, 'void-gauntlet')) { const L = foes(u).filter(v => dist(v, u) <= 4), v = u.maxHp * (0.3 + 0.025 * Math.floor(t)) / Math.max(1, L.length); L.forEach(e => hit(u, e, v, 'magic', true, true)); }
       all.forEach(v => { if (v.alive && v.pact === u) { v.pact = null; v.manaRegen += 10; v.ap += 40; } });
@@ -3026,6 +3044,7 @@ window.TL = window.TL || {};
         if (strongest) mates.filter(x => x.alive && x.champ === 'tibbers' && x.atList).forEach(x => x.atList.forEach(a => { if (!a.done) { a.done = true; exec(x, a.ops, x.target); } })); }
       if (src && src !== u && src.side !== u.side && src.fx && src.fx.contract && trOf(src.side, 'record-mogul')) { stats[src.side].mogulHp += 25; const M = SIDE[src.side].units.find(x => x.alive && x.champ === 'dr-mundo' && !x.clone); if (M) { M.maxHp += 25; M.hp += 25; } } // contracted kills grant Dr. Mundo 25 permanent Health
       if (src && src !== u && src.side !== u.side) {
+        if (emb(src, 'arcanist')) gainMana(src, 10);
         const st = stats[src.side]; st.kills++; src.kills = (src.kills || 0) + 1; if (trOf(src.side, 'hyperpop')) st.hyperKills++; if (src.tdMember) st.tdKills++;
         if (src.goldKill && !u.monster && !u.clone && Math.random() * 100 < src.goldKill) st.mixGold += TL.mixer.goldAt(opts.stage || 4);
         if (src.itsMeBaby) { src.itsMeKills++; if (src.itsMeKills % 5 === 0) coin(src, 1); }
@@ -3040,12 +3059,21 @@ window.TL = window.TL || {};
       if (isCapt(u)) { const C = SIDE[u.capt.side].classical; if (C && C.tier >= 1) { const a = SIDE[u.capt.side].units.filter(x => x.alive && x.classicalMem).sort((x, y) => hpPct(x) - hpPct(y))[0]; if (a) { heal(a, a.maxHp * 0.08); if (rec) ev.push(['x', 'rose', u.id, a.id]); } }
         if (C && C.tier >= 2 && u.champ && Math.random() < 0.15) stats[u.capt.side].captJoin.push(u.champ); }
     }
-    function onCast(u) {
-      const st = stats[u.side]; st.casts++;
+    function onCast(u, spent = 0) {
+      const st = stats[u.side]; st.casts++; augs(u.side, 'cast', u, spent);
+      if (emb(u, 'prodigy') && spent) { const g = u.maxHp * Math.floor(spent / 15) / 100; u.maxHp += g; u.hp += g; }
+      if (emb(u, 'manager') && spent) { const a = SIDE[u.side].spot; if (a && a !== u && a.alive) gainMana(a, spent * .2); }
       if (u.isT && trOf(u.side, 'hyperpop') && u.isT(trOf(u.side, 'hyperpop').name)) st.hyperCasts++;
       if (u.frontInc && u.st.casts === 1) { const g = u.maxHp * u.frontInc / (100 + (u.frontBase || 0)); u.maxHp += g; u.hp += g; }
       if (u.omb && u.st.casts === 1) { const pct = [0, 0.05, 0.05, 0.30][Math.min(3, Math.max(1, u.star || 1))] || 0.05; foes(u).forEach(v => { const a = v.ad * pct, ap = v.ap * pct, as = v.as * pct, cr = v.crit * pct; v.baseAd *= 1 - pct; setAd(v); v.ap *= 1 - pct; v.baseAs *= 1 - pct; setAs(v); v.crit *= 1 - pct; u.baseAd += a / (1 + u.adp / 100); u.ap += ap; u.baseAs += as / (1 + u.asB / 100); u.crit = Math.min(100, u.crit + cr); }); setAd(u); setAs(u); if (rec) ev.push(['x', 'omb']); } // One Monster Band: steals 5% / 5% / 30% AD, AP, AS, and crit based on Baron star level.
       const dsc = trOf(u.side, 'disco'); if (dsc && u.isT && u.isT(dsc.name) && u.st.casts === 5) { const m = dsc.eff.match(/(\d+)% Attack Speed/); allies(u).forEach(a => temp(a, 'asB', m ? +m[1] : 125, 99)); if (rec) ev.push(['x', 'disco']); } // Disco Fever
+    }
+    const swiftDmg = [0, 10, 15, 25, 35, 45, 55][TL.clamp(opts.stage || 4, 1, 6)]; // Swiftstriker Emblem: "increases based on Stage", amount unpublished (model)
+    // What an Emblem gives besides its trait (item text)
+    function emblemStart(u) {
+      if (emb(u, 'juggernaut')) u.unstop = Infinity;
+      if (emb(u, 'bodyguard')) { u.adp += armorOf(u) * .2; u.ap += mrOf(u) * .2; setAd(u); }
+      if (emb(u, 'choreographer')) { const row = u.side === 'P' ? u.r - 4 : 3 - u.r; if (row <= 1) u.healMult = 1.25; else { u.asB += 20; setAs(u); u.quick = true; } }
     }
     function traitStart(S) {
       const X = SIDE[S], U = X.units.filter(u => !u.monster), mem = n => U.filter(u => u.isT(n)), best = n => mem(n).sort((a, b) => b.star - a.star || b.items.length - a.items.length)[0];
@@ -3062,7 +3090,7 @@ window.TL = window.TL || {};
       const co = T('country'); if (co) { const m = nums(co.eff); const a = best(co.name); if (a && a.maxHp - a.hpBase > (m[0] || 450)) a.drBase0 += m[1] || 15; }
       const emo = T('emo'); if (emo) { const m = emo.eff.match(/(\d+)\/(\d+)\/(\d+)/); mem(emo.name).forEach(u => { if (!allies(u).some(a => a !== u && dist(a, u) <= 1)) { const v = m ? +m[Math.min(3, u.star)] : 25; u.armor += v; u.mr += v; u.alone = true; } }); }
       const mh = T('melodic-heart'); if (mh) { const g = best(mh.name); const m = nums(mh.eff); if (g) { g.mist = m[0] || 12; X.mist = { u: g, until: m[0] || 12, dr: m[1] || 10 }; if (rec) ev.push(['v', 'mist', g.id, { d: g.mist }]); } }
-      const wb = T('windblessed'); if (wb) { const j = best(wb.name); const m = wb.eff.match(/([\d.]+)\/([\d.]+)\/([\d.]+) seconds/); if (j) { const D = foes(j).filter(v => v.c === j.c).map(v => Math.abs(v.r - j.r)), n = D.length ? Math.max(...D) : 6, dir = j.side === 'P' ? -1 : 1, V = 7 /* hexes a second (BV12yCYzYE6Y 3:16.3) */, d = +((n + 0.6) / V).toFixed(2); const end = { x: px(j).x, y: px(j).y + dir * (n + 0.6) * 0.866 }; fx('gust', j, { p: xy(j), q: xy(end), d }); foes(j).filter(v => v.c === j.c && !unstoppable(v)).forEach(v => { const dur = m ? +m[Math.min(3, j.star)] : 1.25; later.push({ at: Math.abs(v.r - j.r) / V, u: j, ops: [{ op: 'stun', sel: 'tgt', dur, up: 1 }], tgt: v, aim: null, free: true }); }); } }
+      const wb = T('windblessed'); if (wb) { const j = best(wb.name); const m = wb.eff.match(/([\d.]+)\/([\d.]+)\/([\d.]+) seconds/); if (j) { const n = Math.max(1, S === 'P' ? j.r : 7 - j.r), dir = j.side === 'P' ? -1 : 1, V = 7 /* hexes a second (BV12yCYzYE6Y 3:16.3) */, d = +((n + 0.6) / V).toFixed(2); const end = { x: px(j).x, y: px(j).y + dir * (n + 0.6) * 0.866 }; fx('gust', j, { p: xy(j), q: xy(end), d }); X.gust = { u: j, x: px(j).x, y: px(j).y, dir, v: V * 0.866, until: d, dur: m ? +m[Math.min(3, j.star)] : 1.25, met: new Set() }; } } // straight ahead across the board; whoever it runs into on the way is thrown up (it takes a Twisted Fate standing more than half a hex to the side with it, BV12yCYzYE6Y 3:16.8)
       const mg = T('manager'); if (mg) { const h = on({ pos: 27 }); X.spotAt = h; const sp = objs ? U.find(u => u.r === h.r && u.c === h.c) :  U.slice().sort((a, b) => b.items.length - a.items.length || b.cost * b.star - a.cost * a.star)[0]; X.spot = sp; spotlight(S); }
       const bp = T('beach-pop'); if (bp) { // instruments: a bot's stand on the empty hex next to the most allies (Beach Pop first) — model
         const n = +(bp.eff.match(/(\d+) Instrument/) || [0, 1])[1]; const oc = occ(); X.inst = [];
@@ -3147,8 +3175,8 @@ window.TL = window.TL || {};
     }
     // URF Overtime (LoL Wiki, patch 13.22+): from 30 s, every second stacks +10% damage, +10% attack speed, −10% healing & shielding received and −10% CC duration (last two capped at 70%)
     const otN = () => (t > OT ? Math.floor(t - OT + 1e-6) : 0), otCut = () => 1 - Math.min(0.7, 0.1 * otN());
-    function addShield(u, v, dur, decay, kda) { v *= (1 + iv(u, 'crownguard', 0.2, 0.5)) * otCut(); u.recv = (u.recv || 0) + v; if (hasIt(u, 'forbidden-idol')) { u.maxHp += v * 0.5; u.hp += v * 0.5; return; } u.shields.push({ v, v0: v, until: t + dur, decay: decay ? dur : 0 }); if (rec && v >= 1 && u.alive) fx('shield', u, { d: dur, ...(kda ? { kda: 1 } : {}) }); }
-    function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t && !hasIt(u, 'mittens') ? 0.67 : 1) * (1 + iv(u, 'crownguard', 0.2, 0.5)) * otCut(); const got = Math.min(v, u.maxHp - u.hp); u.recv = (u.recv || 0) + got; if (rec && got >= 10) ev.push(['h', u.id, Math.round(got)]); u.hp = Math.min(u.maxHp, u.hp + v); }
+    function addShield(u, v, dur, decay, kda) { v *= (1 + iv(u, 'crownguard', 0.2, 0.5)) * (u.healMult || 1) * otCut(); u.recv = (u.recv || 0) + v; if (hasIt(u, 'forbidden-idol')) { u.maxHp += v * 0.5; u.hp += v * 0.5; return; } u.shields.push({ v, v0: v, until: t + dur, decay: decay ? dur : 0 }); if (rec && v >= 1 && u.alive) fx('shield', u, { d: dur, ...(kda ? { kda: 1 } : {}) }); }
+    function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t && !hasIt(u, 'mittens') ? 0.67 : 1) * (1 + iv(u, 'crownguard', 0.2, 0.5)) * (u.healMult || 1) * otCut(); const got = Math.min(v, u.maxHp - u.hp); if (v > got) augs(u.side, 'over', u, v - got); u.recv = (u.recv || 0) + got; if (rec && got >= 10) ev.push(['h', u.id, Math.round(got)]); u.hp = Math.min(u.maxHp, u.hp + v); }
     function gainMana(u, v) { if (!u.maxMana || u.manaLock > 0 || u.castLock > 0) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
     function kill(u, src) {
       if (u.revive && !u.flags.revived) { u.flags.revived = true; u.hp = u.maxHp; u.asB += u.revive.asPct; setAs(u); u.drain = u.revive.drainPct; fx('revive', u, {}); return; } // Olaf: heal to full, +100% AS, lose 22% max Health each second
@@ -3201,7 +3229,9 @@ window.TL = window.TL || {};
       if ((!isAbility || src.precision) && !sub && Math.random() * 100 < src.crit) { raw *= src.critDmg / 100; crit = true; src.lastCrit = true; }
       if (isCapt(src) && SIDE[src.capt.side].classical) raw *= 0.9; // Classical: the Captivated deal 10% reduced damage
       const amp = src.amp + (src.classical ? Math.floor(stats[src.side].captSec / 6) : 0) + (src.st.flail || []).filter(x => x > t).length * iv(src, 'strikers-flail', 5, 10) + (dst.role === 'Tank' ? 15 * nIt(src, 'giant-slayer') + 30 * nIt(src, 'radiant-giant-slayer') : 0) + (hasIt(src, 'snipers-focus') && dist(src, dst) >= 4 ? 40 : 0);
-      raw *= Math.max(0, 1 + amp / 100); raw *= 1 + 0.1 * otN(); if (src.dmgMult) raw *= src.dmgMult;
+      if (crit && emb(src, 'renegade') && Math.random() < .5) raw *= 1.4;
+      if (emb(src, 'slayer')) raw *= 1 + .4 * (1 - hpPct(dst));
+      raw *= Math.max(0, 1 + (amp + (emb(src, 'juggernaut') ? 5 * src.maxHp / 1000 : 0)) / 100); raw *= 1 + 0.1 * otN(); if (src.dmgMult) raw *= src.dmgMult;
       if (src.champ === 'locke' && dst.st.nails) raw *= 1 + 0.15 * dst.st.nails;
       if (SIDE[src.side].paint && isPainted(dst)) raw *= 1.08; // Akali K/DA: painted enemies are 8% Vulnerable
       const res = (type === 'true' ? 0 : type === 'physical' ? armorOf(dst) : mrOf(dst)) * (1 - ((src.penNow || 0) + (isAbility && src.castPen ? src.castPen : 0)) / 100);
@@ -3213,6 +3243,7 @@ window.TL = window.TL || {};
       if (dst.flatRedN != null) post = Math.max(0, post - NV(dst, dst.flatRedN));
       if (dst.ab.flatRed) post = Math.max(0, post - (dst.ab.flatRed[dst.star - 1] || dst.ab.flatRed[0]) * dst.ap / 100);
       if (src.augSoulTrue > 0) post *= 1 + src.augSoulTrue; // bonus true damage is evaluated after resistances and reductions, before shields
+      { const D = SIDE[dst.side].dummy; if (D && D.shield && D !== dst && D.alive && post > 0) { if (isAbility || !sub) onHitFx(src, dst); return hit(src, D, raw / Math.max(.01, 1 + amp / 100), type, isAbility, true); } } // Sacrificial Dummy: takes what the champions would take
       const pre = post;
       for (const s of dst.shields) { const a = Math.min(s.v, post); s.v -= a; post -= a; if (post <= 0) break; }
       { const L = SIDE[dst.side].link; if (L && L.mel === dst && L.rell.alive && post > 0) { const part = post * L.move; post -= part; const r = L.rell; let left = part; for (const s of r.shields) { const a = Math.min(s.v, left); s.v -= a; left -= a; if (left <= 0) break; } r.hp -= left; r.taken += part; if (r.hp <= 0) kill(r, src); else thresholds(r); } // R&B: 70% of what Mel takes goes to Rell
@@ -3222,6 +3253,7 @@ window.TL = window.TL || {};
       if (type === 'physical' && src.champ && !src.clone) stats[src.side].physicalDamage += Math.max(0, pre);
       if (!sub) [src, dst].forEach(c => { if (c.collabN == null || c.inspired) return; if (++c.collabN >= 8) { c.inspired = true; const p = SIDE[c.side].collab.pct; c.adp += p; c.ap += p; setAd(c); stats[c.side].inspire++; } }); // Collab inspiration
       { const R = SIDE[src.side].rock; if (R && src.isT && src.isT(R.name)) { R.dmg += post; if (R.tier >= 1 && R.idol && R.idol.alive) heal(R.idol, post * 0.1); } } // Rock: the Idol heals for 10% of damage dealt by Rock champions
+      dst.lost = (dst.lost || 0) + Math.max(0, pre); if (SIDE[src.side].score) SIDE[src.side].score(src, type, pre);
       if (dst.rewindPct && post > 0) (dst.rw = dst.rw || []).push({ v: post * dst.rewindPct / 400, k: 4 });
       const vamp = src.vamp + hojVamp(src) + (src.slayerVamp || 0);
       if (vamp) heal(src, pre * vamp / 100);
@@ -3247,6 +3279,10 @@ window.TL = window.TL || {};
       if (!sub && src.tango && dst.alive) { dst.deb.burn = { until: Math.max(t + 3, dst.deb.burn?.until || 0), src, pct: 1 }; dst.deb.wound = Math.max(dst.deb.wound || 0, t + 3); }
       if (!sub && src.goth && dst.alive && !dst.st.gothed) { dst.st.gothed = true; const st8 = dst.ad * 0.08; dst.baseAd *= 0.92; setAd(dst); src.baseAd += st8 / (1 + src.adp / 100); setAd(src); }
       if (crit && src.captOnCrit && dst.alive) captivate(src, dst, src.captOnCrit);
+      if (!sub && !isAbility && emb(src, 'swiftstriker') && dst.alive) hit(src, dst, swiftDmg, 'true', false, true);
+      if (isAbility && !sub && emb(src, 'classical') && dst.alive) captivate(src, dst, 3);
+      if (!sub && !isAbility) { if (src.front12) { src.front12 = false; if (dst.alive) hit(src, dst, src.maxHp * .12, 'magic', false, true); } augs(dst.side, 'struck', dst, src); augs(src.side, 'strike', src, dst); }
+      if (dst.alive) augs(src.side, 'harm', src, dst, isAbility);
       if (!sub && src.trueDmg) hit(src, dst, raw * src.trueDmg / 100, 'true', isAbility, true);
       if (src.ricochet && !sub) bounce(src, dst, raw, type, isAbility);
       return raw;
@@ -3267,7 +3303,13 @@ window.TL = window.TL || {};
     const breakOff = () => all.forEach(u => { if (!u.chan) return; if (!u.alive || u.castLock <= 0) { u.chan = null; return; } if (u.chan.alive) return; for (let i = later.length - 1; i >= 0; i--) if (later[i].u === u && later[i].tgt === u.chan) later.splice(i, 1); u.chan = null; u.castLock = 0; u.manaLock = Math.min(u.manaLock, MANA_LOCK); fx('cut', u); });
     const plan = (dur, u, ops, tgt, free) => later.push({ at: t + dur, u, ops, tgt, aim: u.aim, free });
     function runLater() { if (!later.length) return; const due = later.filter(x => x.at <= t + 1e-6); if (!due.length) return; for (let i = later.length - 1; i >= 0; i--) if (later[i].at <= t + 1e-6) later.splice(i, 1);
-      due.sort((a, b) => a.at - b.at).forEach(x => { if (!x.u.alive && !x.free) return; const keep = x.u.aim; x.u.aim = x.aim; exec(x.u, x.ops, x.tgt, x); if (x.u.aim === x.aim) x.u.aim = keep; }); }
+      due.sort((a, b) => a.at - b.at).forEach(x => { if (!x.u.alive && !x.free) return; if (x.fly && x.tgt && !x.tgt.alive && onward(x)) return; const keep = x.u.aim; x.u.aim = x.aim; exec(x.u, x.ops, x.tgt, x); if (x.u.aim === x.aim) x.u.aim = keep; }); }
+    // Whoever a missile was meant for has died while it was in the air: it flies on to the enemy next to that one
+    function onward(x) { if (x.fly > 2) return false; const v = foes(x.u).filter(e => !(e.untarg > t)).sort((a, b) => dist(a, x.tgt) - dist(b, x.tgt))[0]; if (!v) return false;
+      const d = Math.max(0.12, dist(v, x.tgt) / x.spd); fx('shot', x.u, { p: xy(x.tgt), to: v.id, d: +d.toFixed(2), ric: 1, ...(x.as ? { as: x.as } : {}) }); later.push({ ...x, at: t + d, tgt: v, aim: aimAt(x.tgt, v), fly: x.fly + 1 }); return true; }
+    // An ability that is still going on turns to the next enemy the moment its target dies, not only when its next strike is due
+    function turnOver() { for (const u of all) { const d = u.target; if (!u.alive || !d || d.alive || u.chan || !(u.castLock > 0 || later.some(x => x.u === u && !x.free && x.tgt === d))) continue;
+      const v = next(u); if (!v || v === d) continue; later.forEach(x => { if (x.u === u && !x.free && x.tgt === d) x.tgt = v; }); fx('turn', u, { from: d.id, to: v.id }); } }
     const place = (u, h, how) => { if (!h || (u.r === h.r && u.c === h.c)) return; const from = xy(u); u.r = h.r; u.c = h.c; if (how) fx(how, u, { p: from, q: xy(h) }); };
     const freeHex = (ok, score) => { const oc = occ(); let best = null, bs = Infinity; for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) { if (oc.has(r * 7 + c)) continue; const h = { r, c }; if (ok && !ok(h)) continue; const k = score(h); if (k < bs) { bs = k; best = h; } } return best; };
     function through(u, len) { // run along the aimed line and stop on the free hex behind the last enemy on it
@@ -3395,7 +3437,7 @@ window.TL = window.TL || {};
       if (o.spread) { for (let h = 0; h < hits; h++) { const L = targets.filter(v => v.alive); if (!L.length) break; one(L[h % L.length], base); } }
       else for (let h = 0; h < hits; h++) targets.forEach(v => one(v, base * (o.ramp ? Math.pow(1 + o.ramp, h) : 1)));
       if (u.encore && !o.sub && !o.noEnc && T0 && (o.sel || 'tgt') === 'tgt') { const n2 = foes(u).filter(v => v !== T0).sort((a, b) => dist(a, T0) - dist(b, T0))[0]; if (n2) one(n2, base * u.encore / 100); } // Encore: an extra projectile with reduced effectiveness (model: every single-target ability hit)
-      if (o.recast && T0 && !T0.alive) { const nx = pickTarget(u); if (nx) { u.target = nx; plan(0.5, u, [{ ...o, mult: (o.mult || 1) * o.recast, noEnc: true }], nx); } } // "If they die, recast this ability at 70% effectiveness"
+      if (o.recast && T0 && !T0.alive) { const nx = pickTarget(u); if (nx) { const d = u.script?.lock || CAST_T; u.target = nx; u.aim = aimAt(u, nx); u.castLock = d; u.manaLock = Math.max(u.manaLock, d); if (rec) ev.push(['c', u.id, nx.id, d, ++u.st.casts]); fx('doom', u, { to: nx.id }); plan(d, u, [{ ...o, mult: (o.mult || 1) * o.recast, noEnc: true }], nx); } } // "If they die, recast this ability at 70% effectiveness": the whole song again at once, on the next enemy, without any Mana
     }
     function exec(u, ops, tgt, ctx) { // ctx: a planned hit, which stays on the enemy it was meant for
       for (const o of ops || []) {
@@ -3427,14 +3469,14 @@ window.TL = window.TL || {};
               const go = () => { // it takes aim as it leaves: whoever has died by then is passed over for the nearest enemy left
                 const v = v0.alive ? v0 : foes(u).sort((a, b) => dist(u, a) - dist(u, b))[0]; if (!v) return; const w = Math.max(0, due - t), fly = o.fly || Math.max(0.1, dist(u, v) / (o.spd || 8));
                 fx('shot', u, { ...(o.sky ? { sky: 1 } : { p: o.off && T ? xy(T) : xy(u) }), ...(o.off ? { off: 1 } : {}), ...(o.as ? { as: o.as } : {}), to: v.id, d: +fly.toFixed(2), w: +w.toFixed(2) });
-                later.push({ at: t + w + fly, u, ops, tgt: v, aim: aimAt(u, v), free: true }); };
+                later.push({ at: t + w + fly, u, ops, tgt: v, aim: aimAt(u, v), free: true, fly: 1, spd: o.spd || 9, as: o.as }); };
               if (due - t < DT) go(); else later.push({ at: due - DT, u, ops: [{ op: 'call', f: go }], tgt: null, aim: u.aim }); });
             break; }
           case 'rays': { const a = T ? aimAt(u, T) : u.aim; if (!a) break; const base = Math.atan2(a.t.y - a.o.y, a.t.x - a.o.x); // bullets of a shotgun blast: each stops at the first enemy in its way
             fx('cone', u, { p: xy(a.o), q: xy(a.t), r: o.len + 0.3, deg: o.deg });
             for (let i = 0; i < o.k; i++) { const g = base + (i / (o.k - 1) - 0.5) * 2 * o.deg / 57.2958; const v = inLine(u, null, o.len, LINE_W, { o: a.o, t: { x: a.o.x + Math.cos(g), y: a.o.y + Math.sin(g) } })[0] || (T && T.alive ? T : null); if (v) exec(u, o.ops, v, { free: true }); } break; }
           case 'burst': { if (!T) break; const o0 = px(T), seen = new Set(), go = () => { for (let i = 0; i < o.k; i++) { const g = i / o.k * 6.2832 + 0.4, a = { o: o0, t: { x: o0.x + Math.cos(g), y: o0.y + Math.sin(g) } }; fx('bolt', u, { p: xy(o0), q: xy({ x: o0.x + Math.cos(g) * o.len, y: o0.y + Math.sin(g) * o.len }) }); inLine(u, null, o.len, 0.45 * Math.min(1, 6 / o.k), a).filter(v => v !== T && !seen.has(v)).forEach(v => { seen.add(v); exec(u, o.ops, v, { free: true }); }); } }; if (o.wait) later.push({ at: t + o.wait, u, ops: [{ op: 'call', f: go }], tgt: null, aim: u.aim }); else go(); break; }
-          case 'drain': { const v0 = NV(u, o.n) / o.dur; const L = pick(u, T, o.sel); L.forEach(v => { fx('drain', u, { to: v.id, d: o.dur }); for (let k = 1; k <= o.dur; k++) later.push({ at: t + k, u, tgt: v, ops: [{ op: 'call', f: () => { if (!v.alive || !u.alive) return; const x = Math.min(v0, v.maxHp - 1); hit(u, v, x, 'magic', true, k > 1); v.maxHp = Math.max(1, v.maxHp - x); v.hp = Math.min(v.hp, v.maxHp); u.maxHp += x; u.hp += x; } }] }); }); break; }
+          case 'drain': { const v0 = NV(u, o.n) / o.dur; const L = pick(u, T, o.sel); L.forEach(v => { fx('drain', u, { to: v.id, d: o.dur }); for (let k = 1; k <= o.dur; k++) later.push({ at: t + k, u, tgt: v, ops: [{ op: 'call', f: () => { if (!u.alive) return; if (!v.alive) { const w = foes(u).filter(e => !L.includes(e)).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (!w) return; L.push(w); v = w; fx('drain', u, { to: v.id, d: +(o.dur - k + 1).toFixed(2) }); } const x = Math.min(v0, v.maxHp - 1); hit(u, v, x, 'magic', true, k > 1); v.maxHp = Math.max(1, v.maxHp - x); v.hp = Math.min(v.hp, v.maxHp); u.maxHp += x; u.hp += x; } }] }); }); break; }
           case 'discs': { if (!T || !T.discs || T.discs.length < 5) break; const sum = TL.sum(T.discs); T.discs = []; fx('pile', u, { on: T.id, n: 0 }); const L = foes(u).filter(v => v !== T).sort((a, b) => dist(a, T) - dist(b, T)).slice(0, 4); fx('ring', u, { p: xy(T), r: 1.6 }); hit(u, T, sum * 0.45, 'magic', true); L.forEach(v => { fx('shot', u, { p: xy(T), to: v.id, d: 0.25 }); hit(u, v, sum * 0.4 / L.length, 'magic', true); }); break; }
           case 'paint': { const P = SIDE[u.side].paint = SIDE[u.side].paint || { units: new Set(), hexes: new Set() }; const a = u.aim; if (!a) break; const L = inLine(u, null, 12, LINE_W), end = L.length ? rel(a, L[L.length - 1]).d : 1; L.forEach(v => P.units.add(v.id)); const hs = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) { const q = rel(a, { r, c }); if (q.d > -0.3 && q.d <= end + 0.5 && q.w <= 0.5) { P.hexes.add(r * 7 + c); hs.push(xy({ r, c })); } } fx('paint', u, { pts: hs }); break; }
           case 'refund': if (pick(u, T, o.sel).length <= o.max || (u.st.rowHit != null && u.st.rowHit <= o.max)) { u.mana = Math.min(u.maxMana * 2, u.mana + o.v); } break;
@@ -3469,7 +3511,7 @@ window.TL = window.TL || {};
           case 'zone': { const C = o.at === 'self' ? u : o.at === 'tgt' ? T : null; if (C) fx('zone', u, { p: xy(C), r: o.rad + 0.4, d: o.dur || 30 }); else if (/^self/.test(o.sel)) fx('zone', u, { on: u.id, r: +o.sel[4] + 0.4, d: o.dur || 30 });
             (u.zones = u.zones || []).push({ n: o.n, sel: o.sel, until: o.dur ? t + o.dur : 99, split: o.split, t: o.t, tgt: T, bonus: 0, mult: o.mult || 1, rad: o.rad, heal: o.heal, at: C ? { r: C.r, c: C.c } : null, capt: o.capt }); break; }
           case 'zoneUp': (u.zones || []).forEach(z => { z.bonus += NV(u, o.n); }); break;
-          case 'next': if (o.as) temp(u, 'asB', o.as, 99); u.next = { k: o.k, ops: o.ops, as: o.as || 0 }; if (o.ready) u.atkCd = 0; // Ashe looses the first flurry straight from the cast
+          case 'next': if (o.as) temp(u, 'asB', o.as, 99); u.next = { k: o.k, ops: o.ops, as: o.as || 0 }; if (o.ready) { u.atkCd = 0; u.loose = true; } // Ashe looses the first flurry straight from the cast
             fx('haste', u, { d: 1.5 }); break;
           case 'onhit': (u.onhits = u.onhits || []).push({ n: o.n, t: o.t, kda3: o.kda3, until: o.dur ? t + o.dur : 99 }); fx('haste', u, { d: o.dur || 1.5 }); break;
           case 'allyAs': { const a = allies(u).filter(x => x !== u).sort((x, y) => y.dealt - x.dealt)[0] || u; u.st.ally = a; temp(a, 'asB', NV(u, o.n), o.dur, true); if (o.hit != null) (a.onhits = a.onhits || []).push({ n: o.hit, t: 'm', until: t + o.dur, by: u }); fx('haste', u, { on: a.id, d: o.dur }); break; }
@@ -3551,7 +3593,7 @@ window.TL = window.TL || {};
     function cast(u) {
       const a = u.ab; const s = u.star - 1; const tgt = u.target && u.target.alive ? u.target : null; const spent = u.maxMana;
       const said = ['c', u.id, tgt ? tgt.id : null, CAST_T, u.st.casts + 1]; if (rec) ev.push(said); // … how long the cast takes, which one it is
-      u.st.casts++; onCast(u); u.aim = tgt ? aimAt(u, tgt) : null; u.castExtra = 0;
+      u.st.casts++; onCast(u, spent); u.aim = tgt ? aimAt(u, tgt) : null; u.castExtra = 0;
       if (u.champ && !u.clone) stats[u.side].manaSpent += spent;
       const d0 = u.dealt; const ezB = u.bias && u.champ === 'ezreal'; if (ezB) u.amp += 25;
       if (u.champ === 'baron-nashor') castBaronEnsemble(u);
@@ -3577,7 +3619,7 @@ window.TL = window.TL || {};
       all.forEach(v => { if (v.alive && v.pact === u) gainMana(v, 10); });
       if (hasIt(u, 'lich-bane')) u.st.lich = true;
       if (hasIt(u, 'manazane') && !u.st.zane) { u.st.zane = t + 5; }
-      u.mana = Math.max(0, u.mana - u.maxMana); if (hasIt(u, 'dawncore') && spent) u.maxMana = Math.max(15, u.maxMana * 0.95); u.castLock = Math.max(CAST_T, u.castExtra, (u.script && u.script.lock) || 0); said[3] = +u.castLock.toFixed(2); if (u.script?.hold) said[5] = u.script.hold; /* the movement starts this much later */ u.manaLock = u.castLock + MANA_LOCK; u.chan = u.script?.chan && tgt ? tgt : null;
+      u.mana = Math.max(0, u.mana - u.maxMana); if (hasIt(u, 'dawncore') && spent) u.maxMana = Math.max(15, u.maxMana * 0.95); u.castLock = Math.max(CAST_T, u.castExtra, (u.script && u.script.lock) || 0); said[3] = +u.castLock.toFixed(2); if (u.script?.hold) said[5] = u.script.hold; /* the movement starts this much later */ u.manaLock = Math.max(u.castLock, MANA_LOCK); u.chan = u.script?.chan && tgt ? tgt : null;
     }
     function postCast(u, tgt, d0) { // EDM / Heartsteel Bias upgrades and summons' abilities (numbers = the "Upgrade" line of the ability text)
       const T = tgt && tgt.alive ? tgt : u.target && u.target.alive ? u.target : null;
@@ -3696,6 +3738,7 @@ window.TL = window.TL || {};
         if (u.deb.burn && u.deb.burn.until > t) direct(u.deb.burn.src, u, u.maxHp * u.deb.burn.pct / 100);
         if (!u.alive) return;
         if (u.asRamp) { u.asB += u.asRamp; setAs(u); if (u.st && u.items.some(i => i.endsWith('guinsoos-rageblade') || i === 'radiant-quicksilver')) u.st.sec = (u.st.sec || 0) + 1; }
+        if (sec % 5 === 0 && emb(u, 'frontman')) u.front12 = true;
         if (sec % 5 === 0) u.ap += 20 * nIt(u, 'archangels-staff') + 40 * nIt(u, 'radiant-archangels-staff');
         if (sec % 2 === 0) heal(u, u.maxHp * iv(u, 'dragons-claw', 0.025, 0.05));
         heal(u, (u.maxHp - u.hp) * iv(u, 'spirit-visage', 0.02, 0.04));
@@ -3738,6 +3781,8 @@ window.TL = window.TL || {};
       if (hasIt(u, 'moguls-mail') && u.st.mogulAt != null && !u.clone && t - u.st.mogulAt >= 11) { u.st.mogulAt += 11; coin(u, 1, 'moguls-mail'); }
       if (sec === 22 && hasIt(u, 'talisman-of-ascension')) { u.hp += u.maxHp; u.maxHp *= 2; u.manaRegen += 12; u.amp += 120; }
     }
+    const API = { SIDE, stats, opts, get t() { return t; }, foes, allies, heal, addShield, hit, direct, kill, summon, temp, setAd, setAs, gainMana, hpPct, dist, coin, captivate, executed, addFx, takers, thresholds, armorOf, mrOf, nIt: hasIt,
+      units: S => SIDE[S].units.filter(u => u.alive), champs: S => SIDE[S].units.filter(u => u.alive && u.champ && !u.monster && !u.clone), foe: S => S === 'P' ? 'E' : 'P', row: u => u.side === 'P' ? u.r - 4 : 3 - u.r, fx: (...a) => fx(...a), stun(v, d) { if (!unstoppable(v)) { v.stun = Math.max(v.stun, d * otCut()); if (rec) ev.push(['s', v.id, +(d * otCut()).toFixed(2)]); } }, later: (dur, u, f) => later.push({ at: t + dur, u, tgt: u, free: true, ops: [{ op: 'call', f }] }) };
     // combat start effects (item text, champion passives)
     /* What a role gives by itself (the client's role texts): Caster 2 Mana Regen, Fighter 5 to 30% Attack Speed from stage 1 to 6, Assassin 15% less damage from everyone but its target */
     const roleAs = TL.clamp(opts.stage || 4, 1, 6) * 5; all.forEach(u => { if (u.monster || u.clone || !u.champ) return; if (u.role === 'Caster') u.manaRegen += 2; if (u.role === 'Fighter') { u.asB += roleAs; setAs(u); } });
@@ -3759,6 +3804,7 @@ window.TL = window.TL || {};
       if (u.missingScale) { const f = (pT.concat(eT).find(x => x.id === 'slayer' && u.traits.includes(x.name)) || {}).member || {}; u.slayerBase = { as: f.as || 0, vamp: f.vamp || 0 }; u.slayerVamp = 0; }
     });
     ['P', 'E'].forEach(S => { traitStart(S); kdaSongs(S, true); });
+    all.slice().forEach(u => { if (u.champ && !u.monster) emblemStart(u); }); ['P', 'E'].forEach(S => augs(S, 'start'));
     all.forEach(u => { if (u.augSpecials?.challengerGrace) refreshChallengerGrace(u, false); });
     if (rec) snap(0);
     /* Items put on during the fight: opts.equips = [{ t, pos, was, items, side, fx }]. The fight is run again with the same seed, so everything up to t is what
@@ -3782,7 +3828,7 @@ window.TL = window.TL || {};
     let lastSec = 0;
     while (t < MAX_T) {
       t += DT; while (equips.length && t >= equips[0].t) wear(equips.shift());
-      const sec = Math.floor(t + 1e-6); if (sec > lastSec) { lastSec = sec; second(sec); traitSecond('P', sec); traitSecond('E', sec); }
+      const sec = Math.floor(t + 1e-6); if (sec > lastSec) { lastSec = sec; second(sec); traitSecond('P', sec); traitSecond('E', sec); augs('P', 'second', sec); augs('E', 'second', sec); }
       ['P', 'E'].forEach(S => { const X = SIDE[S]; if (!X.ionic || X.ionic.tier < 3 || t + 1e-6 < 1.5 * ((X.ionic.waves || 0) + 1)) return; // 10 Ionic Spark: a wave of fans every 1.5 s for 700 magic damage past half the Magic Resist (patch 19.2). It "ramps up over combat": +10 % a wave is a model
         const w = X.ionic.waves = (X.ionic.waves || 0) + 1, by = X.units.find(u => u.alive && u.isT(X.ionic.name)) || X.units.find(u => u.alive); if (!by) return; if (rec) ev.push(['x', 'fans', S]);
         foes(by).forEach(v => { const mr = Math.max(0, v.mr || 0); hit(by, v, 700 * (1 + .1 * (w - 1)) * (100 + mr) / (100 + mr / 2), 'magic', true, true); }); });
@@ -3801,13 +3847,14 @@ window.TL = window.TL || {};
           if (t >= x.until) { u[x.key] -= x.cur; if (x.key === 'maxHp') u.hp = Math.min(u.hp, u.maxHp); if (x.key === 'asB') setAs(u); if (x.key === 'adp') setAd(u); return false; }
           if (x.decay) { const nv = x.v * (x.until - t) / x.dur; u[x.key] += nv - x.cur; x.cur = nv; if (x.key === 'asB') setAs(u); } return true; });
       });
-      breakOff(); runLater(); breakOff();
+      ['P', 'E'].forEach(S => { const g = SIDE[S].gust; if (!g || t > g.until + DT) return; const y = g.y + g.dir * g.v * t; foes(g.u).forEach(v => { const q = px(v); if (g.met.has(v) || Math.abs(q.x - g.x) > 0.8 || (y - q.y) * g.dir < -0.45 || (y - q.y) * g.dir > 0.9) return; g.met.add(v); if (!unstoppable(v)) { v.stun = Math.max(v.stun, g.dur); if (rec) ev.push(['s', v.id, g.dur, 1]); zap(g.u, v); } }); }); // Janna's tornado
+      breakOff(); turnOver(); runLater(); breakOff(); turnOver();
       const order = shuffle(all.filter(u => u.alive)); // Fisher-Yates: sort() with a random comparator is not reproducible across JIT tiers (breaks seeded multiplayer replays)
       for (const u of order) {
         if (!u.alive) continue;
         if (u.manaLock > 0) u.manaLock -= DT;
         if (u.stun > 0) { if (unstoppable(u)) u.stun = 0; else { u.stun -= DT; continue; } }
-        if (u.castLock > 0) { u.castLock -= DT; continue; }
+        if (u.castLock > 0) { u.castLock -= DT; u.atkCd -= DT; if (u.castLock <= 1e-9 && u.loose) { u.loose = false; u.atkCd = 0; } else if (u.castLock <= 1e-9) u.atkCd = Math.max(u.atkCd, 0.3 / Math.max(0.2, Math.min(5, u.as))); continue; }
         if (!foes(u).length) break;
         if (!u.target || !u.target.alive || u.target.untarg > t) { const prev = u.target; u.target = pickTarget(u); u.chase = 0; if (u.hookshot && prev && !prev.alive && u.target) { const from = xy(u); moveTo(u, u.target); fx('dash', u, { p: from, q: xy(u) }); exec(u, u.hookshot, u.target); } else if (u.dashNew && prev && u.target && dist(u, u.target) > u.range) { const from = xy(u); moveTo(u, u.target); fx('dash', u, { p: from, q: xy(u) }); } } // Camille: "When the target dies, hookshot to the next one"
         if (!u.target) continue;
@@ -3819,15 +3866,15 @@ window.TL = window.TL || {};
         }
         if (dist(u, u.target) <= u.range) {
           u.met = u.target; u.chase = 0; if (u.moveCd > 0) { u.moveCd -= DT; if (u.walked) continue; } u.walked = false; // it arrives before it strikes
-          if (u.maxMana && u.mana >= u.maxMana) { cast(u); continue; }
+          if (u.maxMana && u.mana >= u.maxMana && !(t - u.struck < AFTER - 1e-6)) { cast(u); continue; }
           if (u.noAttack) continue;
           u.atkCd -= DT;
-          if (u.atkCd <= 0) { u.atkCd += 1 / Math.max(0.2, Math.min(5, u.as * (1 + 0.1 * otN()))); attack(u); }
+          if (u.atkCd <= 0) { u.atkCd += 1 / Math.max(0.2, Math.min(5, u.as * (1 + 0.1 * otN()))); attack(u); u.struck = t; }
         } else {
           u.moveCd -= DT;
           if (u.moveCd <= 0) {
             const best = nextHex(u);
-            if (best) { u.r = best[0]; u.c = best[1]; u.moveCd = Math.max(u.moveCd, -DT) + MOVE_T; u.walked = true; if (u.met === u.target) u.chase = (u.chase || 0) + 1; } else u.moveCd = 0;
+            if (best) { u.r = best[0]; u.c = best[1]; u.moveCd = Math.max(u.moveCd, -DT) + MOVE_T * (u.quick ? .8 : u.items.includes('mittens') ? .75 : u.items.includes('the-indomitable') ? 1.4 : 1); u.walked = true; if (u.met === u.target) u.chase = (u.chase || 0) + 1; } else u.moveCd = 0;
           }
         }
       }
@@ -3850,10 +3897,11 @@ window.TL = window.TL || {};
     Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     try { return fn(); } finally { Math.random = orig; }
   }
-  const turn = e => { if (e[0] !== 'v') return e; const o = { ...e[3] }, m = ([x, y]) => [+(6.5 - x).toFixed(2), +(6.0621778 - y).toFixed(2)]; if (o.p) o.p = m(o.p); if (o.q) o.q = m(o.q); if (o.pts) o.pts = o.pts.map(m); return [e[0], e[1], e[2], o]; };
+  const turn = e => { if (e[0] === 'x' && e[1] === 'fans') return ['x', 'fans', e[2] === 'P' ? 'E' : 'P']; if (e[0] !== 'v') return e; const o = { ...e[3] }, m = ([x, y]) => [+(6.5 - x).toFixed(2), +(6.0621778 - y).toFixed(2)]; if (o.p) o.p = m(o.p); if (o.q) o.q = m(o.q); if (o.pts) o.pts = o.pts.map(m); return [e[0], e[1], e[2], o]; };
   function flip(res) { // view the same battle from the other side (rotate the board 180°)
     const sw = x => (x === 'P' ? 'E' : x === 'E' ? 'P' : x);
-    return { ...res, winner: sw(res.winner), survivors: { P: res.survivors.E, E: res.survivors.P }, units: res.units.map(u => ({ ...u, side: sw(u.side) })), stats: res.stats ? { P: res.stats.E, E: res.stats.P } : undefined,
+    const over = l => (l || []).map(h => ({ ...h, side: sw(h.side), r: 7 - h.r, c: 6 - h.c })); // Beach Pop's instruments and the Manager's hexes turn with their owner
+    return { ...res, insts: over(res.insts), spots: over(res.spots), winner: sw(res.winner), survivors: { P: res.survivors.E, E: res.survivors.P }, units: res.units.map(u => ({ ...u, side: sw(u.side) })), stats: res.stats ? { P: res.stats.E, E: res.stats.P } : undefined,
       frames: res.frames.map(f => ({ ...f, u: f.u.map(([id, r, c, ...rest]) => [id, 7 - r, 6 - c, ...rest]), e: (f.e || []).map(turn), ...(f.b ? { b: f.b.map(([id, r, c]) => [id, 7 - r, 6 - c]) } : {}) })) };
   }
 
@@ -3891,7 +3939,7 @@ window.TL = window.TL || {};
       el.querySelector('.ar-time').textContent = f.t.toFixed(1) + 's' + (f.t > OT ? ' 연장전' : '');
       if (f.n) o.onMeter && o.onMeter(f.n);
       o.onFrame && o.onFrame(f);
-      if (!done) view3d?.frame(f, speed, i ? res.frames[i + 2] : null); // i is already one on
+      if (!done) view3d?.frame(f, speed, i === 1 ? [1, 2, 3, 4, 5].map(k => [res.frames[k], k / 10]) : i ? [[res.frames[i + 4], .5]] : null); // i is already one on; at the start also what comes sooner
     }
     function step() { if (i >= res.frames.length) return finish(); draw(res.frames[i++]); }
     function finish() { if (done) return; done = true; clearTimeout(wait); clearInterval(timer); vfx?.end(); draw(res.frames[res.frames.length - 1]); view3d?.end(res.frames[res.frames.length - 1]); o.onEnd && o.onEnd(); }
@@ -4667,7 +4715,7 @@ window.TFT_TACS={
       if (kind === 'component' || kind === 'component-anvil') return TL.pick(comps()).id;
       if (kind === 'completed' || kind === 'completed-anvil') return TL.pick(TL.data.items().filter(i => i.type === 'completed' && i.id !== TL.THIEF)).id;
       if (kind === 'emblem') return (TL.pick(TL.data.items().filter(i => i.type === 'emblem')) || {}).id;
-      if (kind === 'radiant' || kind === 'random-radiant') return (TL.pick(TL.data.items().filter(i => i.type === 'radiant')) || {}).id;
+      if (kind === 'radiant' || kind === 'random-radiant') return (TL.pick(itemPool('radiant')) || {}).id;
       if (kind === 'radiant-thiefs-gloves') return (TL.data.items().find(i => /thief/i.test(i.name) && i.type === 'radiant') || {}).id;
       return TL.data.item(kind) ? kind : null;
     };
@@ -4735,14 +4783,15 @@ window.TFT_TACS={
     const odds = E.oddsRow(level);
     for (let tries = 0; tries < 12; tries++) {
       const cost = rollTier(odds);
-      const list = shopPool().filter(c => c.cost === cost || (cost === 5 && c.cost === 7)); const w = list.map(c => Math.max(0, (S().pool[c.id] || 0) - (excludeCounts[c.id] || 0)));
+      const list = shopPool().filter(c => (c.cost === cost || (cost === 5 && c.cost === 7)) && !maxed(c.id)); const w = list.map(c => Math.max(0, (S().pool[c.id] || 0) - (excludeCounts[c.id] || 0)));
       const tot = TL.sum(w); if (!tot) continue;
       let r = Math.random() * tot; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i].id; }
     }
     return null;
   }
+  const maxed = (cid, own = units()) => own.some(u => u.star >= 3 && baseId(u.champ) === baseId(cid)); // a champion you have at three stars no longer comes up in your shop
   function refreshShop() {
-    const s = S(); const shown = {};
+    const s = S(); const shown = {}; s.guaranteed = s.guaranteed.filter(id => !maxed(id));
     s.shop = Array.from({ length: 5 }, () => { const id = drawChamp(s.level, shown); if (id) shown[id] = (shown[id] || 0) + 1; return id; });
     if (s.guaranteed.length) { const g = s.guaranteed.shift(); if ((s.pool[g] || 0) > 0) { s.shop[4] = g; /* always the last card */ log(`해금 보장: ${TL.data.name(TL.data.champ(g))} 상점 등장`, 'sys'); } }
     instrumentShop();
@@ -4764,7 +4813,7 @@ window.TFT_TACS={
     s.gold -= cost; s.stats.xpGold += cost; s.stats.xpBuys++; addXp((R.xpPerBuy ?? 4) + ((s.augFlags || {}).xpBonus || 0)); cheatStep('x'); log(`XP 구매 +${R.xpPerBuy ?? 4} −${cost}G → Lv${s.level} (${s.xp}/${xpNeed(s.level) ?? '-'})`, 'xp'); TL.save(); render();
   }
   /* ---------- consumables (아이템 제거기 · 재조합기 · 복제기) ---------- */
-  const CONS_KO = { remover: '아이템 제거기', golden: '황금 아이템 제거기', reforger: '재조합기', dup: '챔피언 복제기', lesser: '하급 챔피언 복제기', tiny: '소형 챔피언 복제기', masterwork: '걸작 업그레이드',
+  const CONS_KO = { remover: '아이템 제거기', golden: '황금 아이템 제거기', reforger: '재조합기', dup: '챔피언 복제기', lesser: '하급 챔피언 복제기', tiny: '소형 챔피언 복제기', masterwork: '걸작 업그레이드', lucky: '행운의 아이템 상자', luckyRadiant: '찬란한 행운의 아이템 상자',
     contract: '음반 계약서', bias: '바이어스 선택기', scrollBeast: '짐승의 두루마리', scrollPrayer: '천상의 기도 두루마리',
     is_ad: '용기의 부적', is_ap: '열정의 부적', is_as: '활력의 부적', is_crit: '행운의 부적', is_hp: '기쁨의 부적', isL_ap: '대형 마법 믹스', isL_as: '대형 상어 칩', isL_crit: '대형 부리토', isL_hp: '대형 셀러리', is_cookie: '소나의 쿠키' };
   const CONS_DESC = {
@@ -4775,6 +4824,7 @@ window.TFT_TACS={
     lesser:'3코스트 이하 챔피언의 1성 복사본을 하나 획득합니다.',
     tiny:'1코스트 챔피언의 1성 복사본을 하나 획득합니다.',
     masterwork:'챔피언이 장착한 완성 아이템 중 하나를 골라 찬란한 아이템으로 바꿉니다. 바뀐 아이템은 장착이 해제되어 아이템 창고로 돌아옵니다.',
+    lucky:'챔피언에게 사용하면 어울리는 아이템 무기고를 엽니다. 아이템은 챔피언의 추천 아이템에 따라 제시됩니다.', luckyRadiant:'챔피언에게 사용하면 어울리는 찬란한 아이템 무기고를 엽니다. 아이템은 챔피언의 추천 아이템에 따라 제시됩니다.',
     contract:'보드의 챔피언에게 지정하면 피해 증폭 +5%를 부여합니다. 음반계 거물 효과가 있을 때 계약 챔피언이 처치에 관여하면 문도에게 영구 체력 +25를 부여합니다. 대기석으로 옮기거나 판매하면 계약서가 돌아옵니다.',
     bias:'하트스틸 챔피언을 바이어스 대상으로 지정해 하트스틸 특성의 보너스 효과를 강화합니다. 활성 단계에 따라 지정 가능한 대상 수가 달라집니다.',
     scrollBeast:'고풍 챔피언 전용. 사용 즉시 현재 체력의 20%만큼 XP를 얻습니다. 이후 플레이어 전투에서 이기면 XP +4(레벨 10은 +200)를 얻고, 플레이어 전투에서 2연패하면 탈락합니다. 999 XP로 11레벨에 도달하는 경로입니다.',
@@ -4786,8 +4836,9 @@ window.TFT_TACS={
     isL_hp:'Ionic Spark 챔피언 전용 대형 부적. 최대 체력 +50%.',
     is_cookie:'소나의 쿠키. 공격력 +15%, 주문력 +15%, 최대 체력 +100% 효과를 부여합니다.'
   };
+  const CI = 'https://explore.communitydragon.org/tft/19.1.0/tft/plugins/gamefeatures/item_shared/content/item/', CONS_ART = { lucky: CI + 'luckyitemchest/t_luckyitemchest.png', luckyRadiant: 'assets/items/radiant-lucky-item-chest.webp', masterwork: CI + 'masterworkupgrade/t_masterworkupgrade.png' }; // the client's own
   function consIcon(key, extraClass = '') {
-    const src = (window.TFT_CONSUMABLE_ASSETS || {})[key];
+    const src = (window.TFT_CONSUMABLE_ASSETS || {})[key] || CONS_ART[key];
     return src ? `<img class="cons-icon ${extraClass}" src="${src}" alt="${TL.esc(CONS_KO[key] || key)}" loading="lazy" draggable="false">` : `<span class="cons-icon cons-icon-fallback">${TL.esc((CONS_KO[key] || '?').slice(0,1))}</span>`;
   }
   function consInit() { const C = TL.data.rules().consumables || {}; return { remover: C.startRemovers ?? 0, golden: 0, reforger: 0, dup: 0, lesser: 0, tiny: 0 }; }
@@ -4796,6 +4847,7 @@ window.TFT_TACS={
     if (type === 'remover' && s.cons.golden) { type = 'reforger'; } // golden remover converts future removers
     s.cons[type] = (s.cons[type] || 0) + n; return `${CONS_KO[type]} ${n}개`;
   }
+  const suited = cid => TL.hud.best(TL.data.champ(cid)?.role) || itemPool('completed').map(i => i.id); // the eight recommended items of its role
   const radiantOf = id => TL.data.item(id)?.type === 'completed' ? TL.data.item('radiant-' + id)?.id || null : null;
   function takeChoice(id, note = '선택') { // one of the offered items; a Masterwork Upgrade takes the plain item off its champion
     const s = S(), ch = s.choices.shift(); if (!ch) return;
@@ -4818,10 +4870,14 @@ window.TFT_TACS={
       const shiny = [...new Set((u.items || []).map(radiantOf).filter(Boolean))]; if (!shiny.length) return TL.toast('찬란하게 바꿀 완성 아이템이 없는 챔피언이야.', 'err');
       s.cons[type]--; (s.choices ||= []).push({ title: '걸작 업그레이드', options: shiny.slice(0, 4), up: u.id }); TL.save(); return render();
     }
+    if (type === 'lucky' || type === 'luckyRadiant') { // an armory of the champion's recommended items; how many the client shows is not published → four, like its other armories
+      const l = TL.shuffle(suited(u.champ)).map(id => type === 'lucky' ? id : radiantOf(id)).filter(Boolean).slice(0, 4); if (!l.length) return;
+      s.cons[type]--; (s.choices ||= []).push({ title: CONS_KO[type], options: l }); log(`${CONS_KO[type]} → ${TL.data.name(c)}`, 'item'); TL.save(); return render();
+    }
     if (type === 'remover' || type === 'golden' || type === 'reforger') {
       if (!(u.items || []).length) return TL.toast('장착한 아이템이 없는 챔피언이야.', 'err');
       let back = u.items.slice();
-      if (type === 'reforger') back = back.map(id => { const it = TL.data.item(id); const same = TL.data.items().filter(x => x.type === it?.type && x.id !== id && x.id !== TL.THIEF && !(x.type === 'component' && ['spatula', 'frying-pan'].includes(x.id))); return same.length ? TL.pick(same).id : id; });
+      if (type === 'reforger') back = back.map(id => { const it = TL.data.item(id); if (it?.type === 'unique') return id; const same = TL.data.items().filter(x => x.type === it?.type && x.id !== id && x.id !== TL.THIEF && !(x.type === 'component' && ['spatula', 'frying-pan'].includes(x.id))); return same.length ? TL.pick(same).id : id; });
       u.items = []; s.items.push(...back); if (type !== 'golden') s.cons[type]--;
       log(`${CONS_KO[type]} → ${TL.data.name(c)}: ${back.map(TL.data.itn).join(', ')} ${type === 'reforger' ? '(재조합)' : '해제'}`, 'item');
     } else {
@@ -4853,7 +4909,7 @@ window.TFT_TACS={
   // The client's armory popup (tftarmory): anvils, artifact and scroll choices, Sona's band. Its own textures and coordinates, css .hud-arm
   const armoryHTML = (cards, id, label, own) => `<div class="hud-arm" id="${id}" role="dialog" aria-label="${label}"><h3>하나 선택</h3>${timerOn() ? `<div class="arm-bar"><i class="${own ? 'own' : 't-bar'}"></i><b class="${own ? 'own' : 't-sec'}"></b></div>` : ''}<div class="arm-row" style="zoom:${Math.min(1, 5 / cards.length).toFixed(3)}">${cards.map(c => `<button class="hb arm-card ${c.radiant ? 'radiant' : ''} ${c.on ? 'on' : ''}" ${c.attr} title="${c.tip || c.name}"><span class="arm-art">${c.art}</span><b>${c.name}</b></button>`).join('')}</div></div>`;
   function choiceHTML() {
-    const s = S(); const ch = (s.choices || [])[0]; if (!ch) return s.scrollOffer && s.phase === 'planning' ? armoryHTML([['scrollPrayer', '천상의 기도 두루마리', '매 라운드 추천 아이템 1개 장착'], ['scrollBeast', '짐승의 두루마리', '즉시 XP(체력의 20%) · 2연패 시 탈락 · 승리 시 XP 4(10레벨 200) · 999 XP로 11레벨']].map(([k, name, tip]) => ({ attr: `data-scroll="${k}"`, art: consIcon(k), name, tip })), 'sScrollPick', '고풍 두루마리') : '';
+    const s = S(); const ch = (s.choices || [])[0]; if (!ch) return s.scrollOffer ? armoryHTML([['scrollPrayer', '천상의 기도 두루마리', '전투마다 무작위 추천 아이템으로 변합니다'], ['scrollBeast', '짐승의 두루마리', '즉시 XP(체력의 20%) · 2연패 시 탈락 · 승리 시 XP 4(10레벨 200) · 999 XP로 11레벨']].map(([k, name, tip]) => ({ attr: `data-scroll="${k}"`, art: consIcon(k), name, tip })), 'sScrollPick', '고풍 두루마리') : '';
     return armoryHTML(ch.options.map(id => { const it = TL.data.item(id); return { attr: `data-pickc="${id}"`, art: TL.ui.item(id), name: TL.esc(TL.data.itn(id)), tip: TL.esc(TL.data.desc(it)), radiant: it?.type === 'radiant' }; }), 'sChoicePanel', TL.esc(ch.title), true);
   }
   /* The armory has its own thirty seconds, whatever the round is doing; then it takes one by itself */
@@ -4865,7 +4921,7 @@ window.TFT_TACS={
   }
   /* ---------- augment immediate rewards (parsed from the official description) ---------- */
   function itemPool(kind, opt = {}) {
-    let l = TL.data.items().filter(i => i.type === kind && i.id !== TL.THIEF && !(kind === 'component' && ['spatula', 'frying-pan'].includes(i.id)));
+    let l = TL.data.items().filter(i => i.type === kind && i.id !== TL.THIEF && !/item-chest$/.test(i.id) && !(kind === 'component' && ['spatula', 'frying-pan'].includes(i.id)));
     if (kind === 'completed' && opt.from) l = l.filter(i => (i.recipe || []).includes(opt.from));
     if (kind === 'completed' && opt.tank) l = l.filter(i => (i.recipe || []).every(x => ['chain-vest', 'negatron-cloak', 'giants-belt'].includes(x)) || (i.recipe || []).filter(x => ['chain-vest', 'negatron-cloak', 'giants-belt'].includes(x)).length >= 1 && !(i.recipe || []).some(x => ['b-f-sword', 'needlessly-large-rod', 'recurve-bow'].includes(x)));
     if (kind === 'artifact' && opt.gold) { const g = l.filter(i => /\bgold\b/i.test(i.description || '')); if (g.length) l = g; }
@@ -4957,8 +5013,8 @@ window.TFT_TACS={
           if (t === 'compAnvil') got.push(addAnvil('component'));
           else if (t === 'doneAnvil') got.push(addAnvil('completed'));
           else if (t === 'artAnvil') got.push(addAnvil('artifact'));
-          else if (t === 'luckyChest') { const id = TL.pick(itemPool('completed')).id; s.items.push(id); got.push(`행운의 아이템 상자 → ${TL.data.itn(id)} (내용물 비공개 · 완성 1개로 근사)`); }
-          else if (t === 'radiantChest') { const id = TL.pick(itemPool('radiant')).id; s.items.push(id); got.push(`찬란한 행운의 아이템 상자 → ${TL.data.itn(id)} (근사)`); }
+          else if (t === 'luckyChest') got.push(addCons('lucky', 1));
+          else if (t === 'radiantChest') got.push(addCons('luckyRadiant', 1));
           else if (t === 'grayOrb') { layOrbs(['s']); got.push('회색 전리품 구슬'); }
         }
       }
@@ -5134,7 +5190,7 @@ window.TFT_TACS={
     }
     cheatStep('b'); TL.save(); render();
   }
-  let starFx = []; // champions of five gold or more that have just reached three stars; the next drawing of the own field shows it
+  let stood = {}, passing = [], starFx = []; // champions that have just gained a star: { id, star, gone: ids of the two copies }; the next drawing of the own field shows it
   function merge() {
     const s = S(); let changed = true; syncSeraphine();
     while (changed) {
@@ -5148,7 +5204,7 @@ window.TFT_TACS={
           three.slice(1).forEach(u => { const bi = s.board.indexOf(u); if (bi >= 0) s.board.splice(bi, 1); const si = s.bench.indexOf(u); if (si >= 0) s.bench[si] = null; });
           host.star = star + 1; host.items = []; ['takedowns', 'permAp', 'fame', 'fameGold'].forEach(k => { const n = Math.max(...three.map(u => u[k] || 0)); if (n) host[k] = n; });
           items.forEach(i => { const r = TL.itemsUI.equip(host, i, 3); if (r.ok) host.items = r.items; else s.items.push(i); });
-          if (host.star === 3) { onThreeStar(cid); if (TL.data.champ(cid).cost >= 5) starFx.push(host.id); }
+          if (host.star === 3) onThreeStar(cid); { const chain = starFx.find(x => three.some(u => u.id === x.id)); starFx = starFx.filter(x => x !== chain); starFx.push({ id: host.id, star: host.star, gone: [...three.slice(1).map(u => ({ id: u.id, champ: u.champ, star })), ...(chain && chain.id !== host.id ? [] : chain?.gone || [])].slice(0, 2) }); }
           log(`★ ${TL.data.name(TL.data.champ(cid))} ${host.star}성 완성!`, 'star'); changed = true;
         }
       }
@@ -5673,18 +5729,16 @@ window.TFT_TACS={
     const pool = its.length ? its : fallback;
     return pool.length ? TL.pick(pool) : null;
   }
+  function prayed(u) { const s = S(), key = rid(); if (u.prayer?.at !== key) { const l = suited(u.champ).filter(i => !(u.items || []).includes(i)); u.prayer = { at: key, id: TL.pick(l.length ? l : suited(u.champ)) }; } return u.prayer.id; } // the same one all round long
   function battleBoard(B) { // board copy with the per-unit extras the battle engine reads (u.fx)
     syncHeartsteelBias(); const T = trk(); const mundo = (B || []).filter(u => u.champ === 'dr-mundo').sort((a, b) => b.star - a.star)[0];
     return (B || []).map(u => { const fx = {};
       if (u.champ === 'twisted-fate' && B === S().board) fx.hand = (S().shop || []).map(id => typeof id === 'string' && TL.data.champ(id)?.cost).filter(Boolean); // the cards over his head: one for each champion in the shop as the fight starts
-      if (u.contract) fx.contract = true; if (u.bias) fx.bias = true; if (u.gifts) fx.gifts = { ...u.gifts }; if (u.scroll) fx.scroll = u.scroll; if (u.noScoutStacks) fx.noScoutStacks = u.noScoutStacks;
+      if (u.contract) fx.contract = true; if (u.bias) fx.bias = true; if (u.gifts) fx.gifts = { ...u.gifts }; if (u.scroll) fx.scroll = u.scroll; /* saved games */ if (u.noScoutStacks) fx.noScoutStacks = u.noScoutStacks;
       if (S().augFlags?.itsMeBaby && u.pos === 27) { fx.itsMeBaby = true; fx.itsMeKills = T.itsMeKills || 0; }
       if (u === mundo && T.mundoHp) fx.permHp = T.mundoHp; if (u.takedowns) fx.viego = u.takedowns; if (u.permAp) fx.permAp = u.permAp; if ((u.fame || 0) >= 175) fx.platinum = true;
       let items = (u.items || []).slice();
-      if (u.scroll === 'prayer' && items.length < 4) {
-        const recommended = recommendedItem(u.champ);
-        if (recommended) items.push(recommended);
-      } // "Each round: equip 1 random recommended item"
+      if (u.scroll === 'prayer') items.push(TL.SCROLL.prayer); items = items.map(id => id === TL.SCROLL.prayer ? prayed(u) : id).filter(Boolean); // "Becomes a random recommended item each combat"
       return { ...u, items, fx }; });
   }
   /* Composer: Mystical Instruments in the shop (one of each rarity) */
@@ -5794,9 +5848,15 @@ window.TFT_TACS={
     if (actT('Record Mogul')) { if (T.mogulOn % 4 === 0) { addCons('contract', 1); log(`음반계 거물: 음반 계약서 획득 (다음 ${4}라운드 후)`, 'item'); } T.mogulOn++; }
     const previousBiasSlots = T.biasGiven; const biasState = syncHeartsteelBias();
     if (biasState.available !== previousBiasSlots) log(biasState.available ? `하트스틸: 최애 선택기 ${biasState.available}개 사용 가능` : '하트스틸 비활성화: 최애 지정과 선택기가 초기화됨', 'item');
-    const gf = actT('Gu Feng'); if (gf && gf.active >= 2 && !T.scrollOffered) { T.scrollOffered = true; s.scrollOffer = true; log('고풍 4: 두루마리 2개 중 하나를 선택해 (특성 패널)', 'sys'); }
+syncScroll();
     if (actT('True Damage')) { T.tdRounds++; if (T.tdRounds % 4 === 0 && T.bling > 0) { T.tdOffer = true; log(`True Damage: 블링 ${T.bling} — 보상으로 전환하거나 Keep Rising (특성 패널)`, 'sys'); } }
     benchReturns();
+  }
+  function syncScroll() { // Gu Feng (4): the choice of scrolls opens as soon as four are on the field, once a game. The scroll of the Beast starts to count when it is put on
+    const s = S(), T = trk(); if (!s?.board) return; const gf = !T.scrollOffered && actT('Gu Feng');
+    if (gf && gf.active >= 2) { T.scrollOffered = true; s.scrollOffer = true; log('고풍 4: 두루마리 2개 중 하나를 선택해', 'sys'); }
+    ['scrollBeast', 'scrollPrayer'].forEach(k => { while (s.cons?.[k] > 0) { s.cons[k]--; s.items.push(TL.SCROLL[k === 'scrollBeast' ? 'beast' : 'prayer']); } }); // saved games: they were consumables
+    if (!T.beast && units().some(u => (u.items || []).includes(TL.SCROLL.beast))) { const G = (M19().guFeng || {}).beast || {}, x = Math.floor(s.hp * (G.xpPctOfHp ?? 20) / 100); T.beast = { lossRow: 0 }; addXp(x); log(`짐승의 두루마리: XP +${x} · 이제 플레이어 전투 2연패 시 패배, 승리마다 XP · 11레벨까지`, 'item'); }
   }
   function benchReturns() { // Record Contract: "returned when the Recording Artist is sold or benched"
     const s = S(); s.bench.forEach(u => { if (u && u.contract) { u.contract = false; s.cons.contract = (s.cons.contract || 0) + 1; log(`${TL.data.name(TL.data.champ(u.champ))} 대기석 이동 → 음반 계약서 반환`, 'item'); } });
@@ -5807,9 +5867,6 @@ window.TFT_TACS={
     if (type === 'contract') { if (!s.board.includes(u)) return TL.toast('보드의 챔피언에게만 계약할 수 있어 (대기석으로 가면 반환).', 'err'), true; if (u.contract) return TL.toast('이미 계약된 챔피언이야.', 'err'), true; u.contract = true; s.cons.contract--; if (boardLocked()) wearNow(u, u.items || [], { contract: true }); log(`음반 계약: ${nm} → 피해 증폭 5% · 처치 시 문도 영구 체력 25`, 'item'); return true; }
     if (type === 'bias') { if (!s.board.includes(u)) return TL.toast('보드에 배치한 하트스틸 챔피언만 최애로 지정할 수 있어.', 'err'), true; if (!memb('Heartsteel') && !memb('HEARTSTEEL')) return TL.toast('하트스틸 챔피언에게만 쓸 수 있어.', 'err'), true; if (!(s.cons.bias > 0)) return TL.toast('하트스틸 3명 이상을 배치해야 최애를 지정할 수 있어.', 'err'), true;
       if (u.bias) { u.bias = false; log(`최애 해제: ${nm}`, 'item'); syncHeartsteelBias(); return true; } const cur = s.board.filter(x => x.bias && heartsteelMember(x)).length; if (cur >= (s.cons.bias || 0)) return TL.toast(`최애는 ${s.cons.bias}명까지 지정할 수 있어. 기존 최애를 먼저 해제해.`, 'err'), true; u.bias = true; log(`최애 지정: ${nm} (스킬 강화)`, 'item'); return true; }
-    if (type === 'scrollBeast' || type === 'scrollPrayer') { if (!memb('Gu Feng')) return TL.toast('고풍 챔피언만 두루마리를 장착할 수 있어.', 'err'), true; u.scroll = type === 'scrollBeast' ? 'beast' : 'prayer'; s.cons[type]--;
-      if (u.scroll === 'beast') { const G = (M19().guFeng || {}).beast || {}; const x = Math.floor(s.hp * (G.xpPctOfHp ?? 20) / 100); addXp(x); trk().beast = { lossRow: 0 }; log(`짐승의 두루마리 → ${nm}: XP +${x} · 이제 플레이어 전투 2연패 시 탈락, 승리마다 XP · 11레벨 경로`, 'item'); }
-      else log(`천상의 기도 두루마리 → ${nm}: 매 라운드 추천 아이템 1개 장착`, 'item'); return true; }
     if (IS_CONS[type]) { if (!memb('Ionic Spark')) return TL.toast('Ionic Spark 챔피언에게만 쓸 수 있어.', 'err'), true; const g = u.gifts = u.gifts || {}; Object.entries(IS_CONS[type][1]).forEach(([k, v]) => { g[k] = (g[k] || 0) + v; }); s.cons[type]--; log(`${IS_CONS[type][0]} → ${nm}`, 'item'); return true; }
     return false;
   }
@@ -5836,7 +5893,7 @@ window.TFT_TACS={
   }
   function bind19() {
     const s = S(); const T = trk();
-    TL.$$('[data-scroll]').forEach(b => b.onclick = () => { s.scrollOffer = false; addCons(b.dataset.scroll, 1); log(`고풍: ${b.dataset.scroll === 'scrollBeast' ? '짐승의 두루마리' : '천상의 기도 두루마리'} 선택 → 고풍 챔피언에게 사용`, 'item'); TL.save(); render(); });
+    TL.$$('[data-scroll]').forEach(b => b.onclick = () => { s.scrollOffer = false; s.items.push(TL.SCROLL[b.dataset.scroll === 'scrollBeast' ? 'beast' : 'prayer']); log(`고풍: ${b.dataset.scroll === 'scrollBeast' ? '짐승의 두루마리' : '천상의 기도 두루마리'} 선택 → 고풍 챔피언에게 장착`, 'item'); TL.save(); render(); });
     TL.$$('[data-band]').forEach(b => b.onclick = () => { const u = s.board.find(x => x.id === s.bandPick); s.bandPick = null; if (u && s.phase === 'planning' && u.champ !== b.dataset.band) { u.champ = b.dataset.band; log(`프로듀서: 소나 → ${TL.data.name(TL.data.champ(u.champ))}`, 'sys'); } TL.save(); b.classList.add('taken'); setTimeout(render, 260); });
     const again = TL.$('#sBand'); if (again) again.onclick = () => { s.bandPick = sel; TL.save(); render(); };
     const cv = TL.$('#sTdConv'); if (cv) cv.onclick = () => { const g = Math.floor(T.bling / ((M19().trueDamageConvert || {}).blingPerGold || 5)); s.gold += g; log(`True Damage: 블링 ${T.bling} → ${g}G 전환 (모델)`, 'gold'); T.bling = 0; T.tdOffer = false; TL.save(); render(); };
@@ -5903,6 +5960,10 @@ window.TFT_TACS={
     D.champs = D.costs.map((c, k) => fine.has(D.champs[k]) ? D.champs[k] : draw(c)); return D;
   }
   function genCarousel() {
+    if (mpOn() && carDeal?.r === rid()) { // multiplayer: the whole lobby stands round the same stage
+      const s = S(), D = carDeal, who = seat => seat === s.mp.seat ? 'me' : s.bots.findIndex(b => b.seat === seat); s.carDeal = null;
+      s.carousel = D.units.map(o => ({ champ: o.champ, item: o.item })); s.carouselLayout = D.layout || {}; s.carouselOrder = D.order.map(who).filter(w => w !== -1); s.car = { at: Date.now(), go: {}, shared: true }; return;
+    }
     // Size, cost line-up and item line-up as in the Set 19 carousel tables (tftflow, data/game-rules.json carousel + carouselCosts).
     const s = S(); const st = Math.min(s.stage, 7); const cr = (TL.data.rules().carousel || {})[String(st)] || {};
     const { size, champs } = dealCarousel(), champLay = s.carDeal.champLay; s.carDeal = null;
@@ -5946,7 +6007,8 @@ window.TFT_TACS={
   function carouselTick() { // bots go when released: choose, walk, take
     const s = S(); if (!s || s.phase !== 'carousel' || !s.carousel?.length || !s.carouselOrder?.length) return;
     const t = carClock(), T = carouselTimes(); let changed = false;
-    s.carouselOrder.forEach(who => {
+    if (sharedCar()) { if (s.car.quick && carDone('me')) return endCarousel(); } // the host lets everyone go and says who took what
+    else s.carouselOrder.forEach(who => {
       if (who === 'me' || !s.bots[who]?.alive || t < T.at(who) || carDone(who)) return;
       const g = s.car.go[who];
       if (!g || s.carousel[g.k].takenBy) { const k = botCarouselChoice(s.bots[who]); if (k != null) s.car.go[who] = { k, at: t + TL.concert.eta(who, k) + (g ? 0 : .1 + Math.random() * .7) }; } // somebody was faster: the next best one
@@ -5960,10 +6022,10 @@ window.TFT_TACS={
     const s = S(); if (s.phase !== 'carousel') return;
     (s.carouselOrder || []).forEach(w => { if (w !== 'me' && !carDone(w)) botCarouselPick(s.bots[w]); }); s.car = null; bringHome(onStage()); nextRound();
   }
-  function botCarouselChoice(b) {
-    const s = S(), left = carLeft(); if (!b || !b.alive || !left.length) return null;
+  function botCarouselChoice(b, left = carLeft(), units = S().carousel) {
+    const s = S(); if (!b || !b.alive || !left.length) return null;
     const d = deckOf(b); const wantItems = d ? d.units.filter(u => d.carries.includes(u.champ)).flatMap(u => u.items).flatMap(i => [i, ...(TL.data.item(i)?.recipe || [])]) : [];
-    const sc = Object.fromEntries(left.map(k => { const o = s.carousel[k]; return [k, (wantItems.includes(o.item) ? 3 : 0) + (TL.data.item(o.item)?.type === 'completed' ? 1.5 : 0) + (b.units && botWants(b, o.champ) > 1 ? 1 : 0) + Math.random()]; }));
+    const sc = Object.fromEntries(left.map(k => { const o = units[k]; return [k, (wantItems.includes(o.item) ? 3 : 0) + (TL.data.item(o.item)?.type === 'completed' ? 1.5 : 0) + (b.units && botWants(b, o.champ) > 1 ? 1 : 0) + Math.random()]; }));
     return left.sort((x, y) => sc[y] - sc[x])[0];
   }
   function botCarouselPick(b, k = botCarouselChoice(b)) { // one unit each
@@ -5996,7 +6058,13 @@ window.TFT_TACS={
     log(`공동 선택: ${TL.data.name(TL.data.champ(o.champ))} + ${TL.data.itn(o.item)}`, 'item'); merge(); TL.ingame.receive(u.id, o.item, onWay ? 1000 : 0);
     if (s.enc) { s.enc.carousels = (s.enc.carousels || 0) + 1; const eff = effOf(); if (eff.type === 'after-carousels' && s.enc.carousels <= (eff.count || 2)) grantItems(eff.items, `조우자 ${TL.data.name(encOf())} (${s.enc.carousels}번째 공동 선택 후)${eff.note ? ' — ' + eff.note : ''}`); }
   }
-  function pickCarousel(i) { if (takeCarousel(i)) endCarousel(); } // choose and be done with the round at once
+  const sharedCar = () => mpOn() && !!S().car?.shared;
+  let grabbed = 0;
+  function touchCarousel(i) { // … in multiplayer the host decides who was first
+    const s = S(); if (!sharedCar()) { if (takeCarousel(i)) { TL.save(); render(); } return; }
+    if (carDone('me') || !s.carousel[i] || s.carousel[i].takenBy || Date.now() < grabbed) return; grabbed = Date.now() + 700; TL.mp.send('host', { k: 'grab', r: rid(), i, seat: s.mp.seat });
+  }
+  function pickCarousel(i) { if (sharedCar()) { S().car.quick = true; return touchCarousel(i); } if (takeCarousel(i)) endCarousel(); } // choose and be done with the round at once
   /* ---------- opponents: live tier decks, boards, matchmaking ---------- */
   const decks = () => (TL.data.tierDecks() || { decks: [] }).decks;
   /* ---------- bots = 7 players that actually play the game ----------
@@ -6058,7 +6126,7 @@ window.TFT_TACS={
     const odds = E.oddsRow(level);
     for (let t = 0; t < 12; t++) {
       const cost = costOnly || rollTier(odds);
-      const list = botChampCandidates(b, cost, allowUnlocked, excludeCounts, includeSeven);
+      const list = botChampCandidates(b, cost, allowUnlocked, excludeCounts, includeSeven).filter(c => costOnly || !maxed(c.id, b.units));
       const weights = list.map(c => Math.max(0, (S().pool[c.id] || 0) - (excludeCounts[c.id] || 0)));
       const total = TL.sum(weights); if (!total) continue;
       let r = Math.random() * total;
@@ -6075,7 +6143,7 @@ window.TFT_TACS={
     });
     const guaranteed = (b.guaranteed || []).shift();
     let guaranteedSlot = -1;
-    if (guaranteed && (S().pool[guaranteed] || 0) > 0) { guaranteedSlot = TL.rand(shop.length); shop[guaranteedSlot] = guaranteed; }
+    if (guaranteed && (S().pool[guaranteed] || 0) > 0 && !maxed(guaranteed, b.units)) { guaranteedSlot = TL.rand(shop.length); shop[guaranteedSlot] = guaranteed; }
     const composer = TRS(b.board || []).some(t => t.name === 'Composer' && t.active >= 0);
     if (composer) {
       const chance = Number(M19().composer?.shopChance ?? 0.1);
@@ -7021,7 +7089,8 @@ window.TFT_TACS={
     delete mpBuf[r];
     const cms = Math.round(TL.data.shift * 1000 + (Math.max(...pairs.map(q => q.time), 5) * 1000 + 4000) * ((TL.data.rules().timers || {}).combatScale ?? 1)); // combat lasts until the longest fight of the lobby ends
     if (hostSched && hostSched.r === r) { hostSched.resolved = true; hostSched.cap = Date.now() + cms + 6000; }
-    TL.mp.send('all', { k: 'result', r, stage: s.stage, pairs, seats: Object.values(out), cms });
+    const n = following(s); if (E.roundType(n.stage, n.round) === 'carousel') dealCarousel(true); // so that everybody's models of it are open in time
+    TL.mp.send('all', { k: 'result', r, stage: s.stage, pairs, seats: Object.values(out), cms, ...(E.roundType(n.stage, n.round) === 'carousel' ? { deal: s.carDeal } : {}) });
   }
   function mpApplySeats(m) {
     const s = S();
@@ -7036,6 +7105,7 @@ window.TFT_TACS={
   function mirrorOut(b) { b.last = TL.clone(b.live?.board || b.board || []); b.live = null; b.alive = false; b.hp = 0; b.out = rid(); b.board = []; log(`${b.name} 탈락`, 'sys'); }
   async function mpOnResult(m) {
     const s = S(); if (m.r !== rid() && !s.mp.spec && s.phase !== 'over') return;
+    if (m.deal && Array.isArray(m.deal.champs) && m.deal.champs.every(c => TL.data.champ(c))) s.carDeal = TL.clone(m.deal);
     duels = { r: m.r, stage: m.stage, go: Date.now() + TL.data.shift * 1000, pairs: m.pairs, seats: m.seats };
     if (s.mp.spec || s.phase === 'over' || s.hp <= 0) { lateSeats(); later = m; laterT = setTimeout(lateSeats, Math.max(0, (m.cms || 0) - 1200)); return render(); } // who only watches learns the outcome when the fights are over
     const seat = s.mp.seat; const p = m.pairs.find(q => q.a === seat || (q.b === seat && !q.ghost));
@@ -7057,7 +7127,7 @@ window.TFT_TACS={
     const s = S(); const R = TL.data.rules();
     s.round++; if (s.round > E.roundsInStage(s.stage)) { s.stage++; s.round = 1; }
     const type = E.roundType(s.stage, s.round);
-    if (type === 'carousel') botsCarouselQuick(); else if (type !== 'encounter') { botsTurn(); if (type === 'pve') botsLoot(); }
+    if (type === 'carousel') { if (hostCar?.r === rid()) s.carousel = hostCar.units.map(o => ({ champ: o.champ, item: o.item })); else botsCarouselQuick(); } else if (type !== 'encounter') { botsTurn(); if (type === 'pve') botsLoot(); }
     s.bots.forEach(b => { if (b.alive && !b.mirror) botXp(b, R.passiveXpPerRound ?? 2); });
     TL.save(); render(); mpHostPhase();
   }
@@ -7076,15 +7146,48 @@ window.TFT_TACS={
     hostSched = { r, type, planEnd: Date.now() + ms, cap: Date.now() + ms + (type === 'pvp' ? 20000 : type === 'pve' ? 65000 : 5000), done: new Set(), resolved: false };
     TL.mp.send('all', { k: 'phase', r, ms });
   }
+  /* ---------- the carousel of the lobby ----------
+     The host draws the units and the order once for everybody (sent along with the step into the round), lets the AI seats walk and decides who touched a unit first. */
+  let carDeal = null, hostCar = null;
+  function lobbyCar() { // for the round that follows
+    const s = S(), n = following(s); if (E.roundType(n.stage, n.round) !== 'carousel') return null;
+    const keep = Object.fromEntries(['stage', 'round', 'carousel', 'carouselLayout', 'carouselOrder', 'car'].map(k => [k, s[k]])); carDeal = null; Object.assign(s, n); let car = null;
+    try { genCarousel(); car = { r: rid(), units: s.carousel.map(o => ({ champ: o.champ, item: o.item })), layout: s.carouselLayout, order: s.carouselOrder.map(w => w === 'me' ? (s.hp > 0 ? s.mp.seat : -1) : s.bots[w].seat).filter(x => x >= 0) }; } finally { Object.assign(s, keep); }
+    return car;
+  }
+  function hostCarTick() {
+    const s = S(), H = hostCar; if (!H) return; if (rid() !== H.r) { if (Date.now() - H.at > 5000) hostCar = null; return; }
+    const t = (Date.now() - H.at) / 1000, left = () => H.units.map((o, k) => (o.by == null ? k : -1)).filter(k => k >= 0), has = seat => H.units.some(o => o.by === seat), T = TL.data.rules().timers || {}, step = (T.carouselPick || 6) / 2 * (T.carouselGroup || 1);
+    const at = k => (T.carouselLead ?? 6) + Math.floor(k / (T.carouselGroup || 1)) * step, end = at(H.order.length - 1) + (T.carouselPick || 6) + (T.carouselFinalBonus || 3) - .6;
+    H.order.forEach((seat, n) => {
+      if (has(seat) || t < at(n) || !left().length) return; const bi = s.bots.findIndex(b => b.seat === seat), b = s.bots[bi], g = H.go[seat];
+      if (t > end || b && !b.alive) { const cost = k => TL.data.champ(H.units[k].champ).cost, L = left(), top = Math.max(...L.map(cost)); return grant(seat, TL.pick(L.filter(k => cost(k) === top))); } // time is up: the dearest of what is left
+      if (!b || b.mirror) return; // a person: takes with their own tactician
+      if (!g || H.units[g.k].by != null) { const k = botCarouselChoice(b, left(), H.units); H.go[seat] = { k, at: t + Math.min(6, TL.concert.eta(bi, k)) + (g ? 0 : .1 + Math.random() * .7) }; TL.mp.send('all', { k: 'going', r: H.r, seat, i: k, at: H.go[seat].at }); }
+      else if (t >= g.at) grant(seat, g.k);
+    });
+  }
+  function grant(seat, i) { const H = hostCar; H.units[i].by = seat; TL.mp.send('all', { k: 'took', r: H.r, i, seat }); }
+  function onGrab(m, from) { // who was first
+    const s = S(), H = hostCar, x = s.mp.seats.find(y => y.seat === m.seat); if (!H || H.r !== m.r || !x || x.pid !== from || !H.units[m.i] || H.units[m.i].by != null || H.units.some(o => o.by === m.seat)) return;
+    if (H.order.includes(m.seat)) grant(m.seat, m.i);
+  }
+  function onTook(m) {
+    const s = S(), o = s.carousel?.[m.i]; if (rid() !== m.r || !o || o.takenBy) return;
+    if (m.seat !== s.mp.seat) { const b = s.bots.find(x => x.seat === m.seat); if (b) { botCarouselPick(b, m.i); TL.save(); } return; }
+    if (s.phase === 'carousel' && takeCarousel(m.i)) { TL.save(); if (s.car?.quick) endCarousel(); else render(); }
+  }
   function mpHostTick() {
-    const s = S(); if (!s || !mpOn() || !s.mp.host || !hostSched) return; const h = hostSched; const now = Date.now();
+    const s = S(); if (!s || !mpOn() || !s.mp.host) return; hostCarTick(); if (!hostSched) return; const h = hostSched; const now = Date.now();
     if (h.type === 'pvp' && !h.resolved && now > h.planEnd + 1500) mpTryResolve(true);
     const roster = new Set(TL.mp.state.members.map(m => m.id).filter(id => !TL.mp.away(id)));
     const need = s.mp.seats.filter(x => x.kind === 'human' && roster.has(x.pid) && (x.seat === s.mp.seat ? s.hp > 0 && !s.mp.spec : !!s.bots.find(b => b.seat === x.seat)?.alive));
     const allDone = need.every(x => h.done.has(x.seat));
-    if ((allDone && (h.type !== 'pvp' || h.resolved)) || now > h.cap) { hostSched = null; TL.mp.send('all', { k: 'adv', r: h.r }); }
+    if ((allDone && (h.type !== 'pvp' || h.resolved)) || now > h.cap) { hostSched = null; lateSeats(); const car = lobbyCar(); hostCar = car && { r: car.r, order: car.order, units: car.units.map(o => ({ ...o, by: null })), at: Date.now(), go: {} }; TL.mp.send('all', { k: 'adv', r: h.r, ...(car ? { car } : {}) }); }
   }
+  const goodCar = c => c && Array.isArray(c.units) && Array.isArray(c.order) && c.units.length && c.units.every(o => o && TL.data.champ(o.champ) && TL.data.item(o.item));
   function mpOnAdv(m) {
+    if (goodCar(m.car)) carDeal = m.car;
     lateSeats(); const s = S(); if (s.mp.spec) { if (rid() === m.r) mpSpecStep(); return; }
     if (s.phase === 'over' || s.hp <= 0 || rid() !== m.r) return;
     let g = 0; while (s.mp.awaitNext !== m.r && g++ < 6 && S().phase !== 'over') { try { timeUp(); } catch (e) { console.error(e); break; } } // straggler: finish the round now
@@ -7228,6 +7331,10 @@ window.TFT_TACS={
       if (m.k === 'refit') return mpOnRefit(m);
       if (m.k === 'phase') { if (s.phase === 'over' && !s.mp.spec && /^\d+-\d+$/.test(m.r) && m.r !== rid()) { lateSeats(); [s.stage, s.round] = m.r.split('-').map(Number); TL.save(); render(); } /* who is out goes on watching with the lobby */ if (m.r === rid() || s.mp.spec) { s.mp.clock = { key: m.r + '|plan', at: Date.now() + m.ms }; TL.save(); } return; }
       if (m.k === 'done' && s.mp.host) { const x = s.mp.seats.find(y => y.seat === m.seat && y.pid === d.from); if (x && hostSched && hostSched.r === m.r) hostSched.done.add(m.seat); return; }
+      if (m.k === 'grab' && s.mp.host) return onGrab(m, d.from);
+      if (d.from === s.mp.hostPid && m.k === 'took') return onTook(m);
+      if (d.from === s.mp.hostPid && m.k === 'going') { const i = s.bots.findIndex(b => b.seat === m.seat); if (i >= 0 && s.car?.shared && m.r === rid() && s.carousel[m.i]) s.car.go[i] = { k: m.i, at: +m.at || 0 }; return; }
+      if (m.k === 'walk') { const b = ownerOf(m.seat, d.from), ok = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite); if (b && m.r === rid() && ok(m.at) && ok(m.to)) TL.concert.walk(s.bots.indexOf(b), m.at, m.to); return; }
       if (m.k === 'adv') return mpOnAdv(m);
       return;
     }
@@ -7352,7 +7459,7 @@ window.TFT_TACS={
     const el = TL.$('#view-sim');
     document.body.classList.toggle('sim-imm', !!S() && simImm() && TL.current === 'sim');
     if (!S()) { shutWatch(); TL.ingame.closeHome(); TL.preload.start(); return renderStart(el); }
-    TL.preload.start(); guessFight(); queueMicrotask(() => { const s = S(); if (s && TL.current === 'sim') TL.preload.near(s, s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve' ? pveBoard() : [], s.phase === 'planning' ? comingStage(s) : []); });
+    syncScroll(); TL.preload.start(); guessFight(); queueMicrotask(() => { const s = S(); if (s && TL.current === 'sim') TL.preload.near(s, s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve' ? pveBoard() : [], s.phase === 'planning' ? comingStage(s) : []); });
     const s = S(); const R = TL.data.rules();
     // Refresh stale saved offers after a data update; never show a disabled or wrong-round augment.
     if (s.phase === 'augment') {
@@ -7726,10 +7833,10 @@ window.TFT_TACS={
   const myName = () => (S().mp && S().mp.name) || TL.state.settings.playerName || '나';
   function showStage(into) {
     const s = S(), car = s.phase === 'carousel', e = !car && encOf(), T = car && carouselTimes();
-    const players = [{ id: 'me', me: true, tac: TL.tactician.mine(), name: myName(), level: s.level, hp: s.hp, color: 0, release: car && T.at('me') }, ...s.bots.map((b, i) => b.alive && { id: i, tac: b.tac, name: b.name, level: b.level || 1, hp: b.hp, color: i + 1, release: car && T.at(i) }).filter(Boolean)];
+    const players = [{ id: 'me', me: true, tac: TL.tactician.mine(), name: myName(), level: s.level, hp: s.hp, color: 0, release: car && T.at('me') }, ...s.bots.map((b, i) => b.alive && { id: i, tac: b.tac, name: b.name, level: b.level || 1, hp: b.hp, color: i + 1, release: car && T.at(i), ...(mpOn() ? { slot: (b.seat - s.mp.seat + 8) % 8, human: !!b.human } : {}) }).filter(Boolean)];
     const host = e && { champ: e.hostChamp, monster: e.hostMonster, title: TL.data.name(e), text: TL.data.desc(e) };
     const live = car ? () => ({ t: carClock(), step: T.step, by: S().carousel.map(carOwner), go: S().car.go }) : null;
-    TL.concert.show(into, { key: [s.id, rid(), s.phase, car && s.carousel.map(o => o.champ + o.item).join()].join('|'), players, units: car ? s.carousel.map(o => ({ champ: o.champ, item: o.item })) : null, host, live }, i => { if (takeCarousel(i)) { TL.save(); render(); } }, look);
+    TL.concert.show(into, { key: [s.id, rid(), s.phase, car && s.carousel.map(o => o.champ + o.item).join()].join('|'), players, units: car ? s.carousel.map(o => ({ champ: o.champ, item: o.item })) : null, host, live, ...(mpOn() ? { spin: s.mp.seat, onWalk: (at, to) => TL.mp.send('others', { k: 'walk', vol: 1, seat: s.mp.seat, r: rid(), at, to }) } : {}) }, touchCarousel, look);
   }
   function showTop4() { // once, when the lobby is down to four
     const s = S(), alive = s.bots.filter(b => b.alive); if (s.top4 || s.hp <= 0 || alive.length > 3 || !alive.length || ['combat', 'over', 'mpwait', 'mpnext'].includes(s.phase)) return;
@@ -7849,6 +7956,9 @@ window.TFT_TACS={
     if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
     { const io = !viewBot && !stage && TRS(s.board).find(x => x.name === 'Ionic Spark' && x.active >= 0), v = live && livePlayer ? livePlayer.view : view; if (io) TL.traitFx.fans(v, 5 + 2 * io.active).forEach((f, i) => units3d.push({ id: 'fan' + i, monster: true, name: '열혈 팬', star: 1, side: i % 2 ? 'P' : 'E', at: f.at, node: f.node })); }
     if (!viewBot) units3d.forEach(u => { if (TL.battle3d.grows(u.champ) && s.board.some(b => b.id === u.id)) u.grow = grownBy(u); });
+    if (viewBot || stage) starFx = [];
+    starFx.forEach(x => { if (x.at) return; const free = s.bench.map((u, i) => u ? -1 : i).filter(i => i >= 0), v = live && livePlayer ? livePlayer.view : view; const left = free.filter(i => !x.gone.some(g => stood[g.id] && Math.abs(stood[g.id][0] - v.bench(i)[0]) + Math.abs(stood[g.id][1] - v.bench(i)[1]) < 9)); x.at = x.gone.map(g => stood[g.id] || v.bench(left.shift() ?? free[0] ?? 0)); /* one just bought goes to the first place that was free */ passing.push(...x.gone.map((g, i) => ({ ...g, at: x.at[i], until: performance.now() + 470 }))); setTimeout(() => { if (TL.current === 'sim') render(); }, 490); });
+    passing = passing.filter(g => performance.now() < g.until && !units3d.some(u => u.id === g.id)); if (!viewBot && !stage) units3d.push(...passing.map(g => ({ id: g.id, champ: g.champ, star: g.star, side: 'P', at: g.at }))); // the copies of a merge stand there while the light takes them
     if (seenFight) { (seenFight.res.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) })); seenFight.player.statics(units3d); } else if (live && !viewBot) livePlayer?.statics(units3d); else if (!stage) homeStage.d3.statics(units3d);
     if (stage) showStage(TL.$('.ig-home')); else if (stagePhase()) TL.concert.hide(); else TL.concert.close();
     { // what the player's own traits put on the arena
@@ -7866,8 +7976,11 @@ window.TFT_TACS={
     }
     if (starFx.length && !viewBot && !stage) {
       const d3 = live ? livePlayer : homeStage.d3, field = live ? TL.$('#sArena .ar-field') : homeStage.field, v = live && livePlayer ? livePlayer.view : view;
-      starFx.splice(0).forEach(id => { const u = units3d.find(x => x.id === id); if (u && field) { d3?.star(id, TL.traitFx.STAR_MS); TL.traitFx.star(field, v, u.champ, u.at); } });
+      starFx.splice(0).forEach(({ id, star, at }) => { const u = units3d.find(x => x.id === id); if (!u || !field) return;
+        TL.traitOn.up(field, v, star, { id, at: u.at, where: () => stood[id] || u.at, bar: () => { const n = TL.$(`#sBoard [data-uid="${id}"] .ub,#sBench [data-uid="${id}"] .ub`), a = n?.getBoundingClientRect(), b = a && field.getBoundingClientRect(); return b?.width ? (a.top - b.top) / b.width * v.crop.w : null; } }, at || [], (x, ms, c) => d3?.tint(x, ms, c));
+        if (star === 3 && TL.data.champ(u.champ)?.cost >= 5) { d3?.star(id, TL.traitFx.STAR_MS); TL.traitFx.star(field, v, u.champ, u.at); } });
     }
+    if (!viewBot && !stage) { stood = {}; units3d.forEach(u => { if (u.champ && u.at && !passing.some(g => g.id === u.id)) stood[u.id] = u.at; }); } // where everybody stands: the copies that a merge takes have been here
     TL.hud.refreshTip(); TL.morph(TL.$('#sSel'), selHTML());
     TL.$$('[data-cons]').forEach(b => { b.ondragstart = e => { TL.ingame.onItemDrag(e, b); e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'cons', cons: b.dataset.cons })); }; });
     TL.$$('[data-cons-info]').forEach(b => b.onclick = () => {
@@ -7947,7 +8060,7 @@ window.TFT_TACS={
     else if (k === ' ' && s.phase === 'combat' && !mpOn() && !timerOn()) { e.preventDefault(); finishBattle(); }
   };
   V.render = render;
-  V._api = { fightNow: () => ({ res: liveRes, duels, dead: pos => { const x = liveRes?.units.find(u => u.side === 'P' && u.startPos === pos && u.champ && !u.clone); return !x || !!livePlayer?.nodes[x.id]?.classList.contains('dead'); } }), openTeams: openMyTeams, openSettings, gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
+  V._api = { touchCarousel, fightNow: () => ({ res: liveRes, duels, dead: pos => { const x = liveRes?.units.find(u => u.side === 'P' && u.startPos === pos && u.champ && !u.clone); return !x || !!livePlayer?.nodes[x.id]?.classList.contains('dead'); } }), openTeams: openMyTeams, openSettings, gameOver, boutOf, watched: () => W, randChamp, checkUnlocks, newGame, genCarousel, startPlanning, battleBoard, buy, reroll, buyXp, sell, fight, merge, useCons, refreshShop, itemPool, render, pickCarousel, genAugOffer, pickAug, resolvePvp, moveUnit, equipFromBench, nextRound, power, finishBattle, botBoard, botWants, botRerollTargets, botRerollComplete, botDeckSupplyPenalty, botTargetLevel, botChooseDeck, botChampCandidates, botRollShop, botActiveTraits, botActiveTraitCount, botBoardValue, botFlexGain, botUnlockCheck, botCombatProgress, showChampionUnlock, targetPartyPlannerHTML, unlockPanelHTML, targetUnlockProgress, pickOpp, possibleOpponents, assignDecks, mpHostStart, mpStart, mpTryResolve, mpGoLocal, combatTick, useCons, syncHeartsteelBias, syncPersistentAugments, buildInstrumentShop, sanitizeInstrumentShop, maxTeamSlots, usedTeamSlots, pvpLossDamage, registerAugmentEffects, fireAug, applyTrack, battleTrack, openOrb, augBuffs, income };
   V.cheat = cheatText;
   TL.views.sim = V;
 })(window.TL);
@@ -9889,8 +10002,8 @@ window.TL.FIREBASE = {
       return {
         note(f) { last = f; forming(f); f.s?.forEach(([id, hp]) => { const u = byId[id]; if (u && GROWS.has(u.champ)) sized[id] = growth(u.champ, u.star, hp); }); }, // goes on without being drawn
         rest(on) { if (on) close(); else if (units.length && enabled() && !stage && !opening) open(); },
-        frame(f, sp, soon) { // soon: the frame in 0.3 s. Its attacks begin now, so that blow and damage fall together
-          last = f; speed = sp; forming(f); const seen = new Set(), next = (soon?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', ...e.slice(1)]);
+        frame(f, sp, soon) { // soon: [[a frame to come, seconds until then]]. Its attacks begin now, so that blow and damage fall together
+          last = f; speed = sp; forming(f); const next = (soon || []).flatMap(([g, lead]) => { const seen = new Set(); return (g?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', e[1], e[2], e[3], lead]); });
           stage?.frame(conv(f), [...shades(f.e), ...next], sp); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) { sized[id] = growth(u.champ, u.star, hp); stage?.size(id, sized[id] * (wild[id] ? 1.5 : 1)); } });
           // Lulu's Wild Growth: the ally stands half as big again until it runs out (duel BV1vgUYzsEg1 362.6-366)
           f.e?.forEach(e => { if (e[0] === 'v' && e[1] === 'heal' && e[3]?.on && byId[e[2]]?.champ === 'lulu') { const id = e[3].on; wild[id] = f.t + (e[3].d || 5); stage?.size(id, (sized[id] || 1) * 1.5); } });
@@ -10202,6 +10315,7 @@ window.TL.FIREBASE = {
     kda: T + 'kda/trait/vfx/textures/t_tft19_kda_shield_decal', td: T + 'truedamage/trait/prop/vfx/textures/t_ekko_skin59_w_ba_shape08', tdRing: T + 'truedamage/trait/prop/vfx/textures/t_truedame_ringpop',
     edm: C + 'edm/textures/t_trait_edm_celebration_icon', edmLine: C + 'edm/textures/t_trait_edm_celebration_icon_line', flower: C + 'glitterbomb/textures/t_r_decal_flower_01', dragon: C + 'heavenscale/textures/t_janna_skin56_r_cloud01', gold: C + 'heavenscale/textures/t_leesin_skin51_w_indicator_gold_ring',
     beat: C + 'illbeats/textures/t_tft19_illbeats_star', beatRing: C + 'illbeats/textures/t_tft19_illbeats_circle', sea: C + 'oceansong/textures/t_base_innerglowbg', seaRing: C + 'oceansong/textures/t_base_shieldring', pk: C + 'pentakill/textures/t_leona_skin21_dust_128',
+    uStar: X + 'other/t_item_questcomplete_singlestar', uSmoke: X + 'other/t_unitcombination_explosion_smoke', uSmoke3: X + 'shape/t_unitcombination_tier3_explosion_smoke', uRays: X + 'flipbooks/t_unitcombination_ceremony_softrays_4x1', uSheen: X + 'other/t_unitcombination_starssheen', shine: X + 'flares/t_flash_star', streak: X + 'shape/t_z_glowstar_02',
     rnb: C + 'rnb/textures/trait_icon_19_r_b_large_white', rnbBlur: C + 'rnb/textures/trait_icon_19_r_b_large_white_blur',
   };
   /* Kinds. floor: lies on the ground · stand: faces the camera at height y · fly: n pieces that leave the middle · beam: a column of light · tint: colour over the figure
@@ -10274,16 +10388,29 @@ window.TL.FIREBASE = {
     cross(L, o, q, t, U) { const im = pic(P.slash, o.c); if (!im) return; const p = view.at(U.at[0], o.y, U.at[1]), g = L.over; g.save(); g.translate(p.x, p.y); g.globalAlpha = fade(q, .05, .5); for (const [a, d] of [[.72, 0], [-.72, .08]]) { const k = Math.min(1, Math.max(0, t - d) * 12); if (!k) continue; g.save(); g.rotate(a); const r = o.r * p.scale * 1.35; g.drawImage(im, -r, -r * .5, 2 * r * k, r); g.restore(); } g.restore(); },
     // the Manager's green screens
     holo(L, o, q, t, U) { const g = L.over, s = U.p.scale, w = o.r * 1.5 * s, h = o.r * 1.6 * s, x = U.p.x - w / 2, y = U.p.y - h * 1.05 - 10 * s, im = pic(P.chart, o.c), ar = pic(P.arrow, o.c); g.save(); g.globalAlpha = fade(q, .1, .45) * .75; g.strokeStyle = o.c; g.lineWidth = 1; for (let i = 0; i <= 5; i++) { g.globalAlpha = fade(q, .1, .45) * .35; g.beginPath(); g.moveTo(x, y + h * i / 5); g.lineTo(x + w, y + h * i / 5); g.moveTo(x + w * i / 5, y); g.lineTo(x + w * i / 5, y + h); g.stroke(); } g.globalAlpha = fade(q, .1, .45) * .9; if (im) g.drawImage(im, 0, 0, im.width * Math.min(1, q * 2.2), im.height, x, y + h * .35, w * Math.min(1, q * 2.2), h * .5); if (ar) g.drawImage(ar, U.p.x - w * .18, y - h * .15 - h * .25 * q, w * .36, h * .5); g.strokeStyle = '#eafff5'; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + h * .2); g.moveTo(x + w, y + h); g.lineTo(x + w, y + h * .2); g.stroke(); g.restore(); },
+    // a copy's light on its way to the champion it joins: from [x, z], first a ball in front of it, then a streak
+    bolt(L, o, q, t, U) { const im = pic(P.soft, o.c), st = pic(P.shine, '#ffffff'), g = L.over; if (!im) return; const at = k => { const e = k * k; return view.at(U.from[0] + (U.at[0] - U.from[0]) * (.45 + .55 * e), 60 + 40 * Math.sin(k * 3), U.from[1] + (U.at[1] - U.from[1]) * (.45 + .55 * e)); }, a = at(q), b = at(Math.max(0, q - .3)), s = a.scale; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .9; g.drawImage(im, a.x - 42 * s, a.y - 42 * s, 84 * s, 84 * s); if (st) g.drawImage(st, a.x - 24 * s, a.y - 24 * s, 48 * s, 48 * s);
+      if (q > .12) { g.lineCap = 'round'; for (const [w, c, k] of [[13, o.c, .5], [5, '#e9fbff', .95]]) { const x = g.createLinearGradient(b.x, b.y, a.x, a.y); x.addColorStop(0, o.c + '00'); x.addColorStop(1, c); g.strokeStyle = x; g.globalAlpha = k; g.lineWidth = w * s; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(a.x, a.y); g.stroke(); } } g.restore(); },
+    // its new stars, over its bar: they drop in, stay and fade
+    stars(L, o, q, t, U) { const im = pic(P.uStar), g = L.over; if (!im) return; const p = view.at(U.at[0], 230, U.at[1]), r = 25 * p.scale, w = 62 * p.scale, bar = U.bar?.(); if (bar != null) p.y = bar - 34 * p.scale; g.save(); for (let i = 0; i < o.n; i++) { const k = Math.min(1, Math.max(0, (t - i * .05) / .14)); if (!k) continue; const z = 1 + (1 - k) * 1.2; g.globalAlpha = k * Math.min(1, (1 - q) * o.len / .25); g.drawImage(im, p.x + (i - (o.n - 1) / 2) * w - r * z, p.y - r * z - (1 - k) * 20 * p.scale, 2 * r * z, 2 * r * z); } g.restore(); },
     tint(L, o, q, t, U, url, key) { if (!U.tinted?.[key]) { (U.tinted ||= {})[key] = 1; U.tint?.(U.id, o.len * 1000, o.c); } },
   };
   function tick(now) {
     raf = 0; if (host?.isConnected && !TL.pace.turn(now)) { raf = requestAnimationFrame(tick); return; } if (!host?.isConnected) { live = []; return; } live = live.filter(u => now - u.t0 < u.end * 1000 && (!u.where || (u.at = u.where() || null)));
     const L = { under: layer('tr-under', true), over: layer('tr-over') }; if (!live.length) { host.querySelectorAll(':scope > .tr-on').forEach(c => c.remove()); return; }
-    for (const u of live) { const t = (now - u.t0) / 1000; u.p = view.at(u.at[0], 0, u.at[1]); u.mid = view.at(u.at[0], 20, u.at[1]); u.steps.forEach(([k, a, len, o], i) => { const q = (t - a) / len; if (q >= 0 && q < 1) DRAW[k](L, k === 'tint' ? { ...o, len } : o, q, t - a, u, null, i); }); }
+    for (const u of live) { const t = (now - u.t0) / 1000; u.p = view.at(u.at[0], 0, u.at[1]); u.mid = view.at(u.at[0], 20, u.at[1]); u.steps.forEach(([k, a, len, o], i) => { const q = (t - a) / len; if (q >= 0 && q < 1) DRAW[k](L, k === 'tint' || k === 'stars' ? { ...o, len } : o, q, t - a, u, null, i); }); }
     raf = requestAnimationFrame(tick);
   }
   const stepsOf = name => SEEN[name] || OWN[name] || plain(TL.traitOn.colour?.(name) || '#cfe0ff');
   const warm = names => names.forEach(n => stepsOf(n).forEach(([k, , , o]) => { if (o.p) load(P[o.p]); if (k === 'icon') { const u = iconOf(n); if (u) load(u); } if (k === 'cross' || k === 'slash') load(P.slash); if (k === 'staff') load(P.staff); if (k === 'holo') { load(P.chart); load(P.arrow); } }));
+
+  /* Three copies become one. Read off the user's recording at 60 pictures a second (Kayle, 727.6-731.4 s): the copies stand in a white glow, blue shards and a beam take
+     them up (0-.47 s), two lights fly to the champion that stays (.38-.67), it glows brighter and brighter (-1.38), bursts (1.52), and its stars stand over its bar until 3.2 s.
+     That recording shows two stars. For three the client has the same smoke in red ("tier3"): the same scene in gold and red, which is a guess. */
+  const UP = n => { const three = n >= 3, c = three ? '#ff8a2a' : '#3f8cff', hot = three ? '#ffd76a' : '#7fd4ff', smoke = three ? 'uSmoke3' : 'uSmoke'; return {
+    copy: [['floor', 0, .2, { p: 'soft', r: [80, 100], c: '#ffffff', a: 1, add: 1 }], ['stand', 0, .3, { p: 'soft', r: [40, 70], y: 40, c: hot, a: .8, add: 1 }], ['fly', .05, .45, { p: 'slash', n: 6, d: [30, 130], up: 160, s: 46, c, add: 1, aim: 1 }], ['beam', .2, .35, { c: hot, w: 60, h: 900, a: 1 }], ['floor', .15, .5, { p: 'soft', r: [70, 95], c, a: .6, add: 1 }]],
+    bolt: [['bolt', .38, .29, { c: hot }]],
+    host: [['fly', .67, .5, { p: 'spark', n: 7, d: [30, 110], up: 130, s: 24, c: hot, add: 1 }], ['stand', .75, .65, { p: 'soft', r: [30, 95], y: 85, c, a: .9, add: 1 }], ['stand', .95, .45, { p: 'shine', r: [40, 120], y: 85, c: hot, a: .9, add: 1 }], ['stand', 1.46, .22, { p: 'shine', r: [170, 210], y: 85, c: '#ffffff', add: 1 }], ['stand', 1.46, .3, { p: 'burst', r: [90, 170], y: 85, c, add: 1 }], ['stand', 1.5, .4, { p: smoke, r: [90, 150], y: 70, a: .8 }], ['floor', 1.5, .9, { p: 'soft', r: [110, 130], c: three ? '#7a2a08' : '#123a8c', a: .55 }], ['fly', 1.5, .7, { p: 'spark', n: 9, d: [40, 150], up: 120, s: 24, c: hot, add: 1 }], ['tint', 1.5, 1.6, { c: three ? 0xffb43a : 0x35c8ff }], ['stars', 1.56, 1.7, { n }], ...(three ? [['stand', 1.46, .9, { p: 'uSheen', r: [60, 150], y: 85, c: '#ffd76a', a: .5, turn: 1.6, add: 1 }]] : [])] }; };
 
   let was = null, game = null;
   TL.traitOn = {
@@ -10295,6 +10422,9 @@ window.TL.FIREBASE = {
       if (host && host !== field) { host.querySelectorAll?.(':scope > .tr-on').forEach(c => c.remove()); } host = field; view = v; if (key !== game) { game = key; was = null; }
       const old = was; was = levels; warm(Object.keys(levels)); if (!old) return; Object.keys(levels).forEach(n => { if (levels[n] > (old[n] ?? -1)) { const u = member(n); if (u.length) TL.traitOn.play(field, v, n, u, tint); } });
     },
+    /* A champion has just gained a star. host: { id, at, where, tall }, copies: [[x, z], …] where the other two stood */
+    up(field, v, star, u, copies, tint) { if (host && host !== field) host.querySelectorAll?.(':scope > .tr-on').forEach(c => c.remove()); host = field; view = v; const S = UP(star), now = performance.now(), end = l => Math.max(...l.map(s => s[1] + s[2])), put = (steps, o) => live.push({ trait: 'up:' + star, steps, end: end(steps), t0: now, tint, ...o });
+      ['uStar', 'uSmoke', 'uSmoke3', 'uSheen', 'shine', 'soft', 'burst', 'spark', 'slash'].forEach(k => load(P[k])); live = live.filter(x => x.id !== u.id || !/^up:/.test(x.trait)); put(S.host, { ...u }); copies.forEach((at, i) => { put(S.copy, { id: u.id + '/' + i, at }); put(S.bolt, { ...u, id: u.id + '>' + i, from: at }); }); if (!raf) raf = requestAnimationFrame(tick); },
     get playing() { return [...new Set(live.map(u => u.trait))]; },
   };
 })(window.TL);
@@ -12604,6 +12734,7 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
       return false;
     }
     function add(kind, u, o) {
+      if (kind === 'turn') return list.forEach(e => { if (e.u === u && !e.ba && e.kind !== 'shot' && e.kind !== 'hit' && e.to === o.from && (e.d == null || now - e.t0 < e.d)) e.to = o.to; else if (e.u === u && e.kind === 'swords' && e.to === o.from && now - e.t0 < e.d + .4) list.push({ ...e, to: o.to, hold: null, t0: now - e.d + .1 }); }); // its target died: what still hangs over it goes on to the next one
       const D = drawn(kind, u), mine = D !== DRAW[kind]; if (!D) return; const L = look(U[u]?.champ || (U[u]?.name === '지옥의 우상' ? 'infernal-idol' : '')), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
       if (kind === 'zone' && (o.d >= 30 || o.on)) list.filter(x => x.kind === 'zone' && x.u === u && x.on && o.on).forEach(x => list.splice(list.indexOf(x), 1)); // renewed, not stacked
       if (kind === 'shield' || kind === 'haste' || kind === 'heal') { const id = o.on || u, i = list.findIndex(x => x.kind === kind && (x.on || x.u) === id && !x.kda === !o.kda); if (i >= 0) { if (kind === 'shield' && list[i].end == null) { list[i].d = Math.max(list[i].life - (now - list[i].t0), o.d) + now - list[i].t0; list[i].life = Math.min(60, list[i].d); return; } list.splice(i, 1); } }
@@ -12985,13 +13116,14 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
   // Eight petals, clockwise from the player's own
   const PETALS = [[55, -1024], [-593, -738], [-1022, -65], [-730, 683], [-53, 988], [666, 791], [1008, 127], [737, -640]].map(([x, z]) => [C + x, C + z]);
   const EYE = '<i class="cc-eye" role="button" title="기물 정보"></i>';
+  const turned = (at, k) => { const w = -k * Math.PI / 4, x = at[0] - C, z = at[1] - C, a = Math.cos(w), b = Math.sin(w); return [C + x * a - z * b, C + x * b + z * a]; }; // k petals clockwise
   let now = null; // { key, el, view, d3, units, players, me, t0, raf, o }
 
   // Moved as finished pictures (translate, in hundredths of the field), so that the page neither lays itself out nor paints anew for every step of everyone
   const seat = (s, n, at) => { const p = s.view.at(at[0], 0, at[1]), c = s.view.crop, k = (p.scale / s.k).toFixed(2), z = 100 + Math.round(p.y / 6), was = n.at ||= {};
     n.style.translate = `${(p.x / c.w * 100).toFixed(3)}cqw ${(p.y / c.h * 100).toFixed(3)}cqh`; if (was.k !== k) n.style.setProperty('--k', was.k = k); if (was.z !== z) n.style.zIndex = was.z = z; };
   // Units turn clockwise on the disc and look where they are going
-  const orbit = (s, u, t) => { const a = u.a - (t - s.t0) / 1000 * 2 * Math.PI / TURN; return { at: [C + Math.cos(a) * ORBIT, C + Math.sin(a) * ORBIT], angle: Math.atan2(Math.sin(a), Math.cos(a)) }; };
+  const orbit = (s, u, t) => { const a = u.a + s.spin - (t - s.t0) / 1000 * 2 * Math.PI / TURN; return { at: [C + Math.cos(a) * ORBIT, C + Math.sin(a) * ORBIT], angle: Math.atan2(Math.sin(a), Math.cos(a)) }; };
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const within = (p, c, r) => { const d = far(p, c); return d <= r ? p : [c[0] + (p[0] - c[0]) * r / d, c[1] + (p[1] - c[1]) * r / d]; };
   const free = (s, p, L) => !L || L.t >= p.release;
@@ -13017,7 +13149,7 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
       }
       let speed = WALK;
       if (g && out) { const o = orbit(s, s.units[g.k], t + Math.max(0, g.at - L.t) * 1000), dist = far(p.at, o.at); p.to = o.at; speed = TL.clamp(dist / Math.max(.15, g.at - L.t), 200, WALK * 1.25); }
-      else if (!p.me && !p.to && t > p.idle) { // who has a unit runs about the whole stage, who still waits moves on their petal
+      else if (!p.me && !p.human && !p.to && t > p.idle) { // who has a unit runs about the whole stage, who still waits moves on their petal
         const a = Math.random() * 7, r = p.carry ? 250 + Math.random() * 450 : (.35 + Math.random() * .6) * PETAL, c = p.carry ? p.at : p.home; p.to = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; if (p.carry) p.to = within(p.to, [C, C], EDGE * .85); p.idle = t + (p.carry ? 700 + Math.random() * 1700 : 900 + Math.random() * 2200);
       }
       const to = p.to && reach(s, p, L, p.to), run = !!to && far(p.at, to) > 2;
@@ -13039,18 +13171,18 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
   function close() { if (!now) return; cancelAnimationFrame(now.raf); now.d3.stop(); now.el.remove(); now = null; }
 
   function build(o) {
-    const el = document.createElement('div'), view = TL.arena.stage(), t = performance.now(), s = { key: o.key, el, view, o, k: view.at(C, 0, C).scale, t0: t, last: t, units: [], players: [] }; el.className = 'cc ig-stage';
+    const el = document.createElement('div'), view = TL.arena.stage(), t = performance.now(), s = { key: o.key, el, view, o, k: view.at(C, 0, C).scale, t0: o.live ? t - o.live().t * 1000 : t, spin: (o.spin || 0) * Math.PI / 4, last: t, units: [], players: [] }; el.className = 'cc ig-stage';
     const field = s.field = document.createElement('div'); field.className = 'ar-field cc-field'; field.innerHTML = `<img class="cc-bg" src="${PIC}" alt="" draggable="false" onerror="this.remove()">`; el.append(field);
     const layer = s.layer = document.createElement('div'); layer.className = 'cc-top'; field.append(layer);
     const floor = s.floor = document.createElement('div'); floor.className = 'cc-floor'; layer.before(floor); // circles and portals lie on the ground, under everyone's feet
     const add = (html, at, into = layer) => { into.insertAdjacentHTML('beforeend', html); const n = into.lastElementChild; seat(s, n, at); return n; };
     const list = [];
     o.players.forEach((p, i) => {
-      const home = PETALS[i], L = o.live?.(), wait = o.units && L && p.release > L.t; let gate = null;
+      const home = PETALS[p.slot ?? i], L = o.live?.(), wait = o.units && L && p.release > L.t; let gate = null;
       if (wait) { gate = add(`<i class="cc-gate ${p.me ? 'cc-mine' : ''}"><b></b></i>`, home, floor); }
       const n = add(TL.ingame.plate(p), home); n.classList.add('cc-p'); if (p.me) n.insertAdjacentHTML('beforeend', '<i class="cc-arrow"></i>');
-      const q = { tac: TL.tactician.use(p.tac), id: p.id, uid: p.me ? 'me' : 'p' + i, me: p.me, node: n, home, at: home.slice(), release: p.release || 0, gate, idle: t + Math.random() * 4000 }; s.players.push(q); if (p.me) s.me = q;
-      list.push({ id: q.uid, tactician: true, tac: q.tac, star: 1, side: i === 0 || i === 1 || i === 7 ? 'P' : 'E', at: home.slice(), node: n });
+      const q = { tac: TL.tactician.use(p.tac), id: p.id, uid: p.me ? 'me' : 'p' + i, me: p.me, human: p.human, node: n, home, at: home.slice(), release: p.release || 0, gate, idle: t + Math.random() * 4000 }; s.players.push(q); if (p.me) s.me = q;
+      list.push({ id: q.uid, tactician: true, tac: q.tac, star: 1, side: [0, 1, 7].includes(p.slot ?? i) ? 'P' : 'E', at: home.slice(), node: n });
     });
     (o.units || []).forEach((x, i, all) => {
       const c = TL.data.champ(x.champ), n = add(`<button type="button" class="cc-u cost-${c.cost}" data-car="${i}" aria-label="${TL.esc(TL.data.name(c) + ' · ' + TL.data.itn(x.item))}"><span class="cc-pic"><img src="${TL.img.champ(c.id) || ''}" alt="" draggable="false"></span><span class="cc-tag">${EYE}${TL.ui.item(x.item)}</span></button>`, [C, C]);
@@ -13082,8 +13214,12 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
     /* The player's tactician walks to a point of the screen */
     go(x, y) {
       const s = now; if (!s?.me || !s.el.isConnected) return; const b = s.field.getBoundingClientRect(), k = b.width / s.view.crop.w, L = s.o.live?.();
-      s.me.to = reach(s, s.me, L, s.view.ground((x - b.left) / k, (y - b.top) / k)); TL.ingame.mark(s.layer, m => seat(s, m, s.me.to));
+      s.me.to = reach(s, s.me, L, s.view.ground((x - b.left) / k, (y - b.top) / k)); TL.ingame.mark(s.layer, m => seat(s, m, s.me.to)); s.o.onWalk?.(turned(s.me.at, s.o.spin || 0).map(Math.round), turned(s.me.to, s.o.spin || 0).map(Math.round));
     },
+    /* Another person in the room goes somewhere (multiplayer): both points as the first seat sees them */
+    walk(id, at, to) { const s = now, p = s && !s.gone && s.players.find(x => x.id === id); if (!p) return; const a = turned(at, -(s.o.spin || 0)); if (far(a, p.at) > 260) p.at = a; p.to = turned(to, -(s.o.spin || 0)); },
+    /* Where unit k is now, as the first seat sees it */
+    at: k => now && now.units[k] && turned(orbit(now, now.units[k], performance.now()).at, (now.o.spin || 0)),
     get me() { return now?.me; },
     /* Seconds a player needs to walk to unit k, which goes on turning */
     eta(id, k) {
@@ -13222,7 +13358,7 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
   document.addEventListener('mousemove', e => { if (cur) !cur.isConnected ? hide() : cur.closest('.aug-win') || place(e); });
   document.addEventListener('pointerdown', e => e.target.closest?.('.aug-win') || hide(), true); addEventListener('blur', hide);
 
-  TL.hud = { refreshTip: again, unitCard, updateCard, elimination, top4, ART: [...Object.values(ATLAS).map(a => a[0]), `${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png`, `${UX}${TOP4}top4_evergreen_nameplate.png`] };
+  TL.hud = { best: role => BEST[role], refreshTip: again, unitCard, updateCard, elimination, top4, ART: [...Object.values(ATLAS).map(a => a[0]), `${CD}game/ko_kr/assets/ux/tft/${TOP4}top4title/en_us/top4title.png`, `${UX}${TOP4}top4_evergreen_nameplate.png`] };
 })(window.TL);
 
 </script>

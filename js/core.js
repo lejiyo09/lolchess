@@ -133,6 +133,7 @@ window.TL = window.TL || {};
     item(id) {
       const it = TL.data.item(id); if (!it) return null;
       if (assetHas('items', id)) return `assets/items/${id}.webp`;
+      if (id === TL.SCROLL.beast || id === TL.SCROLL.prayer) return (window.TFT_CONSUMABLE_ASSETS || {})[id === TL.SCROLL.beast ? 'scrollBeast' : 'scrollPrayer'];
       if (id === TL.HORN) return `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-item/DA_Bard19_UniqueItem.png`;
       return it.type === 'emblem' && it.grantsTrait ? TL.img.traitByName(it.grantsTrait) : null;
     },
@@ -353,6 +354,12 @@ window.TL = window.TL || {};
   const D = { bundle: null, base: null, idx: null, overridden: false };
   // Bard brings it along; only he can hold it. Not in items.json, so nothing hands it out.
   TL.HORN = 'bards-horn-of-the-traveler';
+  /* Gu Feng (4): the two scrolls are worn like items, by Gu Feng champions only. Text and numbers: LoL Wiki "Scroll of The Beast", "Scroll of Heavenly Prayer" */
+  TL.SCROLL = { beast: 'scroll-of-the-beast', prayer: 'scroll-of-heavenly-prayer' };
+  const scroll = (id, name, nameKo, stats, description, descriptionKo) => ({ id, name, nameKo, type: 'unique', recipe: null, stats, status: 'live', description, descriptionKo });
+  const SCROLLS = Object.fromEntries([
+    scroll(TL.SCROLL.beast, 'Scroll of The Beast', '짐승의 두루마리', '공격력 +20%, 주문력 +20, 모든 피해 흡혈 +15%, 마나 재생 +3', 'When you take this, gain XP equal to 20% of your Health. Gain 4 XP on winning a player combat. Losing 2 player combats in a row loses the game. Unlocks a path to Level 11.', '획득하면 플레이어 체력의 20%만큼 경험치를 얻습니다. 플레이어 전투에서 승리할 때마다 경험치를 4 얻습니다. 플레이어 전투에서 2번 연속 패배하면 게임에서 패배합니다. 11레벨에 도달할 수 있습니다.'),
+    scroll(TL.SCROLL.prayer, 'Scroll of Heavenly Prayer', '천상의 기도 두루마리', '', 'Becomes a random recommended item each combat.', '전투마다 무작위 추천 아이템으로 변합니다.')].map(x => [x.id, x]));
   const HORN_ITEM = { id: TL.HORN, name: "Bard's Horn of the Traveler", nameKo: '바드의 여행자 나팔', type: 'unique', recipe: null, stats: '', status: 'live',
     description: "Change Bard's Ability to one that summons meeps which you can sell for XP. This Ability costs 130 more Mana to cast. Only Bard can hold this item. Bench Bard to remove it! Temporarily breaks in rounds vs monsters and after casting in overtime.",
     descriptionKo: '바드의 스킬이 판매해 경험치를 얻을 수 있는 정령을 소환하도록 바뀝니다. 스킬 마나 소모량이 130 증가하고, 기본 공격 시 추가 마나를 2/7/20 얻습니다. 바드만 장착할 수 있으며, 바드를 대기석으로 옮기면 해제됩니다. 몬스터 라운드와 연장전에서 스킬을 사용한 뒤에는 일시적으로 파괴됩니다.' };
@@ -407,7 +414,7 @@ window.TL = window.TL || {};
     traits: () => D.bundle.traits.traits,
     trait: n => D.idx.trait[n],
     items: () => D.bundle.items.items,
-    item: id => D.idx.item[id] || (id === TL.HORN ? HORN_ITEM : undefined),
+    item: id => D.idx.item[id] || (id === TL.HORN ? HORN_ITEM : SCROLLS[id]),
     itemByName: n => D.idx.itemName[String(n || '').toLowerCase()] || D.idx.itemName[n],
     combine: (a, b) => D.idx.recipe[[a, b].sort().join('+')] || null,
     augs: () => D.bundle.augments.augments,
@@ -1462,11 +1469,13 @@ window.TL = window.TL || {};
       const it = TL.data.item(itemId); const ch = TL.data.champ(unit.champ); if (!it || !ch) return { ok: false, msg: '알 수 없는 아이템' };
       const items = (unit.items || []).slice();
       if (itemId === TL.HORN && (unit.champ !== 'bard' || items.includes(TL.HORN))) return { ok: false, msg: '여행자 나팔은 바드만 장착할 수 있어.' };
-      if (it.type === 'emblem' && (ch.traits.includes(it.grantsTrait) || items.some(x => TL.data.item(x)?.grantsTrait === it.grantsTrait))) return { ok: false, msg: `${TL.data.name(ch)}은(는) 이미 ${TL.data.tn(it.grantsTrait)} 특성을 가지고 있어 상징을 장착할 수 없어.` };
+      const has = (e, skip = -1) => e?.type === 'emblem' && (ch.traits.includes(e.grantsTrait) || items.some((x, i) => i !== skip && TL.data.item(x)?.grantsTrait === e.grantsTrait)), no = e => ({ ok: false, msg: `${TL.data.name(ch)}은(는) 이미 ${TL.data.tn(e.grantsTrait)} 특성을 가지고 있어 상징을 장착할 수 없어.` });
+      if (has(it)) return no(it);
+      if (itemId === TL.SCROLL.beast || itemId === TL.SCROLL.prayer) { if (!ch.traits.includes('Gu Feng') && !items.some(x => TL.data.item(x)?.grantsTrait === 'Gu Feng')) return { ok: false, msg: '고풍 챔피언만 두루마리를 장착할 수 있어.' }; if (items.includes(itemId)) return { ok: false, msg: '이미 장착한 두루마리야.' }; }
       if (items.includes(TL.THIEF)) return { ok: false, msg: '도적의 장갑은 아이템 슬롯 3개를 차지해.' };
       if (it.type === 'component') {
         const ci = items.findIndex(x => TL.data.item(x)?.type === 'component');
-        if (ci >= 0) { const res = TL.data.combine(items[ci], itemId); if (res) { if (res.id === TL.THIEF && items.length > 1) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지 — 다른 아이템이 있으면 완성 불가.' }; items[ci] = res.id; return { ok: true, items, msg: `${TL.data.name(res)} 완성!`, combined: res }; } }
+        if (ci >= 0) { const res = TL.data.combine(items[ci], itemId); if (res) { if (has(res, ci)) return no(res); /* nor can the two parts be put together on it */ if (res.id === TL.THIEF && items.length > 1) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지 — 다른 아이템이 있으면 완성 불가.' }; items[ci] = res.id; return { ok: true, items, msg: `${TL.data.name(res)} 완성!`, combined: res }; } }
       }
       if (items.length >= maxItems) return { ok: false, msg: `아이템은 최대 ${maxItems}개까지야.` };
       if (itemId === TL.THIEF && items.length) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지해.' };

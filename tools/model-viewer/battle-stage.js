@@ -8,7 +8,7 @@ import { clone as cloneAll } from 'three/examples/jsm/utils/SkeletonUtils.js';
 const HEX_T = 212 / 550, LEAP = 0.42; // seconds for one hex (550 units a second, as in js/battle.js) and for a dash of any length
 const BLEND = 0.16, twins = new WeakMap(); // seconds from one motion into the next; a second copy of a clip, so that it can also blend into itself
 /* A swing and the pieces that go on from it (clips.js goesOn) as one clip. Its blow falls where the swing ends, in the others about 0.3 s in */
-const joined = new WeakMap(), BLOW = 0.3, LEAD = 0.3; // LEAD: how far ahead of the damage the stage hears of an attack (js/battle3d.js)
+const joined = new WeakMap(), BLOW = 0.3; // where nothing else was measured (blows.js)
 const whole = (clip, rest) => {
   if (!rest?.length) return clip; let w = joined.get(clip); if (w) return w; const by = new Map(); let t0 = 0;
   for (const c of [clip, ...rest]) { for (const k of c.tracks) { let b = by.get(k.name); if (!b) by.set(k.name, b = { T: k.constructor, t: [], v: [] }); const n = k.getValueSize(); k.times.forEach((t, i) => { const at = t0 && !i ? t0 + Math.min(t + 0.04, (k.times[1] ?? 1) * 0.8) : t0 + t; if (b.t.length && at <= b.t[b.t.length - 1]) return; b.t.push(at); for (let j = 0; j < n; j++) b.v.push(k.values[i * n + j]); }); } t0 += c.duration; }
@@ -369,7 +369,7 @@ class Actor {
     if (!this.due?.length) return; const list = this.due; list.forEach(d => { d.t -= dt; });
     for (; list.length;) {
       const d = list[0], gap = (this.beat || 0) > 0 ? this.clock + d.t - this.beat : 9, C = this.clips, own = d.more && C.next?.length ? C.next : C.attack; if (!this.alive || !own.length) { list.shift(); continue; }
-      const rate = gap > 0.05 ? Math.min(4, Math.max(1, 1.43 / gap)) : 4, part = own[this.swing % own.length], blow = (C.after?.get(part)?.length ? part.duration : BLOW) / (this.flies ? 1 : rate);
+      const rate = gap > 0.05 ? Math.min(4, Math.max(1, 1.43 / gap)) : 4, part = own[this.swing % own.length], blow = (C.blows?.[part.name] ?? (C.after?.get(part)?.length && part.duration < .7 ? part.duration : BLOW)) / (this.flies ? 1 : rate);
       if (d.t > blow) return; if (d.t > 0.02 && (this.busy > 0 || this.moving > 0)) return; list.shift(); if (this.busy > 0) continue; this.beat = this.clock + d.t; this.swing++; if (d.at) this.face(d.at[0], d.at[1]);
       if (this.flies) { this.aloft = true; this.play('attack', part, false, part.duration / 1.43); continue; } // one after the other at the dragons' attack speed, wings beating all the while
       this.play('attack', whole(part, C.after?.get(part)), false, rate); this.action.time = Math.max(0, (blow - d.t) * rate);
@@ -599,7 +599,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k, up.calm); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'rim') actors.get(target)?.ringed(up.pts, up.q, up.g); else if (id === 'line' && up.rim) actors.get(target)?.lasers(up.p, up.q); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'shield' && actors.get(target)?.unit.key.includes('braum')) actors.get(target).gild(Math.min(8, up.d || 4) * 1000, null, true); else if (id === 'zone' && actors.get(target)?.unit.key.includes('nasus')) actors.get(target).gild(Math.min(8, up.d || 5) * 1000); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'b' && type !== 'c' && type !== 'f')) continue;
-      const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, LEAD, t && [t[1], t[2]]); continue; } // b: the attack that comes in LEAD seconds
+      const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, n, t && [t[1], t[2]]); continue; } // b: the attack that comes in n seconds
       if (type === 'a') { // told of before: under way, or it starts now if it had to wait (a slow device). Counted, not timed: the drawing may lag behind the fight
         if (struck.has(a)) continue; struck.add(a); if (a.told > 0) { a.told--; const n = (a.due?.length || 0) - a.told; if (n > 0) for (let i = 0; i < n; i++) a.due[i].t = 0; continue; }
       }

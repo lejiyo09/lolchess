@@ -8,13 +8,14 @@
   // Eight petals, clockwise from the player's own
   const PETALS = [[55, -1024], [-593, -738], [-1022, -65], [-730, 683], [-53, 988], [666, 791], [1008, 127], [737, -640]].map(([x, z]) => [C + x, C + z]);
   const EYE = '<i class="cc-eye" role="button" title="기물 정보"></i>';
+  const turned = (at, k) => { const w = -k * Math.PI / 4, x = at[0] - C, z = at[1] - C, a = Math.cos(w), b = Math.sin(w); return [C + x * a - z * b, C + x * b + z * a]; }; // k petals clockwise
   let now = null; // { key, el, view, d3, units, players, me, t0, raf, o }
 
   // Moved as finished pictures (translate, in hundredths of the field), so that the page neither lays itself out nor paints anew for every step of everyone
   const seat = (s, n, at) => { const p = s.view.at(at[0], 0, at[1]), c = s.view.crop, k = (p.scale / s.k).toFixed(2), z = 100 + Math.round(p.y / 6), was = n.at ||= {};
     n.style.translate = `${(p.x / c.w * 100).toFixed(3)}cqw ${(p.y / c.h * 100).toFixed(3)}cqh`; if (was.k !== k) n.style.setProperty('--k', was.k = k); if (was.z !== z) n.style.zIndex = was.z = z; };
   // Units turn clockwise on the disc and look where they are going
-  const orbit = (s, u, t) => { const a = u.a - (t - s.t0) / 1000 * 2 * Math.PI / TURN; return { at: [C + Math.cos(a) * ORBIT, C + Math.sin(a) * ORBIT], angle: Math.atan2(Math.sin(a), Math.cos(a)) }; };
+  const orbit = (s, u, t) => { const a = u.a + s.spin - (t - s.t0) / 1000 * 2 * Math.PI / TURN; return { at: [C + Math.cos(a) * ORBIT, C + Math.sin(a) * ORBIT], angle: Math.atan2(Math.sin(a), Math.cos(a)) }; };
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const within = (p, c, r) => { const d = far(p, c); return d <= r ? p : [c[0] + (p[0] - c[0]) * r / d, c[1] + (p[1] - c[1]) * r / d]; };
   const free = (s, p, L) => !L || L.t >= p.release;
@@ -40,7 +41,7 @@
       }
       let speed = WALK;
       if (g && out) { const o = orbit(s, s.units[g.k], t + Math.max(0, g.at - L.t) * 1000), dist = far(p.at, o.at); p.to = o.at; speed = TL.clamp(dist / Math.max(.15, g.at - L.t), 200, WALK * 1.25); }
-      else if (!p.me && !p.to && t > p.idle) { // who has a unit runs about the whole stage, who still waits moves on their petal
+      else if (!p.me && !p.human && !p.to && t > p.idle) { // who has a unit runs about the whole stage, who still waits moves on their petal
         const a = Math.random() * 7, r = p.carry ? 250 + Math.random() * 450 : (.35 + Math.random() * .6) * PETAL, c = p.carry ? p.at : p.home; p.to = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; if (p.carry) p.to = within(p.to, [C, C], EDGE * .85); p.idle = t + (p.carry ? 700 + Math.random() * 1700 : 900 + Math.random() * 2200);
       }
       const to = p.to && reach(s, p, L, p.to), run = !!to && far(p.at, to) > 2;
@@ -62,18 +63,18 @@
   function close() { if (!now) return; cancelAnimationFrame(now.raf); now.d3.stop(); now.el.remove(); now = null; }
 
   function build(o) {
-    const el = document.createElement('div'), view = TL.arena.stage(), t = performance.now(), s = { key: o.key, el, view, o, k: view.at(C, 0, C).scale, t0: t, last: t, units: [], players: [] }; el.className = 'cc ig-stage';
+    const el = document.createElement('div'), view = TL.arena.stage(), t = performance.now(), s = { key: o.key, el, view, o, k: view.at(C, 0, C).scale, t0: o.live ? t - o.live().t * 1000 : t, spin: (o.spin || 0) * Math.PI / 4, last: t, units: [], players: [] }; el.className = 'cc ig-stage';
     const field = s.field = document.createElement('div'); field.className = 'ar-field cc-field'; field.innerHTML = `<img class="cc-bg" src="${PIC}" alt="" draggable="false" onerror="this.remove()">`; el.append(field);
     const layer = s.layer = document.createElement('div'); layer.className = 'cc-top'; field.append(layer);
     const floor = s.floor = document.createElement('div'); floor.className = 'cc-floor'; layer.before(floor); // circles and portals lie on the ground, under everyone's feet
     const add = (html, at, into = layer) => { into.insertAdjacentHTML('beforeend', html); const n = into.lastElementChild; seat(s, n, at); return n; };
     const list = [];
     o.players.forEach((p, i) => {
-      const home = PETALS[i], L = o.live?.(), wait = o.units && L && p.release > L.t; let gate = null;
+      const home = PETALS[p.slot ?? i], L = o.live?.(), wait = o.units && L && p.release > L.t; let gate = null;
       if (wait) { gate = add(`<i class="cc-gate ${p.me ? 'cc-mine' : ''}"><b></b></i>`, home, floor); }
       const n = add(TL.ingame.plate(p), home); n.classList.add('cc-p'); if (p.me) n.insertAdjacentHTML('beforeend', '<i class="cc-arrow"></i>');
-      const q = { tac: TL.tactician.use(p.tac), id: p.id, uid: p.me ? 'me' : 'p' + i, me: p.me, node: n, home, at: home.slice(), release: p.release || 0, gate, idle: t + Math.random() * 4000 }; s.players.push(q); if (p.me) s.me = q;
-      list.push({ id: q.uid, tactician: true, tac: q.tac, star: 1, side: i === 0 || i === 1 || i === 7 ? 'P' : 'E', at: home.slice(), node: n });
+      const q = { tac: TL.tactician.use(p.tac), id: p.id, uid: p.me ? 'me' : 'p' + i, me: p.me, human: p.human, node: n, home, at: home.slice(), release: p.release || 0, gate, idle: t + Math.random() * 4000 }; s.players.push(q); if (p.me) s.me = q;
+      list.push({ id: q.uid, tactician: true, tac: q.tac, star: 1, side: [0, 1, 7].includes(p.slot ?? i) ? 'P' : 'E', at: home.slice(), node: n });
     });
     (o.units || []).forEach((x, i, all) => {
       const c = TL.data.champ(x.champ), n = add(`<button type="button" class="cc-u cost-${c.cost}" data-car="${i}" aria-label="${TL.esc(TL.data.name(c) + ' · ' + TL.data.itn(x.item))}"><span class="cc-pic"><img src="${TL.img.champ(c.id) || ''}" alt="" draggable="false"></span><span class="cc-tag">${EYE}${TL.ui.item(x.item)}</span></button>`, [C, C]);
@@ -105,8 +106,12 @@
     /* The player's tactician walks to a point of the screen */
     go(x, y) {
       const s = now; if (!s?.me || !s.el.isConnected) return; const b = s.field.getBoundingClientRect(), k = b.width / s.view.crop.w, L = s.o.live?.();
-      s.me.to = reach(s, s.me, L, s.view.ground((x - b.left) / k, (y - b.top) / k)); TL.ingame.mark(s.layer, m => seat(s, m, s.me.to));
+      s.me.to = reach(s, s.me, L, s.view.ground((x - b.left) / k, (y - b.top) / k)); TL.ingame.mark(s.layer, m => seat(s, m, s.me.to)); s.o.onWalk?.(turned(s.me.at, s.o.spin || 0).map(Math.round), turned(s.me.to, s.o.spin || 0).map(Math.round));
     },
+    /* Another person in the room goes somewhere (multiplayer): both points as the first seat sees them */
+    walk(id, at, to) { const s = now, p = s && !s.gone && s.players.find(x => x.id === id); if (!p) return; const a = turned(at, -(s.o.spin || 0)); if (far(a, p.at) > 260) p.at = a; p.to = turned(to, -(s.o.spin || 0)); },
+    /* Where unit k is now, as the first seat sees it */
+    at: k => now && now.units[k] && turned(orbit(now, now.units[k], performance.now()).at, (now.o.spin || 0)),
     get me() { return now?.me; },
     /* Seconds a player needs to walk to unit k, which goes on turning */
     eta(id, k) {

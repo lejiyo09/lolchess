@@ -17,6 +17,7 @@
     kda: T + 'kda/trait/vfx/textures/t_tft19_kda_shield_decal', td: T + 'truedamage/trait/prop/vfx/textures/t_ekko_skin59_w_ba_shape08', tdRing: T + 'truedamage/trait/prop/vfx/textures/t_truedame_ringpop',
     edm: C + 'edm/textures/t_trait_edm_celebration_icon', edmLine: C + 'edm/textures/t_trait_edm_celebration_icon_line', flower: C + 'glitterbomb/textures/t_r_decal_flower_01', dragon: C + 'heavenscale/textures/t_janna_skin56_r_cloud01', gold: C + 'heavenscale/textures/t_leesin_skin51_w_indicator_gold_ring',
     beat: C + 'illbeats/textures/t_tft19_illbeats_star', beatRing: C + 'illbeats/textures/t_tft19_illbeats_circle', sea: C + 'oceansong/textures/t_base_innerglowbg', seaRing: C + 'oceansong/textures/t_base_shieldring', pk: C + 'pentakill/textures/t_leona_skin21_dust_128',
+    uStar: X + 'other/t_item_questcomplete_singlestar', uSmoke: X + 'other/t_unitcombination_explosion_smoke', uSmoke3: X + 'shape/t_unitcombination_tier3_explosion_smoke', uRays: X + 'flipbooks/t_unitcombination_ceremony_softrays_4x1', uSheen: X + 'other/t_unitcombination_starssheen', shine: X + 'flares/t_flash_star', streak: X + 'shape/t_z_glowstar_02',
     rnb: C + 'rnb/textures/trait_icon_19_r_b_large_white', rnbBlur: C + 'rnb/textures/trait_icon_19_r_b_large_white_blur',
   };
   /* Kinds. floor: lies on the ground · stand: faces the camera at height y · fly: n pieces that leave the middle · beam: a column of light · tint: colour over the figure
@@ -89,16 +90,29 @@
     cross(L, o, q, t, U) { const im = pic(P.slash, o.c); if (!im) return; const p = view.at(U.at[0], o.y, U.at[1]), g = L.over; g.save(); g.translate(p.x, p.y); g.globalAlpha = fade(q, .05, .5); for (const [a, d] of [[.72, 0], [-.72, .08]]) { const k = Math.min(1, Math.max(0, t - d) * 12); if (!k) continue; g.save(); g.rotate(a); const r = o.r * p.scale * 1.35; g.drawImage(im, -r, -r * .5, 2 * r * k, r); g.restore(); } g.restore(); },
     // the Manager's green screens
     holo(L, o, q, t, U) { const g = L.over, s = U.p.scale, w = o.r * 1.5 * s, h = o.r * 1.6 * s, x = U.p.x - w / 2, y = U.p.y - h * 1.05 - 10 * s, im = pic(P.chart, o.c), ar = pic(P.arrow, o.c); g.save(); g.globalAlpha = fade(q, .1, .45) * .75; g.strokeStyle = o.c; g.lineWidth = 1; for (let i = 0; i <= 5; i++) { g.globalAlpha = fade(q, .1, .45) * .35; g.beginPath(); g.moveTo(x, y + h * i / 5); g.lineTo(x + w, y + h * i / 5); g.moveTo(x + w * i / 5, y); g.lineTo(x + w * i / 5, y + h); g.stroke(); } g.globalAlpha = fade(q, .1, .45) * .9; if (im) g.drawImage(im, 0, 0, im.width * Math.min(1, q * 2.2), im.height, x, y + h * .35, w * Math.min(1, q * 2.2), h * .5); if (ar) g.drawImage(ar, U.p.x - w * .18, y - h * .15 - h * .25 * q, w * .36, h * .5); g.strokeStyle = '#eafff5'; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + h * .2); g.moveTo(x + w, y + h); g.lineTo(x + w, y + h * .2); g.stroke(); g.restore(); },
+    // a copy's light on its way to the champion it joins: from [x, z], first a ball in front of it, then a streak
+    bolt(L, o, q, t, U) { const im = pic(P.soft, o.c), st = pic(P.shine, '#ffffff'), g = L.over; if (!im) return; const at = k => { const e = k * k; return view.at(U.from[0] + (U.at[0] - U.from[0]) * (.45 + .55 * e), 60 + 40 * Math.sin(k * 3), U.from[1] + (U.at[1] - U.from[1]) * (.45 + .55 * e)); }, a = at(q), b = at(Math.max(0, q - .3)), s = a.scale; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .9; g.drawImage(im, a.x - 42 * s, a.y - 42 * s, 84 * s, 84 * s); if (st) g.drawImage(st, a.x - 24 * s, a.y - 24 * s, 48 * s, 48 * s);
+      if (q > .12) { g.lineCap = 'round'; for (const [w, c, k] of [[13, o.c, .5], [5, '#e9fbff', .95]]) { const x = g.createLinearGradient(b.x, b.y, a.x, a.y); x.addColorStop(0, o.c + '00'); x.addColorStop(1, c); g.strokeStyle = x; g.globalAlpha = k; g.lineWidth = w * s; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(a.x, a.y); g.stroke(); } } g.restore(); },
+    // its new stars, over its bar: they drop in, stay and fade
+    stars(L, o, q, t, U) { const im = pic(P.uStar), g = L.over; if (!im) return; const p = view.at(U.at[0], 230, U.at[1]), r = 25 * p.scale, w = 62 * p.scale, bar = U.bar?.(); if (bar != null) p.y = bar - 34 * p.scale; g.save(); for (let i = 0; i < o.n; i++) { const k = Math.min(1, Math.max(0, (t - i * .05) / .14)); if (!k) continue; const z = 1 + (1 - k) * 1.2; g.globalAlpha = k * Math.min(1, (1 - q) * o.len / .25); g.drawImage(im, p.x + (i - (o.n - 1) / 2) * w - r * z, p.y - r * z - (1 - k) * 20 * p.scale, 2 * r * z, 2 * r * z); } g.restore(); },
     tint(L, o, q, t, U, url, key) { if (!U.tinted?.[key]) { (U.tinted ||= {})[key] = 1; U.tint?.(U.id, o.len * 1000, o.c); } },
   };
   function tick(now) {
     raf = 0; if (host?.isConnected && !TL.pace.turn(now)) { raf = requestAnimationFrame(tick); return; } if (!host?.isConnected) { live = []; return; } live = live.filter(u => now - u.t0 < u.end * 1000 && (!u.where || (u.at = u.where() || null)));
     const L = { under: layer('tr-under', true), over: layer('tr-over') }; if (!live.length) { host.querySelectorAll(':scope > .tr-on').forEach(c => c.remove()); return; }
-    for (const u of live) { const t = (now - u.t0) / 1000; u.p = view.at(u.at[0], 0, u.at[1]); u.mid = view.at(u.at[0], 20, u.at[1]); u.steps.forEach(([k, a, len, o], i) => { const q = (t - a) / len; if (q >= 0 && q < 1) DRAW[k](L, k === 'tint' ? { ...o, len } : o, q, t - a, u, null, i); }); }
+    for (const u of live) { const t = (now - u.t0) / 1000; u.p = view.at(u.at[0], 0, u.at[1]); u.mid = view.at(u.at[0], 20, u.at[1]); u.steps.forEach(([k, a, len, o], i) => { const q = (t - a) / len; if (q >= 0 && q < 1) DRAW[k](L, k === 'tint' || k === 'stars' ? { ...o, len } : o, q, t - a, u, null, i); }); }
     raf = requestAnimationFrame(tick);
   }
   const stepsOf = name => SEEN[name] || OWN[name] || plain(TL.traitOn.colour?.(name) || '#cfe0ff');
   const warm = names => names.forEach(n => stepsOf(n).forEach(([k, , , o]) => { if (o.p) load(P[o.p]); if (k === 'icon') { const u = iconOf(n); if (u) load(u); } if (k === 'cross' || k === 'slash') load(P.slash); if (k === 'staff') load(P.staff); if (k === 'holo') { load(P.chart); load(P.arrow); } }));
+
+  /* Three copies become one. Read off the user's recording at 60 pictures a second (Kayle, 727.6-731.4 s): the copies stand in a white glow, blue shards and a beam take
+     them up (0-.47 s), two lights fly to the champion that stays (.38-.67), it glows brighter and brighter (-1.38), bursts (1.52), and its stars stand over its bar until 3.2 s.
+     That recording shows two stars. For three the client has the same smoke in red ("tier3"): the same scene in gold and red, which is a guess. */
+  const UP = n => { const three = n >= 3, c = three ? '#ff8a2a' : '#3f8cff', hot = three ? '#ffd76a' : '#7fd4ff', smoke = three ? 'uSmoke3' : 'uSmoke'; return {
+    copy: [['floor', 0, .2, { p: 'soft', r: [80, 100], c: '#ffffff', a: 1, add: 1 }], ['stand', 0, .3, { p: 'soft', r: [40, 70], y: 40, c: hot, a: .8, add: 1 }], ['fly', .05, .45, { p: 'slash', n: 6, d: [30, 130], up: 160, s: 46, c, add: 1, aim: 1 }], ['beam', .2, .35, { c: hot, w: 60, h: 900, a: 1 }], ['floor', .15, .5, { p: 'soft', r: [70, 95], c, a: .6, add: 1 }]],
+    bolt: [['bolt', .38, .29, { c: hot }]],
+    host: [['fly', .67, .5, { p: 'spark', n: 7, d: [30, 110], up: 130, s: 24, c: hot, add: 1 }], ['stand', .75, .65, { p: 'soft', r: [30, 95], y: 85, c, a: .9, add: 1 }], ['stand', .95, .45, { p: 'shine', r: [40, 120], y: 85, c: hot, a: .9, add: 1 }], ['stand', 1.46, .22, { p: 'shine', r: [170, 210], y: 85, c: '#ffffff', add: 1 }], ['stand', 1.46, .3, { p: 'burst', r: [90, 170], y: 85, c, add: 1 }], ['stand', 1.5, .4, { p: smoke, r: [90, 150], y: 70, a: .8 }], ['floor', 1.5, .9, { p: 'soft', r: [110, 130], c: three ? '#7a2a08' : '#123a8c', a: .55 }], ['fly', 1.5, .7, { p: 'spark', n: 9, d: [40, 150], up: 120, s: 24, c: hot, add: 1 }], ['tint', 1.5, 1.6, { c: three ? 0xffb43a : 0x35c8ff }], ['stars', 1.56, 1.7, { n }], ...(three ? [['stand', 1.46, .9, { p: 'uSheen', r: [60, 150], y: 85, c: '#ffd76a', a: .5, turn: 1.6, add: 1 }]] : [])] }; };
 
   let was = null, game = null;
   TL.traitOn = {
@@ -110,6 +124,9 @@
       if (host && host !== field) { host.querySelectorAll?.(':scope > .tr-on').forEach(c => c.remove()); } host = field; view = v; if (key !== game) { game = key; was = null; }
       const old = was; was = levels; warm(Object.keys(levels)); if (!old) return; Object.keys(levels).forEach(n => { if (levels[n] > (old[n] ?? -1)) { const u = member(n); if (u.length) TL.traitOn.play(field, v, n, u, tint); } });
     },
+    /* A champion has just gained a star. host: { id, at, where, tall }, copies: [[x, z], …] where the other two stood */
+    up(field, v, star, u, copies, tint) { if (host && host !== field) host.querySelectorAll?.(':scope > .tr-on').forEach(c => c.remove()); host = field; view = v; const S = UP(star), now = performance.now(), end = l => Math.max(...l.map(s => s[1] + s[2])), put = (steps, o) => live.push({ trait: 'up:' + star, steps, end: end(steps), t0: now, tint, ...o });
+      ['uStar', 'uSmoke', 'uSmoke3', 'uSheen', 'shine', 'soft', 'burst', 'spark', 'slash'].forEach(k => load(P[k])); live = live.filter(x => x.id !== u.id || !/^up:/.test(x.trait)); put(S.host, { ...u }); copies.forEach((at, i) => { put(S.copy, { id: u.id + '/' + i, at }); put(S.bolt, { ...u, id: u.id + '>' + i, from: at }); }); if (!raf) raf = requestAnimationFrame(tick); },
     get playing() { return [...new Set(live.map(u => u.trait))]; },
   };
 })(window.TL);
