@@ -570,11 +570,11 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('[data-tdload]'); await p.click('#modalFoot button:has-text("불러오기")'); await p.waitForTimeout(300);
     const got = await p.evaluate(() => TL.state.builder.board.map(u => u.champ + '@' + u.pos).sort());
     ok('티어덱 레벨 배치 → 팀 빌더 (실제 칸 위치 그대로)', JSON.stringify(got) === JSON.stringify(want.pos), want.k + ' ' + got.length);
-    // Stage-based opponent tracker: candidates are alive players not yet faced this stage.
+    // Opponent tracker: the last three opponents do not come back, also in the next stage
     const matchup = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 3, round: 2, hp: 80, gold: 20, level: 5, xp: 0, streak: 0 } }); const s = TL.state.sim;
-      const initial = A.possibleOpponents(); s.history.push({ r: '3-1', type: 'pvp', vs: s.bots[0].name, oppIndex: 0 }); const after = A.possibleOpponents(); const picked = A.pickOpp();
-      s.stage = 4; const reset = A.possibleOpponents(); return { initial: initial.length, after: after.length, excludes: !after.includes(0), picked, reset: reset.length }; });
-    ok('상대 추적 후보: 같은 스테이지 미대면 생존자만 표시하고 다음 스테이지에서 초기화', matchup.initial === 7 && matchup.after === 6 && matchup.excludes && matchup.picked !== 0 && matchup.reset === 7, JSON.stringify(matchup));
+      const initial = A.possibleOpponents(); s.met = { me: [0] }; const after = A.possibleOpponents(); const picked = A.pickOpp();
+      s.met = { me: [0, 1, 2, 3] }; s.stage = 4; const reset = A.possibleOpponents(); return { initial: initial.length, after: after.length, excludes: !after.includes(0), picked, reset: reset.length }; });
+    ok('상대 추적 후보: 최근에 만난 세 명은 제외, 스테이지가 넘어가도 유지', matchup.initial === 7 && matchup.after === 6 && matchup.excludes && matchup.picked !== 0 && matchup.reset === 4, JSON.stringify(matchup));
     // battle engine + bots on tier decks
     const bt = await p.evaluate(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'random', scenario: { stage: 4, round: 2, hp: 70, gold: 30, level: 7, xp: 0, streak: 0 } }); const s = TL.state.sim; const decksOk = s.bots.filter(b => b.deck).length >= 5 && s.bots.filter(b => b.deck).every(b => TL.data.tierDecks().decks.some(d => d.id === b.deck));
       const bb = A.botBoard(s.bots[0]); const r = TL.battle.run(bb, A.botBoard(s.bots[1]));

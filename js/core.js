@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.74.0';
+  const APP_VERSION = '2.74.1';
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
@@ -1486,7 +1486,7 @@ window.TL = window.TL || {};
     const ico = (id, cls = '') => TL.ui.item(id, cls);
 
     function descHTML(it) {
-      let d = TL.data.desc(it); if (!d) return '';
+      let d = TL.data.desc(it); if (!d) return ''; const g = /: \?/.test(d) ? TL.itemGold?.(it.id) : null; if (g != null) d = d.replace(/((?:획득한 골드|골드 획득량|this game|collected): )\?/i, (m, a) => a + g);
       if (it.type === 'component' && it.stats) return '';                       // stats already say it
       d = d.replace(/^(.+?)\s+\1(\s)/, '$1$2')                                    // "마나 재생 마나 재생 +1" → "마나 재생 +1"
         .replace(/\s•\s/g, '\n• ').replace(/\s(?=(?:파열|파쇄|화상|상처|정밀|둔화): )/g, '\n').replace(/\s(?=(?:진귀|고유) - )/g, '\n')
