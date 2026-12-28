@@ -27,7 +27,7 @@
   const bar = () => { const n = O().asks.length + O().invites.length; return `<div class="cl-bar"><button type="button" data-cl="teams" title="내 팀" aria-label="내 팀">${menuIcon('planner')}</button><button type="button" data-cl="social" title="친구" aria-label="친구">${menuIcon('profile')}${n ? `<b>${n}</b>` : ''}</button><button type="button" data-cl="settings" title="설정" aria-label="설정">${menuIcon('settings')}</button></div>`; };
   const pic = id => TL.tactician.face(TL.tactician.use(id));
   const art = id => TL.img.tactician(id) || pic(id);
-  const me = () => ({ name: O().me?.name || TL.state.settings.mpName || TL.state.settings.playerName || '전략가', tag: O().me?.tag || '', tac: TL.tactician.mine() });
+  const me = () => ({ name: TL.myName(), tag: O().me?.tag || '', tac: TL.tactician.mine() });
   const rankNow = () => { const p = TL.views.ranked._api.profile(), v = p.placementsPlayed < 5, i = v ? null : p.rankIndex, r = v ? null : TL.views.ranked.rankAt(i); return { p, v, r, name: v ? '배치 중' : TL.views.ranked.rankLabel(i), line: v ? `배치 ${p.placementsPlayed}/5` : `${TL.views.ranked.rankLabel(i)} ${p.lp.toLocaleString()} LP` }; };
 
   /* ---------- the stage: 1080 lines high, as wide as the window ---------- */

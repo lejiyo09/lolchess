@@ -248,7 +248,7 @@
     x.mana += iv(x, 'protectors-vow', 20, 40);
     { const n = items.filter(i => /infinity-edge|jeweled-gauntlet/.test(i)).length; if (n > 1) x.critDmg += 10 * (n - 1); }
     if (hasIt(x, 'dawncore') && x.maxMana) x.maxMana = Math.max(15, x.maxMana - 10);
-    if (hasIt(x, 'fishbones')) x.range += 2; if (hasIt(x, 'rapid-firecannon')) x.range += 1;
+    if (hasIt(x, 'fishbones')) x.range += 2; if (hasIt(x, 'rapid-firecannon')) { x.range += 1; x.amp += 3; } /* its text says 8% Damage Amp, its stat line still 5% */
     x.hp *= 1 + acc.hpPct / 100; x.adp = acc.adp; x.ad0 = x.baseAd; x.ad = x.baseAd * (1 + x.adp / 100); x.asB = acc.as; x.as = x.baseAs * (1 + x.asB / 100); x.maxHp = x.hp;
     if (x.crit > 100) { x.critDmg += x.crit - 100; x.crit = 100; }
     x.drBase0 = x.dr;
@@ -625,7 +625,7 @@
       let ghoulAt = null;
       if (dst.hp > 0 && dst.hp < dst.maxHp * 0.1 && SIDE[src.side].penta && SIDE[src.side].penta.left > 0 && src.side !== dst.side && !dst.summon) { SIDE[src.side].penta.left--; executed(dst); augs(src.side, 'exec', dst); dst.revive = null; dst.hp = 0; ghoulAt = { r: dst.r, c: dst.c, maxHp: dst.maxHp, ad: dst.ad }; } // Pentakill: the first N enemies below 10% Health are executed and summon an allied ghoul in their place
       if (src.kaynShadow && !sub && dst.alive) hit(src, dst, raw * 0.35, 'magic', isAbility, true); // Kayn Bias: Shadow Assassin deals 35% bonus magic damage
-      if (dst.hp <= 0) { const over = -dst.hp; kill(dst, src);
+      if (dst.hp <= 0) { const over = -dst.hp; kill(dst, src); if (rec && !dst.alive && isAbility && src.champ === 'lee-sin') fx('fling', src, { to: dst.id }); // his blow sends whoever it kills flying off the arena (BV1vgUYzsEg1 22:52.8)
         if (!dst.alive && src.side !== dst.side) {
           if (hasIt(src, 'rapid-firecannon')) { src.range++; src.amp++; }
           if (!sub && hasIt(src, 'ludens-tempest')) foes(src).sort((a, b) => dist(a, dst) - dist(b, dst)).slice(0, 2).forEach(v => hit(src, v, over + 130, 'magic', true, true)); } }
@@ -859,7 +859,7 @@
           case 'vamp': u.vamp += o.pct; break;
           case 'adp': u.adp += o.pct; setAd(u); break;
           case 'range': if (!o.dur) u.range += o.k; else temp(u, 'range', o.k, o.dur); break;
-          case 'slow': pick(u, T, o.sel).forEach(v => temp(v, 'asB', -o.pct, o.dur)); break;
+          case 'slow': pick(u, T, o.sel).filter(v => !hasIt(v, 'mittens')).forEach(v => temp(v, 'asB', -o.pct, o.dur)); break;
           case 'weaken': pick(u, T, o.sel).forEach(v => temp(v, 'amp', -o.pct, o.dur)); break;
           case 'shred': pick(u, T, o.sel).forEach(v => { v.deb.shred = Math.max(v.deb.shred || 0, t + o.dur); }); break;
           case 'sunder': pick(u, T, o.sel).forEach(v => { v.deb.sunder = Math.max(v.deb.sunder || 0, t + o.dur); }); break;
@@ -1057,6 +1057,7 @@
       const [x, y] = flat(u), d = Math.hypot(x - x1, y - y1), near = way.filter(w => w[1] < d - 0.3).sort((a, b) => a[1] - b[1])[0]; return near ? near.slice(2) : null; // no way through yet: close up, then wait
     }
     function second(sec) { // effects that tick every second
+      if (sec === 10) all.forEach(u => { if (u.alive && u.champ && !u.clone && hasIt(u, 'tacticians-cape') && Math.random() < .1) coin(u, 1, 'tacticians-cape'); });
       all.forEach(u => {
         if (!u.alive || !u.augSpecials?.soulAwakening || sec < 1 || sec > (u.augSpecials.soulAwakening.seconds || 10) || u.augSoulStacks >= (u.augSpecials.soulAwakening.seconds || 10)) return;
         const fx = u.augSpecials.soulAwakening; u.augSoulStacks = (u.augSoulStacks || 0) + 1;
@@ -1152,6 +1153,7 @@
       const mates = all.filter(v => v !== u && v.side === u.side && v.alive), row = n => mates.concat(u).filter(v => v.r === u.r && Math.abs(v.c - u.c) <= n);
       if (hasIt(u, 'hullcrusher') && !mates.some(v => dist(u, v) <= 1)) { u.maxHp += 500; u.hp += 500; u.adp += 15; u.ap += 15; setAd(u); }
       if (hasIt(u, 'gamblers-blade')) { u.asB += Math.min(30, (u.side === 'P' ? opts.pTr : opts.eTr)?.gold || 0); setAs(u); }
+      if (hasIt(u, 'cappa-juice') && u.fx.hats) { u.adp += u.fx.hats; u.ap += u.fx.hats; setAd(u); } // the hats of the fights before
       if (hasIt(u, 'silvermere-dawn')) u.unstop = 999;
       if (hasIt(u, 'the-indomitable')) { u.maxHp *= 1.15; u.hp *= 1.15; u.unstop = 999; }
       if (hasIt(u, 'eternal-pact')) u.pact = mates.filter(v => v.champ && !v.clone).sort((a, b) => b.maxHp - a.maxHp)[0] || null;
@@ -1163,12 +1165,15 @@
       if (u.missingScale) { const f = (pT.concat(eT).find(x => x.id === 'slayer' && u.traits.includes(x.name)) || {}).member || {}; u.slayerBase = { as: f.as || 0, vamp: f.vamp || 0 }; u.slayerVamp = 0; }
     });
     ['P', 'E'].forEach(S => { traitStart(S); kdaSongs(S, true); });
+    all.slice().forEach(u => { if (u.champ && !u.clone) for (const i of u.items) if (i === 'zzrot-portal') voidspawn(u); });
     all.slice().forEach(u => { if (u.champ && !u.monster) emblemStart(u); }); ['P', 'E'].forEach(S => augs(S, 'start'));
     all.forEach(u => { if (u.augSpecials?.challengerGrace) refreshChallengerGrace(u, false); });
     if (rec) snap(0);
     /* Items put on during the fight: opts.equips = [{ t, pos, was, items, side, fx }]. The fight is run again with the same seed, so everything up to t is what
        the player saw; from then on the fighter has the stats and effects of the new items (an Emblem's trait counts from the next round). */
     const equips = (opts.equips || []).slice();
+    /* Zz'Rot Portal: "a large Voidspawn. Its strength increases with each Stage" - by how much is not published (model) */
+    function voidspawn(u) { const i = TL.clamp(opts.stage || 4, 1, 6) - 1; summon(u.side, { name: '공허 생물', hp: [500, 700, 1000, 1500, 2100, 2800][i], ad: [40, 50, 65, 85, 110, 140][i], as: .7, armor: 40, mr: 40, range: 1, cost: 1 }, { r: u.side === 'P' ? 4 : 3, c: u.c }); }
     function wear(q) {
       const foe = q.side === 'E', S = foe ? 'E' : 'P', T = foe ? eT : pT, src = (foe ? enemyBoard : playerBoard).find(x => x.pos === q.pos), u = src && SIDE[S].units.find(x => x.startPos === q.pos && !x.clone && x.champ); if (!u || !u.alive) return;
       const a = makeUnit({ ...src, items: q.was }, S, 0, T, CL); if (q.fx) src.fx = { ...src.fx, ...q.fx }; const b = makeUnit({ ...src, items: q.items }, S, 0, T, CL), old = u.items; if (q.fx) Object.assign(u.fx, q.fx);
@@ -1179,7 +1184,10 @@
       const fresh = id => b.items.includes(id) && !old.includes(id); if (fresh(TL.HORN)) horn(u, foe ? P : Eb);
       if (fresh('crownguard') || fresh('prismatic-crownguard')) addShield(u, u.maxHp * iv(u, 'crownguard', 0.2, 0.3), 8);
       if (fresh('evenshroud') && t < 15) { u.armor += 15; u.mr += 15; } if (fresh('radiant-evenshroud') && t < 20) { u.armor += 50; u.mr += 50; }
-      if (fresh('quicksilver')) u.unstop = t + 18; if (fresh('radiant-quicksilver')) u.unstop = t + 45; if (fresh('silvermere-dawn') || fresh('the-indomitable')) u.unstop = 999;
+      if (fresh('quicksilver')) u.unstop = t + 18; if (fresh('radiant-quicksilver')) u.unstop = t + 45; if (fresh('silvermere-dawn') || fresh('the-indomitable')) u.unstop = 999; if (fresh('the-indomitable')) { u.maxHp *= 1.15; u.hp *= 1.15; }
+      if (fresh('gamblers-blade')) u.asB += Math.min(30, (foe ? opts.eTr : opts.pTr)?.gold || 0); if (fresh('dawncore') && u.maxMana) u.maxMana = Math.max(15, u.maxMana - 10); if (fresh('zzrot-portal')) voidspawn(u); if (fresh('cappa-juice') && u.fx.hats) { u.adp += u.fx.hats; u.ap += u.fx.hats; }
+      { const mates = allies(u).filter(v => v !== u && v.champ), row = mates.concat(u).filter(v => v.r === u.r && Math.abs(v.c - u.c) <= 2); // what these give, they give from the moment they are worn
+        if (fresh('eternal-pact')) u.pact = mates.filter(v => !v.clone).sort((x, y) => y.maxHp - x.maxHp)[0] || null; if (fresh('chalice-of-power')) row.forEach(v => { v.ap += 25; v.manaRegen += 1; }); if (fresh('zekes-herald')) row.forEach(v => { v.asB += 33; setAs(v); }); if (fresh('randuins-omen')) mates.concat(u).filter(v => dist(u, v) <= 1).forEach(v => { v.armor += 33; v.mr += 33; }); }
       u.range = Math.max(1, u.range + b.range - a.range);
       if (fresh('hand-of-justice') || fresh('radiant-hand-of-justice')) { const hi = hpPct(u) >= 0.5, d = [0, 18, 35][u.flags.hoj] * (hi ? 2 : 1); u.adp += d; u.ap += d; u.st.hojHi = hi; }
       setAd(u); setAs(u);
@@ -1246,9 +1254,10 @@
     // no draws: overtime keeps stacking until one side is wiped. Safety cap (model): if both still stand at MAX_T, the side with more remaining Health % wins
     const hpf = side => { const l = all.filter(u => u.side === side); return TL.sum(l.filter(u => u.alive).map(u => u.hp)) / Math.max(1, TL.sum(l.map(u => u.maxHp))); };
     const winner = pa.length && !ea.length ? 'P' : ea.length && !pa.length ? 'E' : !pa.length && !ea.length ? (Math.random() < 0.5 ? 'P' : 'E') : hpf('P') >= hpf('E') ? 'P' : 'E';
+    all.forEach(u => { if (u.alive && u.champ && !u.clone && winner === u.side && hasIt(u, 'tacticians-crown') && Math.random() < .1) coin(u, 1, 'tacticians-crown'); });
     ['P', 'E'].forEach(S => augs(S, 'end', winner === S));
     if (rec) snap(t);
-    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).flatMap(s => [SIDE[s].spotAt, ...(SIDE[s].spots2 || [])].map(h => ({ side: s, ...h }))), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.gained ? { gain: u.gained } : {}), ...(u.face ? { face: u.face } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.alone ? { alone: 1 } : {}), ...(u.tango || u.dances ? { tango: 1 } : {}), ...(u.fx?.hand ? { cards: u.fx.hand, drawn: u.fx.drawn } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
+    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).flatMap(s => [SIDE[s].spotAt, ...(SIDE[s].spots2 || [])].map(h => ({ side: s, ...h }))), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.hats || u.hatsLost ? { hats: [u.hats || 0, !!u.hatsLost] } : {}), ...(u.gained ? { gain: u.gained } : {}), ...(u.face ? { face: u.face } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.alone ? { alone: 1 } : {}), ...(u.tango || u.dances ? { tango: 1 } : {}), ...(u.fx?.hand ? { cards: u.fx.hand, drawn: u.fx.drawn } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
   }
 
 

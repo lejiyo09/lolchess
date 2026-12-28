@@ -162,13 +162,22 @@
   function fxLayer() { const host = cur?.field; if (!host) return null; let l = host.querySelector('.ar-orbfx'); if (!l) { l = document.createElement('div'); l.className = 'ar-orbfx'; host.append(l); } return l; } // on the field itself, so a redraw does not cut it short
   function goTo(at) { TAC.me.to = [TL.clamp(at[0], 1010, 2990), TL.clamp(at[1], 1000, 3000)]; mark(root.querySelector('.ig-tacs'), m => seat(m, TAC.me.to)); if (!walking) walk(performance.now()); TL.tacMoved?.(); }
   function mark(into, place) { const m = document.createElement('i'); m.className = 'ig-go2'; m.innerHTML = '<b></b><b></b><b></b>'; into.append(m); place(m); setTimeout(() => m.remove(), 450); } // where the player was sent
+  let lookAt = null; // during a fight: opens the window of the fighter under the pointer
   function onRightClick(e) {
     const el = e.target.closest?.('.ig'); if (!el || el !== root || e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.hud-top,.ib-mixer,.ig-sel,.modal,.tft-tools,.ig-overlay>*,[class*=choice]')) return;
     if (root.querySelector('.cc')) { e.preventDefault(); e.stopPropagation(); if (e.target.closest('.cc-u:not(.gone)')) return; /* a unit is no destination: only the ground is */ return TL.concert.go(e.clientX, e.clientY); }
-    if (!cur?.field.isConnected || !root.querySelector('[data-tac=me]')) return;
+    const unit = e.target.closest('.hex.occ[data-uid]:not(.ig-obj),.slot.occ[data-uid]:not(.ig-anvil,.ig-meep)');
+    if (unit) { e.preventDefault(); e.stopPropagation(); return unit.click(); } // the right button looks at a champion (a click without a pointer, see below) ...
+    if (lookAt?.(e)) { e.preventDefault(); return e.stopPropagation(); }
+    if (!cur?.field.isConnected || !root.querySelector('[data-tac=me]')) return; // ... and sends the tactician over the ground
     e.preventDefault(); e.stopPropagation(); const [x, z] = toGround(e.clientX, e.clientY); goTo([x, z]);
   }
   document.addEventListener('contextmenu', onRightClick, true);
+  /* The left button only picks up and drags; pressed on a champion or anywhere on the field it closes the open window. A finger has one "button": there a tap still looks and walks */
+  document.addEventListener('click', e => {
+    if (e.pointerType !== 'mouse' || !root?.contains(e.target) || !e.target.closest('.ig .hex.occ,.ig .slot.occ,.ig [data-orb]') || e.target.closest('.hud-dock,.hud-inv,.modal')) return;
+    e.stopPropagation(); TL.ingame.away?.();
+  }, true);
   // The browser's own little tooltips do not belong on the field; what they said stays readable for screen readers
   document.addEventListener('pointerover', e => { for (let n = e.target.closest?.('.ig [title]'); n; n = n.parentElement?.closest('.ig [title]')) { if (!n.getAttribute('aria-label')) n.setAttribute('aria-label', n.title); n.removeAttribute('title'); } }, true);
 
@@ -241,7 +250,8 @@
         if (d < bd) { bd = d; best = u; } }); return best; };
       const skip = e => e.target.closest('.hud-dock,.hud-lobby,.hud-traits,.hud-inv,.hud-tools,.ib-mixer,.ig-sel,.modal,.tft-tools,.slot.occ,.orb');
       wearer = (uid, e) => onDrop(null, uid ? null : skip(e) ? null : near(e), uid);
-      el.onclick = e => { if (!skip(e) && !e.target.closest('button,.hud-arm,.uh')) onLook?.(near(e, true)?.id); };
+      el.onclick = e => { if (!skip(e) && !e.target.closest('button,.hud-arm,.uh')) onLook?.(e.pointerType === 'mouse' ? null : near(e, true)?.id); };
+      lookAt = e => { if (!root.contains(el) || !Object.values(nodes || {})[0]?.isConnected || skip(e)) return false; const u = near(e, true); if (u) onLook?.(u.id); return !!u; };
       el.ondragover = e => { if (!skip(e)) e.preventDefault(); };
       el.ondrop = e => { if (skip(e) || e.defaultPrevented) return; let d; try { d = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (x) { return; } const u = near(e); if (u) { e.preventDefault(); onDrop(d, u); } };
     },

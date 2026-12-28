@@ -434,8 +434,10 @@ class Actor {
     this.alive = alive; this.gone = 0; this.busy = 0;
     if (alive) { if (this.field && !this.group.parent) this.field.add(this.group); this.state = null; this.group.visible = true; this.loop(); }
     else if (this.clips.death) this.play('death', this.clips.death, false, 1);
-    if (alive) { this.whole(); this.undead = null; }
+    if (alive) { this.whole(); this.undead = this.flung = null; this.body.rotation.x = 0; }
   }
+  // Lee Sin's last blow: away from him over the edge of the arena and up towards the camera, turning over once, whole to the end (BV1vgUYzsEg1 22:52.8-22:53.7)
+  fling(from) { const x = from ? this.pos.x - from.x : 0, y = from ? this.pos.y - from.y : -1, L = Math.hypot(x, y) || 1; this.flung = { t: 0, x: this.pos.x, y: this.pos.y, dx: x / L, dy: y / L }; this.want = Math.atan2(-x, -y); }
   // Half gone: every part of the figure wears a copy of its material with holes in it
   melt(k) {
     if (!this.melted) { this.dark(); this.melted = { k: { value: 0 }, l: [] }; this.model.traverse(o => { if (!o.isMesh || !o.visible) return; const m = o.material; this.melted.l.push([o, m]); o.material = Array.isArray(m) ? m.map(x => melting(x, this.melted.k)) : melting(m, this.melted.k); }); }
@@ -467,7 +469,8 @@ class Actor {
     } else if (this.rest > 0 && (this.rest -= dt) <= 0 && this.state === 'run' && !this.walking) this.loop();
     let d = (this.want - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     this.angle += d * Math.min(1, dt * 12); this.body.rotation.y = this.angle;
-    if (!this.alive) { this.gone += dt * speed; const k = (this.gone - (this.clips.death ? FALL : 0)) / MELT; if (k > 1) this.group.visible = false; else if (k > 0) this.melt(k); }
+    if (this.flung && !this.alive) { const f = this.flung, q = f.t += dt * speed, far = 5 * q + 5 * q * q; this.gone = 0; this.pos.x = f.x + f.dx * far; this.pos.y = f.y + f.dy * far; this.lift = 4.2 * q; this.body.rotation.x = -Math.min(1, Math.max(0, q - .25) / .75) * 2.4; if (q > 1.05) { this.flung = null; this.gone = 9; this.group.visible = false; } }
+    else if (!this.alive) { this.gone += dt * speed; const k = (this.gone - (this.clips.death ? FALL : 0)) / MELT; if (k > 1) this.group.visible = false; else if (k > 0) this.melt(k); }
     this.clock = (this.clock || 0) + dt * speed; this.swings(dt * speed); this.blend(dt * speed); this.mixer.update(dt * speed);
     if (this.grown !== this.grow) { const d2 = this.grow - this.grown; this.grown = Math.abs(d2) < 0.002 ? this.grow : this.grown + d2 * Math.min(1, dt * 5); }
     if (this.gait) { this.gait.t.value += dt * speed; const k = this.state === 'run' ? 1 : this.air > 0 || this.state === 'cast' ? 0.6 : 0; this.gait.k.value += (k - this.gait.k.value) * Math.min(1, dt * 10); }
@@ -588,7 +591,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   const apply = (positions, events, instant) => { positions.forEach(p => { const x = actors.get(p[0]); if (x?.held && p[4] === 0 && x.gildFor - (x.gildEnd - performance.now()) > 350) x.shieldGone = true; });
     const at = new Map(positions.map(p => [p[0], p]));
     for (const [id, a] of actors) {
-      if (a.still) continue;
+      if (a.still || a.flung && !a.alive) continue; // on its way out: nothing calls it back
       const p = at.get(id); a.group.visible = !!p && (a.alive || a.gone < 1.8);
       if (!p) continue;
       if (instant && !p[3]) { a.alive = false; a.gone = 9; a.group.visible = false; a.moveTo(p[1], p[2], true); continue; }
@@ -596,7 +599,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     }
     const struck = new Set();
     for (const [type, id, target, up, n, hold] of events) {
-      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k, up.calm); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'rim') actors.get(target)?.ringed(up.pts, up.q, up.g); else if (id === 'line' && up.rim) actors.get(target)?.lasers(up.p, up.q); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'shield' && actors.get(target)?.unit.key.includes('braum')) actors.get(target).gild(Math.min(8, up.d || 4) * 1000, null, true); else if (id === 'zone' && actors.get(target)?.unit.key.includes('nasus')) actors.get(target).gild(Math.min(8, up.d || 5) * 1000); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
+      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k, up.calm); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'fling') { const v = actors.get(up.to), l = actors.get(target); if (v?.pos) v.fling(l?.pos); } else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'rim') actors.get(target)?.ringed(up.pts, up.q, up.g); else if (id === 'line' && up.rim) actors.get(target)?.lasers(up.p, up.q); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'shield' && actors.get(target)?.unit.key.includes('braum')) actors.get(target).gild(Math.min(8, up.d || 4) * 1000, null, true); else if (id === 'zone' && actors.get(target)?.unit.key.includes('nasus')) actors.get(target).gild(Math.min(8, up.d || 5) * 1000); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'b' && type !== 'c' && type !== 'f')) continue;
       const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, n, t && [t[1], t[2]]); continue; } // b: the attack that comes in n seconds

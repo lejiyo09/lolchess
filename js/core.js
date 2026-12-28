@@ -70,6 +70,8 @@ window.TL = window.TL || {};
   const TFT_DDRAGON_VERSION = '16.24.1';
   const assetHas = (kind, id) => { const A = window.TFT_ASSETS || {}; if (!ASSET_SETS[kind]) ASSET_SETS[kind] = new Set(A[kind] || []); return ASSET_SETS[kind].has(id); };
   const own = (kind, id) => { const f = (window.TFT_ART || {})[kind]?.[id]; return f ? `assets/${kind}/${f}.webp` : null; }; // the game's pictures that come with the app (tools/import_art.py)
+  /* The name the player goes by, everywhere: this room's, the account's, the one typed last. '나' is only what the record book starts with */
+  TL.myName = () => { const g = TL.state.settings, own = g.playerName; return TL.state.sim?.mp?.name || TL.online?.state?.me?.name || g.mpName || (own && own !== '나' ? own : '') || '전략가'; };
   TL.img = {
     champSplash(id) {
       if (own('splashes', id)) return own('splashes', id);
