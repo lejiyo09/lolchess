@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.74.1';
+  const APP_VERSION = '2.74.2';
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
@@ -1493,7 +1493,7 @@ window.TL = window.TL || {};
      Right-click on a unit's own item icons is left alone (it still removes the unit). */
   TL.itemTip = (() => {
     const SEL = '[data-iid],[data-item],.hud-inv [data-cons]';
-    const TYPE_KO = { component: '재료', completed: '완성 아이템', emblem: '상징', radiant: '찬란한 아이템', artifact: '유물', support: '서포트 아이템', special: '특수 아이템', unique: '바드 전용' };
+    const TYPE_KO = { component: '재료', completed: '완성 아이템', emblem: '상징', radiant: '찬란한 아이템', artifact: '유물', support: '서포트 아이템', special: '특수 아이템', unique: '바드 전용' }, typeKo = it => Object.values(TL.SCROLL).includes(it.id) ? '고풍 전용' : TYPE_KO[it.type] || it.type;
     const NOTE = /^(파열|파쇄|화상|상처|정밀|둔화|진귀|고유|Sunder|Shred|Burn|Wound|Precision|Slow|Elusive|Unique)/;
     let tip = null, ctx = null, cur = null, held = [];
     const idOf = el => el.dataset.iid || el.dataset.item || 'cons:' + el.dataset.cons;
@@ -1517,7 +1517,7 @@ window.TL = window.TL || {};
     function tipHTML(id, el, wear) { // icon, name and stats · text · who wears it and the two components
       const use = id.startsWith('cons:') && TL.consumable?.(id.slice(5)), it = use || TL.data.item(id); if (!it) return '';
       const w = wear?.wear ? { dataset: wear } : el?.closest?.('[data-wear]'), c = w && TL.data.champ(w.dataset.wear), rc = it.recipe && it.recipe.length === 2;
-      return `<div class="it-h">${use ? use.icon : ico(id, 'lg')}<div><div class="it-n">${TL.esc(use ? use.ko : TL.data.name(it))}</div><div class="it-ic">${use ? '' : statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${use ? use.text : descHTML(it)}`
+      return `<div class="it-h">${use ? use.icon : ico(id, 'lg')}<div><div class="it-n">${TL.esc(use ? use.ko : TL.data.name(it))}</div><div class="it-ic">${use ? '' : statLine(it.stats) || `<em>${typeKo(it)}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${use ? use.text : descHTML(it)}`
         + (c || rc ? `<div class="it-ft">${c ? `<span class="it-w">${TL.ui.champ(c)}<u>${'★'.repeat(+w.dataset.star || 1)}</u></span><b>${TL.esc(TL.data.name(c))}</b>` : ''}${rc ? `<span class="it-rc">${ico(it.recipe[0])}<span>+</span>${ico(it.recipe[1])}</span>` : ''}</div>` : it.type === 'component' ? '<div class="it-ft hint">오른쪽 클릭으로 조합표 확인</div>' : '');
     }
     function place(box, x, y, dx = 16, dy = 16) {
@@ -1545,7 +1545,7 @@ window.TL = window.TL || {};
     /* The client's "TFT_ItemCombineTooltipHeader": the two components, a bar that fills while one is held over the other, and the result */
     const scale = () => TL.clamp(Math.min(innerHeight / 1200, innerWidth / 1600), .55, 1.6); // the client's layouts are drawn for 1600 × 1200
     const combineBar = (a, b, r) => `<div class="cb-h" style="zoom:${scale()}">${ico(a)}<i class="cb-plus"></i>${ico(b)}<span class="cb-t"><span>조합 중...</span><span>놓을 시 조합 완료</span></span><i class="cb-bar"><u></u></i>${ico(r)}</div>`;
-    const combineTip = (r, bar) => { const it = TL.data.item(r); return `${bar}<div class="it-h">${ico(r, 'lg')}<div><div class="it-n">${TL.esc(TL.data.name(it))}</div><div class="it-ic">${statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${descHTML(it)}`; };
+    const combineTip = (r, bar) => { const it = TL.data.item(r); return `${bar}<div class="it-h">${ico(r, 'lg')}<div><div class="it-n">${TL.esc(TL.data.name(it))}</div><div class="it-ic">${statLine(it.stats) || `<em>${typeKo(it)}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${descHTML(it)}`; };
     function forge(id, [a, b], ms, since, x, y) { // since: when the pointer came over the second one (performance.now)
       if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip hide'; document.body.appendChild(tip); }
       const k = ['forge', id, a, b, since].join(); if (tip.dataset.k !== k || tip.classList.contains('hide')) { cur = null; tip.innerHTML = combineTip(id, combineBar(a, b, id)); tip.dataset.k = k; tip.style.setProperty('--cb', scale()); const h = tip.firstChild; h.style.setProperty('--ms', ms + 'ms'); h.style.setProperty('--from', since - performance.now() + 'ms'); tip.classList.remove('hide'); } place(tip, x, y, 22, 10);
@@ -1557,7 +1557,7 @@ window.TL = window.TL || {};
     const mate = (id, other) => from >= 0 && !!api.bench && api.bench.mate(from, id, other) >= 0;
     function ctxHTML(id) {
       const it = TL.data.item(id); if (!it) return '';
-      const head = `<div class="cx-h">${ico(id, 'lg')}<div><b>${TL.esc(TL.data.name(it))}</b><p class="it-ic">${statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}</em>`}</p></div></div>`;
+      const head = `<div class="cx-h">${ico(id, 'lg')}<div><b>${TL.esc(TL.data.name(it))}</b><p class="it-ic">${statLine(it.stats) || `<em>${typeKo(it)}</em>`}</p></div></div>`;
       const row = (a, r) => `<li data-ctxpick="${TL.esc(a)}"${mate(id, a) ? ' class="can"' : ''}><i class="cx-plus"></i>${ico(a)}<i class="cx-to"></i>${ico(r.id)}<span>${TL.esc(TL.data.name(r))}</span></li>`;
       if (it.type === 'component') return head + `<ul>${TL.data.items().filter(i => i.type === 'component').map(o => { const r = TL.data.combine(id, o.id); return r ? row(o.id, r) : ''; }).join('')}</ul>`;
       return head + (it.recipe?.length === 2 ? `<div class="cx-r">${ico(it.recipe[0])}<i class="cx-plus"></i>${ico(it.recipe[1])}</div>` : '') + descHTML(it);
