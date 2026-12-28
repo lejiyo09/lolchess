@@ -2264,6 +2264,7 @@
     const oppHpBefore = Number.isFinite(Number(info.oppHp)) ? Number(info.oppHp) : (oppIndex != null ? Number(s.bots[oppIndex]?.hp) : NaN);
     const oppName = info.oppName || (oppIndex != null ? s.bots[oppIndex]?.name : null);
     s.history.push({ r: rid(), type: 'pvp', result: win ? 'win' : 'loss', dmg, me: +(+info.me || 0).toFixed(1), opp: +(+info.opp || 0).toFixed(1), p: +(+info.pWin || 0).toFixed(2), gold: s.gold, level: s.level, hp: s.hp, vs: oppName || null, oppIndex, battle: !!info.battle });
+    if (win || info.draw) s.stats.hit = (s.stats.hit || 0) + E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); // damage to players, for the match history
     const vs = info.oppName ? ` vs ${info.oppName}` : '';
     const crownDamageNote = !win && Number(s.augFlags?.playerDamageMult) > 1 ? ` · 저주받은 왕관 ×${s.augFlags.playerDamageMult}` : '';
     if (s.augFlags?.noScoutNoPivot) {
@@ -2271,7 +2272,7 @@
       log('NO SCOUT NO PIVOT: 전투 참가 챔피언 고정 · 영구 능력치 +1% (체력/공격력/주문력)', 'aug');
     }
     log(win ? `PvP 승리${vs}${info.battle ? '' : ` (추정 승률 ${(info.pWin * 100).toFixed(0)}%)`} · ${s.streak}연승` : `PvP ${info.draw ? '무승부(양측 패배)' : '패배'}${vs} −${dmg} (기본 ${E.stageDamage(s.stage)} + 생존 ${surv}${crownDamageNote}) · ${-s.streak}연패 · 체력 ${s.hp}`, win ? 'win' : 'loss');
-    if (info.oppIdx != null && !info.mp) { const ob = s.bots[info.oppIdx]; if (ob) botResult(ob, !win && !info.draw); if (ob && ob.alive && (win || info.draw)) { const d2 = E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); ob.hp -= d2; log(`${ob.name} −${d2}`, 'sys'); if (ob.hp <= 0) botOut(ob); } }
+    if (info.oppIdx != null && !info.mp) { const ob = s.bots[info.oppIdx]; if (ob) { botResult(ob, !win && !info.draw); if (!win) ob.hit = (ob.hit || 0) + dmg; } if (ob && ob.alive && (win || info.draw)) { const d2 = E.stageDamage(s.stage) + Math.max(1, info.mySurv || 1); ob.hp -= d2; log(`${ob.name} −${d2}`, 'sys'); if (ob.hp <= 0) botOut(ob); } }
     fireAug('pcombat'); fireAug(win ? 'win' : 'loss', { oppHadMoreHealth: win && Number.isFinite(oppHpBefore) && oppHpBefore > s.hp });
     if (!info.mp) botsCombat(info.oppIdx);
     beatDropCheck(); combatTick();
@@ -2292,17 +2293,17 @@
   }
   function botsCombat(skip) {
     const s = S(), pre = ahead && ahead.s === s && ahead.r === rid() && ahead.skip === skip && ahead.idx.length === s.bots.filter((b, i) => b.alive && i !== skip).length && ahead.idx.every(i => s.bots[i].alive) ? ahead : null; ahead = null;
-    const hurt = (b, n) => { botResult(b, false); b.hp -= E.stageDamage(s.stage) + Math.max(1, n); if (b.hp <= 0 && b.alive) botOut(b); };
+    const hurt = (b, n, by) => { const d = E.stageDamage(s.stage) + Math.max(1, n); botResult(b, false); b.hp -= d; if (by) by.hit = (by.hit || 0) + d; if (b.hp <= 0 && b.alive) botOut(b); };
     const idx = pre ? pre.idx : TL.shuffle(s.bots.map((b, i) => i).filter(i => s.bots[i].alive && i !== skip));
     if (!window.TL.battle || !decks().length) { idx.forEach(i => { if (Math.random() < 0.5) hurt(s.bots[i], 1 + TL.rand(Math.min(9, 2 + s.stage))); }); return; }
     for (let k = 0; k < idx.length; k += 2) {
       const a = s.bots[idx[k]], bi = idx[k + 1];
       const b = bi != null ? s.bots[bi] : pre && s.bots[pre.ghost]?.alive ? s.bots[pre.ghost] : s.bots[TL.pick(s.bots.map((x, i) => i).filter(i => i !== idx[k] && s.bots[i].alive)) ?? idx[k]]; // odd → ghost board
       const f = duelOf(a, b), was = pre?.fights[k], r = was?.sig === f.sig ? was.res : f.run();
-      if (r.winner !== 'P') hurt(a, r.survivors.E); else botResult(a, true);
+      if (r.winner !== 'P') hurt(a, r.survivors.E, bi != null && b); else botResult(a, true);
       botCombatProgress(a, r.stats?.P, r.units, 'P');
       if (bi != null) {
-        if (r.winner !== 'E') hurt(b, r.survivors.P); else botResult(b, true);
+        if (r.winner !== 'E') hurt(b, r.survivors.P, a); else botResult(b, true);
         botCombatProgress(b, r.stats?.E, r.units, 'E');
       }
     }
@@ -2354,7 +2355,7 @@
     const s = S(); const alive = s.bots.filter(b => b.alive).length; s.placement = s.hp > 0 ? 1 : alive + 1; s.phase = 'over'; sel = null; s.hp = Math.max(0, s.hp);
     if (s.rankedSession && TL.views.ranked && TL.views.ranked.recordResult) TL.views.ranked.recordResult(s);
     if (s.online) TL.online?.done(s);
-    TL.tour.finish(s);
+    TL.tour.finish(s); TL.history.note(s, standings());
     log(`게임 종료 — ${s.placement}위`, 'sys');
     const tr = TRS(s.board).filter(t => t.active >= 0).slice(0, 4).map(t => `${t.ko} ${t.count}`);
     TL.state.simHistory.unshift({ id: s.id, date: new Date().toISOString(), placement: s.placement, end: rid(), level: s.level, hp: s.hp, traits: tr, augments: s.augments.map(a => a.name), stats: s.stats, levelLog: s.levelLog, decisions: s.decisions, dataVersion: s.dataVersion, mode: s.combatMode });
@@ -3077,11 +3078,14 @@
   }
   /* Final standings, as after a game in the client: place, player, the board they ended on */
   let endRows = [];
-  function standingsHTML() {
+  function standings() {
     const s = S(), when = o => o ? +o.split('-')[0] * 10 + +o.split('-')[1] : 0;
-    const all = s.bots.map((b, i) => ({ name: b.name, tac: b.tac, pic: avatar(b), level: b.level, augs: b.augs, board: b.alive ? b.board : b.last, alive: b.alive, hp: b.hp, out: when(b.out) })).sort((a, b) => b.alive - a.alive || (a.alive ? b.hp - a.hp : b.out - a.out));
-    all.splice(TL.clamp((s.placement || 8) - 1, 0, 7), 0, { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', tac: TL.tactician.mine(), pic: avatar(), level: s.level, augs: s.augments, board: s.board });
-    endRows = all; return TL.client.eog(s, all, tac => { const x = TL.data.tacticians().find(t => String(t.id) === TL.tactician.use(tac)); return x ? TL.data.name(x) : '강가 도깨비'; });
+    const all = s.bots.map((b, i) => ({ name: b.name, tac: b.tac, pic: avatar(b), level: b.level, hit: mpOn() ? null : b.hit || 0, augs: b.augs, board: b.alive ? b.board : b.last, alive: b.alive, hp: b.hp, out: when(b.out) })).sort((a, b) => b.alive - a.alive || (a.alive ? b.hp - a.hp : b.out - a.out));
+    all.splice(TL.clamp((s.placement || 8) - 1, 0, 7), 0, { me: true, name: (s.mp && s.mp.name) || TL.state.settings.playerName || '나', tac: TL.tactician.mine(), pic: avatar(), level: s.level, hit: s.stats.hit || 0, augs: s.augments, board: s.board });
+    return all;
+  }
+  function standingsHTML() {
+    const s = S(), all = endRows = standings(); TL.history.note(s, all); return TL.client.eog(s, all, tac => { const x = TL.data.tacticians().find(t => String(t.id) === TL.tactician.use(tac)); return x ? TL.data.name(x) : '강가 도깨비'; });
   }
   function phaseHTML() {
     const s = S();

@@ -200,7 +200,7 @@
       const st = o.version === 2 ? o : TL.migrateLegacy(o);
       TL.confirm('앱 기록 복원', `${TL.esc(f.name)}로 현재 기록을 교체할까? (조합 ${st.comps?.length || 0} · 경기 ${st.records?.games?.length || 0}) 현재 기록은 먼저 IndexedDB에 백업돼.`, async () => { await TL.idb.addBackup({ id: TL.uid('bk'), kind: 'state', created: new Date().toISOString(), note: '복원 전 자동 백업', data: TL.clone(TL.state) }); delete st.exportedAt; delete st.appVersion; delete st.dataVersion; TL.replaceState(st); TL.refreshHeader(); render(); TL.toast('복원 완료', 'ok'); });
     };
-    TL.$('#aReset').onclick = () => TL.confirm('전체 기록 초기화', '모든 조합·시뮬레이션·기록·설정을 지울까? (먼저 IndexedDB에 백업돼. 데이터셋은 유지)', async () => { await TL.idb.addBackup({ id: TL.uid('bk'), kind: 'state', created: new Date().toISOString(), note: '초기화 전 자동 백업', data: TL.clone(TL.state) }); TL.replaceState(TL.defaultState()); try { localStorage.removeItem('tftLab19'); } catch (e) { /* ignore */ } TL.refreshHeader(); render(); TL.toast('초기화 완료', 'ok'); }, '초기화', 'danger');
+    TL.$('#aReset').onclick = () => TL.confirm('전체 기록 초기화', '모든 조합·시뮬레이션·기록·설정을 지울까? (먼저 IndexedDB에 백업돼. 데이터셋은 유지)', async () => { await TL.idb.addBackup({ id: TL.uid('bk'), kind: 'state', created: new Date().toISOString(), note: '초기화 전 자동 백업', data: TL.clone(TL.state) }); TL.replaceState(TL.defaultState()); TL.history?.forget(); try { localStorage.removeItem('tftLab19'); } catch (e) { /* ignore */ } TL.refreshHeader(); render(); TL.toast('초기화 완료', 'ok'); }, '초기화', 'danger');
   }
   V.render = render; V.handleFiles = handleFiles; V.previewApply = previewApply;
   TL.views.settings = V;

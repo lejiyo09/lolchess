@@ -1,11 +1,11 @@
 /* Online play on Firebase, without a server of our own: accounts, rank, friends, parties and the queue live in Firestore; the game itself runs from browser to browser as before (js/mp.js).
-   - A leader puts a ticket into queue/. The oldest ticket of those that fit together makes the match: at once when eight people are there, else after WAIT, and AI takes the empty seats.
+   - A leader puts a ticket into queue/. The oldest ticket of those that fit together makes the match: at once when eight people are there, else after WAIT, and AI takes the empty seats. A ticket with `ai` wants no strangers: it is a match of its own at once.
    - Everybody accepts within ACCEPT seconds. The maker of the match is the host of the game: opens the room and writes its code into the match.
    - A finished ranked game is written once (users/<uid>/games/<match>) together with the new rank. Leaving a ranked game for good counts as 8th. */
 'use strict';
 (function (TL) {
   const ACCEPT = 10, BEAT = 20000, STALE = 50000, LIMIT = { ranked: 3, normal: 8 };
-  let WAIT = 60; // seconds in the queue after which AI fills up
+  let WAIT = 20; // seconds in the queue after which AI fills up
   const O = { on: false, busy: '', err: '', user: null, me: null, party: null, code: null, ticket: null, match: null, friends: [], asks: [], invites: [], found: null };
   let F = null, db = null, auth = null, offs = [], partyOff = null, queueOff = null, matchOff = null, skew = 0, tickets = [], making = false, entered = {}, ticker = 0;
   const ears = [], emit = () => ears.forEach(f => { try { f(O); } catch (e) { console.error(e); } });
@@ -31,16 +31,16 @@
     if (!u) return emit();
     const ref = D('users', u.uid); let s = await F.getDoc(ref);
     if (!s.exists()) { const name = clean(TL.state.settings.mpName || TL.state.settings.playerName || u.displayName?.split(' ')[0]), n = name.length >= 2 ? name : '전략가' + four(), tag = four(); await F.setDoc(ref, { name: n, tag, key: n.toLowerCase() + '#' + tag, tac: String(TL.tactician.mine()), rank: FRESH(), sort: -1, open: null, seen: F.serverTimestamp() }); s = await F.getDoc(ref); }
-    O.me = s.data(); O.history = []; owed = TL.state.owed || []; emit(); games();
+    O.me = s.data(); O.history = []; owed = TL.state.owed || []; O.kept = ''; emit(); games(); keep();
     offs.push(F.onSnapshot(ref, x => { if (x.exists()) { O.me = x.data(); emit(); } }, fail),
       F.onSnapshot(F.query(C('friends'), F.where('uids', 'array-contains', u.uid)), l => people(l.docs.map(d => ({ id: d.id, ...d.data() }))).catch(fail), fail),
       F.onSnapshot(F.query(C('invites'), F.where('to', '==', u.uid)), l => { O.invites = l.docs.map(d => ({ id: d.id, ...d.data() })).filter(i => now() - ms(i.at) < 180000); emit(); }, fail),
       F.onSnapshot(F.query(C('matches'), F.where('wait', 'array-contains', u.uid)), l => l.docs.forEach(d => called(d.id, d.data()).catch(fail)), fail));
     F.deleteDoc(D('queue', u.uid)).catch(() => {}); // left over from a page that was closed
-    let last = 0; ticker = setInterval(() => { if (document.hidden && !O.ticket || Date.now() - last < 120000) return; last = Date.now(); F.updateDoc(ref, { seen: F.serverTimestamp(), tac: String(TL.tactician.mine()) }).catch(() => {}); }, 5000);
+    let last = 0, look = 0; ticker = setInterval(() => { if (++look % 2 && (TL.current !== 'sim' || TL.state.sim?.phase === 'over') && !u.isAnonymous && TL.history.account.due()) keep(); if (document.hidden && !O.ticket || Date.now() - last < 120000) return; last = Date.now(); F.updateDoc(ref, { seen: F.serverTimestamp(), tac: String(TL.tactician.mine()) }).catch(() => {}); }, 5000);
   }
   const set = (k, v) => { if (TL.state.settings[k] !== v) { TL.state.settings[k] = v; TL.save(); } };
-  const google = act(async () => { O.busy = 'login'; emit(); try { await open(); const p = new F.GoogleAuthProvider(); try { O.user?.isAnonymous ? await F.linkWithPopup(O.user, p) : await F.signInWithPopup(auth, p); } catch (e) { if (e.code !== 'auth/credential-already-in-use') throw e; await F.signInWithPopup(auth, p); } } finally { O.busy = ''; emit(); } });
+  const google = act(async () => { O.busy = 'login'; emit(); try { await open(); const p = new F.GoogleAuthProvider(); try { O.user?.isAnonymous ? await F.linkWithPopup(O.user, p) : await F.signInWithPopup(auth, p); } catch (e) { if (e.code !== 'auth/credential-already-in-use') throw e; await F.signInWithPopup(auth, p); } keep(); /* a linked guest stays the same user: nothing else tells */ } finally { O.busy = ''; emit(); } });
   const guest = act(async () => { O.busy = 'login'; emit(); try { await open(); if (!O.user) await F.signInAnonymously(auth); } finally { O.busy = ''; emit(); } });
   const out = act(async () => { await cancel(); await leave(); await F.signOut(auth); });
   const rename = act(async n => { n = clean(n); if (n.length < 2) throw new Error('이름은 2~16자로 지어 주세요.'); await F.updateDoc(D('users', uid()), { name: n, key: n.toLowerCase() + '#' + O.me.tag }); set('mpName', n); return true; });
@@ -61,6 +61,21 @@
   const agree = act(id => F.updateDoc(D('friends', id), { state: 'yes' })), drop = act(id => F.deleteDoc(D('friends', id)));
 
   /* ---------- party ---------- */
+  // The match history of a Google account: keep/games holds the finished games, keep/main the rest. Only its owner may read it.
+  let keeping = false;
+  async function keep() {
+    if (keeping || !O.me || O.user.isAnonymous || O.kept === 'no') return; keeping = true; const u = uid();
+    try { TL.history.account.owner(u);
+      const refs = ['main', 'games'].map(k => D('users', u, 'keep', k)); let then;
+      await F.runTransaction(db, async t => {
+        const [main, games] = (await Promise.all(refs.map(r => t.get(r)))).map(s => s.exists() ? JSON.parse(s.data().json) : null), [x, after] = TL.history.account.plan(u, { ...(main || {}), ...(games ? { m: games } : {}) }); then = after;
+        const { m, ...rest } = x; t.set(refs[0], { json: JSON.stringify(rest), at: F.serverTimestamp() }); t.set(refs[1], { json: JSON.stringify(m), at: F.serverTimestamp() });
+      });
+      if (uid() !== u) return; then(); O.kept = 'ok';
+    } catch (e) { console.warn('match history', e.code || e); O.kept = e.code === 'permission-denied' ? 'no' : 'wait'; } finally { keeping = false; emit(); }
+  }
+  // Another tactician was chosen: the party and the friends see it, too
+  const wear = act(async () => { if (!O.me) return; const tac = String(TL.tactician.mine()); if (O.party?.people[uid()]) O.party.people[uid()].tac = tac; await Promise.all([F.updateDoc(D('users', uid()), { tac }), O.code && F.updateDoc(D('parties', O.code), { [`people.${uid()}.tac`]: tac })]); });
   const card = () => ({ name: O.me.name, tac: String(TL.tactician.mine()), sort: O.me.sort });
   function follow(code) {
     partyOff?.(); O.code = code; partyOff = F.onSnapshot(D('parties', code), s => {
@@ -91,13 +106,13 @@
 
   /* ---------- queue ---------- */
   const local = () => { const s = TL.state.sim; return s?.online && s.phase !== 'over' ? s : null; }; // an online game this browser is still in
-  const queue = act(async m => {
+  const queue = act(async (m, ai = false) => {
     if (!boss()) throw new Error('파티장만 게임을 찾을 수 있어요.'); if (O.ticket) return; const uids = O.party ? O.party.uids : [uid()]; if (uids.length > LIMIT[m]) throw new Error(`이 모드는 ${LIMIT[m]}명까지 함께할 수 있어요.`);
     if (O.me.open) { if (local()?.online.match === O.me.open.match) throw new Error('진행 중인 게임이 있어요.'); await gone(); }
     const known = Object.values(O.party?.people || {}).map(p => p.sort).filter(x => x >= 0), sort = known.length ? Math.max(...known) : Math.max(0, O.me.sort) || 2000;
-    O.ticket = { mode: m, at: now() }; emit();
+    O.ticket = { mode: m, at: now(), ai }; emit();
     try {
-      const ref = D('queue', uid()); await F.setDoc(ref, { mode: m, uids, people: O.party ? O.party.people : { [uid()]: card() }, party: O.code, level: Math.floor(sort / 1000), state: 'wait', match: null, at: F.serverTimestamp(), seen: F.serverTimestamp() });
+      const ref = D('queue', uid()); await F.setDoc(ref, { mode: m, uids, people: O.party ? O.party.people : { [uid()]: card() }, party: O.code, level: Math.floor(sort / 1000), state: 'wait', ai, match: null, at: F.serverTimestamp(), seen: F.serverTimestamp() });
       const s = await F.getDoc(ref); skew = ms(s.data().at) - Date.now(); if (!O.ticket) return F.deleteDoc(ref); if (O.code) await F.updateDoc(D('parties', O.code), { ticket: s.data().at, mode: m }); O.ticket.at = ms(s.data().at); watch(m); emit();
     } catch (e) { O.ticket = null; throw e; }
   });
@@ -111,7 +126,7 @@
   // Everybody works out the same groups from the same list; only the head of a group makes its match
   function groups(list, t = now()) {
     const rest = list.filter(x => t - ms(x.seen) < STALE).sort((a, b) => ms(a.at) - ms(b.at) || (a.id < b.id ? -1 : 1)), out = [];
-    while (rest.length) { const h = rest.shift(), g = [h], wait = (t - ms(h.at)) / 1000, reach = h.mode === 'ranked' ? 4 + wait / 5 : 99; let n = h.uids.length; for (let i = 0; i < rest.length;) { const x = rest[i]; if (n + x.uids.length <= 8 && Math.abs(x.level - h.level) <= reach && !x.uids.some(u => g.some(y => y.uids.includes(u)))) { g.push(x); n += x.uids.length; rest.splice(i, 1); } else i++; } out.push({ g, n, ready: n === 8 || wait >= WAIT }); }
+    while (rest.length) { const h = rest.shift(), g = [h]; if (h.ai) { out.push({ g, n: h.uids.length, ready: true }); continue; } const wait = (t - ms(h.at)) / 1000, reach = h.mode === 'ranked' ? 4 + wait / 5 : 99; let n = h.uids.length; for (let i = 0; i < rest.length;) { const x = rest[i]; if (!x.ai && n + x.uids.length <= 8 && Math.abs(x.level - h.level) <= reach && !x.uids.some(u => g.some(y => y.uids.includes(u)))) { g.push(x); n += x.uids.length; rest.splice(i, 1); } else i++; } out.push({ g, n, ready: n === 8 || wait >= WAIT }); }
     return out;
   }
   async function form() {
@@ -188,5 +203,5 @@
   const top = act(async () => (await F.getDocs(F.query(C('users'), F.where('sort', '>=', 0), F.orderBy('sort', 'desc'), F.limit(50)))).docs.map(d => ({ uid: d.id, ...d.data() })));
   const games = act(async () => { const l = (await F.getDocs(F.query(C('users', uid(), 'games'), F.orderBy('at', 'desc'), F.limit(20)))).docs.map(d => ({ id: d.id, ...d.data() })); O.history = l.filter(g => g.mode === 'ranked').map(g => ({ id: g.id, date: new Date(ms(g.at)).toISOString(), place: g.place, provisional: g.provisional, lpDelta: g.lp, beforeIndex: g.before, afterIndex: g.after })); emit(); return l; });
 
-  TL.online = { state: O, get WAIT() { return WAIT; }, _wait: n => { WAIT = n; }, ACCEPT, LIMIT, rank, get can() { return !!TL.FIREBASE; }, uid, boss, now, wake: act(async () => { if (TL.FIREBASE && TL.state.settings.online) { await open(); owed = TL.state.owed || []; if (O.me) await pay(); } }), google, guest, out, rename, refresh, befriend, agree, drop, create, join, leave, kick, promote, mode, say, invite, answer, queue, cancel, accept, decline, done, top, games, on: f => ears.push(f), _groups: groups };
+  TL.online = { state: O, get WAIT() { return WAIT; }, _wait: n => { WAIT = n; }, ACCEPT, LIMIT, rank, get can() { return !!TL.FIREBASE; }, uid, boss, now, wake: act(async () => { if (TL.FIREBASE && TL.state.settings.online) { await open(); owed = TL.state.owed || []; if (O.me) await pay(); } }), google, guest, out, rename, refresh, befriend, wear, keep, agree, drop, create, join, leave, kick, promote, mode, say, invite, answer, queue, cancel, accept, decline, done, top, games, on: f => ears.push(f), _groups: groups };
 })(window.TL);

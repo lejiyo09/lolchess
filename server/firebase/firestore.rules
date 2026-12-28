@@ -20,6 +20,8 @@ service cloud.firestore {
         || (rank(request.resource.data.rank, request.resource.data.sort) && step(resource.data.rank, request.resource.data.rank)
           && !exists(/databases/$(db)/documents/users/$(uid)/games/$(resource.data.open.match)) && existsAfter(/databases/$(db)/documents/users/$(uid)/games/$(resource.data.open.match))
           && uid in get(/databases/$(db)/documents/matches/$(resource.data.open.match)).data.uids));
+      // match history and tour of the account: nobody else's business
+      match /keep/{id} { allow read, write: if on() && uid == me(); }
       match /games/{id} {
         allow read: if on();
         allow create: if on() && uid == me() && request.resource.data.place in [1, 2, 3, 4, 5, 6, 7, 8] && uid in get(/databases/$(db)/documents/matches/$(id)).data.uids;
