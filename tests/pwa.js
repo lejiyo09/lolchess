@@ -11,7 +11,7 @@ const srv = http.createServer((q, r) => {
 }).listen(0, async () => {
   const url = `http://127.0.0.1:${srv.address().port}${BASE}`; const res = []; const ok = (n, c, d = '') => { res.push(c); console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${d ? '  — ' + d : ''}`); };
   const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(url); await p.waitForTimeout(1200);
+  await p.goto(url + '#dashboard'); await p.waitForTimeout(1200);
   const cdp = await ctx.newCDPSession(p);
   const man = await cdp.send('Page.getAppManifest');
   ok('manifest 로드·파싱 오류 없음', man.url && man.url.endsWith('manifest.webmanifest') && !(man.errors || []).length, (man.errors || []).map(e => e.message).join('; '));

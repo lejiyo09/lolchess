@@ -4,10 +4,10 @@
 window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko", "Lillia", "Neeko", "Olaf", "Sett", "Taric", "Varus", "Yunara", "Ziggs", "Zoe", "Annie", "Ashe", "Camille", "Ezreal", "Gragas", "Illaoi", "Jax", "Karthus", "Lucian", "Lulu", "Lux", "Nasus", "Qiyana", "Renata Glasc", "Renekton", "Samira", "Seraphine", "Tristana", "Amumu", "Bard", "Braum", "Briar", "Draven", "Ekko", "Evelynn", "Galio", "K'Sante", "Kai'Sa", "Malzahar", "Senna", "Swain", "Syndra", "Tibbers", "Viego", "Ahri", "Alistar", "Alune", "Aurora", "Garen", "Graves", "Jhin", "Jinx", "Kayle", "Leona", "Locke", "Mel", "Shyvana", "Thresh", "Vayne", "Wukong", "Xayah", "Yasuo", "Yone", "Yorick", "Yuumi", "Zac", "Akali (K/DA)", "Akali (True Damage)", "Aphelios", "Dr. Mundo", "Gwen", "Janna", "Lee Sin", "Miss Fortune", "Mordekaiser", "Nidalee", "Nunu & Willump", "Pyke", "Rell", "Taliyah", "Teemo", "Twisted Fate", "Vi", "Vladimir", "Zeri", "Baron Nashor", "Rakan", "Smeech", "Sona"];
 (function (TL) {
   TL.views = TL.views || {};
-  TL.current = 'dashboard';
+  TL.current = '';
   TL.go = (name) => {
-    if (!TL.views[name]) name = 'dashboard';
-    TL.current = name;
+    if (!TL.views[name]) name = 'home';
+    const from = TL.current; TL.current = name; TL.client.enter(name, from);
     if (name !== 'sim') document.body.classList.remove('sim-imm');
     TL.$$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
     TL.$$('.view').forEach(v => { const on = v.id === 'view-' + name; v.classList.toggle('active', on); if (!on) v.innerHTML = ''; }); // only the active view lives in the DOM (unique ids, low memory)
@@ -39,7 +39,7 @@ window.TL_LEGACY_ORDER = ["Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko
     });
     TL.refreshHeader();
     const start = (location.hash || '').slice(1);
-    TL.go(TL.views[start] ? start : 'dashboard');
+    TL.go(TL.views[start] ? start : 'home'); TL.online.wake();
     if (TL._migrated) TL.toast('v0.1.0 저장 데이터를 v2 형식으로 옮겼어 (조합·매치·증강 기록 유지).', 'ok');
     if (TL._stateCorrupt) TL.modal('저장 데이터 손상', '<p>브라우저에 저장된 기록을 읽지 못해 기본값으로 시작했어. 손상된 원본은 아래 버튼으로 내려받을 수 있어.</p>', { buttons: [{ label: '원본 내려받기', onClick: () => TL.download('tft-lab-corrupt-state.txt', TL._stateCorrupt, 'text/plain') }, { label: '닫기' }] });
     if (TL._overrideInvalid) TL.toast('저장된 사용자 데이터셋이 유효하지 않아 내장 데이터를 사용 중이야. Data & Settings 확인.', 'err');
