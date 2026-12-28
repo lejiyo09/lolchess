@@ -440,6 +440,7 @@
       return false;
     }
     function add(kind, u, o) {
+      if (kind === 'turn') return list.forEach(e => { if (e.u === u && !e.ba && e.kind !== 'shot' && e.kind !== 'hit' && e.to === o.from && (e.d == null || now - e.t0 < e.d)) e.to = o.to; else if (e.u === u && e.kind === 'swords' && e.to === o.from && now - e.t0 < e.d + .4) list.push({ ...e, to: o.to, hold: null, t0: now - e.d + .1 }); }); // its target died: what still hangs over it goes on to the next one
       const D = drawn(kind, u), mine = D !== DRAW[kind]; if (!D) return; const L = look(U[u]?.champ || (U[u]?.name === '지옥의 우상' ? 'infernal-idol' : '')), e = { ...o, kind, u, c: L[0], c2: L[1], shape: o.shape || L[2], t0: now + (o.wait || (kind === 'shot' && o.w) || 0), s: (list.length * 1.7) % 6, sway: kind === 'shot' ? [0, 0.28, -0.28, 0.5, -0.5][list.length % 5] * (/fire|missile|feather|dragon/.test(o.shape || L[2]) ? 1 : 0) : 0 };
       if (kind === 'zone' && (o.d >= 30 || o.on)) list.filter(x => x.kind === 'zone' && x.u === u && x.on && o.on).forEach(x => list.splice(list.indexOf(x), 1)); // renewed, not stacked
       if (kind === 'shield' || kind === 'haste' || kind === 'heal') { const id = o.on || u, i = list.findIndex(x => x.kind === kind && (x.on || x.u) === id && !x.kda === !o.kda); if (i >= 0) { if (kind === 'shield' && list[i].end == null) { list[i].d = Math.max(list[i].life - (now - list[i].t0), o.d) + now - list[i].t0; list[i].life = Math.min(60, list[i].d); return; } list.splice(i, 1); } }

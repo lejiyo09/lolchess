@@ -27,7 +27,7 @@
   const bar = () => { const n = O().asks.length + O().invites.length; return `<div class="cl-bar"><button type="button" data-cl="teams" title="내 팀" aria-label="내 팀">${menuIcon('planner')}</button><button type="button" data-cl="social" title="친구" aria-label="친구">${menuIcon('profile')}${n ? `<b>${n}</b>` : ''}</button><button type="button" data-cl="settings" title="설정" aria-label="설정">${menuIcon('settings')}</button></div>`; };
   const pic = id => TL.tactician.face(TL.tactician.use(id));
   const art = id => TL.img.tactician(id) || pic(id);
-  const me = () => ({ name: O().me?.name || TL.state.settings.mpName || TL.state.settings.playerName || '전략가', tag: O().me?.tag || '', tac: TL.tactician.mine() });
+  const me = () => ({ name: TL.myName(), tag: O().me?.tag || '', tac: TL.tactician.mine() });
   const rankNow = () => { const p = TL.views.ranked._api.profile(), v = p.placementsPlayed < 5, i = v ? null : p.rankIndex, r = v ? null : TL.views.ranked.rankAt(i); return { p, v, r, name: v ? '배치 중' : TL.views.ranked.rankLabel(i), line: v ? `배치 ${p.placementsPlayed}/5` : `${TL.views.ranked.rankLabel(i)} ${p.lp.toLocaleString()} LP` }; };
 
   /* ---------- the stage: 1080 lines high, as wide as the window ---------- */
@@ -166,12 +166,12 @@
   const C = { q: '', pick: null };
   const X = { client: true };
   X.render = () => {
-    const all = TL.tactician.list().map(id => ({ id, x: TL.data.tacticians().find(t => String(t.id) === id) })).map(t => ({ ...t, name: t.x ? TL.data.name(t.x) : '강가 도깨비', tier: +t.x?.tier || 1 })), q = C.q.trim().toLowerCase(), kind = t => (t.x && (TL.data.ko() ? t.x.speciesKo || t.x.species : t.x.species)) || family(t.name), groups = {};
-    all.forEach(t => { if (!q || t.name.toLowerCase().includes(q)) (groups[kind(t)] ||= []).push(t); }); const now = all.find(t => t.id === (C.pick || TL.tactician.mine())) || all[0], on1 = now.id === TL.tactician.mine();
+    const all = TL.tactician.list().map(id => ({ id, x: TL.data.tacticians().find(t => String(t.id) === id) })).map(t => ({ ...t, name: t.x ? TL.data.name(t.x) : '강가 도깨비' })), q = C.q.trim().toLowerCase(), kind = t => (t.x && (TL.data.ko() ? t.x.speciesKo || t.x.species : t.x.species)) || family(t.name), order = l => ({ legend: 0, chibi: 1, unbound: 2 })[l[0].x?.kind] ?? 0, groups = {}; // by species, as the client's own list of them does (companions.json); 해방된 아리 stands with 아리
+    all.forEach(t => { if (!q || `${t.name} ${kind(t)}`.toLowerCase().includes(q)) (groups[kind(t)] ||= []).push(t); }); Object.values(groups).forEach(l => l.sort((a, b) => a.id - b.id)); const now = all.find(t => t.id === (C.pick || TL.tactician.mine())) || all[0], on1 = now.id === TL.tactician.mine();
     const el = screen('loadout', `<div class="lo-bg"></div>${back('소장품')}${bar()}<nav class="lo-tabs"><button type="button" class="on">${icon('t_icon_tactician')}꼬마 전설이</button></nav>
       <div class="lo-find"><label>${icon('t_search_icon')}<input id="loQ" placeholder="검색" value="${esc(C.q)}" aria-label="전략가 검색"></label></div>
-      <div class="lo-list">${Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([g, l]) => `<h4>${esc(g)} <small>${l.length}</small></h4><div>${l.map(t => `<button type="button" class="t${t.tier} ${t.id === now.id ? 'on' : ''} ${t.id === TL.tactician.mine() ? 'worn' : ''}" data-tac="${t.id}" title="${esc(t.name)}"><img loading="lazy" src="${art(t.id)}" alt="${esc(t.name)}"></button>`).join('')}</div>`).join('') || '<p>찾는 전략가가 없어요.</p>'}</div>
-      <div class="lo-show"><div class="lo-pic t${now.tier}"><img src="${art(now.id)}" alt=""></div><b>${esc(now.name)}</b>${brown('loWear', on1 ? '장착됨' : '장착', on1 ? 'off' : 'cy')}</div>`);
+      <div class="lo-list">${Object.entries(groups).sort((a, b) => order(a[1]) - order(b[1]) || a[0].localeCompare(b[0], 'ko')).map(([g, l]) => `<h4>${esc(g)} <small>${l.length}</small></h4><div>${l.map(t => `<button type="button" class="${t.id === now.id ? 'on' : ''} ${t.id === TL.tactician.mine() ? 'worn' : ''}" data-tac="${t.id}" title="${esc(t.name)}"><img loading="lazy" src="${art(t.id)}" alt="${esc(t.name)}"></button>`).join('')}</div>`).join('') || '<p>찾는 전략가가 없어요.</p>'}</div>
+      <div class="lo-show"><div class="lo-pic"><img src="${art(now.id)}" alt=""></div><b>${esc(now.name)}</b>${brown('loWear', on1 ? '장착됨' : '장착', on1 ? 'off' : 'cy')}</div>`);
     $('#clBack', el).onclick = () => TL.go(C.from || 'home'); on(el, '[data-tac]', b => { C.pick = b.dataset.tac; X.render(); }); $('#loQ', el).oninput = e => { C.q = e.target.value; X.render(); };
     $('#loWear', el).onclick = () => { if (on1) return; TL.state.settings.tactician = now.id; TL.save(); TL.online.wear(); X.render(); };
   };

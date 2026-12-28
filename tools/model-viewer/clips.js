@@ -1,3 +1,4 @@
+import { BLOWS } from './blows.js';
 /* Which clips of a model the battle uses. Shared with tools/pack_models.mjs, which puts exactly these in the file the battle loads. */
 const choose = (clips, want, not) => clips.filter(c => want.test(c.name) && !(not && not.test(c.name)));
 /* Abilities of more than one clip, or whose clip cannot be told from its name. The files hold only what the game uses for the champion in Teamfight Tactics;
@@ -82,7 +83,7 @@ export function pickClips(clips, id) {
   const death = choose(clips, /death/i)[0];
   const dance = choose(clips, /dance\d*_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
   const short = [...mine.cast || [], ...mine.third || [], ...mine.next || []].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
-  return { idle, run, attack, after, cast, third, next, short, death, dance };
+  return { idle, run, attack, after, cast, third, next, short, death, dance, blows: BLOWS[id] };
 }
 /* The other file has come: only what was missing changes */
 export const repick = (picked, clips, id) => { const { cast, third, next, short, attack, after } = pickClips(clips, id); Object.assign(picked, { cast, third, next, short, attack, after }); };

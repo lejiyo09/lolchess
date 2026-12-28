@@ -8,7 +8,7 @@ import { clone as cloneAll } from 'three/examples/jsm/utils/SkeletonUtils.js';
 const HEX_T = 212 / 550, LEAP = 0.42; // seconds for one hex (550 units a second, as in js/battle.js) and for a dash of any length
 const BLEND = 0.16, twins = new WeakMap(); // seconds from one motion into the next; a second copy of a clip, so that it can also blend into itself
 /* A swing and the pieces that go on from it (clips.js goesOn) as one clip. Its blow falls where the swing ends, in the others about 0.3 s in */
-const joined = new WeakMap(), BLOW = 0.3, LEAD = 0.3; // LEAD: how far ahead of the damage the stage hears of an attack (js/battle3d.js)
+const joined = new WeakMap(), BLOW = 0.3; // where nothing else was measured (blows.js)
 const whole = (clip, rest) => {
   if (!rest?.length) return clip; let w = joined.get(clip); if (w) return w; const by = new Map(); let t0 = 0;
   for (const c of [clip, ...rest]) { for (const k of c.tracks) { let b = by.get(k.name); if (!b) by.set(k.name, b = { T: k.constructor, t: [], v: [] }); const n = k.getValueSize(); k.times.forEach((t, i) => { const at = t0 && !i ? t0 + Math.min(t + 0.04, (k.times[1] ?? 1) * 0.8) : t0 + t; if (b.t.length && at <= b.t[b.t.length - 1]) return; b.t.push(at); for (let j = 0; j < n; j++) b.v.push(k.values[i * n + j]); }); } t0 += c.duration; }
@@ -369,7 +369,7 @@ class Actor {
     if (!this.due?.length) return; const list = this.due; list.forEach(d => { d.t -= dt; });
     for (; list.length;) {
       const d = list[0], gap = (this.beat || 0) > 0 ? this.clock + d.t - this.beat : 9, C = this.clips, own = d.more && C.next?.length ? C.next : C.attack; if (!this.alive || !own.length) { list.shift(); continue; }
-      const rate = gap > 0.05 ? Math.min(4, Math.max(1, 1.43 / gap)) : 4, part = own[this.swing % own.length], blow = (C.after?.get(part)?.length ? part.duration : BLOW) / (this.flies ? 1 : rate);
+      const rate = gap > 0.05 ? Math.min(4, Math.max(1, 1.43 / gap)) : 4, part = own[this.swing % own.length], blow = (C.blows?.[part.name] ?? (C.after?.get(part)?.length && part.duration < .7 ? part.duration : BLOW)) / (this.flies ? 1 : rate);
       if (d.t > blow) return; if (d.t > 0.02 && (this.busy > 0 || this.moving > 0)) return; list.shift(); if (this.busy > 0) continue; this.beat = this.clock + d.t; this.swing++; if (d.at) this.face(d.at[0], d.at[1]);
       if (this.flies) { this.aloft = true; this.play('attack', part, false, part.duration / 1.43); continue; } // one after the other at the dragons' attack speed, wings beating all the while
       this.play('attack', whole(part, C.after?.get(part)), false, rate); this.action.time = Math.max(0, (blow - d.t) * rate);
@@ -434,8 +434,10 @@ class Actor {
     this.alive = alive; this.gone = 0; this.busy = 0;
     if (alive) { if (this.field && !this.group.parent) this.field.add(this.group); this.state = null; this.group.visible = true; this.loop(); }
     else if (this.clips.death) this.play('death', this.clips.death, false, 1);
-    if (alive) { this.whole(); this.undead = null; }
+    if (alive) { this.whole(); this.undead = this.flung = null; this.body.rotation.x = 0; }
   }
+  // Lee Sin's last blow: away from him over the edge of the arena and up towards the camera, turning over once, whole to the end (BV1vgUYzsEg1 22:52.8-22:53.7)
+  fling(from) { const x = from ? this.pos.x - from.x : 0, y = from ? this.pos.y - from.y : -1, L = Math.hypot(x, y) || 1; this.flung = { t: 0, x: this.pos.x, y: this.pos.y, dx: x / L, dy: y / L }; this.want = Math.atan2(-x, -y); }
   // Half gone: every part of the figure wears a copy of its material with holes in it
   melt(k) {
     if (!this.melted) { this.dark(); this.melted = { k: { value: 0 }, l: [] }; this.model.traverse(o => { if (!o.isMesh || !o.visible) return; const m = o.material; this.melted.l.push([o, m]); o.material = Array.isArray(m) ? m.map(x => melting(x, this.melted.k)) : melting(m, this.melted.k); }); }
@@ -467,7 +469,8 @@ class Actor {
     } else if (this.rest > 0 && (this.rest -= dt) <= 0 && this.state === 'run' && !this.walking) this.loop();
     let d = (this.want - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     this.angle += d * Math.min(1, dt * 12); this.body.rotation.y = this.angle;
-    if (!this.alive) { this.gone += dt * speed; const k = (this.gone - (this.clips.death ? FALL : 0)) / MELT; if (k > 1) this.group.visible = false; else if (k > 0) this.melt(k); }
+    if (this.flung && !this.alive) { const f = this.flung, q = f.t += dt * speed, far = 5 * q + 5 * q * q; this.gone = 0; this.pos.x = f.x + f.dx * far; this.pos.y = f.y + f.dy * far; this.lift = 4.2 * q; this.body.rotation.x = -Math.min(1, Math.max(0, q - .25) / .75) * 2.4; if (q > 1.05) { this.flung = null; this.gone = 9; this.group.visible = false; } }
+    else if (!this.alive) { this.gone += dt * speed; const k = (this.gone - (this.clips.death ? FALL : 0)) / MELT; if (k > 1) this.group.visible = false; else if (k > 0) this.melt(k); }
     this.clock = (this.clock || 0) + dt * speed; this.swings(dt * speed); this.blend(dt * speed); this.mixer.update(dt * speed);
     if (this.grown !== this.grow) { const d2 = this.grow - this.grown; this.grown = Math.abs(d2) < 0.002 ? this.grow : this.grown + d2 * Math.min(1, dt * 5); }
     if (this.gait) { this.gait.t.value += dt * speed; const k = this.state === 'run' ? 1 : this.air > 0 || this.state === 'cast' ? 0.6 : 0; this.gait.k.value += (k - this.gait.k.value) * Math.min(1, dt * 10); }
@@ -588,7 +591,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   const apply = (positions, events, instant) => { positions.forEach(p => { const x = actors.get(p[0]); if (x?.held && p[4] === 0 && x.gildFor - (x.gildEnd - performance.now()) > 350) x.shieldGone = true; });
     const at = new Map(positions.map(p => [p[0], p]));
     for (const [id, a] of actors) {
-      if (a.still) continue;
+      if (a.still || a.flung && !a.alive) continue; // on its way out: nothing calls it back
       const p = at.get(id); a.group.visible = !!p && (a.alive || a.gone < 1.8);
       if (!p) continue;
       if (instant && !p[3]) { a.alive = false; a.gone = 9; a.group.visible = false; a.moveTo(p[1], p[2], true); continue; }
@@ -596,10 +599,10 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     }
     const struck = new Set();
     for (const [type, id, target, up, n, hold] of events) {
-      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k, up.calm); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'rim') actors.get(target)?.ringed(up.pts, up.q, up.g); else if (id === 'line' && up.rim) actors.get(target)?.lasers(up.p, up.q); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'shield' && actors.get(target)?.unit.key.includes('braum')) actors.get(target).gild(Math.min(8, up.d || 4) * 1000, null, true); else if (id === 'zone' && actors.get(target)?.unit.key.includes('nasus')) actors.get(target).gild(Math.min(8, up.d || 5) * 1000); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
+      if (type === 'v') { if (id === 'form') actors.get(target)?.shift(!!up.k, up.calm); else if (id === 'cut') actors.get(target)?.release(); else if (id === 'fling') { const v = actors.get(up.to), l = actors.get(target); if (v?.pos) v.fling(l?.pos); } else if (id === 'viral') actors.get(up.to)?.stain(); else if (id === 'zombie') { const z = actors.get(up.from), g = actors.get(up.to); if (z && g) z.rise(g, up.d); } else if (id === 'rim') actors.get(target)?.ringed(up.pts, up.q, up.g); else if (id === 'line' && up.rim) actors.get(target)?.lasers(up.p, up.q); else if (id === 'clones') actors.get(target)?.split(up.r); else if (id === 'fans') actors.get(target)?.club(); else if (id === 'shield' && actors.get(target)?.unit.key.includes('braum')) actors.get(target).gild(Math.min(8, up.d || 4) * 1000, null, true); else if (id === 'zone' && actors.get(target)?.unit.key.includes('nasus')) actors.get(target).gild(Math.min(8, up.d || 5) * 1000); else if (id === 'mount') actors.get(target)?.mount(); else if (id === 'herd') stampede(actors.get(target)); else if (id === 'shot' && !up.ba && actors.get(target)?.unit.key.includes('teemo')) skull(actors.get(target), actors.get(up.to), up.d || .5); else if (id === 'flurry') actors.get(target)?.shades((up.ids || [up.to]).map(x => actors.get(x)).filter(Boolean), up.d || 1.35); else if (id === 'revive') actors.get(target)?.cast(0.6); continue; }
       const a = actors.get(id); if (a && type === 's' && up) a.air = a.airTime = target; // knocked up
       if (!a || (type !== 'a' && type !== 'b' && type !== 'c' && type !== 'f')) continue;
-      const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, LEAD, t && [t[1], t[2]]); continue; } // b: the attack that comes in LEAD seconds
+      const t = target && at.get(target); if (type === 'b') { if (a.flies) continue; a.told = Math.min(3, (a.told || 0) + 1); a.attack(up, n, t && [t[1], t[2]]); continue; } // b: the attack that comes in n seconds
       if (type === 'a') { // told of before: under way, or it starts now if it had to wait (a slow device). Counted, not timed: the drawing may lag behind the fight
         if (struck.has(a)) continue; struck.add(a); if (a.told > 0) { a.told--; const n = (a.due?.length || 0) - a.told; if (n > 0) for (let i = 0; i < n; i++) a.due[i].t = 0; continue; }
       }

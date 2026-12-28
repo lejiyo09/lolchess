@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.74.1';
+  const APP_VERSION = '2.74.2';
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
@@ -70,6 +70,8 @@ window.TL = window.TL || {};
   const TFT_DDRAGON_VERSION = '16.24.1';
   const assetHas = (kind, id) => { const A = window.TFT_ASSETS || {}; if (!ASSET_SETS[kind]) ASSET_SETS[kind] = new Set(A[kind] || []); return ASSET_SETS[kind].has(id); };
   const own = (kind, id) => { const f = (window.TFT_ART || {})[kind]?.[id]; return f ? `assets/${kind}/${f}.webp` : null; }; // the game's pictures that come with the app (tools/import_art.py)
+  /* The name the player goes by, everywhere: this room's, the account's, the one typed last. '나' is only what the record book starts with */
+  TL.myName = () => { const g = TL.state.settings, own = g.playerName; return TL.state.sim?.mp?.name || TL.online?.state?.me?.name || g.mpName || (own && own !== '나' ? own : '') || '전략가'; };
   TL.img = {
     champSplash(id) {
       if (own('splashes', id)) return own('splashes', id);
@@ -128,11 +130,15 @@ window.TL = window.TL || {};
       return image.url || (image.full ? `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-tactician/${encodeURIComponent(image.full)}` : null);
     },
     TACICON: 'https://raw.communitydragon.org/16.24/game/assets/characters/pettftavatar/hud/icon_tft_avatar_blue.png', // the River Sprite's round portrait, as the game shows it in the player list
+    DUMMY: 'https://explore.communitydragon.org/tft/19.1/tft/plugins/gamefeatures/character_tftdebug_dummy_base/content/ui/tfttrainingdummy.png', // the client's picture of the Training Dummy (no model of it is available)
+    /* A thing on the field without a champion: its picture where there is one, otherwise the first letters of its name */
+    thing: u => u.name === '훈련 봇' ? `<img class="ar-mon dum" src="${TL.img.DUMMY}" alt="" draggable="false">` : u.face ? `<img class="ar-mon stat" src="${TL.img.champ(u.face)}" alt="" draggable="false">` : `<span class="ar-mon">${TL.esc((u.name || '?').slice(0, 2))}</span>`,
     INSTRUMENT: `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-trait/DA_MysticInstrument19.png`, // The Songbringer's Mystical Instruments in the shop
     traitByName(name) { const t = TL.data.trait(/^(Rising Star|Superstar)$/.test(name) ? 'Indie' : name); return t && assetHas('traits', t.id) ? `assets/traits/${t.id}.svg` : null; },
     item(id) {
       const it = TL.data.item(id); if (!it) return null;
       if (assetHas('items', id)) return `assets/items/${id}.webp`;
+      if (id === TL.SCROLL.beast || id === TL.SCROLL.prayer) return (window.TFT_CONSUMABLE_ASSETS || {})[id === TL.SCROLL.beast ? 'scrollBeast' : 'scrollPrayer'];
       if (id === TL.HORN) return `https://ddragon.leagueoflegends.com/cdn/${TFT_DDRAGON_VERSION}/img/tft-item/DA_Bard19_UniqueItem.png`;
       return it.type === 'emblem' && it.grantsTrait ? TL.img.traitByName(it.grantsTrait) : null;
     },
@@ -353,6 +359,12 @@ window.TL = window.TL || {};
   const D = { bundle: null, base: null, idx: null, overridden: false };
   // Bard brings it along; only he can hold it. Not in items.json, so nothing hands it out.
   TL.HORN = 'bards-horn-of-the-traveler';
+  /* Gu Feng (4): the two scrolls are worn like items, by Gu Feng champions only. Text and numbers: LoL Wiki "Scroll of The Beast", "Scroll of Heavenly Prayer" */
+  TL.SCROLL = { beast: 'scroll-of-the-beast', prayer: 'scroll-of-heavenly-prayer' };
+  const scroll = (id, name, nameKo, stats, description, descriptionKo) => ({ id, name, nameKo, type: 'unique', recipe: null, stats, status: 'live', description, descriptionKo });
+  const SCROLLS = Object.fromEntries([
+    scroll(TL.SCROLL.beast, 'Scroll of The Beast', '짐승의 두루마리', '공격력 +20%, 주문력 +20, 모든 피해 흡혈 +15%, 마나 재생 +3', 'When you take this, gain XP equal to 20% of your Health. Gain 4 XP on winning a player combat. Losing 2 player combats in a row loses the game. Unlocks a path to Level 11.', '획득하면 플레이어 체력의 20%만큼 경험치를 얻습니다. 플레이어 전투에서 승리할 때마다 경험치를 4 얻습니다. 플레이어 전투에서 2번 연속 패배하면 게임에서 패배합니다. 11레벨에 도달할 수 있습니다.'),
+    scroll(TL.SCROLL.prayer, 'Scroll of Heavenly Prayer', '천상의 기도 두루마리', '', 'Becomes a random recommended item each combat.', '전투마다 무작위 추천 아이템으로 변합니다.')].map(x => [x.id, x]));
   const HORN_ITEM = { id: TL.HORN, name: "Bard's Horn of the Traveler", nameKo: '바드의 여행자 나팔', type: 'unique', recipe: null, stats: '', status: 'live',
     description: "Change Bard's Ability to one that summons meeps which you can sell for XP. This Ability costs 130 more Mana to cast. Only Bard can hold this item. Bench Bard to remove it! Temporarily breaks in rounds vs monsters and after casting in overtime.",
     descriptionKo: '바드의 스킬이 판매해 경험치를 얻을 수 있는 정령을 소환하도록 바뀝니다. 스킬 마나 소모량이 130 증가하고, 기본 공격 시 추가 마나를 2/7/20 얻습니다. 바드만 장착할 수 있으며, 바드를 대기석으로 옮기면 해제됩니다. 몬스터 라운드와 연장전에서 스킬을 사용한 뒤에는 일시적으로 파괴됩니다.' };
@@ -407,7 +419,7 @@ window.TL = window.TL || {};
     traits: () => D.bundle.traits.traits,
     trait: n => D.idx.trait[n],
     items: () => D.bundle.items.items,
-    item: id => D.idx.item[id] || (id === TL.HORN ? HORN_ITEM : undefined),
+    item: id => D.idx.item[id] || (id === TL.HORN ? HORN_ITEM : SCROLLS[id]),
     itemByName: n => D.idx.itemName[String(n || '').toLowerCase()] || D.idx.itemName[n],
     combine: (a, b) => D.idx.recipe[[a, b].sort().join('+')] || null,
     augs: () => D.bundle.augments.augments,
@@ -1462,11 +1474,13 @@ window.TL = window.TL || {};
       const it = TL.data.item(itemId); const ch = TL.data.champ(unit.champ); if (!it || !ch) return { ok: false, msg: '알 수 없는 아이템' };
       const items = (unit.items || []).slice();
       if (itemId === TL.HORN && (unit.champ !== 'bard' || items.includes(TL.HORN))) return { ok: false, msg: '여행자 나팔은 바드만 장착할 수 있어.' };
-      if (it.type === 'emblem' && (ch.traits.includes(it.grantsTrait) || items.some(x => TL.data.item(x)?.grantsTrait === it.grantsTrait))) return { ok: false, msg: `${TL.data.name(ch)}은(는) 이미 ${TL.data.tn(it.grantsTrait)} 특성을 가지고 있어 상징을 장착할 수 없어.` };
+      const has = (e, skip = -1) => e?.type === 'emblem' && (ch.traits.includes(e.grantsTrait) || items.some((x, i) => i !== skip && TL.data.item(x)?.grantsTrait === e.grantsTrait)), no = e => ({ ok: false, msg: `${TL.data.name(ch)}은(는) 이미 ${TL.data.tn(e.grantsTrait)} 특성을 가지고 있어 상징을 장착할 수 없어.` });
+      if (has(it)) return no(it);
+      if (itemId === TL.SCROLL.beast || itemId === TL.SCROLL.prayer) { if (!ch.traits.includes('Gu Feng') && !items.some(x => TL.data.item(x)?.grantsTrait === 'Gu Feng')) return { ok: false, msg: '고풍 챔피언만 두루마리를 장착할 수 있어.' }; if (items.includes(itemId)) return { ok: false, msg: '이미 장착한 두루마리야.' }; }
       if (items.includes(TL.THIEF)) return { ok: false, msg: '도적의 장갑은 아이템 슬롯 3개를 차지해.' };
       if (it.type === 'component') {
         const ci = items.findIndex(x => TL.data.item(x)?.type === 'component');
-        if (ci >= 0) { const res = TL.data.combine(items[ci], itemId); if (res) { if (res.id === TL.THIEF && items.length > 1) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지 — 다른 아이템이 있으면 완성 불가.' }; items[ci] = res.id; return { ok: true, items, msg: `${TL.data.name(res)} 완성!`, combined: res }; } }
+        if (ci >= 0) { const res = TL.data.combine(items[ci], itemId); if (res) { if (has(res, ci)) return no(res); /* nor can the two parts be put together on it */ if (res.id === TL.THIEF && items.length > 1) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지 — 다른 아이템이 있으면 완성 불가.' }; items[ci] = res.id; return { ok: true, items, msg: `${TL.data.name(res)} 완성!`, combined: res }; } }
       }
       if (items.length >= maxItems) return { ok: false, msg: `아이템은 최대 ${maxItems}개까지야.` };
       if (itemId === TL.THIEF && items.length) return { ok: false, msg: '도적의 장갑은 슬롯 3개를 차지해.' };
@@ -1479,7 +1493,7 @@ window.TL = window.TL || {};
      Right-click on a unit's own item icons is left alone (it still removes the unit). */
   TL.itemTip = (() => {
     const SEL = '[data-iid],[data-item],.hud-inv [data-cons]';
-    const TYPE_KO = { component: '재료', completed: '완성 아이템', emblem: '상징', radiant: '찬란한 아이템', artifact: '유물', support: '서포트 아이템', special: '특수 아이템', unique: '바드 전용' };
+    const TYPE_KO = { component: '재료', completed: '완성 아이템', emblem: '상징', radiant: '찬란한 아이템', artifact: '유물', support: '서포트 아이템', special: '특수 아이템', unique: '바드 전용' }, typeKo = it => Object.values(TL.SCROLL).includes(it.id) ? '고풍 전용' : TYPE_KO[it.type] || it.type;
     const NOTE = /^(파열|파쇄|화상|상처|정밀|둔화|진귀|고유|Sunder|Shred|Burn|Wound|Precision|Slow|Elusive|Unique)/;
     let tip = null, ctx = null, cur = null, held = [];
     const idOf = el => el.dataset.iid || el.dataset.item || 'cons:' + el.dataset.cons;
@@ -1503,7 +1517,7 @@ window.TL = window.TL || {};
     function tipHTML(id, el, wear) { // icon, name and stats · text · who wears it and the two components
       const use = id.startsWith('cons:') && TL.consumable?.(id.slice(5)), it = use || TL.data.item(id); if (!it) return '';
       const w = wear?.wear ? { dataset: wear } : el?.closest?.('[data-wear]'), c = w && TL.data.champ(w.dataset.wear), rc = it.recipe && it.recipe.length === 2;
-      return `<div class="it-h">${use ? use.icon : ico(id, 'lg')}<div><div class="it-n">${TL.esc(use ? use.ko : TL.data.name(it))}</div><div class="it-ic">${use ? '' : statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${use ? use.text : descHTML(it)}`
+      return `<div class="it-h">${use ? use.icon : ico(id, 'lg')}<div><div class="it-n">${TL.esc(use ? use.ko : TL.data.name(it))}</div><div class="it-ic">${use ? '' : statLine(it.stats) || `<em>${typeKo(it)}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${use ? use.text : descHTML(it)}`
         + (c || rc ? `<div class="it-ft">${c ? `<span class="it-w">${TL.ui.champ(c)}<u>${'★'.repeat(+w.dataset.star || 1)}</u></span><b>${TL.esc(TL.data.name(c))}</b>` : ''}${rc ? `<span class="it-rc">${ico(it.recipe[0])}<span>+</span>${ico(it.recipe[1])}</span>` : ''}</div>` : it.type === 'component' ? '<div class="it-ft hint">오른쪽 클릭으로 조합표 확인</div>' : '');
     }
     function place(box, x, y, dx = 16, dy = 16) {
@@ -1531,7 +1545,7 @@ window.TL = window.TL || {};
     /* The client's "TFT_ItemCombineTooltipHeader": the two components, a bar that fills while one is held over the other, and the result */
     const scale = () => TL.clamp(Math.min(innerHeight / 1200, innerWidth / 1600), .55, 1.6); // the client's layouts are drawn for 1600 × 1200
     const combineBar = (a, b, r) => `<div class="cb-h" style="zoom:${scale()}">${ico(a)}<i class="cb-plus"></i>${ico(b)}<span class="cb-t"><span>조합 중...</span><span>놓을 시 조합 완료</span></span><i class="cb-bar"><u></u></i>${ico(r)}</div>`;
-    const combineTip = (r, bar) => { const it = TL.data.item(r); return `${bar}<div class="it-h">${ico(r, 'lg')}<div><div class="it-n">${TL.esc(TL.data.name(it))}</div><div class="it-ic">${statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${descHTML(it)}`; };
+    const combineTip = (r, bar) => { const it = TL.data.item(r); return `${bar}<div class="it-h">${ico(r, 'lg')}<div><div class="it-n">${TL.esc(TL.data.name(it))}</div><div class="it-ic">${statLine(it.stats) || `<em>${typeKo(it)}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${descHTML(it)}`; };
     function forge(id, [a, b], ms, since, x, y) { // since: when the pointer came over the second one (performance.now)
       if (!tip) { tip = document.createElement('div'); tip.className = 'it-tip hide'; document.body.appendChild(tip); }
       const k = ['forge', id, a, b, since].join(); if (tip.dataset.k !== k || tip.classList.contains('hide')) { cur = null; tip.innerHTML = combineTip(id, combineBar(a, b, id)); tip.dataset.k = k; tip.style.setProperty('--cb', scale()); const h = tip.firstChild; h.style.setProperty('--ms', ms + 'ms'); h.style.setProperty('--from', since - performance.now() + 'ms'); tip.classList.remove('hide'); } place(tip, x, y, 22, 10);
@@ -1543,7 +1557,7 @@ window.TL = window.TL || {};
     const mate = (id, other) => from >= 0 && !!api.bench && api.bench.mate(from, id, other) >= 0;
     function ctxHTML(id) {
       const it = TL.data.item(id); if (!it) return '';
-      const head = `<div class="cx-h">${ico(id, 'lg')}<div><b>${TL.esc(TL.data.name(it))}</b><p class="it-ic">${statLine(it.stats) || `<em>${TYPE_KO[it.type] || it.type}</em>`}</p></div></div>`;
+      const head = `<div class="cx-h">${ico(id, 'lg')}<div><b>${TL.esc(TL.data.name(it))}</b><p class="it-ic">${statLine(it.stats) || `<em>${typeKo(it)}</em>`}</p></div></div>`;
       const row = (a, r) => `<li data-ctxpick="${TL.esc(a)}"${mate(id, a) ? ' class="can"' : ''}><i class="cx-plus"></i>${ico(a)}<i class="cx-to"></i>${ico(r.id)}<span>${TL.esc(TL.data.name(r))}</span></li>`;
       if (it.type === 'component') return head + `<ul>${TL.data.items().filter(i => i.type === 'component').map(o => { const r = TL.data.combine(id, o.id); return r ? row(o.id, r) : ''; }).join('')}</ul>`;
       return head + (it.recipe?.length === 2 ? `<div class="cx-r">${ico(it.recipe[0])}<i class="cx-plus"></i>${ico(it.recipe[1])}</div>` : '') + descHTML(it);
