@@ -2362,8 +2362,9 @@ syncScroll();
       const P = p.a === s.mp.seat, sw = w => P ? w : ({ P: 'E', E: 'P' }[w] || w); Object.assign(pb, { winner: sw(m.winner), surv: P ? m.sE : m.sP, mySurv: P ? m.sP : m.sE, time: m.time }); if (was !== JSON.stringify(p.equips)) refit(p); TL.save();
     } else if (scoutTarget != null) redraw();
   }
+  const hostOf = pb => pb && pb.kind !== 'pve' && pb.away ? S().bots[pb.oppIndex ?? S().bots.findIndex(b => b.name === pb.oppName)] : null; // on whose field the player fights, unless on their own
   function playFight(from = 0) {
-    const pb = S().pendingBattle || {}; livePlayer = TL.battle.play(TL.$('#sArena'), liveRes, { from, look: lookOf(pb.kind !== 'pve' && pb.away ? S().bots[pb.oppIndex ?? S().bots.findIndex(b => b.name === pb.oppName)] : null), hold: pb.go && { go: pb.go, kind: pb.kind === 'pve' ? 'pve' : pb.away ? 'away' : 'home' }, near: TL.ingame.isPortrait(), speed: TL.data.rules().timers?.combatSpeed || 1, onFrame: f => { dropOrbs(f); dropGold(f); lookFrame(f); }, onMeter: n => { meterNow = n; paintMeter(); },
+    const pb = S().pendingBattle || {}; livePlayer = TL.battle.play(TL.$('#sArena'), liveRes, { from, look: lookOf(hostOf(pb)), hold: pb.go && { go: pb.go, kind: pb.kind === 'pve' ? 'pve' : pb.away ? 'away' : 'home' }, near: TL.ingame.isPortrait(), speed: TL.data.rules().timers?.combatSpeed || 1, onFrame: f => { dropOrbs(f); dropGold(f); lookFrame(f); }, onMeter: n => { meterNow = n; paintMeter(); },
       onEnd: skip => { meterNow = null; paintMeter(); TL.$('#sFightCard')?.remove(); if (!skip) { settle(); damage(); } } });
   }
   /* The fight is over: the winner's tactician and whoever still stands strike the loser's tactician; the Health on screen falls with every hit */
@@ -3592,7 +3593,7 @@ syncScroll();
     TL.ingame.wearer(uid => uid ? findU(uid) : null); TL.ingame.away = () => lookFight(null);
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
     const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [], out = s.phase === 'over' && s.hp <= 0; // out: nobody is left on the player's own field
-    const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live && scoutTarget == null || stage || !!seenFight, lookOf(scoutTarget == null ? null : seenFight ? s.bots[byKey(seenFight.w.home)] : s.bots[scoutTarget])), view = homeStage.view;
+    const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live && scoutTarget == null || stage || !!seenFight, lookOf(scoutTarget == null ? null : seenFight ? s.bots[byKey(seenFight.w.home)] : s.bots[scoutTarget])), abroad = live && scoutTarget == null && !stage && hostOf(s.pendingBattle), view = abroad ? livePlayer?.view || TL.arena.view(TL.ingame.isPortrait(), undefined, lookOf(abroad)) : homeStage.view; // abroad: benches and treasures are where, and look as, they do in the arena of the fight
     const viewBot = scoutTarget == null ? null : s.bots[scoutTarget]; let grownTeam = null;
     if (viewBot) {
       const enemyBoard = viewBot.alive ? botBoard(viewBot) : (viewBot.board || []).map(u => ({ ...u, items: (u.items || []).slice() })), L = viewBot.alive && viewBot.live;

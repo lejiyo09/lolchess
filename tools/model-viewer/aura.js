@@ -32,6 +32,7 @@ export class Aura {
   }
   sort(less) { if (this.less === less) return; this.less = less; this.on.forEach(S => this.fx.end(S, true)); this.on = this.D.list.filter(x => !less || x.solid).map(x => this.fx.play(x.sys, this.seat(x.bone))).filter(Boolean); }
   seat(name) {
+    if (name === '') return () => ({ M: [1, 0, 0, 0, 1, 0, 0, 0, 1], at: [0, 0, 0], by: [1, 1, 1] }); // flat on the ground she stands on, whatever way the packed model's bones are turned (68006)
     const b = name && this.model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name)) || this.model.getObjectByName('Root'), M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), z = new THREE.Vector3();
     return () => { if (!b) return null; M.copy(this.world.matrixWorld).invert().multiply(b.matrixWorld).multiply(FLIP).decompose(p, q, z); const e = M.makeRotationFromQuaternion(q).elements; return { M: [e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10]], at: p.toArray(), by: [1, 1, 1] }; };
   }

@@ -223,7 +223,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart');
   for (let i = 0; i < 80; i++) {
     const ph = await p.evaluate(() => TL.state.sim.phase); if (ph === 'over') break;
-    if (ph === 'carousel') { await p.evaluate(() => TL.views.sim._api.pickCarousel(TL.state.sim.carousel.findIndex(o => !o.takenBy))); }
+    if (ph === 'carousel') { await p.evaluate(() => TL.views.sim._api.pickCarousel(TL.state.sim.carousel.findIndex(o => !o.takenBy))); await p.evaluate(() => { if (TL.state.sim.phase === 'carousel' && TL.state.sim.augFlags?.noPick) TL.views.sim._api.timeUp(); }); /* an augment under which nobody chooses: the time runs out */ }
     else if (ph === 'encounter') await p.evaluate(() => { TL.views.sim._api.timeUp(); });
     else if (ph === 'augment') { if (!(await p.$('[data-aug]'))) await p.click('[data-augt=""]'); await p.click('[data-aug]'); }
     else { await p.evaluate(() => { const s = TL.state.sim; s.shop.forEach((c, k) => { if (c && s.gold >= 10) TL.views.sim._api.buy(k); }); }); await p.evaluate(() => { TL.views.sim._api.fight(); }); if (await p.evaluate(() => TL.state.sim.phase === 'combat')) await p.evaluate(() => { TL.views.sim._api.finishBattle(); }); }
