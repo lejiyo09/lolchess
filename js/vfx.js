@@ -38,7 +38,8 @@
     return f;
   }
   const born = (f, t) => f.roll ? f.roll(t) : f(t), sum = (f, t) => { if (f.sum) return f.sum(t); const v = f(0); return Array.isArray(v) ? v.map(x => x * t) : v * t; };
-  const file = p => p ? CD + p.toLowerCase().replace(/\.(tex|dds|tga)$/, '.png') : null;
+  const UE = 'https://explore.communitydragon.org/tft/19.2/tft/plugins/gamefeatures/'; // 'ue/…': pictures only the new client has
+  const file = p => p ? (p.startsWith('ue/') ? UE + p.slice(3) : CD + p).toLowerCase().replace(/\.(tex|dds|tga)$/, '.png') : null;
   const HARD = /Mesh$/; // shapes that are not published
 
   function emitter(e, all) { // all: also the shapes js/vendor/model-viewer.min.js can draw (tools/model-viewer/show.js)
@@ -46,7 +47,7 @@
     const s = e.SpawnShape || {}, m = e.textureMult, er = e.alphaErosionDefinition, tr = e.primitive?.mTrail, off = Array.isArray(s.emitOffset) ? { constantValue: s.emitOffset } : s.emitOffset;
     return {
       kind: kind === 'NonRenderable' ? 'none' : /Trail/.test(kind) ? 'trail' : kind === 'ArbitraryQuad' ? 'quad' : kind === 'Ray' ? 'ray' : kind === 'Beam' ? 'beam' : 'board', long: e.primitive?.mBeam?.mBirthTilingSize?.constantValue?.[1] || 0, flat: kind === 'ArbitraryTrail',
-      name: e.emitterName, single: !!e.isSingleParticle, rate: value(e.rate, 1, 1), life: value(e.particleLifetime, 1, 1), time: e.lifetime ?? Infinity, wait: e.timeBeforeFirstEmission || 0, linger: typeof e.particleLinger === 'number' ? e.particleLinger : 0,
+      name: e.emitterName, single: !!e.isSingleParticle, rate: value(e.rate, 1, 1), swift: e.rateByVelocityFunction?.constantValue || null /* [a, b]: a × speed + b more of them a second */, life: value(e.particleLifetime, 1, 1), time: e.lifetime ?? Infinity, wait: e.timeBeforeFirstEmission || 0, linger: typeof e.particleLinger === 'number' ? e.particleLinger : 0,
       pos: value(e.EmitterPosition, 3, [0, 0, 0]), off: value(off, 3, [0, 0, 0]), turn: (s.emitRotationAngles || []).map((a, i) => [value(a, 1, 0), (s.emitRotationAxes || [])[i] || [0, 1, 0]]), shape: (s.__type || '').replace('VfxShape', ''), size: s.Size, radius: s.radius || 0, height: s.height || 0,
       vel: value(e.birthVelocity, 3, [0, 0, 0]), drag: value(e.birthDrag, 3, [0, 0, 0]), acc: value(e.worldAcceleration, 3, [0, 0, 0]), hasAcc: !!e.worldAcceleration, orbit: value(e.birthOrbitalVelocity, 3, [0, 0, 0]), hasOrbit: !!e.birthOrbitalVelocity,
       rot: value(e.birthRotation0, 3, [0, 0, 0]), spin: value(e.birthRotationalVelocity0, 3, [0, 0, 0]), rotLife: e.rotation0 ? value(e.rotation0, 3, [0, 0, 0]) : null, bind: value(e.bindWeight, 1, 0), local: e.isLocalOrientation !== 0 && e.isLocalOrientation !== false,

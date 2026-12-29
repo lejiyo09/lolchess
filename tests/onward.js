@@ -1,4 +1,5 @@
 // What an ability still has to give when its target dies goes to the next enemy; Draven's vortex travels there itself; Nunu pushes his ball along and never strikes; no Mana for one second after a cast
+require('./still');
 const { chromium } = require('playwright'), path = require('path'); let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log(c ? '  ✓' : '  ✗', m); };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => window.TL?.state && TL.battle);

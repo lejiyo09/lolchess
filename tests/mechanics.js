@@ -1,5 +1,6 @@
 // Trait / ability mechanics (Captivate, K/DA songs, Ionic Spark, Beach Pop, Pentakill, Nunu's disco ball …) and automatic champion unlocks.
 // Usage: node tests/mechanics.js
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));

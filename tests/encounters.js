@@ -1,4 +1,5 @@
 /* Encounter system test: every Set 19 encounter starts a game correctly and its effect fires at the right time. */
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; const res = [];
@@ -44,8 +45,8 @@ const { chromium } = require('playwright'); const path = require('path');
   ok('Beat Drop: 체력 40 이하가 되면 1회 보상', r.hp <= 40 && r.done === true && r.got > 0, JSON.stringify(r));
   r = await run(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'superstar', combatMode: 'auto' }); const s = TL.state.sim; const id = s.enc.startingChamp; A.nextRound(); for (let k = 0; k < 3; k++) { s.phase = 'planning'; A.fight(); } const copies = [...s.board, ...s.bench.filter(Boolean)].filter(u => u.champ === id).reduce((a, u) => a + (u.star === 2 ? 3 : u.star === 3 ? 9 : 1), 0); return { copies, combats: s.enc.combats }; });
   ok('Superstar: 전투 3회마다 시작 챔피언 복사본', r.combats === 3 && r.copies === 2, JSON.stringify(r));
-  r = await run(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'star-attraction' }); const s = TL.state.sim; const u = s.bench.find(x => x && x.lockedUntil); s.phase = 'planning'; s.level = 9; A.moveUnit(u.id, { zone: 'board', pos: 10 }); const early = s.board.includes(u); s.stage = 4; s.round = 6; A.moveUnit(u.id, { zone: 'board', pos: 10 }); return { cost: TL.data.champ(u.champ).cost, item: u.items.length, early, later: s.board.includes(u) }; });
-  ok('Star Attraction: 5코스트 + 아이템, 4-6 전 배치 불가', r.cost === 5 && r.item === 1 && !r.early && r.later, JSON.stringify(r));
+  r = await run(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'star-attraction' }); const s = TL.state.sim; const u = s.extra.find(x => x.lockedUntil), g0 = s.gold; s.phase = 'planning'; s.level = 9; s.items = ['b-f-sword']; A.moveUnit(u.id, { zone: 'board', pos: 10 }); A.moveUnit(u.id, { zone: 'bench', slot: 4 }); A.sell(u.id); A.equipFromBench(0, u.id); A.render(); const early = s.board.includes(u) || s.bench.includes(u) || !s.extra.includes(u) || s.gold !== g0 || u.items.length !== 1, n = document.querySelector(`#sBench [data-uid="${u.id}"]`), side = !!n && n.getAttribute('draggable') === 'false' && !document.querySelector('.ig-redhex') && s.bots.every(b => b.guest); s.stage = 4; s.round = 6; A.moveUnit(u.id, { zone: 'board', pos: 10 }); return { cost: TL.data.champ(u.champ).cost, item: u.items.length, early, side, later: s.board.includes(u) && !s.extra.length }; });
+  ok('Star Attraction: 대기석이 아닌 전장 옆에 5코스트 + 추천 아이템, 4-6 전에는 배치·판매·장착·끌기 불가', r.cost === 5 && r.item === 1 && !r.early && r.side && r.later, JSON.stringify(r));
   r = await run(() => { const A = TL.views.sim._api; A.newGame({ encounter: 'scouting-party' }); return TL.state.sim.augRerollsMax; });
   ok('Scouting Party: 증강 새로고침 +1', r === 2, 'max=' + r);
   r = await run(() => { const A = TL.views.sim._api; const n = 3000; const c = {}; for (let i = 0; i < n; i++) { A.newGame({}); const e = TL.state.sim.enc.id; c[e] = (c[e] || 0) + 1; } const top = TL.data.encounters()[0]; return { share: c[top.id] / n, odds: top.odds / 100, kinds: Object.keys(c).length }; });

@@ -182,7 +182,7 @@
   }
   async function guestIn(id, m) { clearTimeout(O.match.timer); enter(id); pending = { id, m }; TL.mp.disconnect(true); TL.mp.connect({ mode: 'p2p', create: false, room: m.room, name: O.me.name }); if (!await until(() => !pending, 45000)) { pending = null; O.match = null; TL.mp.disconnect(true); O.err = '게임에 들어가지 못했어요. 순위에는 반영되지 않아요.'; emit(); } }
   let pending = null; TL.mp.on((ev, d) => { if (ev === 'msg' && d.data?.k === 'start' && pending) { const { id, m } = pending; pending = null; setTimeout(() => begun(id, m), 0); } });
-  function begin(id, m) { TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random', ranked: m.mode === 'ranked', botDiff: 'normal', online: true }); TL.state.sim.timerOn = true; begun(id, m); TL.go('sim'); }
+  function begin(id, m) { TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random', ranked: m.mode === 'ranked', botDiff: 'normal', online: true }); begun(id, m); TL.go('sim'); }
   function begun(id, m) {
     const s = TL.state.sim; s.online = { match: id, mode: m.mode, uid: uid() }; O.match = null;
     if (m.mode === 'ranked') { s.rankedSession = { ...(s.rankedSession || { startedAt: new Date().toISOString(), applied: false }), online: true, matchRankIndex: m.level }; if (s.mp?.host) s.bots.forEach(b => { if (!b.mirror) { b.skill = TL.views.ranked._api.skillForRank(m.level); b.rankIndex = m.level; } }); }

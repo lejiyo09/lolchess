@@ -29,7 +29,7 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     await p.evaluate(([mode, port]) => { TL.state.sim = null; TL.state.settings.mpMode = mode; TL.state.settings.mpPeer = { host: '127.0.0.1', port, path: '/', secure: false, config: { iceServers: [] } }; TL.go('sim'); }, [MODE, PORT + 1]); await p.waitForTimeout(150);
     return p;
   };
-  let H, G; const PART = process.env.PART || 'all', NEED = PART === 'scout' ? 1 : 4; // PART=base | scout: half of it each, to run side by side
+  let H, G; const PART = process.env.PART || 'all', NEED = PART === 'scout' || PART === 'quit' ? 1 : 4; // PART=base | scout | quit: a third of it each, to run side by side
   try {
     H = await open(); G = await open();
     console.log('mode:', MODE);
@@ -61,7 +61,7 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
       const s = TL.state.sim, A = TL.views.sim._api; if (!s) return 'none';
       if (s.phase === 'over') return 'over';
       if (s.choices && s.choices.length) { const c = s.choices[0]; document.querySelector(`[data-pickc="${c.options[0]}"]`)?.click(); return 'choice'; }
-      if (s.phase === 'encounter') { document.querySelector('#sEncGo').click(); return 'enc'; }
+      if (s.phase === 'encounter') { TL.views.sim._api.timeUp(); return 'enc'; }
       if (s.phase === 'carousel') { A.pickCarousel(s.carousel.findIndex(o => !o.takenBy)); return 'car'; }
       if (s.phase === 'augment') { if (!s.augOffer.length) A.genAugOffer(); A.pickAug(s.augOffer[0], 'test'); return 'aug'; }
       if (s.phase === 'combat') { A.finishBattle(); return 'fin'; }
@@ -112,7 +112,7 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     const replayMismatch = await G.evaluate(() => TL.state.sim.log.some(l => /호스트 계산과 달라/.test(l.t)));
     ok(!replayMismatch, 'guest replays every battle identically to the host (seeded)');
 
-    if (PART !== 'base') {
+    if (PART === 'all' || PART === 'scout') {
     /* ---- scouting: what the others do is there at once ---- */
     const until = (p, f, arg, ms = 12000) => p.waitForFunction(f, arg, { timeout: ms, polling: 60 }).then(() => true, () => false);
     const calm = p => until(p, () => TL.state.sim.phase === 'planning' && TL.engine.roundType(TL.state.sim.stage, TL.state.sim.round) !== 'carousel' && !document.querySelector('.choose'), null, 60000);
@@ -160,7 +160,7 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
       ok(step, 'who is out keeps up with the rounds of the lobby'); ok(seenIt, 'and can watch the fights'); ok(await H.evaluate(seat => !TL.state.sim.bots.find(b => b.seat === seat).alive, seats.g), 'the host has them out');
     }
     }
-    if (PART !== 'scout') {
+    if (PART === 'all' || PART === 'base') {
     // dropped data channel mid-game → guest rejoins the same seat, no fallback to local AI
     const pv0 = await pvps(G), seat0 = await G.evaluate(() => TL.state.sim.mp.seat);
     await G.evaluate(() => TL.mp._drop());
@@ -172,9 +172,18 @@ let srv, sig; const MODE = process.env.MODE || 'p2p';
     while (guard++ < 800) { await H.evaluate(stepMP); await G.evaluate(stepMP); await H.waitForTimeout(150); if ((await pvps(G)) > pv0) break; }
     ok((await pvps(G)) > pv0 && !(await G.evaluate(() => TL.state.sim.log.some(l => /호스트 계산과 달라/.test(l.t)))), 'game keeps going in sync after the rejoin');
 
-    // host leaves → guest continues locally with AI
+    }
+    if (PART === 'all' || PART === 'quit') {
+    // host gives up in the middle of a fight: out with no Health on both screens, and the clock goes on
+    guard = 0; while (guard++ < 400) { await H.evaluate(stepMP); await G.evaluate(stepMP); if (await H.evaluate(() => TL.state.sim.phase === 'combat' && TL.state.sim.pendingBattle.kind === 'pvp')) break; await H.waitForTimeout(100); }
+    await H.evaluate(() => TL.views.sim._api.surrenderNow()); await G.waitForTimeout(500); const seatOf = (p, seat) => p.evaluate(q => { const b = TL.state.sim.bots.find(b => b.seat === q); return [b.hp, b.alive]; }, seat);
+    ok(await H.evaluate(() => TL.state.sim.phase === 'over' && TL.state.sim.hp === 0) && (await seatOf(G, hs.seat)).join() === '0,false', 'the host gives up during a fight: 0 Health for the other one, too');
+    const pv1 = await pvps(G); guard = 0; while (guard++ < 400 && (await pvps(G)) < pv1 + 2) { if (await G.evaluate(stepMP) === 'over') break; await G.waitForTimeout(100); }
+    ok(((await pvps(G)) >= pv1 + 2 || await G.evaluate(() => TL.state.sim.phase === 'over')) && !(await G.evaluate(() => TL.state.sim.mp.ended)) && (await seatOf(G, hs.seat)).join() === '0,false', 'the lobby plays on by its clock');
+    // host leaves → guest continues locally with AI, by the same clock: nothing to press
     await H.close();
     await G.waitForFunction(() => TL.state.sim.mp.ended, null, { timeout: 30000 });
+    if (await G.evaluate(() => TL.state.sim.phase !== 'over')) { const r1 = await G.evaluate(() => TL.state.sim.stage + '-' + TL.state.sim.round); let on = false; for (let i = 0; i < 300 && !on; i++) { await G.waitForTimeout(100); on = await G.evaluate(r => TL.state.sim.stage + '-' + TL.state.sim.round !== r || TL.state.sim.phase === 'over', r1); } ok(on && !(await G.evaluate(() => document.querySelector('#sFight,#sBattleDone'))), 'rounds go on by the clock, no button'); }
     ok(await G.evaluate(() => TL.state.sim.bots.every(b => !b.mirror) && TL.state.sim.phase !== 'mpwait'), 'host left → guest converts mirrors to AI and keeps playing');
     let g2 = 0; while (g2++ < 80) { const c = await G.evaluate(stepFn); if (c === 'over' || (await pvps(G)) >= gp + 2) break; }
     ok((await pvps(G)) >= gp + 2 || (await G.evaluate(() => TL.state.sim.phase)) === 'over', 'local play continues after fallback');

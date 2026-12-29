@@ -51,7 +51,7 @@
     },
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
-      let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = []; const sized = {}; // how big everybody is by now
+      let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [], held = false; const sized = {}; // how big everybody is by now
       const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: sized[u.id] = growth(u.champ, u), line: u.alone ? 0x7a1cff : null /* Amumu, Emo: a violet line round him as long as he fights alone (Riot's video nnTuD221moQ) */, form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
       const fin = res?.frames?.slice(0, 4).flatMap(f => f.e || []).find(e => e[0] === 'v' && e[1] === 'finale'); if (fin) units.forEach(u => { if ([fin[2], fin[3].w, fin[3].l, fin[3].j].includes(u.id)) u.rare = true; }); // the finale's own clips
       const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
@@ -112,8 +112,9 @@
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
           still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, bias: u.bias, grow: u.grow, x, z, at: u.at, node: u.node, ...(u.beast ? { face: u.face, pose: u.pose, poses: BEAST, enter: u.enter, line: u.line, rare: true } : {}) }; }).filter(Boolean);
-          if (stage) stage.statics(still); else if (still.length && enabled() && !opening) open();
+          if (stage) stage.statics(still); else if (still.length && enabled() && !opening && !held) open();
         },
+        hold(on) { held = on; if (!on && still.length && enabled() && !stage && !opening) open(); }, // another view has the drawing surface for a moment
         put(id, p) { stage?.put('s:' + id, p && { ...p, x: view.spotAt(p.at)[0], z: view.spotAt(p.at)[1] }); }, // p: { at: [x, z], y, run, angle }; null lets go
         star(id, ms) { stage ? stage.star('s:' + id, ms) : stars.set('s:' + id, performance.now() + ms); }, // reached three stars
         tint(id, ms, colour) { stage?.tint('s:' + id, ms, colour); }, // a trait has just turned on

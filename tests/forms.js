@@ -1,4 +1,5 @@
 // Champions that change form: Sona's bands (Producer) and Seraphine's stages (Indie). Usage: node tests/forms.js [screenshot dir]; the 3D part needs the internet.
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   let fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fail++; };
@@ -9,7 +10,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const shot = n => shots && p.screenshot({ path: `${shots}/${n}.png` });
   try {
     await new Promise(r => srv.listen(0, r)); await p.goto(`http://localhost:${srv.address().port}/index.html`); await p.waitForTimeout(300);
-    await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
+    await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart');
     const set = (board, bench, more = {}) => p.evaluate(([board, bench, more]) => { const s = TL.state.sim; Object.assign(s, { phase: 'planning', stage: 5, round: 3, level: 10, gold: 200, hp: 90, choices: [], bandPick: null }, more); s.shop = s.shop.map(() => null);
       s.board = board.map((u, i) => ({ id: 'b' + i, star: 1, items: [], ...u })); s.bench = s.bench.map((_, i) => bench[i] ? { id: 'h' + i, star: 1, items: [], ...bench[i] } : null); TL.save(); TL.views.sim.render(); }, [board, bench, more]);
     const st = fn => p.evaluate(fn);

@@ -1,12 +1,13 @@
 // Rules around items: Gu Feng scrolls, Lucky Item Chests, Emblems of a trait one already has, three-star champions in the shop, the star-up scene.
 // Usage: node tests/items_rules.js
+require('./still');
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); let bad = 0;
   const ok = (n, c, i = '') => { if (!c) bad++; console.log((c ? 'PASS  ' : 'FAIL  ') + n + (i ? '  — ' + i : '')); };
   await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForTimeout(400);
   const fresh = async () => {
-    await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(150); await p.uncheck('#ngTimer'); await p.click('#ngStart'); await p.waitForTimeout(150);
+    await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(150); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart'); await p.waitForTimeout(150);
     await p.evaluate(() => { const s = TL.state.sim; Object.assign(s, { stage: 4, round: 2, phase: 'planning', level: 9, gold: 80, objs: [], items: [], choices: [], board: [], bench: Array(9).fill(null) }); TL.views.sim.render(); });
   };
   const sim = (f, a) => p.evaluate(f, a), set = async (f, a) => { const r = await p.evaluate(f, a); await p.waitForTimeout(80); return r; };
@@ -26,6 +27,12 @@ const { chromium } = require('playwright'), path = require('path');
     const s = TL.state.sim, A = TL.views.sim._api, E = [{ champ: 'nasus', star: 1, items: [], pos: 3 }]; s.hp = 60; s.level = 8; s.xp = 0; s.items = [TL.SCROLL.beast]; A.equipFromBench(0, s.board[0].id); const xp = s.xp;
     const on = TL.battle.run(A.battleBoard(s.board), E, {}), off = TL.battle.run(A.battleBoard(s.board).map(u => ({ ...u, items: [] })), E, {}); return { xp, worn: s.board[0].items.join(), ad: [on.units[0].ad, off.units[0].ad].map(Math.round), beast: !!s.trk.beast };
   });
+  // level 10 goes on to 11: the bar counts to 999 and the button buys; without the scroll it is the highest
+  const eleven = await sim(() => {
+    const s = TL.state.sim, A = TL.views.sim._api, look = () => [document.querySelector('.hs-lv').textContent, document.querySelector('#sXp').disabled], out = {}; s.phase = 'planning'; s.trk.beast = null; s.hp = 60; s.level = 10; s.xp = 0; s.gold = 20; s.board = [{ id: 'z1', champ: 'xayah', star: 1, items: [], pos: 3 }]; s.items = [TL.SCROLL.beast]; A.render(); out.off = look();
+    A.equipFromBench(0, 'z1'); A.render(); out.on = look(); s.xp = 996; A.render(); document.querySelector('#sXp').click(); out.at = [s.level, s.gold]; A.render(); out.end = [...look(), document.querySelectorAll('.hs-odds span').length, TL.engine.oddsRow(11)]; return out;
+  });
+  ok('야수: 10레벨에서 경험치 구매로 11레벨이 열린다', eleven.off[1] && eleven.off[0] === '10레벨최대' && !eleven.on[1] && eleven.on[0] === '10레벨12/999' && eleven.at.join() === '11,16' && eleven.end[1], JSON.stringify(eleven));
   ok('야수: 장착 즉시 체력 20%만큼 XP, 능력치 적용', beast.xp === 12 && beast.beast && beast.ad[0] > beast.ad[1], JSON.stringify(beast));
   const fin = await sim(() => {
     const E = ['nasus', 'garen', 'ashe'].map((champ, i) => ({ id: 'e' + i, champ, star: 3, items: [], pos: 2 + i })), P = no => ['wukong', 'xayah', 'janna', 'lee-sin'].filter(c => c !== no).map((champ, i) => ({ id: 'p' + i, champ, star: 1, items: champ === 'xayah' ? [TL.SCROLL.beast] : [], pos: i * 2 }));

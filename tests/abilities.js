@@ -1,4 +1,5 @@
 // Abilities follow the official text: shapes, order, timing and side effects. Usage: node tests/abilities.js
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));

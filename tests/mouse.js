@@ -1,10 +1,11 @@
 // The mouse as in the original: left drags, right looks at a champion or walks. The player's name in the game. Usage: node tests/mouse.js
+require('./still');
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); let bad = 0;
   const ok = (n, c, i) => { if (!c) bad++; console.log((c ? 'PASS  ' : 'FAIL  ') + n + (c ? '' : '  — ' + JSON.stringify(i))); }, S = (f, a) => p.evaluate(f, a);
   await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForTimeout(400);
-  await S(() => { Object.assign(TL.state.settings, { battle3d: false, mpName: '바꾼닉' }); TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(150); await p.uncheck('#ngTimer'); await p.click('#ngStart'); await p.waitForTimeout(150);
+  await S(() => { Object.assign(TL.state.settings, { battle3d: false, mpName: '바꾼닉' }); TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(150); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart'); await p.waitForTimeout(150);
   await S(() => { const s = TL.state.sim; Object.assign(s, { stage: 3, round: 2, phase: 'planning', level: 6, gold: 20, items: [], choices: [], objs: [], orbs: [], board: [{ id: 'A', champ: 'garen', star: 2, items: [], pos: 3 }, { id: 'B', champ: 'jinx', star: 2, items: [], pos: 24 }], bench: [{ id: 'C', champ: 'lux', star: 1, items: [] }, ...Array(8).fill(null)] }); s.bots.forEach(b => { b.level = 6; b.gold = 50; TL.views.sim._api.botTurn(b); }); TL.views.sim.render(); });
   const mid = (q, k = .5) => S(([q, k]) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * k]; }, [q, k]), open = () => S(() => document.querySelector('#sSel .uc') ? 1 : 0), to = () => S(() => (TL.ingame.TAC.me.to || TL.ingame.TAC.me.at).join());
   const click = async (q, button = 'left', k) => { await p.mouse.click(...await mid(q, k), { button }); await p.waitForTimeout(120); };

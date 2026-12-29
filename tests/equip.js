@@ -1,4 +1,5 @@
 // Real mouse: a shop card lifted out of the shop is bought, items and consumables are dragged onto champions at any time, and how fast the tactician walks.
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m); } else { fail++; console.log('  ✗', m); } };
 (async () => {
@@ -6,7 +7,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  �
   await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForTimeout(500);
   const setup = o => S(o => {
     TL.go('sim'); TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', scenario: { stage: 2, round: 2, hp: 90, gold: 50, level: 5, xp: 0, streak: 0 } }); const s = TL.state.sim, C = TL.data.champs().filter(c => c.cost === 1 && !c.unlock && !c.formOf);
-    Object.assign(s, { timerOn: false, choices: [], orbs: [], cons: { remover: 2 }, items: ['b-f-sword', 'chain-vest'], phase: 'planning', board: [{ id: 'A', champ: C[0].id, star: 2, items: ['needlessly-large-rod'], pos: 10 }, { id: 'B', champ: C[1].id, star: 1, items: [], pos: 12 }], bench: Array(9).fill(null), shop: C.slice(3, 8).map(c => c.id) });
+    Object.assign(s, { choices: [], orbs: [], cons: { remover: 2 }, items: ['b-f-sword', 'chain-vest'], phase: 'planning', board: [{ id: 'A', champ: C[0].id, star: 2, items: ['needlessly-large-rod'], pos: 10 }, { id: 'B', champ: C[1].id, star: 1, items: [], pos: 12 }], bench: Array(9).fill(null), shop: C.slice(3, 8).map(c => c.id) });
     s.bench[4] = { id: 'N', champ: C[2].id, star: 1, items: [] }; Object.assign(s, o || {}); TL.views.sim.render();
   }, o);
   const mid = (sel, fy = .5) => S(([sel, fy]) => { const r = document.querySelector(sel)?.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height * fy]; }, [sel, fy]);

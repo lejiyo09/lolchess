@@ -37,15 +37,28 @@
       props: { hype: [2905, 1600], table: [1150, 1380], fans: [800, 1930] },
     },
     cafe: { name: '토끼 사탕 비스트로', en: 'Le Bunny Bonbon Bistro', riot: 125 }, court: { name: '천상의 궁정', en: "Heaven's Celestial Court", riot: 119 }, classroom: { name: 'Everything Goes On', en: 'Everything Goes On', riot: 78 },
+    // the ten without an opening film: the client's own render of each board, its margins from footage
+    blackhole: { name: '블랙홀 결투장', en: 'Black Hole Arena', riot: 17 }, library: { name: '마법 물품 보관소', en: 'Enchanted Archives', riot: 1000 }, kanmei: { name: '칸메이 결투장', en: 'Kanmei Arena', riot: 29 }, bridge: { name: '진보의 다리', en: 'Bridge of Progress', riot: 1004 }, toxi: { name: '독의 전당', en: 'The Toxitorium', riot: 59 }, club2: { name: '클럽 2 결투장', en: 'Club 2 Arena', riot: 36 }, streets: { name: '사이버 시티의 거리', en: 'Cyber City Streets', riot: 1008 }, heights: { name: '사이버 시티 최상층', en: 'Cyber City Heights', riot: 1010 }, earth: { name: '땅의 꿈', en: 'Dreams of Earth', riot: 123 }, saloon: { name: '하이 눈 라운지', en: 'High Noon Saloon', riot: 47 },
   };
   Object.assign(ARENAS.default, { name: '기본 결투장', en: 'Default Arena', riot: 1 });
-  /* The gold of the three: the client's own models (tft_goldmine skins 66/67, 60/61, 35/36) with their idle effects, drawn from the game's camera; [own side, the opponent's] */
+  /* The gold of the others: the client's own models (tft_goldmine skins 66/67, 60/61, 35/36; 3, 68, 9, 76, 27, 12, 86/87, 90/91, 62, 18) with their idle effects, drawn from the game's camera; [own side, the opponent's] */
   const PILES = {
     cafe: [[[366, 490.5], [381.5, 424.5], [396, 363.5], [410, 304], [423.5, 249.5]], [[1351, 210], [1362.5, 263], [1374, 318.5], [1387.5, 379], [1401.5, 444.5]]],
     court: [[[365, 463.5], [380.5, 405.5], [395, 349.5], [409, 297], [422.5, 247.5]], [[1318, 231], [1329.5, 280], [1341, 331.5], [1353.5, 386], [1366.5, 443.5]]],
+    blackhole: [[[306, 476], [323, 410], [341, 350], [357, 292], [373, 237]], [[1348, 204], [1358, 254], [1370, 308], [1382, 362], [1398, 422]]],
+    library: [[[358, 454], [371, 392], [384, 334], [398, 278], [411, 228]], [[1316, 227], [1326, 276], [1339, 327], [1351, 383], [1362, 445]]],
+    kanmei: [[[334, 452], [352, 398], [367, 344], [382, 290], [397, 240]], [[1294, 238], [1303, 290], [1315, 344], [1329, 400], [1340, 459]]],
+    bridge: [[[368, 484], [386, 420], [402, 354], [418, 291], [432, 232]], [[1352, 223], [1363, 275], [1374, 332], [1387, 395], [1400, 460]]],
+    toxi: [[[366, 472], [387, 410], [401, 350], [417, 292], [428, 240]], [[1301, 213], [1314, 272], [1326, 322], [1338, 380], [1349, 443]]],
+    club2: [[[352, 342], [369, 281], [385, 223], [399, 169], [413, 117]], [[1242, 185], [1254, 235], [1269, 293], [1280, 355], [1298, 415]]],
+    streets: [[[360, 478], [374, 422], [388, 368], [402, 320], [414, 272]], [[1334, 188], [1346, 232], [1353, 277], [1365, 326], [1371, 375]]],
+    heights: [[[336, 512], [354, 446], [372, 384], [388, 324], [402, 270]], [[1324, 204], [1334, 254], [1344, 307], [1359, 364], [1372, 423]]],
+    earth: [[[316, 464], [350, 406], [374, 340], [390, 280], [406, 230]], [[1334, 188], [1348, 248], [1358, 309], [1376, 378], [1389, 455]]],
+    saloon: [[[339, 478], [357, 417], [373, 354], [388, 293], [402, 236]], [[1323, 189], [1332, 239], [1340, 286], [1349, 336], [1364, 389]]],
     classroom: [[[356, 468.5], [371.5, 403.5], [386, 341.5], [400, 283], [413.5, 227.5]], [[1322, 160], [1333.5, 211], [1345, 264.5], [1357.5, 321], [1370.5, 380.5]]],
   };
-  Object.keys(PILES).forEach(id => Object.assign(ARENAS[id], { flat: `assets/arenas/${id}.webp`, night: `assets/arenas/${id}-night.webp`, portal: ARENAS.default.portal, props: ARENAS.default.props, gold: { sheet: `assets/arenas/${id}-gold.webp`, w: 120, h: 120, mine: PILES[id][0], theirs: PILES[id][1] } }));
+  const NIGHT = new Set(['cafe', 'court', 'classroom']); // only these change at level 7
+  Object.keys(PILES).forEach(id => Object.assign(ARENAS[id], { flat: `assets/arenas/${id}.webp`, night: `assets/arenas/${id}${NIGHT.has(id) ? '-night' : ''}.webp`, portal: ARENAS.default.portal, props: ARENAS.default.props, gold: { sheet: `assets/arenas/${id}-gold.webp`, w: id === 'club2' ? 240 : 120, h: id === 'club2' ? 240 : 120, mine: PILES[id][0], theirs: PILES[id][1] } }));
   ARENAS.cafe.film = 'cafe2'; // (a film shows only where something moves, <film>-live.webp; all the rest is the sharper picture) the maids walk about, the fountain runs; at night macarons and cups float
   /* A field's look: the arena's id, with ":n" once its owner has reached level 7 */
   const LOOK = look => { const [id, n] = String(look || 'default').split(':'), A = ARENAS[id] || ARENAS.default; return { A, id: ARENAS[id] ? id : 'default', src: A.flat && (n ? A.night : A.flat), film: A.film && A.film + (n ? '-night' : '') }; };
@@ -91,6 +104,7 @@
   const SEATS = {
     default: [[1195, 187.8, 1103], [2815, -189.9, 2900]], cafe: [[1196, 193.9, 1124], [2870, -195.3, 2974]],
     court: [[1202, 187.7, 1103], [2806, -188.7, 2884]], classroom: [[1186, 191.1, 1093], [2818, -191.9, 2927]],
+    library: [[1195, 187.8, 1103], [2808, -188, 2835]], heights: [[1200, 186.7, 1075], [2801, -186.4, 2779]], bridge: [[1198, 187.2, 1087], [2798, -188.5, 2831]], toxi: [[1197, 187.3, 1091], [2808, -188.3, 2843]], streets: [[1196, 187.6, 1099], [2811, -188.9, 2866]], earth: [[1195, 187.8, 1103], [2801, -189.7, 2892]],
   };
   const benchOf = id => (i, away) => { const [x, d, z] = (SEATS[id] || SEATS.default)[away ? 1 : 0]; return [x + i * d, z]; };
   const goldXZ = (i, away) => away ? [2916, 2462 - i * 160] : [1104, 1615 + i * 160];
@@ -156,8 +170,8 @@
     return put(out);
   }
 
-  function view(near, cam = GAME, skin = mine()) {
-    const crop = near ? NEAR : WIDE, at = (x, y, z) => { const p = project(cam, x, y, z); return { x: p.x - crop.x, y: p.y - crop.y, scale: p.scale }; };
+  function view(near, cam = GAME, skin = mine(), crop = near ? NEAR : WIDE) {
+    const at = (x, y, z) => { const p = project(cam, x, y, z); return { x: p.x - crop.x, y: p.y - crop.y, scale: p.scale }; };
     const pc = (v, of) => (v / of * 100).toFixed(3) + '%';
     return {
       near, crop, camera: cam, unit: HEX, at, arena: LOOK(skin).A, look: skin,
@@ -173,6 +187,7 @@
       spotOn(x, y) { return this.spotAt([MID + (x - 3.25) * HEX, MID + (3.5 - y / 0.8660254) * ROW]); }, // a place of the fight's own plane (1 = one hex)
       spotAt: ([x, z]) => [(x - MID) / HEX, (MID - z) / HEX],
       spotBox(x, z) { return Object.fromEntries(this.box([x * HEX + MID, MID - z * HEX]).split(';').map(l => l.split(':'))); }, // the same place back to a box on the page
+      aside: away => away ? [2900, 2670] : [1100, 1330], // beside the board, for the champion of Star Attraction
       centre, bench: (i, away) => benchOf(LOOK(skin).id)(i, away), gold: goldXZ,
       // Height of a point h hex widths above a hex, in % of that hex's box (0 = top edge)
       head(r, c, h) { return this.headAt(centre(r, c), h); },
@@ -217,11 +232,23 @@
     const v = live.v; if (!v.src || !at.isConnected) return; if (v.parentNode !== at) { v.style.left = -at.crop.x + 'px'; v.style.top = -at.crop.y + 'px'; at.append(v); } if (v.paused) v.play().catch(() => {});
   }; setInterval(moving, 400);
   /* The opening of an arena, seen once when its owner first comes home; the last part of the film lies exactly over the board and gives way to it */
-  const OPEN = { cafe: [5.3, 1.3], classroom: [4.25, .75], court: [5.35, .75] };
-  async function intro(field, crop) { // resolves to the seconds until the board is seen, or 0
-    const id = mine(), o = OPEN[id], F = field?.querySelector('.ar-floor'); if (!o || !F || still()) return 0; const src = await Promise.race([TL.clip('intro-' + id), new Promise(ok => setTimeout(ok, 1500, null))]); if (!src || !field.isConnected) return 0;
-    const v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, src, className: 'ar-intro' }); const host = field.closest('.ig') || field, lay = () => { if (!v.isConnected) return; const n = field.querySelector('.ar-floor') || F; v.style.transform = `${n.style.transform} translate(${-crop.x}px,${-crop.y}px)`; requestAnimationFrame(lay); }; field.append(v); host.classList.add('opening'); lay(); const end = () => { v.remove(); host.classList.remove('opening'); }; v.onended = v.onerror = end;
-    v.ontimeupdate = () => { if (v.currentTime >= o[0] && !v.out) { v.out = true; host.classList.remove('opening'); v.style.transition = `opacity ${o[1]}s linear`; v.style.opacity = 0; setTimeout(end, o[1] * 1000 + 100); } }; try { await v.play(); } catch (e) { end(); return 0; } setTimeout(end, 12000); return o[0];
+  const OPEN = { cafe: [5.3, 1.3], classroom: [4.25, .75], court: [5.35, .75] }, reel = id => (id === 'classroom' ? 'intro-classroom-2' : 'intro-' + id);
+  /* Everything Goes On: the player's own tactician falls through the sky head first inside the meteor, crashes into the class room and gets up out of the fire (the user's film of the arena,
+     0-6 s and 195-222 s). Read off it: [film second, x, y of its middle on 1920×1080, turned by degrees, how far it glows]; from `down` on the board is to be seen, at `up` it gets up */
+  const METEOR = { path: [[0, 790, 220, 172, 0], [.5, 810, 250, 166, 0], [1, 826, 220, 150, .1], [1.5, 852, 178, 118, .25], [2, 890, 222, 122, .5], [2.27, 964, 332, 130, .9], [2.47, 1090, 450, 132, 1]], down: 2.97, up: 3.66 };
+  function plunge(host, v, home) { home?.hold(true);
+    const B = 560, d = document.createElement('div'); d.className = 'ar-field ar-dive'; host.append(d); const V = { ...view(false, STAGE, 'default', { x: 960 - B / 2, y: 540 - B / 2, w: B, h: B }), airy: true }, T = TL.tactician, tac = T.mine(), d3 = TL.battle3d.attach(d, V, null, {}, null);
+    d3.statics([{ id: 'dive', tactician: true, tac, star: 1, side: 'E', at: V.ground(B / 2, B / 2 + 46) }]); let fell = false;
+    const step = () => {
+      if (!v.isConnected || v.currentTime > METEOR.path[METEOR.path.length - 1][0]) { d3.stop(); d.remove(); home?.hold(false); return; } requestAnimationFrame(step); const t = v.currentTime, P = METEOR.path, i = Math.max(1, P.findIndex(p => p[0] >= t)), a = P[i - 1], b = P[i], u = (t - a[0]) / (b[0] - a[0]), [x, y, r, g] = [1, 2, 3, 4].map(k => a[k] + (b[k] - a[k]) * u);
+      if (!fell && d.classList.contains('has3d')) { fell = true; d3.act('dive', T.who(tac).leap, { fit: 2.4 }); } d3.put('dive', { at: V.ground(B / 2, B / 2 + 46), angle: -.5 + t * .9 });
+      d.style.transform = `translate(${x - B / 2}px,${y - B / 2}px) rotate(${r}deg) scale(1.35)`; d.style.filter = g > .02 ? `sepia(${g.toFixed(2)}) saturate(${(1 + g * 3).toFixed(2)}) brightness(${(1 + g * .9).toFixed(2)})` : ''; d.style.opacity = Math.min(1, t * 6, (P[P.length - 1][0] - t) * 7).toFixed(2);
+    }; step();
   }
-  TL.arena = { films: all => (all ? Object.keys(ARENAS) : [mine()]).flatMap(id => [...(ARENAS[id]?.film ? [ARENAS[id].film, ARENAS[id].film + '-night'] : []), ...(OPEN[id] ? ['intro-' + id] : [])]), intro, warm: () => { if (OPEN[mine()] && !still()) TL.clip('intro-' + mine()); }, OPEN, ARENAS, art, /* the textures the arenas load */ get worn() { return mine(); }, wear(id) { if (ARENAS[id]) { TL.state.settings.arena = id; TL.save(); } }, deal, /* every arena's own pictures: any player of the lobby may have brought it */ pics: () => Object.values(ARENAS).flatMap(A => (A.flat ? [A.flat, A.night, A.gold.sheet, ...(A.film ? [`assets/arenas/${A.film}-live.webp`, `assets/arenas/${A.film}-night-live.webp`] : [])] : [])), wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE, 'default') };
+  async function intro(field, crop, home) { // resolves to the seconds until the board is seen, or 0
+    const id = mine(), o = OPEN[id], F = field?.querySelector('.ar-floor'); if (!o || !F || still()) return 0; const src = await Promise.race([TL.clip(reel(id)), new Promise(ok => setTimeout(ok, 2500, null))]); if (!src || !field.isConnected) return 0;
+    const v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, src, className: 'ar-intro' }); const host = field.closest('.ig') || field, lay = () => { if (!v.isConnected) return; const n = field.querySelector('.ar-floor') || F; v.style.transform = `${n.style.transform} translate(${-crop.x}px,${-crop.y}px)`; sky && (sky.style.transform = v.style.transform); requestAnimationFrame(lay); }, sky = id === 'classroom' ? document.createElement('div') : null; if (sky) { sky.className = 'ar-intro ar-sky'; F.after(v, sky); } else field.append(v); host.classList.add('opening'); lay(); const end = () => { v.remove(); sky?.remove(); host.classList.remove('opening'); }; v.onended = v.onerror = end;
+    v.ontimeupdate = () => { if (sky && v.currentTime >= METEOR.down && v.style.zIndex !== 'auto') { v.style.zIndex = 'auto'; host.classList.remove('opening'); } if (v.currentTime >= o[0] && !v.out) { v.out = true; host.classList.remove('opening'); v.style.transition = `opacity ${o[1]}s linear`; v.style.opacity = 0; setTimeout(end, o[1] * 1000 + 100); } }; try { await v.play(); } catch (e) { end(); return 0; } if (sky) plunge(sky, v, home); setTimeout(end, 12000); return o[0];
+  }
+  TL.arena = { matrix, films: all => (all ? Object.keys(ARENAS) : [mine()]).flatMap(id => [...(ARENAS[id]?.film ? [ARENAS[id].film, ARENAS[id].film + '-night'] : []), ...(OPEN[id] ? [reel(id)] : [])]), intro, meteor: () => (mine() === 'classroom' ? METEOR : null), warm: () => { if (OPEN[mine()] && !still()) TL.clip(reel(mine())); }, OPEN, ARENAS, art, /* the textures the arenas load */ get worn() { return mine(); }, wear(id) { if (ARENAS[id]) { TL.state.settings.arena = id; TL.save(); TL.arena.warm(); } }, deal, /* every arena's own pictures: any player of the lobby may have brought it */ pics: () => Object.values(ARENAS).flatMap(A => (A.flat ? [...new Set([A.flat, A.night]), A.gold.sheet, ...(A.film ? [`assets/arenas/${A.film}-live.webp`, `assets/arenas/${A.film}-night-live.webp`] : [])] : [])), wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE, 'default') };
 })(window.TL);

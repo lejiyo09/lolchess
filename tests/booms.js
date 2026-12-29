@@ -1,5 +1,6 @@
 // The booms of the prestige tacticians (assets/boomfx, tools/model-viewer/boom.js): each opens, strikes once, takes exactly the damage and leaves nothing behind; without the client's pictures the usual boom plays.
 // The pictures come from the net: here every one is a white dot. Also the benches: nine places in a row for each arena, following the arena that is shown
+require('./still');
 const { chromium } = require('playwright'), path = require('path'), http = require('http'), fs = require('fs'); let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log(c ? '  ✓' : '  ✗', m); };
 const DOT = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64');
 (async () => {
@@ -20,6 +21,6 @@ const DOT = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   for (const id of all) ok(got[id].kind === (['38003', '45003'].includes(id) ? 2 : 1) && got[id].last === 1 && got[id].n === 3 && got[id].time < 9 && got[id].clean, id + ' ' + JSON.stringify(got[id]));
   const o = Object.values(none)[0]; ok(o.kind === 0 && o.last === 1 && o.n === 3 && o.time < 4, 'without the pictures the usual boom: ' + JSON.stringify(o));
   const seats = await z.evaluate(() => { const V = TL.arena.view(false, undefined, 'cafe'), at = () => [0, 8].flatMap(i => [V.bench(i), V.bench(i, true)]).join(), a = at(), f = document.createElement('div'); document.body.append(f); V.dress ? V.dress('court') : 0; return { a, b: at(), dress: !!V.dress, row: Object.keys(TL.arena.ARENAS).map(id => { const W = TL.arena.view(false, undefined, id); return [id, ...[false, true].map(w => Math.abs(W.bench(8, w)[0] - W.bench(0, w)[0]))]; }) }; });
-  ok(seats.row.length === 4 && seats.row.every(r => r[1] > 1450 && r[1] < 1600 && r[2] > 1450 && r[2] < 1600), 'nine places within the row of every arena: ' + JSON.stringify(seats.row)); if (seats.dress) ok(seats.a !== seats.b, 'the places go with the arena that is shown');
+  ok(seats.row.length === 14 && seats.row.every(r => r[1] > 1450 && r[1] < 1600 && r[2] > 1450 && r[2] < 1600), 'nine places within the row of every arena: ' + JSON.stringify(seats.row)); if (seats.dress) ok(seats.a !== seats.b, 'the places go with the arena that is shown');
   ok(!errs.length, 'no JS errors ' + errs.slice(0, 2)); await b.close(); srv.close(); console.log(fail ? fail + ' failed' : 'ALL PASS'); process.exit(fail ? 1 : 0);
 })();

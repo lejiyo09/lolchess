@@ -1,10 +1,11 @@
 // Augments with rules of their own (js/aug-rules.js): the player and the AI opponents. Usage: node tests/augment_rules.js
+require('./still');
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); let bad = 0;
   const ok = (n, c, i) => { if (!c) bad++; console.log((c ? 'PASS  ' : 'FAIL  ') + n + (i == null || c ? '' : '  — ' + (typeof i === 'string' ? i : JSON.stringify(i)))); };
   await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForTimeout(400);
-  await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(150); await p.uncheck('#ngTimer'); await p.click('#ngStart'); await p.waitForTimeout(150);
+  await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(150); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart'); await p.waitForTimeout(150);
   await p.evaluate(() => {
     const A = TL.views.sim._api; { const s = TL.state.sim; Object.assign(s, { stage: 3, round: 2, phase: 'planning', level: 7 }); s.bots.forEach(b => { b.level = 7; b.gold = 60; A.botTurn(b); }); s.enc = { ...s.enc, id: 'x' }; } const base = JSON.stringify(TL.state.sim);
     window.mk = (id, o = {}) => { // a game in which the player has just taken this augment

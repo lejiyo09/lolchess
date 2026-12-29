@@ -110,7 +110,7 @@
   }
   const W = { client: true, leave() { L.d3?.stop(); L.d3 = L.field = null; L.key = ''; closeSheet(); } };
   W.render = () => {
-    const o = O(), p = o.party, mode = modeNow(), rk = rankNow(), t = o.ticket, boss = TL.online.boss(), uid = TL.online.uid(), over = p && p.uids.length > TL.online.LIMIT[mode];
+    TL.arena.warm(); const o = O(), p = o.party, mode = modeNow(), rk = rankNow(), t = o.ticket, boss = TL.online.boss(), uid = TL.online.uid(), over = p && p.uids.length > TL.online.LIMIT[mode];
     const crew = p ? [p.leader, ...p.uids.filter(u => u !== p.leader)].map(u => ({ uid: u, name: p.people[u]?.name || '?', tac: u === uid ? TL.tactician.mine() : p.people[u]?.tac })) : [{ uid, name: me().name, tac: TL.tactician.mine() }], mine = p && crew.findIndex(c => c.uid === uid) || 0, seats = p ? SEATS.slice(0, TL.online.LIMIT[mode] - 1) : [];
     const plate = (c, i) => `<span class="lb-nm ${c.uid === uid ? 'me' : ''}"><img src="${pic(c.tac)}" alt=""><b>${esc(c.name)}${p && c.uid === p.leader ? icon('t_crown_icon') : ''}</b></span>`;
     const el = screen('lobby', `<div class="lb-bg"></div><div class="lb-map">
@@ -160,7 +160,7 @@
       $('#rdYes', el).onclick = () => { TL.online.accept(); ready(); }; $('#rdNo', el).onclick = () => TL.online.decline(); }
     el.classList.toggle('yes', !!yes); el.classList.toggle('no', !!no); $('.rd-tx b', el).textContent = yes ? '게임 수락됨' : no ? '거절함' : '게임을 찾았습니다'; $('em', el).textContent = yes ? m.uids?.length > 1 ? `${m.ok.length}/${m.uids.length}` : '' : Math.ceil(left); $('#rdYes', el).disabled = !!(yes || no); el.style.setProperty('--p', left / TL.online.ACCEPT);
   }
-  function enter(mode) { if (mode === 'ranked') { TL.state.sim = null; return TL.views.ranked.startMatch(); } TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random', botDiff: 'normal' }); TL.state.sim.timerOn = TL.state.settings.simTimer !== false; TL.save(); TL.go('sim'); }
+  function enter(mode) { if (mode === 'ranked') { TL.state.sim = null; return TL.views.ranked.startMatch(); } TL.views.sim._api.newGame({ combatMode: 'battle', encounter: 'random', botDiff: 'normal' }); TL.save(); TL.go('sim'); }
 
   /* ---------- collection ---------- */
   const C = { q: '', pick: null };
@@ -178,13 +178,14 @@
   const tabs = t => `<nav class="lo-tabs">${[['tac', 't_icon_tactician', '꼬마 전설이'], ['arena', 't_arena_icon', '결투장']].map(([k, i, n]) => `<button type="button" data-lo="${k}" class="${k === t ? 'on' : ''}">${icon(i)}${n}</button>`).join('')}</nav>`;
   X.render = () => {
     if (C.tab === 'arena') return arenas();
-    const all = TL.tactician.list().map(id => ({ id, x: TL.data.tacticians().find(t => String(t.id) === id) })).map(t => ({ ...t, name: t.x ? TL.data.name(t.x) : '강가 도깨비' })), q = C.q.trim().toLowerCase(), kind = t => (t.x && (TL.data.ko() ? t.x.speciesKo || t.x.species : t.x.species)) || family(t.name), order = l => ({ legend: 0, chibi: 1, unbound: 2 })[l[0].x?.kind] ?? 0, groups = {}; // by species, as the client's own list of them does (companions.json); 해방된 아리 stands with 아리
-    all.forEach(t => { if (!q || `${t.name} ${kind(t)}`.toLowerCase().includes(q)) (groups[kind(t)] ||= []).push(t); }); Object.values(groups).forEach(l => l.sort((a, b) => a.id - b.id)); const now = all.find(t => t.id === (C.pick || TL.tactician.mine())) || all[0], on1 = now.id === TL.tactician.mine();
+    const all = TL.tactician.list().map(id => ({ id, x: TL.data.tacticians().find(t => String(t.id) === id) })).map(t => ({ ...t, name: t.x ? TL.data.name(t.x) : '강가 도깨비' })), kind = t => (t.x && (TL.data.ko() ? t.x.speciesKo || t.x.species : t.x.species)) || family(t.name), order = l => ({ legend: 0, chibi: 1, unbound: 2 })[l[0].x?.kind] ?? 0, now = all.find(t => t.id === (C.pick || TL.tactician.mine())) || all[0], on1 = now.id === TL.tactician.mine(); // by species, as the client's own list of them does (companions.json); 해방된 아리 stands with 아리
+    const found = () => { const q = C.q.trim().toLowerCase(), groups = {}; all.forEach(t => { if (!q || `${t.name} ${kind(t)}`.toLowerCase().includes(q)) (groups[kind(t)] ||= []).push(t); }); Object.values(groups).forEach(l => l.sort((a, b) => a.id - b.id));
+      return Object.entries(groups).sort((a, b) => order(a[1]) - order(b[1]) || a[0].localeCompare(b[0], 'ko')).map(([g, l]) => `<h4>${esc(g)} <small>${l.length}</small></h4><div>${l.map(t => `<button type="button" class="${t.id === now.id ? 'on' : ''} ${t.id === TL.tactician.mine() ? 'worn' : ''}" data-tac="${t.id}" title="${esc(t.name)}"><img loading="lazy" src="${art(t.id)}" alt="${esc(t.name)}"></button>`).join('')}</div>`).join('') || '<p>찾는 전략가가 없어요.</p>'; };
     const el = screen('loadout', `<div class="lo-bg"></div>${back('소장품')}${bar()}${tabs('tac')}
       <div class="lo-find"><label>${icon('t_search_icon')}<input id="loQ" placeholder="검색" value="${esc(C.q)}" aria-label="전략가 검색"></label></div>
-      <div class="lo-list">${Object.entries(groups).sort((a, b) => order(a[1]) - order(b[1]) || a[0].localeCompare(b[0], 'ko')).map(([g, l]) => `<h4>${esc(g)} <small>${l.length}</small></h4><div>${l.map(t => `<button type="button" class="${t.id === now.id ? 'on' : ''} ${t.id === TL.tactician.mine() ? 'worn' : ''}" data-tac="${t.id}" title="${esc(t.name)}"><img loading="lazy" src="${art(t.id)}" alt="${esc(t.name)}"></button>`).join('')}</div>`).join('') || '<p>찾는 전략가가 없어요.</p>'}</div>
+      <div class="lo-list">${found()}</div>
       <div class="lo-show"><div class="lo-pic"><img src="${art(now.id)}" alt=""></div><b>${esc(now.name)}</b>${brown('loWear', on1 ? '장착됨' : '장착', on1 ? 'off' : 'cy')}</div>`);
-    $('#clBack', el).onclick = () => TL.go(C.from || 'home'); on(el, '[data-lo]', b => { C.tab = b.dataset.lo; X.render(); }); on(el, '[data-tac]', b => { C.pick = b.dataset.tac; X.render(); }); $('#loQ', el).oninput = e => { C.q = e.target.value; X.render(); };
+    $('#clBack', el).onclick = () => TL.go(C.from || 'home'); on(el, '[data-lo]', b => { C.tab = b.dataset.lo; X.render(); }); const picks = () => on(el, '[data-tac]', b => { C.pick = b.dataset.tac; X.render(); }); picks(); $('#loQ', el).oninput = e => { C.q = e.target.value; $('.lo-list', el).innerHTML = found(); picks(); }; // only the list is drawn anew: the field keeps the pointer and the syllable being typed
     $('#loWear', el).onclick = () => { if (on1) return; TL.state.settings.tactician = now.id; TL.save(); TL.online.wear(); X.render(); };
   };
   const family = n => { const w = n.replace(/\s*\(.*\)$/, '').split(' '); return n.startsWith('미니 ') ? '미니 챔피언' : w[w.length - 1]; };

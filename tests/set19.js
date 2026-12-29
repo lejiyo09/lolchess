@@ -1,6 +1,7 @@
 // Set 19 unique mechanics added in v2.12: summons (Infernal Idol, ghouls, Rakan clones), K/DA 4-star, Collab, contracts,
 // instruments, 8-Bit prizes, Indie, Gu Feng scrolls, Bias, Illbeats mixer, 7-cost unlocks / Baron slots.
 // Usage: node tests/set19.js
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));

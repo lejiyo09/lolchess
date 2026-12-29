@@ -1,4 +1,5 @@
 // Simulator: augment immediate rewards + consumables (Magnetic Remover etc.)
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -20,7 +21,7 @@ const { chromium } = require('playwright'); const path = require('path');
 
   // simulator
   await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(200);
-  await p.uncheck('#ngTimer'); await p.click('#ngStart'); await p.waitForTimeout(200);
+  await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart'); await p.waitForTimeout(200);
   const st = await p.evaluate(() => TL.state.sim.cons.remover);
   ok('게임 시작 자석 제거기 5개', st === 5, String(st));
   ok('소모품 버튼 표시', await p.$('[data-cons="remover"]') !== null);
@@ -40,7 +41,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await p.evaluate(() => { const s = TL.state.sim; s.combatMode = 'auto'; s.phase = 'planning'; TL.save(); TL.go('dashboard'); TL.go('sim'); });
   await p.waitForTimeout(100);
   const pv2 = await p.evaluate(() => { const E = TL.engine; const s = TL.state.sim; return E.roundType(s.stage, s.round); });
-  await p.click('#sFight').catch(() => {}); await p.waitForTimeout(300);
+  await p.evaluate(() => { TL.views.sim._api.fight(); }).catch(() => {}); await p.waitForTimeout(300);
   const pv3 = await p.evaluate(() => TL.state.sim.cons.remover);
   ok('PvE(크립) 라운드 → 자석 제거기 +1', pv2 !== 'pve' || pv3 === pv + 1, `${pv2} ${pv}→${pv3}`);
   // choice (artifact anvil) flow

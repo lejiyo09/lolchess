@@ -1,4 +1,5 @@
 // GLB import → IndexedDB → viewer → survives reload → delete. Uses a tiny generated GLB, so no game assets are needed.
+require('./still');
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
