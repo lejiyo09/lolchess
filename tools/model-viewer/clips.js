@@ -7,8 +7,14 @@ const choose = (clips, want, not) => clips.filter(c => want.test(c.name) && !(no
    next: attacks changed by the ability or a passive; third: every third cast; star3: the cast at three stars; way: how a swing goes on where the names do not say it;
    close: the second of next is for a target beside it, the first for one further away */
 const PLAY = {
+  // times and stretches of the client's own cd_…_castanim, _spell
+  aphelios: { cast: ['DSpell1=.45@0-.557', 'DSpell1B=.15@0-.153', 'DSpell1B=.31@.153-.203', 'DSpell1B=.32@.203-.528', 'DSpell1B=.17@.528-.63', 'DSpell1BtoIdle=.26@0-.227', 'ESpell1=.53@.155-.336'] },
+  janna: { cast: ['UltWindup=.4', 'UltLoop=.6@0-.482', 'UltWinddown=.5'] },
+  vladimir: { cast: ['spell1=.95@.175-1.136'], fifth: ['spell3cast=.46@0-.46', 'laugh=1.35@3.41-4.636'] },
+  vi: { cast: ['ViSpell3=.55@0-.7', 'Skin11Attack3=.15@0-.175', 'Skin11Attack3=.4@.175-1.16', 'ViSpell3=.55@0-.7', 'Skin11Attack3=.15@0-.175', 'Skin11Attack3=.4@.175-1.16', 'ViSpell3=.55@0-.7', 'Skin11Recall=.4@0-.47'] },
+  'baron-nashor': { cast: ['YordleSpell1=1.92@.5-2.5'] },
   'akali-k-da': { cast: ['Spell3DashSpraycan~', 'Spell3ToIdle'] },
-  'akali-true-damage': { cast: ['Spell4Dash2:.4', 'Spell4Dash1Hit'] },
+  'akali-true-damage': { cast: ['Spell4Dash1Hit=.5@0-.53', 'Damage2Spell1=.2@.4-.9', 'Spell4Dash2=.8', 'Damage2Spell3=1.33'] },
   alune: { cast: ['SpellCharge', 'SpellFire'] },
   amumu: { cast: ['amumuspell4'] },
   ashe: { cast: ['Spell1IN'], next: ['Skin43Spell1'] },
@@ -19,6 +25,7 @@ const PLAY = {
   evelynn: { cast: ['KDA3Spell4', 'Spell4OUT'] },
   ezreal: { cast: ['EL2Spell1', 'EL2Spell2', 'Spell2toIdle'] },
   gragas: { cast: ['Spell2Loop:.5', 'Spell2Winddown'], next: ['AttackPassive'] },
+  gwen: { cast: ['SparkRecall=.37@0-.8', 'SparkRecall=.84@2.6-4.3'] },
   gnar: { next: ['PentakillActIII_Spell1'] }, // every third attack: the boulder
   graves: { cast: ['skin05Spell3:.5'], next: ['skin05Spell1'] },
   jax: { cast: ['Spell1'] },
@@ -28,17 +35,18 @@ const PLAY = {
   'k-sante-allout': { cast: ['Spell2_Enter_AllOut=.25', 'Spell2_Dash:.4', 'Spell1_A_AllOut'] },
   katarina: { cast: ['katarinaspell4:.45', 'katarinaattack2:.6'] }, // she twirls, then stabs
   kayle: { cast: ['KayleEvolve1:.49'], later: ['kaylespell4=.2@0-.2', 'kaylespell4=.5@.2-.51', 'kaylespell4=.35@.51-.7', 'SpelltoIdle:.4'], attack: ['Attack3fast', 'Attack4fast', 'AttackRangedfast1', 'AttackRangedfast2'] }, // cd_kayle19_begincast, _launchallswords, _attack
-  'lee-sin': { cast: ['AS_Spell4=.4', 'AS_Spell1=.4', 'AS_Spell3:.5', 'AS_Spell2:.4'] },
+  'lee-sin': { cast: ['AS_Spell3=.48@0-.53', 'AS_Spell3=.19@.83-1.1', 'AS_Spell4=.16@0-.185', 'AS_Spell4=.16@.362-.541', 'AS_Spell4=.19@.362-.541', 'AS_Spell4=.27@.362-.6', 'AS_Spell1=.37', 'Spell1toIdle=.76@0-.758'], star3: Array.from({ length: 13 }, () => ['AS_Spell3=.15@.1-.53', 'AS_Spell4=.18@.1-.6', 'AS_Spell1=.17']).flat() },
   locke: { cast: ['Spell1R:.27', 'Spell1L:.27', 'Spell1R:.6'] },
   malzahar: { cast: ['06spell4~'] },
   mel: { cast: ['RnBSpell'] },
   mordekaiser: { cast: ['Spell3Cast:1.48'], next: ['AS_Spell1', 'AS_Spell1Short'], close: true, way: { AS_Spell1: 'AS_Spell1toIdle', AS_Spell1Short: 'AS_Spell1ShorttoIdle1' }, // he slams for the rest of the fight
     star3: ['Spell4cast=.5', 'Spell4casttoIdle:.717', ...[1, 2, 3].flatMap(() => ['AS_Spell1Short=.72', 'AS_Spell1ShorttoIdle1:1.001']), 'AS_Spell1=.8', 'AS_Spell1toIdle'] },
-  'nidalee-cougar': { cast: ['Spell2=.3', 'Spell2=.3', 'Spell2=.3', 'Spell2=.4'] }, // four pounces
+  nidalee: { cast: ['LaIlusionRecall=.69@0-.85', 'AS_spell1=.79@.13-1.3'] },
+  'nidalee-cougar': { cast: ['CougarRecall=.43@7.38-8.315', 'CougarRecall=.45@7.38-8.315', 'CougarRecall=.47@7.38-8.315', 'CougarRecall=.6@7.38-8.315'], star3: Array(30).fill('CougarRecall=.547@7.38-8.315') }, // four pounces
   'nunu-and-willump': { cast: ['AttackBloodboil02out'] }, // three stars: up goes the ball. Until then he pushes it: Spell2 (battle-stage.js rolls)
   pyke: { cast: ['QuellerSpell4'] },
   qiyana: { cast: ['BaseSpell2'] },
-  rakan: { cast: ['Wdash:.3', 'Wactivate'] },
+  rakan: { cast: ['Wdash=.35@.125-.46', 'Wactivate=1.13'] },
   rell: { cast: ['BipedSpell4Cast', 'BipedSpell4End'] },
   'renata-glasc': { cast: ['Spell1Activate:.5', 'Spell1FlingBack', 'Spell1FlingBackINTOIdle:.5'] },
   renekton: { cast: ['poolpartyspell4=.5', 'renektonspell1'] },
@@ -48,7 +56,7 @@ const PLAY = {
   smeech: { cast: ['SpellAntic', 'JazzSpell:.4', 'SpellAtkLeft:.6'] },
   swain: { cast: ['DemonWindup'] },
   'swain-demon': { cast: ['DemonTrigger'] },
-  taliyah: { cast: ['Spell10=1.3'], third: ['Spell4toRun', 'Spell4Run:.4', 'Spell4JumpOffRun'] },
+  taliyah: { cast: ['Spell10=1.91'], third: ['Spell4toRun=.46@0-.45', 'taliyahrecall=.84@6.8-8.667', 'Spell4Run:.4', 'Spell4JumpOffRun'], star3: ['Spell4toRun=.46@0-.45', 'taliyahrecall=.84@6.8-8.667', 'Spell4Run:.4', 'Spell4JumpOffRun'] },
   thresh: { cast: ['RaiderSpell4:.5', 'RaiderCastAnimP2~'] },
   vayne: { cast: ['Spell1Ult'], next: ['AttackUlt'] },
   viego: { cast: ['Spell2Dash', 'Spell2Dashtoidle'] },
@@ -81,13 +89,13 @@ export function pickClips(clips, id) {
   if (attack.some(c => goesOn(clips, c).length)) attack = attack.filter(c => goesOn(clips, c).length); // a swing without its way back would break off
   attack = mine.attack?.every(n => find(clips, n)) ? mine.attack.map(n => find(clips, n)) : attack.slice(0, 2); const after = new Map([...attack, ...(mine.next || []).map(n => find(clips, n)).filter(Boolean)].map(c => [c, mine.way?.[c.name] ? [find(clips, mine.way[c.name])].filter(Boolean) : goesOn(clips, c)]));
   const one = choose(clips, /spell|cast/i, /idle|run|loop|recall|out$|winddown|back|end$|windup|dash/i)[0] || choose(clips, /spell|channel/i, TO)[0];
-  const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), star3 = steps(clips, mine.star3), later = steps(clips, mine.later), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean), risen = (mine.risen || []).map(n => find(clips, n)).filter(Boolean);
+  const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), fifth = steps(clips, mine.fifth), star3 = steps(clips, mine.star3), later = steps(clips, mine.later), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean), risen = (mine.risen || []).map(n => find(clips, n)).filter(Boolean);
   const death = choose(clips, /death/i)[0];
   const dance = choose(clips, /dance\d*_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
-  const short = [...mine.cast || [], ...mine.third || [], ...mine.star3 || [], ...mine.later || [], ...mine.next || [], ...mine.attack || [], ...mine.risen || [], ...Object.values(mine.way || {})].some(s => !find(clips, s.replace(/[:=~][\d.]*(@.*)?$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
-  return { idle, run, attack, after, cast, third, star3, later, next, risen, close: mine.close, short, death, dance, blows: BLOWS[id] };
+  const short = [...mine.cast || [], ...mine.third || [], ...mine.fifth || [], ...mine.star3 || [], ...mine.later || [], ...mine.next || [], ...mine.attack || [], ...mine.risen || [], ...Object.values(mine.way || {})].some(s => !find(clips, s.replace(/[:=~][\d.]*(@.*)?$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
+  return { idle, run, attack, after, cast, third, fifth, star3, later, next, risen, close: mine.close, short, death, dance, blows: BLOWS[id] };
 }
 /* The other file has come: only what was missing changes */
-export const repick = (picked, clips, id) => { const { cast, third, star3, next, risen, short, attack, after } = pickClips(clips, id); Object.assign(picked, { cast, third, star3, next, risen, short, attack, after }); };
+export const repick = (picked, clips, id) => { const { cast, third, fifth, star3, next, risen, short, attack, after } = pickClips(clips, id); Object.assign(picked, { cast, third, fifth, star3, next, risen, short, attack, after }); };
 /* Every clip a pick stands for: what the first file must hold */
-export const clipsOf = p => [p.idle, p.run, p.death, ...p.attack, ...p.next, ...[...p.cast || [], ...p.third || [], ...p.later || []].map(s => s.clip)].filter(Boolean);
+export const clipsOf = p => [p.idle, p.run, p.death, ...p.attack, ...p.next, ...[...p.cast || [], ...p.third || [], ...p.fifth || [], ...p.later || []].map(s => s.clip)].filter(Boolean);

@@ -484,7 +484,7 @@
         if (u.champ === 'aphelios' && u.chakram) { u.chakram.have = Math.max(u.chakram.have, 5); fx('discs', u, { n: u.chakram.have }); }
         if (u.champ === 'k-sante') { u.armor += 25; u.mr += 25; }
         if (u.champ === 'yone') u.castPen = 30;
-        if (/^sona/.test(u.champ)) u.manaRegen += 2; });
+        if (/^sona/.test(u.champ)) u.manaRegen += u.star >= 3 ? 30 : 2; });
     }
     function spotlight(S) { (SIDE[S].more || [SIDE[S].spot]).forEach(u => spotOn(S, u)); }
     function spotOn(S, u) { const mg = trOf(S, 'manager'); if (!u || !u.alive || !mg) return; const k = u.mgrPlus || 1; u.adp += 6 * k; u.ap += 6 * k; setAd(u); if (mg.tier >= 1) gainMana(u, 8 * k); if (mg.tier >= 2) stats[S].mgrGold++; augs(S, 'spot', u); }
@@ -796,8 +796,8 @@
         if (o.markTrue) { if (v.st.leeMark) hit(u, v, x * o.markTrue, 'true', true, true); v.st.leeMark = true; }
       };
       if (o.bounce) { const step = (cur, prev, i) => { if (i >= o.bounce.n) return; const go = cur && cur.alive ? cur : foes(u).sort((a, b) => dist(a, prev || u) - dist(b, prev || u))[0]; if (!go) return; // the pinball flies on from enemy to enemy
-          one(go, base * Math.max(o.bounce.min, Math.pow(1 - o.bounce.falloff, i))); const L = foes(u).filter(v => v !== go).sort((a, b) => dist(a, go) - dist(b, go)); const nx = (L.length > 1 ? L.filter(v => v !== prev) : L)[0] || (go.alive ? go : null);
-          if (nx && i + 1 < o.bounce.n) { fx('shot', u, { p: xy(go), to: nx.id, d: 0.15 }); later.push({ at: t + 0.15, u, ops: [{ op: 'call', f: () => step(nx, go, i + 1) }], tgt: nx, free: true }); } }; step(T0, null, 0); return; }
+          one(go, base * Math.max(o.bounce.min, Math.pow(1 - o.bounce.falloff, i))); const L = foes(u).filter(v => v !== go).sort((a, b) => dist(a, go) - dist(b, go)); const nx = (L.length > 1 ? L.filter(v => v !== prev) : L)[0] || (go.alive ? go : null), fly = nx ? Math.max(.1, dist(nx, go) * 212 / 1500) : 0; /* client: 1500 units a second between the enemies */
+          if (nx && i + 1 < o.bounce.n) { fx('shot', u, { p: xy(go), to: nx.id, d: +fly.toFixed(2) }); later.push({ at: t + fly, u, ops: [{ op: 'call', f: () => step(nx, go, i + 1) }], tgt: nx, free: true }); } }; step(T0, null, 0); return; }
       if (o.split) base /= targets.length;
       if (o.pierce) { targets.slice().sort((a, b) => dist(u, a) - dist(u, b)).forEach((v, i) => { o.pierceMult = Math.max(o.pierce.min / 100, 1 - o.pierce.falloff * i / 100); const m = o.pierceMult, hit1 = () => { if (!v.alive) return; o.pierceMult = m; one(v, base); o.pierceMult = null; if (o.mark) fx('hit', u, { to: v.id, ids: [v.id] }); }, w = o.wave && dist(u, v) / o.wave; w ? later.push({ at: t + w, u, ops: [{ op: 'call', f: hit1 }], tgt: v, free: true }) : hit1(); }); o.pierceMult = null; return; } // wave: it hits each when it gets there
       if (o.spread) { for (let h = 0; h < hits; h++) { const L = targets.filter(v => v.alive); if (!L.length) break; one(L[h % L.length], base); } }
@@ -863,7 +863,7 @@
           case 'heal': { let v = NV(u, o.n); if (o.missing) v *= 2 - hpPct(u); if (o.rewind) { v += TL.sum((u.rw || []).map(x => x.v * x.k)); u.rw = []; } heal(u, v); fx('heal', u, {}); break; }
           case 'hot': { const v = NV(u, o.n) * (o.kda3 ? 1 + o.kda3 / 100 * kda3(u) : 1); fx('heal', u, { d: o.dur }); (u.hots = u.hots || []).push({ v: o.total ? v / o.dur : v, until: t + o.dur }); break; }
           case 'hpGain': { const v = (o.flat ?? NV(u, o.n)) * (u.hpGainMult || 1); u.maxHp += v; u.hp += v; fx('heal', u, {}); break; }
-          case 'stun': pick(u, T, o.sel).forEach(v => { if (!unstoppable(v)) { v.stun = Math.max(v.stun, o.dur * otCut()); if (rec) ev.push(['s', v.id, +(o.dur * otCut()).toFixed(2), o.up ? 1 : 0]); zap(u, v); } }); break;
+          case 'stun': pick(u, T, o.sel).forEach(v => { if (o.wave) { later.push({ at: t + dist(u, v) / o.wave, u, tgt: v, ops: [{ ...o, wave: 0, sel: 'tgt' }] }); return; } if (!unstoppable(v)) { v.stun = Math.max(v.stun, o.dur * otCut()); if (rec) ev.push(['s', v.id, +(o.dur * otCut()).toFixed(2), o.up ? 1 : 0]); zap(u, v); } }); break;
           case 'as': { const p = o.n != null ? NV(u, o.n) : o.pct; if (!o.dur) { u.asB += p; setAs(u); } else temp(u, 'asB', p, o.dur, o.decay); fx('haste', u, { d: o.dur || 1.5 }); break; }
           case 'dr': { if (o.ifAllies && allies(u).length - 1 < o.ifAllies) break; temp(u, 'drBase0', o.ap ? o.pct * u.ap / 100 : o.pct, o.dur); break; }
           case 'amp': u.amp += o.pct; break;
@@ -901,7 +901,7 @@
           case 'swords': u.st.swords = 0; u.st.swordsTill = t + 4.5; break;
           case 'act': u.castLock = Math.max(u.castLock, o.dur); if (rec) ev.push(['v', 'act', u.id, { d: o.dur }]); break; // the ability goes on with clips of its own (later in clips.js)
           case 'times': for (let i = 0, n = hitsOf(u, o); i < n; i++) { const ops = o.ops.map(q => ({ ...q, ...(o.ramp ? { mult: (q.mult || 1) * Math.pow(1 + o.ramp, i) } : {}), ...(i ? { noEnc: true } : {}) })); if (i || o.wait) plan((o.wait || 0) + i * o.gap, u, ops, T); else exec(u, ops, T, ctx); } break; // strikes one after another
-          case 'combo': { const len = Math.min(99, NV(u, o.n0, true) + (u.st.casts - 1)); for (let i = 0; i < Math.min(len, 40); i++) plan(i * Math.max(0.1, 0.4 - len * 0.01), u, o.moves[i % o.moves.length], T); u.castExtra = Math.min(len, 40) * Math.max(0.1, 0.4 - len * 0.01); break; } // every cast starts from Dragon Slam
+          case 'combo': { const len = Math.min(99, NV(u, o.n0, true) + (u.st.casts - 1)); const k = u.star >= 3 ? .23 : Math.max(.4, 1 - (len - 2) * .06); let at = 0; for (let i = 0; i < Math.min(len, 40); i++) { const m = o.moves[i % o.moves.length]; m.at.forEach((a, j) => plan(at + a * k, u, j && m.then || m.ops, T)); at += m.dur * k; } u.castExtra = at + (u.star >= 3 ? 0 : .1); break; } // every cast starts from Dragon Slam
           case 'replaceAtk': u.replaceAtk = o.ops; break;
           case 'star3': exec(u, u.star >= 3 ? o.a : o.b, T); break;
           case 'lock': u.castExtra = Math.max(u.castExtra || 0, o.dur); break; // this cast takes longer
