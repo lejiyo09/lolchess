@@ -578,13 +578,13 @@
       if (vs) dst.deb.shred = Math.max(dst.deb.shred || 0, t + vs);
     }
     // Trickshot (video BV1eZS8zUE5m 76.0-76.8): what was thrown flies on to the nearest enemy it has not hit yet, as fast as it came, and deals its part on arrival; Draven's record leaves a vortex wherever it lands
-    const flight = (u, d) => d <= 1 ? 0.06 : u.champ === 'draven' ? d / 10 : 0.18; // how long a basic attack is under way (Draven's axe: 4 hexes in 0.4 s, BV1fvCTzCEhw 27.36-27.56 at double speed)
+    const flight = (u, d) => d <= 1 ? 0.06 : BOLT[u.champ] ? d / (BOLT[u.champ] / 212) : 0.18; // how long a basic attack is under way
     function bounce(src, first, raw, type, isAbility) {
       const seen = [first], land = src.landOps; let left = src.bounces || 1;
       const go = from => { if (left-- <= 0) return; const near = L => L.sort((a, b) => dist(a, from) - dist(b, from))[0], n = near(foes(src).filter(v => !seen.includes(v))) || near(foes(src).filter(v => v !== from)); if (!n) return;
         const fly = +Math.max(0.1, dist(from, n) / (isAbility ? 8 : 10)).toFixed(2); raw *= src.ricochet / 100; const v = raw, k = Math.pow(src.ricochet / 100, seen.length); seen.push(n); if (rec) ev.push(['x', 'ricochet', from.id, n.id, src.id, isAbility ? 1 : 0, fly]);
         later.push({ at: t + fly, u: src, tgt: n, aim: src.aim, free: true, ops: [{ op: 'call', f: () => { if (n.alive) hit(src, n, v, type, isAbility, true); if (land) exec(src, land.map(o => ({ ...o, mult: k })), n, { free: true }); go(n); } }] }); };
-      if (isAbility) go(first); else later.push({ at: t + flight(src, dist(src, first)), u: src, tgt: first, aim: src.aim, free: true, ops: [{ op: 'call', f: () => go(first) }] });
+      go(first); // a basic attack deals its damage on arrival, so this is where it is
     }
     function hit(src, dst, raw, type, isAbility, sub) {
       if (!dst || !dst.alive || !src || !(raw > 0) || dst.invuln > t) return 0;
@@ -833,10 +833,10 @@
             const n = o.hitsFn ? hitsOf(u, o) : o.k || 1; let L = pick(u, T, o.sel || 'tgt'); if (!L.length) break; const aim3 = o.split && T ? (() => { const near = foes(u).filter(v => v !== T && dist(v, T) <= 2), rest = foes(u).filter(v => v !== T && dist(v, T) > 2), a = Math.round(n * o.split[1]), b = Math.round(n * o.split[2]), l = Array(n).fill(T); for (let i = 0; i < a + b; i++) { const k = Math.floor((i + 0.5) * n / (a + b)), g = i % 5 < 3 ? near : rest, h = g.length ? g : near.length ? near : rest; if (h.length) l[k] = h[i % h.length]; } return l; })() : null; // three quarters at the target, the rest on those round it and further away
             const list = aim3 || (o.spread ? Array.from({ length: n }, (_, i) => L[i % L.length]) : L.flatMap(v => Array(n).fill(v)).sort(() => 0));
             const per = o.spread || L.length === 1 ? 1 : L.length;
-            list.forEach((v0, i) => { const due = t + (o.wait || 0) + (o.gap || 0) * Math.floor(i / per), ops = i ? o.ops.map(q => ({ ...q, noEnc: true })) : o.ops;
+            list.forEach((v0, i) => { const due = t + (o.wait || 0) + (o.over ? o.over / list.length * per : o.gap || 0) * Math.floor(i / per), ops = i ? o.ops.map(q => ({ ...q, noEnc: true })) : o.ops;
               const go = () => { // it takes aim as it leaves: whoever has died by then is passed over for the nearest enemy left
-                const v = v0.alive ? v0 : foes(u).sort((a, b) => dist(u, a) - dist(u, b))[0]; if (!v) return; const w = Math.max(0, due - t), fly = o.fly || Math.max(0.1, dist(u, v) / (o.spd || 8));
-                fx('shot', u, { ...(o.sky ? { sky: 1 } : { p: o.off && T ? xy(T) : xy(u) }), ...(o.off ? { off: 1 } : {}), ...(o.as ? { as: o.as } : {}), to: v.id, d: +fly.toFixed(2), w: +w.toFixed(2) });
+                const v = v0.alive ? v0 : foes(u).sort((a, b) => dist(u, a) - dist(u, b))[0]; if (!v) return; const w = Math.max(0, due - t), way = o.path && TL.pick(Array.from({ length: TL.paths(o.path) }, (_, k) => k)), fly = o.fly || Math.max(0.1, (o.path ? TL.path(o.path, way, dist(u, v)).len : dist(u, v)) / (o.spd || 8));
+                fx('shot', u, { ...(o.sky ? { sky: 1 } : { p: o.off && T ? xy(T) : xy(u) }), ...(o.off ? { off: 1 } : {}), ...(o.as ? { as: o.as } : {}), ...(o.path ? { way } : {}), to: v.id, d: +fly.toFixed(2), w: +w.toFixed(2) });
                 later.push({ at: t + w + fly, u, ops, tgt: v, aim: aimAt(u, v), free: true, fly: 1, spd: o.spd || 9, as: o.as }); };
               if (due - t < DT) go(); else later.push({ at: due - DT, u, ops: [{ op: 'call', f: go }], tgt: null, aim: u.aim }); });
             break; }
@@ -1025,9 +1025,10 @@
       if (!z.go || z.until < t || t < (z.busy || 0) || z.tgt?.alive || foes(u).some(e => dist(e, z.at) <= z.rad)) return; const v = foes(u).filter(e => !(e.untarg > t)).sort((a, b) => dist(a, z.at) - dist(b, z.at))[0]; if (!v) return;
       const d = +Math.max(0.2, dist(v, z.at) / 6).toFixed(2); z.busy = t + d; z.tgt = v; z.at = { r: v.r, c: v.c }; fx('zoneGo', u, { z: z.go, q: xy(v), d }); }));
     const beams = () => all.forEach(u => { const b = u.ball; if (!u.alive || !b?.up || t < b.beam) return; b.beam = t + 1 / 3; const L = foes(u).sort((x, y) => dist(u, x) - dist(u, y)), v = L[b.k++ % L.length]; if (v) { hit(u, v, 2000 * u.ap / 100, 'magic', true); } });
+    const BOLT = { ahri: 1750, alune: 1750, annie: 1200, aphelios: 3000, ashe: 2500, aurora: 1750, bard: 2000, 'baron-nashor': 1300, draven: 1600, ezreal: 2000, gnar: 1500, graves: 3000, janna: 1600, jhin: 2600, jinx: 2750, 'kai-sa': 2000, karthus: 1200, kayle: 2250, kennen: 1700, lucian: 2800, lulu: 1450, lux: 1600, malzahar: 2000, mel: 1600, 'miss-fortune': 2000, neeko: 2000, nidalee: 2500, 'renata-glasc': 1800, samira: 2800, senna: 4000, seraphine: 1300, 'seraphine-rising-star': 1300, 'seraphine-superstar': 1300, swain: 1800, syndra: 1800, taliyah: 1500, teemo: 1300, tristana: 2250, 'twisted-fate': 1500, varus: 2000, vayne: 2000, vladimir: 1600, xayah: 2500, yunara: 2000, yuumi: 1500, zeri: 2000, ziggs: 1500, zoe: 1900 }; // units a second, the client's MoveSpeed of every basic attack (gamefeatures 19.2, …19_AutoAttackProjectile); a hex is 212 units. Jinx's 4 hexes take 0.3 s in BV1pKkoz9ERT 28.2 as well
     function attack(u) {
       if (hasIt(u, 'fishbones')) { const L = foes(u).filter(v => dist(u, v) <= u.range && !(v.untarg > t)); if (L.length) u.target = TL.pick(L); }
-      const tg = u.target; let more = 0; /* an attack changed by an ability or a passive */ u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
+      const tg = u.target, fl = flight(u, dist(u, tg)); let plain = false, more = 0; /* an attack changed by an ability or a passive */ u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
       if (u.beats != null) { const [a, b] = u.script.passive.beats; u.beats += a + Math.floor(Math.random() * (b - a + 1)); fx('beats', u, { n: u.beats }); }
       if (u.champ && !u.clone && u.isT && u.isT('Swiftstriker')) stats[u.side].swiftstrikerAttacks++;
       if (u.chakram && u.st.atk % u.chakram.every === 0 && u.chakram.have < u.chakram.max) { u.chakram.have++; if (u.chakram.have === u.chakram.max) { u.adp += 30; setAd(u); u.range = 8; } }
@@ -1037,13 +1038,16 @@
       else if (u.violin) violins(u, tg);
       else if (u.everyN && u.st.atk % u.everyN.k === 0 && !u.everyN.keep) { exec(u, u.everyN.ops, tg); more = 1; }
       else if (u.ab.everyN && u.st.atk % u.ab.everyN === 0 && u.ab.parts.length) { const p = u.ab.parts[0]; hit(u, tg, partVal(u, p), p.type, true); more = 1; }
-      else { u.lastCrit = false; hit(u, tg, u.ad, 'physical', false); if (u.lastCrit && iv(u, 'nashors-tooth', 1, 1)) gainMana(u, 2); } // Nashor: 2 → 4 Mana on crit
+      else plain = true;
       if (u.everyN && u.everyN.keep && u.st.atk % u.everyN.k === 0) exec(u, u.everyN.ops, tg);
+      const land = () => { // what the missile brings is felt when it arrives
+      if (plain) { u.lastCrit = false; hit(u, tg, u.ad, 'physical', false); if (u.lastCrit && iv(u, 'nashors-tooth', 1, 1)) gainMana(u, 2); } // Nashor: 2 → 4 Mana on crit
       if (tg.alive) (u.onhits || []).forEach(o => { if (o.until > t) hit(u, tg, NV(o.by || u, o.n) * (o.kda3 ? 1 + o.kda3 / 100 * kda3(u) : 1), o.t === 'p' ? 'physical' : 'magic', false, true); });
       if (u.pump && u.pump.on && tg.alive) hit(u, tg, NV(u, u.pump.n), 'magic', false, true);
       if (u.chakram && u.chakram.have && tg.alive) hit(u, tg, NV(u, u.chakram.n) * u.chakram.have, 'physical', false, true);
       if (u.onhit2) pick(u, tg, u.onhit2.sel).forEach(v => hit(u, v, NV(u, u.onhit2.n), 'magic', false, true));
       if (u.onhitDot && tg.alive) (tg.dots = tg.dots || []).push({ src: u, per: NV(u, u.onhitDot.n) / u.onhitDot.dur, until: t + u.onhitDot.dur, type: 'magic' }), tg.viral !== u && fx('viral', u, { to: tg.id }), tg.viral = u;
+      }; if (plain && fl > DT) later.push({ at: t + fl, u, tgt: tg, aim: u.aim, free: true, ops: [{ op: 'call', f: land }] }); else land();
       if (u.onAtkHealN != null) heal(u, NV(u, u.onAtkHealN));
       if (u.captOnHit && tg.alive) captivate(u, tg, u.captOnHit);
       if (u.bias && u.champ === 'k-sante' && tg.alive) hit(u, tg, NV(u, 2), 'physical', false, true); // K'Sante Bias: Armor/MR-scaled bonus physical damage on attack
@@ -1060,7 +1064,7 @@
       if (hasIt(u, 'silvermere-dawn') && tg.alive && !unstoppable(tg)) { tg.stun = Math.max(tg.stun, 0.8 * otCut()); if (rec) ev.push(['s', tg.id]); zap(u, tg); }
       if (hasIt(u, 'gamblers-blade') && !u.clone && Math.random() < 0.06) coin(u, 1, 'gamblers-blade');
       titanStack(u);
-      if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? (u.violin?.all ? 3 : 1) : u.violin?.all ? 2 : 0, ...(u.champ === 'draven' ? [flight(u, dist(u, tg))] : [])]);
+      if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? (u.violin?.all ? 3 : 1) : u.violin?.all ? 2 : 0, ...(BOLT[u.champ] ? [+fl.toFixed(2)] : [])]);
     }
     function violins(u, tg) { // Jhin: one more violin plays with every attack, the 4th attack is empowered and sends them away; from the 4th sequence on all of them stay
       const V = u.violin, asc = u.star >= 3 ? 1 : 3 /* client: Num4thShotsToAscend 3/3/1 */, all4 = V.seq >= asc; V.k++; u.mana = 4 - V.k % 4; /* the bar shows the rounds left: 4 of 4 at the start (client data; 3/4 in BV1PYSEzTEHd) */ const last = V.k % 4 === 0, n = all4 ? 3 : last ? 3 : V.k % 4, L = all4 ? inLine(u, tg, 14, LINE_W, aimAt(u, tg)) : [tg]; if (!L.includes(tg)) L.unshift(tg); V.all = all4;

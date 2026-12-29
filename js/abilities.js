@@ -92,7 +92,7 @@
     garen: { cast: [heal(0), D(1, 'line', { ...P, pierce: { falloff: 0, min: 100 }, wave: 8.5, mark: 1 }), { op: 'weaken', sel: 'line', pct: 10, dur: 4 }] },
     graves: { cast: [{ op: 'next', k: 2, as: 125, ops: [dash(), { op: 'rays', k: 5, len: 3, deg: 24, ops: [D(0, 'tgt', { t: 'p', nextOnKill: 1, fx: 0 })] }] }] },
     jhin: { passive: { violins: true, captOnHit: 4 } },
-    jinx: { lock: 1, cast: [shot([D(0, 'tgt', { t: 'p', fx: 'boom' })], { sel: 'tgt', hitsFn: 'jinx', spread: true, split: [0.75, 0.15, 0.1], gap: 0.06, spd: 9 })] },
+    jinx: { lock: 2.22, cast: [shot([D(0, 'tgt', { t: 'p', fx: 'boom' })], { sel: 'tgt', hitsFn: 'jinx', spread: true, split: [0.75, 0.15, 0.1], wait: 0.56, over: 1.22, spd: 2400 / 212, path: 'jinx' })] }, // the client's own times and flight paths (cd_jinx19_spell_fixedtime, cd_jinx19_missile_new)
     kayle: { passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'as', pct: 80, dur: 4.5 }, { op: 'range', k: 8, dur: 4.5 }, at(4.5, [{ op: 'fx', k: 'swordrain', sel: 'r2' }, at(0.4, [D(1, 'r2'), D(2, 'tgt', { hitsFn: 'kayle', fx: 0 })])])] },
     leona: { lock: 0.9, cast: [shield(0), times(by(7, 7, 25), by(0.32, 0.32, 0.09), [D(1, by('randSelf2', 'randSelf2', 'randSelf4'), { resist: 4, fx: 'sunbeam' })])] },
     locke: { lock: 1.15, passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'aimFar', sel: 'far4' }, times(3, 0.32, [D(1, 'line4', { nail: true })]), at(1.0, [{ op: 'dash', to: 'far4', hop: true }, D(2)])] },
@@ -138,4 +138,12 @@
   };
   ['sona-heartsteel', 'sona-ionic-spark', 'sona-k-da', 'sona-pentakill', 'sona-true-damage'].forEach(id => { S[id] = S.sona; });
   TL.abilities = S;
+
+  /* Flight paths as the client has them (TFTFixedSpeedSplineMovement, gamefeatures 19.2): one of them is picked for every missile. A point: how far along the way (0-1), hexes to the right, hexes up,
+     and the same three of its tangent. The missile goes along the curve at an even speed, so a detour takes longer. TL.path(name, which, hexes) → { len, at(0-1) → [hexes along, to the right, up] } */
+  const PATHS = { jinx: [[[0,0,0,.47,-.343,.715],[.47,-.343,.715,.288,-.201,.577],[.575,-.403,1.154,-.051,0,.419],[.369,-.344,1.552,-.155,.09,-.165],[.265,-.223,.823,.316,.172,-.776],[1,0,0,.735,.223,-.823]],[[0,0,0,.49,.766,.981],[.49,.766,.981,.5,0,0],[1,0,0,.51,-.766,-.981]],[[0,0,0,.484,-.896,.981],[.484,-.896,.981,.5,0,0],[1,0,0,.516,.896,-.981]],[[0,0,0,.473,.421,.715],[.473,.421,.715,.288,-.002,.577],[.577,-.005,1.154,-.052,-.196,.419],[.37,.028,1.552,-.154,.275,-.022],[.268,.545,1.11,.315,-.014,-.776],[1,0,0,.732,-.545,-1.11]],[[0,0,0,1,0,0],[1,0,0,1,0,0]]] }, made = {};
+  TL.paths = name => PATHS[name].length;
+  TL.path = (name, i, L) => { L = Math.max(.5, Math.round(L * 4) / 4); const id = name + i + '/' + L; if (made[id]) return made[id]; const P = PATHS[name][i], N = 16 * (P.length - 1), Q = [], D = [0];
+    for (let k = 0; k <= N; k++) { const m = Math.min(P.length - 2, Math.floor(k / 16)), t = k / 16 - m, a = P[m], b = P[m + 1], h = [2 * t ** 3 - 3 * t * t + 1, t ** 3 - 2 * t * t + t, 3 * t * t - 2 * t ** 3, t ** 3 - t * t], v = [0, 1, 2].map(j => h[0] * a[j] + h[1] * a[j + 3] + h[2] * b[j] + h[3] * b[j + 3]); v[0] *= L; Q.push(v); if (k) D.push(D[k - 1] + Math.hypot(...v.map((x, j) => x - Q[k - 1][j]))); }
+    const len = D[N]; return made[id] = { L, len, at: s => { const d = Math.max(0, Math.min(1, s)) * len; let k = 1; while (k < N && D[k] < d) k++; const g = (d - D[k - 1]) / (D[k] - D[k - 1] || 1); return Q[k - 1].map((x, j) => x + (Q[k][j] - x) * g); } }; };
 })(window.TL);

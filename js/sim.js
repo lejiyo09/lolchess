@@ -852,7 +852,7 @@
     log(`트위스티드 페이트 · ${name} → ${got.filter(Boolean).join(', ') || '받을 자리가 없음'}`, 'item'); merge();
   }
   /* Smeech: "After unleashing 15 Beats, gain an emblem of a trait you don't have active and increase the number of Beats required." The counts of the game itself and which emblem comes: TFTips (patch 19.2) */
-  const BEATS = [30, 120, 360, 840, Infinity], beatsNeed = () => BEATS[S()?.trk?.smeech || 0];
+  /* Smeech: Beats for the 1st, 2nd … Emblem: the client's table CT_Smeech19_BeatRequirements with its BaseBeatReq of 15 on top */ const BEATS = [30, 120, 225, 360, 600, 840, 1050, 1275, 1500, 1750, 2000, 2500, 5000], beatsNeed = () => (BEATS[S()?.trk?.smeech || 0] || 5000);
   function missingEmblem() {
     const s = S(), on = new Set(TRS(s.board).filter(t => t.active >= 0).map(t => t.name)), own = new Set([...s.items, ...units().flatMap(u => u.items || [])]), all = itemPool('emblem').filter(i => i.grantsTrait && !on.has(i.grantsTrait) && !own.has(i.id)), here = all.filter(i => s.board.some(u => TL.data.champ(u.champ)?.traits.includes(i.grantsTrait)));
     return TL.pick(here.length > 1 ? here : all)?.id;
@@ -861,7 +861,7 @@
     const s = S(), T = trk();
     const own = x => s.board.find(v => v.pos === x.startPos && v.champ === x.champ);
     units.forEach(x => { const u = (x.fame != null || x.got) && own(x); if (!u) return; if (x.fame != null) { if (x.fame >= 175 && (u.fame || 0) < 175) log('일라오이가 플래티넘에 돌입했습니다! 내구력 15%, 스킬 사용 시 1골드', 'star'); u.fame = x.fame; } if (x.got) u.got = x.got; }); // their gold has dropped as coins during the fight
-    units.forEach(x => { const u = x.beats && own(x); if (!u) return; u.beatsOut = x.beats; for (let need; u.beatsOut >= (need = BEATS[T.smeech || 0]); ) { const id = missingEmblem(); T.smeech = (T.smeech || 0) + 1; u.beatsOut -= need; if (id) { s.items.push(id); log(`스미치: 비트 ${need}개 발산 → ${TL.data.itn(id)}`, 'item'); } } });
+    units.forEach(x => { const u = x.beats && own(x); if (!u) return; u.beatsOut = x.beats; for (let need; u.beatsOut >= (need = beatsNeed()); ) { const id = missingEmblem(); T.smeech = (T.smeech || 0) + 1; u.beatsOut -= need; if (id) { s.items.push(id); log(`스미치: 비트 ${need}개 발산 → ${TL.data.itn(id)}`, 'item'); } } });
     units.forEach(x => { if (x.meeps) { s.meeps = (s.meeps || 0) + x.meeps; log(`여행자 나팔: 정령 ${x.meeps}마리가 대기석으로 (판매하면 1마리에 XP 1)`, 'xp'); } });
     const tf = s.rolledAt === rid() && s.board.filter(u => u.champ === 'twisted-fate').sort((a, b) => b.star - a.star)[0]; if (tf) cardLoot(tf.star);
   }
