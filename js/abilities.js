@@ -99,7 +99,7 @@
     locke: { lock: 1.15, passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'aimFar', sel: 'far4' }, times(3, 0.32, [D(1, 'line4', { nail: true })]), at(1.0, [{ op: 'dash', to: 'far4', hop: true }, D(2)])] },
     mel: { lock: 1.6, cast: [shot([D(0, 'tgt', { blues: true, fx: 0 })], { sel: 'near3', k: by(30, 30, 60), gap: by(0.05, 0.05, 0.025), spread: true, spd: 9 })] },
     shyvana: { passive: { at: [{ pct: by(70, 70, 95), ops: [{ op: 'form' }, { op: 'hpGain', flat: by(250, 450, 2000) }, { op: 'as', pct: by(150, 150, 250), dur: 0 }, { op: 'setEveryN', k: 3, ops: [D(0, 'adj', { sub: true }), { op: 'fx', k: 'boom', sel: 'adj' }] }] }] }, cast: [shield(1)] },
-    thresh: { passive: { captEvery: 6 }, cast: [heal(0), { op: 'drain', n: 1, sel: 'near3', dur: 3 }, { op: 'dr', pct: 15, dur: 3 }] },
+    thresh: { lock: 3.48, passive: { captEvery: 6 }, cast: [at(0.48, [heal(0), { op: 'drain', n: 1, sel: 'near3', dur: 3 }, { op: 'dr', pct: 15, dur: 3 }])] }, // cd_thresh19_castanim: StartCast .48; he holds the lantern up until the drain is over
     vayne: { passive: { tumble: { pct: 40 } }, cast: [{ op: 'tumble' }, { op: 'next', k: 3, as: 0, ops: [shot([D(0, 'tgt', { t: 'p', pctHpTrue: by(1.5, 2.5, 20) })], { spd: 16 })] }] },
     wukong: { lock: 0.8, cast: [heal(0), { op: 'fx', k: 'clones', sel: 'self2' }, D(1, 'self2', { t: 'p', steal: 5, fx: 0 })] },
     /* cd_xayah19_castanim and _spellmis: half of the feathers from 0.25 s on, the others from 0.7 s, one every 0.025 s; they wait 0.88 and 0.4 s and go at 3200 units a second */ xayah: { lock: 2.12, cast: [{ op: 'fx', k: 'wings', d: by(1.55, 1.55, 1.95) }, shot([D(0, 'tgt', { t: 'p', resist: 1, resistType: 'armor', fx: 0 })], { k: by(30, 30, 60), wait: 1.1, gap: 0.0128, spd: 3200 / 212 })] },

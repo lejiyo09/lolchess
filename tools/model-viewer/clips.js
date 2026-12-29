@@ -49,7 +49,7 @@ const PLAY = {
   swain: { cast: ['DemonWindup'] },
   'swain-demon': { cast: ['DemonTrigger'] },
   taliyah: { cast: ['Spell10=1.3'], third: ['Spell4toRun', 'Spell4Run:.4', 'Spell4JumpOffRun'] },
-  thresh: { cast: ['RaiderSpell4'] },
+  thresh: { cast: ['RaiderSpell4:.5', 'RaiderCastAnimP2~'] },
   vayne: { cast: ['Spell1Ult'], next: ['AttackUlt'] },
   viego: { cast: ['Spell2Dash', 'Spell2Dashtoidle'] },
   wukong: { cast: ['spell2'] },

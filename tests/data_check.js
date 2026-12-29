@@ -231,6 +231,7 @@ const { chromium } = require('playwright'); const path = require('path');
   }
   const sim = await p.evaluate(() => ({ ph: TL.state.sim.phase, pl: TL.state.sim.placement, r: TL.state.sim.stage + '-' + TL.state.sim.round }));
   ok('시뮬레이터 1게임 완주', sim.ph === 'over' && sim.pl >= 1, JSON.stringify(sim));
+  await p.waitForFunction(() => !document.querySelector('.tft-unlock-overlay'), null, { timeout: 15000 }).catch(() => {}); // the game played before may still be showing one of its own
   const unlockBannerAudit = await p.evaluate(() => {
     const champ = TL.data.champs().find(c => c.unlock && !c.formOf);
     if (!champ) return { available:false };
