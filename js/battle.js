@@ -761,7 +761,7 @@
     function hitsOf(u, o) {
       if (o.hitsFn === 'ahri') return Math.min(14, foxes(u)); // fox-fires: 6, +2 per cast (three stars: 4), up to 14
       if (o.hitsFn === 'jinx') return 16 + Math.floor(Math.max(0, u.asB) / 35); // 16 missiles, one more for every 35% bonus Attack Speed (the client's values)
-      if (o.hitsFn === 'kayle') return Math.max(1, u.st.atk - (u.st.kayle0 || 0));
+      if (o.hitsFn === 'kayle') return u.st.swords || 0; // one for every attack since the cast
       if (o.hitsFn === 'viego') return 10 + Math.floor(((u.fx?.viego || 0) + (u.takedowns || 0)) / 8);
       return o.hits || o.k || 1;
     }
@@ -897,7 +897,9 @@
           case 'every': { const hitK = u.st.casts % o.k === 0 && !(o.once && u.st['once' + o.k]); if (hitK && o.once) u.st['once' + o.k] = true; exec(u, hitK ? o.a : o.b, T); break; }
           case 'form': if (rec) ev.push(['v', 'form', u.id, { k: 1, ...(o.calm ? { calm: 1 } : {}) }]); break; // for the rest of the round: Elise a spider from the first cast, Shyvana the dragon
           case 'hpCheck': { const up = hpPct(u) * 100 > o.above; if (rec && u.champ === 'nidalee') ev.push(['v', 'form', u.id, { k: up ? 1 : 0 }]); exec(u, up ? o.a : o.b, T); break; }
-          case 'delay': plan(o.dur, u, o.ops, T, o.free); u.st.kayle0 = u.st.atk; break;
+          case 'delay': plan(o.dur, u, o.ops, T, o.free); break;
+          case 'swords': u.st.swords = 0; u.st.swordsTill = t + 4.5; break;
+          case 'act': u.castLock = Math.max(u.castLock, o.dur); if (rec) ev.push(['v', 'act', u.id, { d: o.dur }]); break; // the ability goes on with clips of its own (later in clips.js)
           case 'times': for (let i = 0, n = hitsOf(u, o); i < n; i++) { const ops = o.ops.map(q => ({ ...q, ...(o.ramp ? { mult: (q.mult || 1) * Math.pow(1 + o.ramp, i) } : {}), ...(i ? { noEnc: true } : {}) })); if (i || o.wait) plan((o.wait || 0) + i * o.gap, u, ops, T); else exec(u, ops, T, ctx); } break; // strikes one after another
           case 'combo': { const len = Math.min(99, NV(u, o.n0, true) + (u.st.casts - 1)); for (let i = 0; i < Math.min(len, 40); i++) plan(i * Math.max(0.1, 0.4 - len * 0.01), u, o.moves[i % o.moves.length], T); u.castExtra = Math.min(len, 40) * Math.max(0.1, 0.4 - len * 0.01); break; } // every cast starts from Dragon Slam
           case 'replaceAtk': u.replaceAtk = o.ops; break;
@@ -991,7 +993,7 @@
       all.forEach(v => { if (v.alive && v.pact === u) gainMana(v, 10); });
       if (hasIt(u, 'lich-bane')) u.st.lich = true;
       if (hasIt(u, 'manazane') && !u.st.zane) { u.st.zane = t + 5; }
-      u.mana = Math.max(0, u.mana - u.maxMana); if (hasIt(u, 'dawncore') && spent && !u.dry) u.maxMana = Math.max(15, u.maxMana * 0.95); u.castLock = Math.max(CAST_T, u.castExtra, (u.script && u.script.lock) || 0); said[3] = +u.castLock.toFixed(2); if (u.script?.hold) said[5] = u.script.hold; /* the movement starts this much later */ u.manaLock = Math.max(u.castLock, MANA_LOCK); u.chan = u.script?.chan && tgt ? tgt : null;
+      u.mana = Math.max(0, u.mana - u.maxMana); if (hasIt(u, 'dawncore') && spent && !u.dry) u.maxMana = Math.max(15, u.maxMana * 0.95); u.castLock = Math.max(CAST_T, u.castExtra, (u.script && u.script.lock) || 0); said[3] = +u.castLock.toFixed(2); if (u.script?.hold) said[5] = u.script.hold; /* the movement starts this much later */ u.manaLock = Math.max(u.castLock, MANA_LOCK, u.script?.hush || 0); u.chan = u.script?.chan && tgt ? tgt : null;
     }
     function postCast(u, tgt, d0) { // EDM / Heartsteel Bias upgrades and summons' abilities (numbers = the "Upgrade" line of the ability text)
       const T = tgt && tgt.alive ? tgt : u.target && u.target.alive ? u.target : null;
@@ -1028,7 +1030,7 @@
     const BOLT = { ahri: 1750, alune: 1750, annie: 1200, aphelios: 3000, ashe: 2500, aurora: 1750, bard: 2000, 'baron-nashor': 1300, draven: 1600, ezreal: 2000, gnar: 1500, graves: 3000, janna: 1600, jhin: 2600, jinx: 2750, 'kai-sa': 2000, karthus: 1200, kayle: 2250, kennen: 1700, lucian: 2800, lulu: 1450, lux: 1600, malzahar: 2000, mel: 1600, 'miss-fortune': 2000, neeko: 2000, nidalee: 2500, 'renata-glasc': 1800, samira: 2800, senna: 4000, seraphine: 1300, 'seraphine-rising-star': 1300, 'seraphine-superstar': 1300, swain: 1800, syndra: 1800, taliyah: 1500, teemo: 1300, tristana: 2250, 'twisted-fate': 1500, varus: 2000, vayne: 2000, vladimir: 1600, xayah: 2500, yunara: 2000, yuumi: 1500, zeri: 2000, ziggs: 1500, zoe: 1900 }; // units a second, the client's MoveSpeed of every basic attack (gamefeatures 19.2, …19_AutoAttackProjectile); a hex is 212 units. Jinx's 4 hexes take 0.3 s in BV1pKkoz9ERT 28.2 as well
     function attack(u) {
       if (hasIt(u, 'fishbones')) { const L = foes(u).filter(v => dist(u, v) <= u.range && !(v.untarg > t)); if (L.length) u.target = TL.pick(L); }
-      const tg = u.target, fl = flight(u, dist(u, tg)); let plain = false, more = 0; /* an attack changed by an ability or a passive */ u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
+      const tg = u.target, fl = flight(u, dist(u, tg)); let plain = false, more = 0; /* an attack changed by an ability or a passive */ u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg); if (u.st.swordsTill > t) fx('sword', u, { i: u.st.swords++, g: +(t - u.st.swordsTill + 4.5).toFixed(2), d: +(u.st.swordsTill - t).toFixed(2) });
       if (u.beats != null) { const [a, b] = u.script.passive.beats; u.beats += a + Math.floor(Math.random() * (b - a + 1)); fx('beats', u, { n: u.beats }); }
       if (u.champ && !u.clone && u.isT && u.isT('Swiftstriker')) stats[u.side].swiftstrikerAttacks++;
       if (u.chakram && u.st.atk % u.chakram.every === 0 && u.chakram.have < u.chakram.max) { u.chakram.have++; if (u.chakram.have === u.chakram.max) { u.adp += 30; setAd(u); u.range = 8; } }

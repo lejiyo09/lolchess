@@ -93,7 +93,8 @@
     graves: { cast: [{ op: 'next', k: 2, as: 125, ops: [dash(), { op: 'rays', k: 5, len: 3, deg: 24, ops: [D(0, 'tgt', { t: 'p', nextOnKill: 1, fx: 0 })] }] }] },
     jhin: { passive: { violins: true, captOnHit: 4 } },
     jinx: { lock: 2.22, cast: [shot([D(0, 'tgt', { t: 'p', fx: 'boom' })], { sel: 'tgt', hitsFn: 'jinx', spread: true, split: [0.75, 0.15, 0.1], wait: 0.56, over: 1.22, spd: 2400 / 212, path: 'jinx' })] }, // the client's own times and flight paths (cd_jinx19_spell_fixedtime, cd_jinx19_missile_new)
-    kayle: { passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'as', pct: 80, dur: 4.5 }, { op: 'range', k: 8, dur: 4.5 }, at(4.5, [{ op: 'fx', k: 'swordrain', sel: 'r2' }, at(0.4, [D(1, 'r2'), D(2, 'tgt', { hitsFn: 'kayle', fx: 0 })])])] },
+    /* v.mp4 3350.6-3356: a pillar of fire, then every attack hangs one more sword round her; she rises, the swords shoot up (.34), and with her landing (1.05) they rain down. No Mana until it is over */
+    kayle: { lock: 0.49, hush: 5.95, passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'swords' }, { op: 'fx', k: 'evolve' }, { op: 'as', pct: 80, dur: 4.5 }, { op: 'range', k: 8, dur: 4.5 }, at(4.5, [{ op: 'act', dur: 1.45 }, at(0.65, [{ op: 'fx', k: 'swordrain', sel: 'r2' }]), at(1.05, [D(1, 'r2'), D(2, 'tgt', { hitsFn: 'kayle', fx: 0 })])])] },
     leona: { lock: 0.9, cast: [shield(0), times(by(7, 7, 25), by(0.32, 0.32, 0.09), [D(1, by('randSelf2', 'randSelf2', 'randSelf4'), { resist: 4, fx: 'sunbeam' })])] },
     locke: { lock: 1.15, passive: { onhit: { n: 0, t: 'm' } }, cast: [{ op: 'aimFar', sel: 'far4' }, times(3, 0.32, [D(1, 'line4', { nail: true })]), at(1.0, [{ op: 'dash', to: 'far4', hop: true }, D(2)])] },
     mel: { lock: 1.6, cast: [shot([D(0, 'tgt', { blues: true, fx: 0 })], { sel: 'near3', k: by(30, 30, 60), gap: by(0.05, 0.05, 0.025), spread: true, spd: 9 })] },
