@@ -53,6 +53,7 @@ const PLAY = {
   samira: { cast: ['Spell4Start='] },
   seraphine: { cast: ['Spell2passive=', 'Spell2passivetoidle'] }, // she leaps up once, stays there while she sings, and lands
   sett: { cast: ['Spell1A:.35', 'Spell1B:.6', 'Spell1BINTOIdle'] },
+  'sona-ionic-spark': { cast: ['ChangeForm_Intro=.76', 'ChangeForm_Exit=1.94'] }, 'sona-pentakill': { cast: ['ChangeForm_Entry=.8', 'ChangeForm_Exit=1.9'] }, 'sona-true-damage': { cast: ['Remix1Spell4=1.06@0-.325', 'Remix1Spell4=1.64@.325-1.63'] }, 'sona-k-da': { cast: ['Genre2Recall=.83@1.916-3.546', 'ChangeFormExit=1.27'] },
   smeech: { cast: ['SpellSpin=.8@.395-1.175', 'SpellSpin=.29@1.175-2', 'SpellAntic=.09', 'JazzSpell=.34', 'SpellAtkLeft=.4@0-.6', 'SpellAtkLeft=.58@0-.8'] },
   swain: { cast: ['DemonWindup'] },
   'swain-demon': { cast: ['DemonTrigger'] },
