@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.77.0';
+  const APP_VERSION = '2.78.0';
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */

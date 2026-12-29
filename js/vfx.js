@@ -42,10 +42,10 @@
   const HARD = /Mesh$/; // shapes that are not published
 
   function emitter(e, all) { // all: also the shapes js/vendor/model-viewer.min.js can draw (tools/model-viewer/show.js)
-    const kind = (e.primitive?.__type || 'VfxPrimitiveBillboard').replace('VfxPrimitive', ''); if (e.disabled || !e.texture && !e.childParticleSetDefinition && !(all && kind === 'AttachedMesh') || HARD.test(kind) && !all || kind === 'Beam' || e.distortionDefinition) return null;
+    const kind = (e.primitive?.__type || 'VfxPrimitiveBillboard').replace('VfxPrimitive', ''); if (e.disabled || !e.texture && !e.childParticleSetDefinition && !(all && kind === 'AttachedMesh') || HARD.test(kind) && !all || kind === 'Beam' && !all || e.distortionDefinition) return null;
     const s = e.SpawnShape || {}, m = e.textureMult, er = e.alphaErosionDefinition, tr = e.primitive?.mTrail, off = Array.isArray(s.emitOffset) ? { constantValue: s.emitOffset } : s.emitOffset;
     return {
-      kind: kind === 'NonRenderable' ? 'none' : /Trail/.test(kind) ? 'trail' : kind === 'ArbitraryQuad' ? 'quad' : kind === 'Ray' ? 'ray' : 'board', flat: kind === 'ArbitraryTrail',
+      kind: kind === 'NonRenderable' ? 'none' : /Trail/.test(kind) ? 'trail' : kind === 'ArbitraryQuad' ? 'quad' : kind === 'Ray' ? 'ray' : kind === 'Beam' ? 'beam' : 'board', long: e.primitive?.mBeam?.mBirthTilingSize?.constantValue?.[1] || 0, flat: kind === 'ArbitraryTrail',
       name: e.emitterName, single: !!e.isSingleParticle, rate: value(e.rate, 1, 1), life: value(e.particleLifetime, 1, 1), time: e.lifetime ?? Infinity, wait: e.timeBeforeFirstEmission || 0, linger: typeof e.particleLinger === 'number' ? e.particleLinger : 0,
       pos: value(e.EmitterPosition, 3, [0, 0, 0]), off: value(off, 3, [0, 0, 0]), turn: (s.emitRotationAngles || []).map((a, i) => [value(a, 1, 0), (s.emitRotationAxes || [])[i] || [0, 1, 0]]), shape: (s.__type || '').replace('VfxShape', ''), size: s.Size, radius: s.radius || 0, height: s.height || 0,
       vel: value(e.birthVelocity, 3, [0, 0, 0]), drag: value(e.birthDrag, 3, [0, 0, 0]), acc: value(e.worldAcceleration, 3, [0, 0, 0]), hasAcc: !!e.worldAcceleration, orbit: value(e.birthOrbitalVelocity, 3, [0, 0, 0]), hasOrbit: !!e.birthOrbitalVelocity,

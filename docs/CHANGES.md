@@ -1,5 +1,13 @@
 # 변경 사항 보고서 — v0.1.0 → v2.21.0
 
+## 2.78.0
+
+- **Booms of the prestige tacticians**: Yasuo 38003, Lee Sin 44003, Kai'Sa 45003, Ahri 49004, Annie 54003, Gwen 68003, Morgana 77004, Yone 79003, Ezreal 80003 and Riven 113003 strike with their own, from the client's effect definitions (`assets/boomfx`, `tools/bake_booms.py`), times, speeds and places after its timelines (`tools/model-viewer/boom.js`). Opened during the fight; without its pictures, offline or on a device that has already stepped down, the usual boom. `tests/booms.js`
+- A timer that would run out waits until a boom has been seen to its end.
+- **Benches**: units stand in the middle of the places drawn in each of the four arenas, on both sides, and follow the arena that is shown.
+- **Sharper backdrops**: the bistro, the court and the classroom in 3840 × 2160 by day and by night (enlarged from the client's recording). The bistro's film shows only where something moves; the rest is the sharp picture.
+- Effects: beams are drawn; a shape without a picture only carries others (it was a white sheet); one shape with skeletons of different sizes no longer breaks.
+
 ## 2.77.0
 
 - **Arena openings**: Le Bunny BonBon Bistro, Everything Goes On and Heaven's Celestial Court play their opening from the client when the player first comes home (stage 1). The film lies over the board to the pixel and fades into it; then the tactician comes through the portal. `TL.arena.intro`, `assets/clips/intro-*.webm`.
