@@ -2232,7 +2232,7 @@ syncScroll();
     s.stage = keep[0]; s.round = keep[1]; s.bots.forEach(b => { b.hp = Math.max(5, Math.round(b.hp * 0.5 + hp * 0.5)); });
   }
   function botsCarouselQuick() { const s = S(); const comps = TL.data.items().filter(i => i.type === 'component' && !['spatula', 'frying-pan'].includes(i.id)); s.bots.forEach(b => { if (!b.alive || b.mirror) return; const id = botDraw(b, Math.min(b.level || 3, 7), null, true, {}, false); if (id) { s.pool[id]--; b.units.push({ id: TL.uid('b'), champ: id, star: 1, items: [] }); botMerge(b); } b.items.push(botComp(b, comps)); }); }
-  function botsTurn() { const s = S(); (s.bots || []).forEach(b => { if (b.alive && !b.mirror) botTurn(b); }); }
+  function botsTurn() { const s = S(); (s.bots || []).forEach(b => { if (b.alive && !b.mirror) botTurn(b); }); TL.advisor?.ask(s, b => botChooseDeck(b, true, true, true) || []); }
   function botsLoot() { // the same orbs as the player, opened at once; what is inside is drawn for each of them
     const s = S(), comps = itemPool('component'), list = [...roundOrbs(), ...(effOf().type === 'pve-bonus' ? ['c'] : [])];
     s.bots.forEach(b => { if (!b.alive || b.mirror) return; list.forEach(() => botAugFire(b, 'orb')); list.forEach(k => TL.orbs.inside(k, s.stage).forEach(([kind, a, n = 1]) => {
@@ -2363,6 +2363,11 @@ syncScroll();
       onEnd: skip => { meterNow = null; paintMeter(); TL.$('#sFightCard')?.remove(); if (!skip) damage(); } });
   }
   /* The fight is over: the winner's tactician and whoever still stands strike the loser's tactician; the Health on screen falls with every hit */
+  /* How this fight ends is known while it is still shown: a finisher that will be needed is put together meanwhile */
+  function foreFinisher() {
+    const s = S(), pb = s?.pendingBattle; if (!pb || !liveRes || pb.foreseen || pb.kind === 'pve' || !['P', 'E'].includes(pb.winner)) return; pb.foreseen = true; const won = pb.winner === 'P', opp = s.bots[pb.oppIndex ?? pb.opp]; if (!opp || won && pb.ghost) return;
+    if (won ? opp.hp <= E.stageDamage(s.stage) + Math.max(1, pb.mySurv || 1) : s.hp <= pvpLossDamage(Math.max(1, pb.surv))) TL.finisher?.load(won ? TL.tactician.mine() : opp.tac);
+  }
   function damage() {
     const s = S(), pb = s.pendingBattle; if (!pb || !liveRes || pb.boomed || pb.winner === 'P' && pb.kind === 'pve' || !['P', 'E'].includes(pb.winner)) return; pb.boomed = true;
     const won = pb.winner === 'P', last = liveRes.frames[liveRes.frames.length - 1], U = Object.fromEntries(liveRes.units.map(u => [u.id, u])), at = last.u.filter(u => u[6] && U[u[0]]?.side === pb.winner).map(u => homeView().centre(u[1], u[2]));
@@ -3080,7 +3085,7 @@ syncScroll();
     const el = TL.$('#view-sim');
     document.body.classList.toggle('sim-imm', !!S() && simImm() && TL.current === 'sim');
     if (!S()) { shutWatch(); TL.ingame.closeHome(); TL.preload.start(); return renderStart(el); }
-    syncScroll(); TL.preload.start(); guessFight(); queueMicrotask(() => { const s = S(); if (s && s.stage >= 3) TL.finisher?.ready([TL.tactician.mine(), ...s.bots.filter(b => b.hp > 0).map(b => b.tac)]); /* somebody may soon be out */ if (s && TL.current === 'sim') TL.preload.near(s, s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve' ? pveBoard() : [], s.phase === 'planning' ? comingStage(s) : []); });
+    syncScroll(); TL.preload.start(); guessFight(); queueMicrotask(() => { const s = S(); if (s && s.stage >= 4) TL.finisher?.ready([TL.tactician.mine(), ...s.bots.filter(b => b.hp > 0).map(b => b.tac)]); /* somebody may soon be out */ foreFinisher(); if (s && TL.current === 'sim') TL.preload.near(s, s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve' ? pveBoard() : [], s.phase === 'planning' ? comingStage(s) : []); });
     const s = S(); const R = TL.data.rules();
     // Refresh stale saved offers after a data update; never show a disabled or wrong-round augment.
     if (s.phase === 'augment') {

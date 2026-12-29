@@ -25,11 +25,11 @@ def read(p):
 def art_list():
     """assets/files.json: the pictures sw.js keeps for offline use, with a hash so that an update fetches only what changed."""
     out = {}
-    for folder in ('champions', 'items', 'traits', 'arenas', 'tacticians', 'ui', 'splashes', 'consumables'):
+    for folder in ('champions', 'items', 'traits', 'arenas', 'tacticians', 'ui', 'splashes', 'consumables', 'tacfx'):
         top = os.path.join(ROOT, 'assets', folder)
         for base, _, names in os.walk(top):
             for n in sorted(names):
-                if n.rsplit('.', 1)[-1] in ('webp', 'png', 'svg', 'jpg') and (folder != 'splashes' or 'figure' in n):
+                if n.rsplit('.', 1)[-1] in ('webp', 'png', 'svg', 'jpg', *(['json'] if folder == 'tacfx' else [])) and (folder != 'splashes' or 'figure' in n):
                     p = os.path.join(base, n)
                     out[os.path.relpath(p, ROOT).replace(os.sep, '/')] = hashlib.md5(open(p, 'rb').read()).hexdigest()[:8]
     with open(os.path.join(ROOT, 'assets', 'files.json'), 'w') as f:

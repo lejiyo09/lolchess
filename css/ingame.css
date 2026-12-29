@@ -723,5 +723,5 @@ body.sim-imm nav.side,body.sim-imm .foot{display:none}
 @keyframes beastIn{0%{opacity:1;background-color:transparent}100%{opacity:1}}@keyframes beastWipe{to{top:-160%}}
 @media (prefers-reduced-motion:reduce){.beast-fire img{animation:none}}
 
-/* a finisher's film over the whole screen; the interface is away meanwhile */
-.fin-show{position:absolute;inset:0;z-index:60;pointer-events:none;overflow:hidden}.fin-show video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.fin-show.full,.fin-show.bars{background:#000}.ig.cine>:is(.hud-top,.ig-vs,.hud-inv,.hud-traits,.hud-score,.hud-tools,.hud-dock,.combat-panel,.ig-sel,.ig-go,.tft-tools),.ig.cine .ig-plate{opacity:0;pointer-events:none;transition:opacity .12s}
+/* a finisher over the whole screen; the interface is away meanwhile */
+.fin-show{position:absolute;inset:0;z-index:60;pointer-events:none;overflow:hidden}.fin-show canvas{position:absolute;inset:0;width:100%;height:100%}.fin-show.full{background:#000}.ig.fin-on>:is(.hud-top,.ig-vs,.hud-inv,.hud-traits,.hud-score,.hud-tools,.hud-dock,.combat-panel,.ig-sel,.ig-go,.tft-tools),.ig.fin-on .ig-plate{opacity:0;pointer-events:none;transition:opacity .12s}

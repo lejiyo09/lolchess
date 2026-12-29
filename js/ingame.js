@@ -309,7 +309,7 @@
         d3?.act('tac:' + Z, down ? l.death : l.hurt, down ? { stay: true } : undefined); } /* it falls with the hit that takes the last Health */ if (last && !dies) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / far * 80, b.at[1] + dz / far * 80]); } onHit?.(n, last); } });
       /* The last Health taken by a tactician with a finisher of its own: its scene instead of the blows; the loser is not seen again (footage: 56-65 s of the Dragonmancer Ashe film) */
       if (!dies || !TL.finisher?.has(a.tac)) return void strike(); const f = cur.field, host = root;
-      TL.finisher.play(String(a.tac), host, { gone: () => { b.dead = f; if (cur?.field === f) conceal(Z); }, end: () => { if (cur?.field === f) onHit?.(Math.max(dies, units.length + stage), true); } }).then(ok => { if (!ok && cur?.field === f) strike(); });
+      TL.finisher.play(String(a.tac), String(b.tac), host, { gone: () => { b.dead = f; if (cur?.field === f) conceal(Z); }, end: () => { if (cur?.field === f) onHit?.(Math.max(dies, units.length + stage), true); } }).then(ok => { if (!ok && cur?.field === f) strike(); });
     },
     /* The fight begins: whatever unit is still in the player's hand goes back to where it stood */
     letGo() { if (drag?.u) { release(); } },
