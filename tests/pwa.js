@@ -1,5 +1,6 @@
 /* PWA test, served like GitHub Pages under a subpath (/lolchess/):
    manifest parsed by Chrome, installability errors (CDP), service worker active, offline reload, all icons reachable. */
+require('./still');
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path');
 const ROOT = path.resolve(__dirname, '..'); const BASE = '/lolchess/';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };

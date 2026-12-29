@@ -1,11 +1,12 @@
 /* 증강 선택 창: 카드마다 따로 새로고침, 숨기기·보기, 선택. node tests/choose.js */
+require('./still');
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   let bad = 0; const ok = (c, m) => { console.log(`  ${c ? '✓' : '✗'} ${m}`); if (!c) bad++; };
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route(/^https?:/, r => r.abort());
   await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => window.TL?.state && TL.views?.sim);
-  await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
+  await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart');
   const offer = () => p.evaluate(() => TL.state.sim.augOffer.slice());
   await p.evaluate(() => { const s = TL.state.sim; s.phase = 'augment'; s.stage = 3; s.round = 2; s.augRerollsMax = 1; TL.views.sim._api.genAugOffer('Gold'); TL.views.sim.render(); });
   const a = await offer(); ok(a.length === 3 && await p.locator('.choose .ch-re:enabled').count() === 3, 'three cards, each with its own reroll');

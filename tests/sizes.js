@@ -1,4 +1,5 @@
 // Who grows, by how much and where it is seen: on the own field, on the bench, in a fight. And Jhin's fixed shots.
+require('./still');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..');
 const srv = http.createServer((q, r) => fs.readFile(path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); r.end(d); }));
 srv.listen(0, async () => {
@@ -17,7 +18,7 @@ srv.listen(0, async () => {
   const seen = await p.evaluate(async () => {
     await TL.loadModelViewer(); const mount = window.TFT_BATTLE_STAGE, G = window.G = {}; window.TFT_BATTLE_STAGE = (...a) => { const s = mount(...a), st = s.statics; (a[2] || []).forEach(u => { G['f:' + u.id] = u.grow; }); s.statics = l => { l.forEach(u => { if (u) G[u.id] = u.grow; }); st(l); }; return s; };
     const hit = ['tristana', 'jinx'], wait = ms => new Promise(f => setTimeout(f, ms));
-    TL.go('sim'); const A = TL.views.sim._api; A.newGame({ combatMode: 'battle', scenario: { stage: 4, round: 2, hp: 80, gold: 0, level: 9, xp: 0, streak: 0 } }); const s = TL.state.sim; s.timerOn = false; s.choices = []; s.phase = 'planning'; s.augments = [];
+    TL.go('sim'); const A = TL.views.sim._api; A.newGame({ combatMode: 'battle', scenario: { stage: 4, round: 2, hp: 80, gold: 0, level: 9, xp: 0, streak: 0 } }); const s = TL.state.sim; TL.still = true; s.choices = []; s.phase = 'planning'; s.augments = [];
     s.board = ['kobuko', 'swain', ...hit].map((champ, i) => ({ id: 'q' + i, champ, star: 2, items: i === 2 ? ['warmogs-armor'] : [], pos: i * 2 })); s.bench[0] = { id: 'bb', champ: 'baron-nashor', star: 1, items: [] }; s.trk.hype = 1000; TL.views.sim.render(); await wait(1500);
     const first = { ...G }, champs = s.board.map(u => u.champ); s.augments = [...['money-hungry', 'giant-and-mighty'].map(i => TL.data.augs().find(a => a.id === i))]; s.orbs = [{ id: 'c1', k: 'coin', g: 20, at: [1100, 1500] }]; A.openOrb('c1'); TL.views.sim.render(); await wait(900); const second = { ...G }; s.orbs = [{ id: 'c2', k: 'coin', g: 40, at: [1100, 1500] }]; A.openOrb('c2'); TL.views.sim.render(); await wait(900);
     return { first, second, third: { ...G }, champs };

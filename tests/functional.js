@@ -1,5 +1,6 @@
 /* Functional test suite — run: node tests/functional.js  (uses the preinstalled Playwright + Chromium)
    Drives the real UI over file:// (same as double-clicking index.html). */
+require('./still');
 const { chromium } = require('playwright');
 const path = require('path'); const fs = require('fs');
 // App-logic tests run on a frozen fixture (snapshot of data/ incl. Set 19 PBE rules) so they stay deterministic when data/ is updated from PBE/live.
@@ -179,12 +180,12 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   /* ---------- 3. Game Simulator ---------- */
   await S(() => { TL.state.sim = null; }); await go('sim');
   await page.selectOption('#ngEnc', 'golden-gala');
-  await page.uncheck('#ngTimer'); await page.click('#ngStart'); await page.waitForTimeout(150);
+  await page.evaluate(() => { TL.still = true; }); await page.click('#ngStart'); await page.waitForTimeout(150);
   let sm = await S(() => ({ ph: TL.state.sim.phase, r: TL.state.sim.stage + '-' + TL.state.sim.round, enc: TL.state.sim.enc?.id, plan: TL.state.sim.augPlan, bench: TL.state.sim.bench.filter(Boolean).map(u => TL.data.champ(u.champ).cost) }));
   ok('새 게임 1-1 조우자 (회전초밥 없음) + 시작 챔피언(1코스트)', sm.ph === 'encounter' && sm.r === '1-1' && sm.enc === 'golden-gala' && sm.bench.length === 1 && sm.bench[0] === 1, JSON.stringify(sm));
   ok('조우자 효과: Golden Gala → 증강 등급 순서 골드×3', JSON.stringify(sm.plan) === '["Gold","Gold","Gold"]', JSON.stringify(sm.plan));
   ok('조우자 화면 표시 (진행자 초상화·설명)', (await page.innerText('.cc-say')).length > 5 && (await page.getAttribute('.cc-say', 'data-host')) !== null && (await page.$$('.cc-host img')).length === 1 && (await page.$$('.cc-p')).length === 8);
-  await page.click('#sEncGo'); await page.waitForTimeout(100);
+  await page.evaluate(() => { TL.views.sim._api.timeUp(); }); await page.waitForTimeout(100);
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, g: TL.state.sim.gold, bench: TL.state.sim.bench.filter(Boolean).length, board: TL.state.sim.board.length, items: TL.state.sim.items.length, lv: TL.state.sim.level }));
   ok('1-1 → 1-2, 기본 수입 2G (규칙) · 시작 유닛 자동 배치', sm.r === '1-2' && sm.g === 2 && sm.bench === 0 && sm.board === 1 && sm.items === 0 && sm.lv === 1, JSON.stringify(sm));
   const consOriginal = await S(() => TL.clone(TL.state.sim.cons || {}));
@@ -205,7 +206,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await closeModal();
   await S(saved => { TL.state.sim.cons = saved; TL.views.sim.render(); }, consOriginal);
   // round progression through stage 1 (PvE)
-  for (let i = 0; i < 3; i++) { await page.click('#sFight'); await page.waitForTimeout(80); if (await page.$('#sBattleDone')) { await page.click('#sBattleDone'); await page.waitForTimeout(60); } }
+  for (let i = 0; i < 3; i++) { await page.evaluate(() => { TL.views.sim._api.fight(); }); await page.waitForTimeout(80); if (await page.evaluate(() => TL.state.sim.phase === 'combat')) { await page.evaluate(() => { TL.views.sim._api.finishBattle(); }); await page.waitForTimeout(60); } }
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, lv: TL.state.sim.level, xp: TL.state.sim.xp, ph: TL.state.sim.phase, items: TL.state.sim.items.length }));
   ok('라운드 진행 1-2→2-1 + 패시브 XP (2-1에 Lv3 2/6)', sm.r === '2-1' && sm.lv === 3 && sm.xp === 2, JSON.stringify(sm));
   ok('2-1 증강 라운드 진입', sm.ph === 'augment');
@@ -275,7 +276,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await takeCar();
   // checkpoint note + manual combat mode
   await S(() => { TL.state.sim.combatMode = 'manual'; TL.views.sim.render(); });
-  await page.click('#sFight'); await page.waitForTimeout(100);
+  await page.evaluate(() => { TL.views.sim._api.fight(); }); await page.waitForTimeout(100);
   await page.fill('#mSurv', '3'); await modalBtn('패배');
   sm = await S(() => TL.state.sim.history.at(-1));
   ok('수동 전투 결과 입력 (패배, 생존 3 → 7+3=10 피해)', sm.result === 'loss' && sm.dmg === 10, JSON.stringify(sm));
@@ -288,7 +289,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await S(() => { TL.state.sim.combatMode = 'auto'; TL.state.sim.hp = 3; TL.views.sim.render(); });
   for (let i = 0; i < 40 && (await S(() => TL.state.sim.phase)) !== 'over'; i++) {
     const ph = await S(() => TL.state.sim.phase);
-    if (ph === 'carousel') await takeCar(); else if (ph === 'encounter') await page.click('#sEncGo'); else if (ph === 'augment') { if (!(await page.$('[data-aug]'))) await page.click('[data-augt=""]'); await page.click('[data-aug]'); } else await page.click('#sFight');
+    if (ph === 'carousel') await takeCar(); else if (ph === 'encounter') await page.evaluate(() => { TL.views.sim._api.timeUp(); }); else if (ph === 'augment') { if (!(await page.$('[data-aug]'))) await page.click('[data-augt=""]'); await page.click('[data-aug]'); } else await page.evaluate(() => { TL.views.sim._api.fight(); });
     await page.waitForTimeout(40);
   }
   sm = await S(() => ({ ph: TL.state.sim.phase, pl: TL.state.sim.placement, hist: TL.state.simHistory.length }));
@@ -299,7 +300,7 @@ const modalBtn = async label => { await page.click(`#modalFoot button:has-text("
   await closeModal();
   // scenario start
   if (await page.$('#sLeave')) await page.click('#sLeave');
-  await page.click('#sNew2'); ok('다시 플레이하기 → 대기실', await S(() => TL.current === 'lobby' && !TL.state.sim)); await S(() => TL.go('sim')); await page.click('[data-preset]'); await page.uncheck('#ngTimer'); await page.click('#scStart'); await page.waitForTimeout(100);
+  await page.click('#sNew2'); ok('다시 플레이하기 → 대기실', await S(() => TL.current === 'lobby' && !TL.state.sim)); await S(() => TL.go('sim')); await page.click('[data-preset]'); await page.evaluate(() => { TL.still = true; }); await page.click('#scStart'); await page.waitForTimeout(100);
   sm = await S(() => ({ r: TL.state.sim.stage + '-' + TL.state.sim.round, hp: TL.state.sim.hp, lv: TL.state.sim.level, board: TL.state.sim.board.length }));
   ok('상황 시나리오 시작 (3-2 표준)', sm.r === '3-2' && sm.hp === 70 && sm.lv === 5 && sm.board >= 3, JSON.stringify(sm));
   // rolldown calculator

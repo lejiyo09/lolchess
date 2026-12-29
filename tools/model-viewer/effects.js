@@ -37,7 +37,13 @@ function solidMesh(buf) {
   for (let i = 0; i < nf; i++, o += 100) for (let k = 0; k < 3; k++) { const n = v.getUint32(o + k * 4, true), j = i * 3 + k; pos.set([f(at + n * 12), f(at + n * 12 + 4), f(at + n * 12 + 8)], j * 3); uv.set([f(o + 76 + k * 4), f(o + 88 + k * 4)], j * 2); index[j] = j; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals(); return { parts: [{ name: 'all', first: 0, start: 0, count: nf * 3 }], index, pos, nor: g.attributes.normal.array, uv };
 }
+/* 'ring:r0:y0:r1:y1': a band around the upright axis (a waveform that runs round a stage, a wall of light), the picture once around it, its top at r1 */
+function band(u) {
+  const [r0, y0, r1, y1] = u.split(':').slice(1).map(Number), N = 72, pos = [], nor = [], uv = [], index = []; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(c * r0, y0, s * r0, c * r1, y1, s * r1); nor.push(0, 1, 0, 0, 1, 0); uv.push(i / N, 1, i / N, 0); if (i < N) { const k = i * 2; index.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } }
+  const g = new THREE.BufferGeometry(); [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]].forEach(([k, a, n]) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n))); g.setIndex(index); g.userData.parts = [{ name: 'all', first: 0, start: 0, count: index.length }]; return g;
+}
 const shape = u => once(u, async () => {
+  if (u.startsWith('ring:')) return band(u);
   const s = (/\.sc[bo]$/.test(u) ? solidMesh : open)(await got(u).then(r => r.arrayBuffer())), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(s.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(s.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(s.uv, 2)); g.setIndex(new THREE.BufferAttribute(s.index, 1)); if (s.bones) { g.setAttribute('skinIndex', new THREE.BufferAttribute(s.bones, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(s.weights, 4)); } g.userData.parts = s.parts; return g;
 });
 /* Some parts of a geometry as one of their own; it shares the vertices */
@@ -49,17 +55,22 @@ const pictures = new Map(), blank = new THREE.DataTexture(new Uint8Array([255, 2
 /* Pictures no longer needed; those that a tactician wears stay */
 const held = new Set(), hold = l => l.forEach(u => held.add(u));
 function forget(l) { for (const u of new Set(l)) { if (held.has(u)) continue; for (const k of [u, '|' + u]) { const e = pictures.get(k); if (e) { e.t.dispose(); pictures.delete(k); } } const p = memo.get('img:' + u); if (p) { memo.delete('img:' + u); p.then(im => im.close?.(), () => {}); } } }
+/* Pictures of the new client that lie on black and have no transparency of their own: how bright they are says how much they cover */
+async function bare(im) {
+  const c = new OffscreenCanvas(im.width, im.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; let dark = false; for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 250) return im; if (p[i] + p[i + 1] + p[i + 2] < 12) dark = true; } if (!dark) return im;
+  for (let i = 0; i < p.length; i += 4) { const a = Math.max(p[i], p[i + 1], p[i + 2]); p[i + 3] = a; if (a) { p[i] = p[i] / a * 255; p[i + 1] = p[i + 1] / a * 255; p[i + 2] = p[i + 2] / a * 255; } } return createImageBitmap(d, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+}
 function picture(u, clamp) { // one texture for each way of repeating; .bad when there is none
   if (!u) return null; const k = (clamp ? '|' : '') + u; if (pictures.has(k)) return pictures.get(k);
   const t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = 4; const e = { t, ok: false, bad: false }; pictures.set(k, e);
-  e.done = once('img:' + u, () => got(u).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))).then(im => { t.image = im; t.needsUpdate = true; e.ok = true; }, () => { e.bad = true; }); return e;
+  e.done = once('img:' + u, () => got(u).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(im => /gamefeatures/.test(u) ? bare(im) : im)).then(im => { t.image = im; t.needsUpdate = true; e.ok = true; }, () => { e.bad = true; }); return e;
 }
 
 const FS = `precision highp float;varying vec4 vt,vc,vx;varying vec3 vn,vw;uniform sampler2D a,m,w,r,l;uniform vec4 has,mixer,fe,rim;uniform vec3 eye;uniform float add,cut,opaque,edge;
   void main(){vec4 q=texture2D(a,vt.xy);if(has.w>0.)q.rgb=texture2D(l,vec2(clamp(q.r,.01,.99),.5)).rgb;if(has.x>0.)q*=texture2D(m,vt.zw);q*=vc;if(has.z>0.)q*=texture2D(r,vx.yz);
-  if(edge>0.){float f=1.-abs(dot(normalize(vn),normalize(eye-vw)));f=rim.a+(1.-rim.a)*f;q.rgb+=rim.rgb*f;}
+  if(edge>0.){float f=1.-abs(dot(normalize(vn),normalize(eye-vw)));if(edge>1.)f=f*f*f*f*f; /* on a figure only its very outline, as in the recordings of Gwen */ f=rim.a+(1.-rim.a)*f;q.rgb+=rim.rgb*f;}
   if(has.y>0.){float e=dot(texture2D(w,vt.xy),mixer);q.a*=vx.x<=0.?1.:clamp((e-vx.x)/max(fe.x,.004),0.,1.);q.a*=clamp((vx.x+fe.z-e)/max(fe.y,.004),0.,1.);}
-  q.a=clamp(q.a,0.,1.);if(q.a<=cut)discard;if(opaque>0.)gl_FragColor=vec4(q.rgb,1.);else if(add>1.5)gl_FragColor=vec4(q.rgb*q.a,0.);else gl_FragColor=vec4(q.rgb*q.a,add>.5?0.:q.a);}`;
+  q.a=clamp(q.a,0.,1.);if(q.a<=cut)discard;if(opaque>0.)gl_FragColor=vec4(q.rgb,1.);else if(add>2.5)gl_FragColor=vec4(q.rgb*min(1.,q.a/max(vc.a,.01)),q.a);else if(add>1.5)gl_FragColor=vec4(q.rgb*q.a,0.);else gl_FragColor=vec4(q.rgb*q.a,add>.5?0.:q.a);}`;
 const QUAD = `attribute vec4 t,c,x;varying vec4 vt,vc,vx;varying vec3 vn,vw;void main(){vt=t;vc=c;vx=x;vn=vec3(0.,0.,1.);vw=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const MESH = `uniform vec4 tint,wear,run,mid,mult,turn;uniform mat4 place;uniform float behind,swell,twist;varying vec4 vt,vc,vx;varying vec3 vn,vw;
   #include <common>
@@ -76,10 +87,10 @@ const MESH = `uniform vec4 tint,wear,run,mid,mult,turn;uniform mat4 place;unifor
   vec4 g=modelMatrix*place*vec4(transformed,1.);vn=mat3(modelMatrix)*mat3(place)*objectNormal;
   #endif
   vw=g.xyz;vec4 u=viewMatrix*g;gl_Position=projectionMatrix*u;if(behind!=0.){vec4 q=projectionMatrix*(u-vec4(0.,0.,behind,0.));gl_Position.z=q.z/q.w*gl_Position.w;}}`;
-/* How an emitter is painted. Numbers of the client: 1 over, 2 screen, 3 solid, everything else added */
+/* How an emitter is painted. Numbers of the client: 1 over, 2 screen, 3 solid, 5 with its colour already weighed (alpha only covers), everything else added */
 function paint(e, skinned, quad) {
   const solid = e.blend === 3, m = new THREE.ShaderMaterial({ vertexShader: quad ? QUAD : MESH, fragmentShader: FS, transparent: true, depthWrite: solid, depthTest: !e.over, side: quad || e.both ? THREE.DoubleSide : THREE.FrontSide,
-    uniforms: { a: { value: blank }, m: { value: blank }, w: { value: blank }, r: { value: blank }, l: { value: blank }, has: { value: new THREE.Vector4() }, mixer: { value: new THREE.Vector4(...e.mix) }, fe: { value: new THREE.Vector4(e.wIn, e.wOut, e.wide, 0) }, add: { value: e.blend === 1 || solid ? 0 : 1 }, cut: { value: e.cutAlpha }, opaque: { value: +solid }, eye: { value: new THREE.Vector3() }, edge: { value: +!!e.rim }, rim: { value: new THREE.Vector4(...(e.rim ? e.rim.c : [0, 0, 0, 0])) },
+    uniforms: { a: { value: blank }, m: { value: blank }, w: { value: blank }, r: { value: blank }, l: { value: blank }, has: { value: new THREE.Vector4() }, mixer: { value: new THREE.Vector4(...e.mix) }, fe: { value: new THREE.Vector4(e.wIn, e.wOut, e.wide, 0) }, add: { value: e.blend === 1 || solid ? 0 : e.blend === 5 ? 3 : 1 }, cut: { value: e.cutAlpha }, opaque: { value: +solid }, eye: { value: new THREE.Vector3() }, edge: { value: e.rim ? e.worn3 ? 2 : 1 : 0 }, rim: { value: new THREE.Vector4(...(e.rim ? e.rim.c : [0, 0, 0, 0])) },
       tint: { value: new THREE.Vector4(1, 1, 1, 1) }, wear: { value: new THREE.Vector4() }, run: { value: new THREE.Vector4(1, 1, 0, 0) }, mid: { value: new THREE.Vector4(.5, .5, 0, 0) }, mult: { value: new THREE.Vector4(1, 1, 0, 0) }, turn: { value: new THREE.Vector4(1, 0, 1, 1) }, place: { value: new THREE.Matrix4() }, twist: { value: 0 }, behind: { value: skinned ? Math.max(0, e.behind) : 0 }, swell: { value: skinned ? e.grown : 1 } } });
   if (solid) m.blending = THREE.NoBlending; else { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = e.blend === 2 ? THREE.OneMinusSrcColorFactor : THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
   if (e.mark) { m.stencilWrite = true; m.stencilRef = e.ref; if (e.mark === 1) { m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; } else m.stencilFunc = e.mark === 2 ? THREE.EqualStencilFunc : THREE.NotEqualStencilFunc; } if (e.dumb) m.colorWrite = false;
@@ -105,9 +116,9 @@ function define(d) {
       if (!T?.texturePath || !/TFT_Sketchy|_Bloom|Diffuse_Alpha_mult/i.test(way?.shader || '')) return null; x = { ...x, texture: T.texturePath, blendMode: way.blendEnable ? 1 : 3 };
     }
     const e = V().emitter(x, true); if (!e) return null; const p = x.primitive || {}, mesh = p.mMesh || {}, kind = p.__type || ''; const file = mesh.mMeshName || mesh.mSimpleMeshName; if (kind === 'VfxPrimitiveMesh' && !file) return null;
-    e.mesh = kind === 'VfxPrimitiveMesh' ? CD + file.toLowerCase() : null; e.worn3 = kind === 'VfxPrimitiveAttachedMesh'; if (e.worn3 && mesh.mSimpleMeshName) return null; if (e.mesh) e.kind = 'mesh'; if (e.worn3) { e.kind = 'worn'; if (mesh.mMeshName) return null; }
+    e.mesh = kind === 'VfxPrimitiveMesh' ? (file.startsWith('ring:') ? '' : CD) + file.toLowerCase() : null; e.worn3 = kind === 'VfxPrimitiveAttachedMesh'; if (e.worn3 && mesh.mSimpleMeshName) return null; if (e.mesh) e.kind = 'mesh'; if (e.worn3) { e.kind = 'worn'; if (mesh.mMeshName) return null; }
     const go = e.mesh && moves(x) && (mesh.mAnimationName || mesh.mAnimationVariants?.[0]); e.motion = go ? CD + go.toLowerCase() : null; e.bones = go && mesh.mMeshSkeletonName ? CD + mesh.mMeshSkeletonName.toLowerCase() : null; if (e.motion && !e.bones) e.motion = null;
-    e.joints = x.childParticleSetDefinition?.boneToSpawnAt || null; e.parts = mesh.mSubmeshesToDraw?.map(tag) || null; e.always = new Set((mesh.mSubmeshesToDrawAlways || []).map(tag)); e.face = !!(p.AlignPitchToCamera || p.AlignYawToCamera);
+    e.joints = x.childParticleSetDefinition?.boneToSpawnAt || null; e.passes = !!((x.childParticleSetDefinition?.ParentInheritanceDefinition?.Mode || 0) & 16); e.parts = mesh.mSubmeshesToDraw?.map(tag) || null; e.always = new Set((mesh.mSubmeshesToDrawAlways || []).map(tag)); e.face = !!(p.AlignPitchToCamera || p.AlignYawToCamera);
     e.blend = x.blendMode ?? 4; e.over = !!((x.miscRenderFlags || 0) & 1); e.both = !!x.disableBackfaceCull; e.cutAlpha = (x.alphaRef ?? 5) / 255; e.own = x.isLocalOrientation !== 0 && x.isLocalOrientation !== false || !!x.particleIsLocalOrientation; e.turned = x.rotationOverride; e.moved = x.translationOverride; e.sized = x.scaleOverride; e.mid = x.uvTransformCenter || [.5, .5]; e.held = x.uvScrollClamp; e.mark = x.stencilMode || 0; e.ref = x.stencilRef || 0; e.dumb = !!x.WriteAlphaOnly;
     e.behind = x['{cb13aff1}'] || 0; e.grown = born0(x.birthScale0); e.turning = born0(x.birthUvRotateRate, 0); e.mTurning = born0(x.textureMult?.birthUvRotateRateMult, 0);
     e.go = x.velocity ? V().value(x.velocity, 3, [0, 0, 0]) : null; e.tail = typeof x.emitterLinger === 'number' ? x.emitterLinger : 0; const f = x.reflectionDefinition; e.rim = f?.fresnelColor && (kind === 'VfxPrimitiveMesh' || e.worn3) && f.fresnelColor[3] !== 0 /* switched off */ && f.fresnelColor.slice(0, 3).some(c => c > .01) ? { c: [...f.fresnelColor.slice(0, 3).map(c => c * (f.fresnelColor[3] ?? 1)), Math.min(1, f.fresnel ?? 1)] } : null;
@@ -127,8 +138,8 @@ const PLACE = new THREE.Matrix4();
 class Effects {
   constructor(world, B, figure) { Object.assign(this, { world, B, figure, live: [], sheets: new Map(), view: null }); }
   /* where() → { M: three columns, at } in the client's space. Returns the running system */
-  play(sys, where, depth = 0) {
-    if (!sys || this.live.length > 260) return null; const S = { sys, where, depth, t: 0, stop: false, em: sys.list.map(e => ({ e, left: 0, made: 0, list: [] })) }, w = this.seat(S); S.M = w.M; S.at = w.at; S.was = w.at; S.by = w.by; this.live.push(S); return S;
+  play(sys, where, depth = 0, k = 1) { // k: as large as the particle that sets it off, times that
+    if (!sys || this.live.length > 260) return null; const S = { sys, where, depth, k, t: 0, stop: false, em: sys.list.map(e => ({ e, left: 0, made: 0, list: [] })) }, w = this.seat(S); S.M = w.M; S.at = w.at; S.was = w.at; S.by = w.by; this.live.push(S); return S;
   }
   seat(S) { let w = S.where() || { M: S.M || N3, at: S.at || [0, 0, 0] }, T = S.sys.M; if (S.sys.grows && w.by) w = { M: w.M.map((x, i) => x * w.by[Math.floor(i / 3)]), at: w.at }; if (!T) return w; const M = [T[0], T[1], T[2], T[4], T[5], T[6], T[8], T[9], T[10]], at = V().mul(w.M, [T[12], T[13], T[14]]); return { M: times(w.M, M), at: w.at.map((x, i) => x + at[i]), by: w.by }; }
   end(S, now) { S.stop = true; S.em.forEach(m => { m.list = m.list.filter(z => { if (!now && !(z.life === Infinity || z.life >= 5 && z.e.single)) return true; this.drop(z); return false; }); }); (S.kids || []).forEach(k => this.end(k, now)); }
@@ -139,22 +150,22 @@ class Effects {
     if (e.shape === 'Box' && e.size) p = p.map((x, i) => x + (Math.random() - .5) * 2 * e.size[i]); else if (e.shape === 'Sphere' || e.shape === 'Cylinder') { const g = Math.random() * 6.283, y = e.shape === 'Sphere' ? Math.random() * 2 - 1 : 0, r = Math.sqrt(1 - y * y), n = [Math.cos(g) * r, y, Math.sin(g) * r]; p = p.map((x, i) => x + n[i] * e.radius + (i === 1 && e.height ? Math.random() * e.height : 0)); if (!v[0] && !v[2] && v[1] && e.shape === 'Sphere') v = n.map(x => x * v[1]); }
     e.turn.forEach(([ang, axis]) => { const d = born(ang, q); p = about(axis, d, p); v = about(axis, d, v); }); const b = e.pos(q); p = p.map((x, i) => x + b[i]);
     if (e.sized) p = p.map((x, i) => x * e.sized[i]); if (e.turned) { p = euler(e.turned, p); v = euler(e.turned, v); } if (e.moved) p = p.map((x, i) => x + e.moved[i]);
-    const life = born(e.life, q), z = { e, t: late, stay: S.body && e.single && e.worn3 /* the coat of the beaten one stays on, as in the client */, life: life < 0 ? Infinity : Math.max(.001, life), off: p, M: S.M, home: S.at, bind: Math.min(1, Math.max(0, e.bind(0))), v, drag: e.drag(q), rot: born(e.rot, q), spin: born(e.spin, q), size: born(e.scale0, q), tint: born(e.tint0, q), uv: born(e.uvOff, q), go: born(e.uvGo, q), us: born(e.uvScale, q), ua: born(e.uvTurn, q), mo: born(e.mOff, q), mg: born(e.mGo, q), ms: born(e.mScale, q), f: e.first + (e.anyFrame ? Math.floor(Math.random() * e.frames) : 0), r: Math.random(), orbit: e.hasOrbit ? born(e.orbit, q) : null };
+    const life = born(e.life, q), z = { e, t: late, stay: S.body && e.single && e.worn3 /* the coat of the beaten one stays on, as in the client */, life: life < 0 ? Infinity : Math.max(.001, life), off: p, M: S.M, home: S.at, bind: Math.min(1, Math.max(0, e.bind(0))), v, drag: e.drag(q), rot: born(e.rot, q), spin: born(e.spin, q), size: S.k === 1 ? born(e.scale0, q) : born(e.scale0, q).map(x => x * S.k), tint: born(e.tint0, q), uv: born(e.uvOff, q), go: born(e.uvGo, q), us: born(e.uvScale, q), ua: born(e.uvTurn, q), mo: born(e.mOff, q), mg: born(e.mGo, q), ms: born(e.mScale, q), f: e.first + (e.anyFrame ? Math.floor(Math.random() * e.frames) : 0), r: Math.random(), orbit: e.hasOrbit ? born(e.orbit, q) : null };
     if (e.kind === 'trail') { const l = m.list[m.list.length - 1], a = this.at(S, z); z.d = l ? l.d + Math.hypot(...a.map((x, i) => x - l.p[i])) : 0; z.p = a; }
     m.list.push(z); m.made++; if (m.list.length > 400) this.drop(m.list.shift());
-    if (e.kids.length && S.depth < 5) e.kids.forEach((k, i) => { const b = e.joints?.[Math.min(i, e.joints.length - 1)], here = () => ({ M: this.tilt(S, z), at: this.at(S, z) }), s = this.play(this.B.get(k), b ? () => this.joint(S, z, b) || here() : here, S.depth + 1); if (s) { s.until = z.life === Infinity ? null : z.life; (S.kids ||= []).push(s); } });
+    if (e.kids.length && S.depth < 5) e.kids.forEach((k, i) => { const b = e.joints?.[Math.min(i, e.joints.length - 1)], here = () => ({ M: this.tilt(S, z), at: this.at(S, z) }), s = this.play(this.B.get(k), b ? () => this.joint(S, z, b) || here() : here, S.depth + 1, this.heirs && e.passes ? S.k * (z.size[0] || 1) : S.k); if (s) { s.until = z.life === Infinity ? null : z.life; (S.kids ||= []).push(s); } });
   }
-  at(S, z) { const mul = V().mul, a = mul(z.M, z.off), k = z.bind; if (!k) return a.map((x, i) => x + z.home[i]); const b = mul(S.M, z.off); return a.map((x, i) => lerp(x + z.home[i], b[i] + S.at[i], k)); }
+  at(S, z) { const mul = V().mul, off = S.k === 1 ? z.off : z.off.map(x => x * S.k), a = mul(z.M, off), k = z.bind; if (!k) return a.map((x, i) => x + z.home[i]); const b = mul(S.M, off); return a.map((x, i) => lerp(x + z.home[i], b[i] + S.at[i], k)); }
   turn(S, z) { return z.bind > .5 ? S.M : z.M; }
   /* What a particle sets off is turned as the particle is */
   tilt(S, z) { const { euler } = V(), r = this.now(S, z).rot, L = z.e.own ? this.turn(S, z) : N3; return r.some(x => x) ? times(L, [...euler(r, [1, 0, 0]), ...euler(r, [0, 1, 0]), ...euler(r, [0, 0, 1])]) : L; }
   step(dt) {
     const { sum, euler } = V();
     for (let i = 0; i < this.live.length; i++) {
-      const S = this.live[i], w = this.seat(S); S.was = S.at; S.at = w.at; S.M = w.M; S.t += dt; if (S.until != null && S.t >= S.until && !S.stop) this.end(S); /* what stands there all along goes with it; smoke may drift away */ let alive = false;
+      const S = this.live[i], w = this.seat(S); S.was = S.at; S.at = w.at; S.M = w.M; S.pace = dt > 0 ? (S.pace || 0) * .5 + Math.hypot(...S.at.map((x, h) => x - S.was[h])) / dt * .5 : 0; S.t += dt; if (S.until != null && S.t >= S.until && !S.stop) this.end(S); /* what stands there all along goes with it; smoke may drift away */ let alive = false;
       for (const m of S.em) {
         const e = m.e, t = S.t - e.wait, on = !S.stop && t >= 0 && t <= e.time; if (!S.stop && t < 0) alive = true;
-        if (on || (!S.stop && !m.made && t >= 0)) { if (e.single) { if (!m.made) this.spawn(S, m, Math.min(t, dt)); } else { const n0 = e.rate(e.time === Infinity ? 0 : Math.min(1, t / (e.time || 1))), n = n0 > 1e6 ? 400 : n0; if (!m.made) { m.left = 0; this.spawn(S, m, Math.min(t, dt)); } m.left += n * dt; const k = Math.min(40, Math.floor(m.left)); m.left -= Math.floor(m.left); const at = S.at; for (let j = 0; j < k; j++) { const x = (j + 1) / k; S.at = at.map((y, h) => lerp(S.was[h], y, x)); this.spawn(S, m, dt * (1 - x)); } S.at = at; } alive ||= e.time !== Infinity || !S.stop; }
+        if (on || (!S.stop && !m.made && t >= 0)) { if (e.single) { if (!m.made) this.spawn(S, m, Math.min(t, dt)); } else { const n0 = e.rate(e.time === Infinity ? 0 : Math.min(1, t / (e.time || 1))), n1 = e.swift ? n0 + Math.min(300, Math.max(0, e.swift[0] * S.pace + e.swift[1])) : n0, n = n1 > 1e6 ? 400 : n1; if (!m.made) { m.left = 0; this.spawn(S, m, Math.min(t, dt)); } m.left += n * dt; const k = Math.min(40, Math.floor(m.left)); m.left -= Math.floor(m.left); const at = S.at; for (let j = 0; j < k; j++) { const x = (j + 1) / k; S.at = at.map((y, h) => lerp(S.was[h], y, x)); this.spawn(S, m, dt * (1 - x)); } S.at = at; } alive ||= e.time !== Infinity || !S.stop; }
         for (let j = 0; j < m.list.length; j++) {
           const z = m.list[j]; if (z.new === undefined) z.new = 0; else z.t += dt; if (z.t >= z.life && !z.stay || (S.stop && z.life === Infinity)) { this.drop(z); m.list.splice(j--, 1); continue; }
           for (let h = 0; h < 3; h++) { z.off[h] += z.v[h] * dt; if (z.drag[h]) z.v[h] *= Math.exp(-z.drag[h] * dt); } const q = z.life === Infinity ? 0 : z.t / z.life;

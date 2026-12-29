@@ -1,4 +1,5 @@
 /* A visit, then no server at all: the app opens, the game's pictures and models are there. Remote hosts are answered here, not on the internet. */
+require('./still');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m); } else { fail++; console.log('  ✗', m); } };
 const root = path.resolve(__dirname, '..'), B = '/lolchess/', T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };

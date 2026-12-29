@@ -1,4 +1,5 @@
 /* In-game Team Planner code: decode / encode / builder paste + copy / deck buttons. */
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });

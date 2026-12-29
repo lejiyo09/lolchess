@@ -9,8 +9,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.waitForTimeout(150);
   const T = await p.evaluate(() => TL.data.rules().timers);
   ok(T && T.planning === 30 && T.augmentRounds.join() === '43,58,58' && T.carouselPick === 6, 'timer values from data (30 s / 43-58-58 s / 6 s)');
-  await p.check('#ngTimer'); await p.click('#ngStart'); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => TL.state.sim.timerOn && TL.state.settings.simTimer), 'single-player timer option on');
+  await p.click('#ngStart'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !document.querySelector('#ngTimer,#sFight,#sEncGo,#sBattleDone')), 'a game against the AI runs by the clock too: no button starts or ends a round');
   const expire = () => p.evaluate(() => { const s = TL.state.sim; if (s.timer) s.timer.at = Date.now() - 1; });
   const st = () => p.evaluate(() => { const s = TL.state.sim; return { ph: s.phase, r: `${s.stage}-${s.round}`, augs: s.augments.length, timer: s.timer && s.timer.sec, txt: document.getElementById('rTimer')?.textContent }; });
   let s = await st(); ok(s.ph === 'encounter' && s.timer === 14, 'the clock runs from the encounter scene: 14 s ' + JSON.stringify(s));
@@ -20,13 +20,13 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  â
   await expire(); for (let i = 0; i < 16 && (await st()).ph === 'combat'; i++) { await p.waitForTimeout(500); await expire(); } s = await st(); // the travel has its own clock, and monsters' loot is picked up for 5 s first
   ok(s.r !== '1-2' && s.ph !== 'combat', 'time up in combat â†’ next round (' + s.r + ')');
   // jump to 2-1 augment round via scenario
-  await p.evaluate(() => { TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', scenario: { stage: 2, round: 1, hp: 80, gold: 10, level: 4, xp: 0, streak: 0 }, encounter: 'random' }); TL.state.sim.timerOn = true; TL.views.sim.render(); });
+  await p.evaluate(() => { TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', scenario: { stage: 2, round: 1, hp: 80, gold: 10, level: 4, xp: 0, streak: 0 }, encounter: 'random' }); TL.still = false; TL.views.sim.render(); });
   await p.waitForTimeout(400); s = await st();
   ok(s.ph === 'augment' && s.timer === 43, 'first augment round: 43 s for the round (' + s.ph + ' ' + s.timer + ')');
   await expire(); await p.waitForTimeout(600); s = await st();
   ok(s.augs === 1 && (s.ph === 'combat' || s.ph === 'planning'), 'time up in augment round â†’ random augment taken + combat');
   // carousel
-  await p.evaluate(() => { TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', scenario: { stage: 2, round: 3, hp: 80, gold: 10, level: 4, xp: 0, streak: 0 }, encounter: 'random' }); TL.state.sim.timerOn = true; TL.views.sim.render(); });
+  await p.evaluate(() => { TL.state.sim = null; TL.views.sim._api.newGame({ combatMode: 'battle', scenario: { stage: 2, round: 3, hp: 80, gold: 10, level: 4, xp: 0, streak: 0 }, encounter: 'random' }); TL.still = false; TL.views.sim.render(); });
   let g = 0; while ((await st()).ph !== 'carousel' && g++ < 40) { await expire(); await p.waitForTimeout(500); }
   await p.waitForTimeout(400); s = await st(); ok(s.ph === 'carousel' && s.timer >= 1 && s.timer <= 6, 'carousel timer counts down to the next player â†’ ' + s.timer + ' s');
   const car = sec => p.evaluate(v => { TL.state.sim.car.at = Date.now() - v * 1000; }, sec), taken = () => p.evaluate(() => { const s = TL.state.sim; return { n: s.carousel.filter(o => o.takenBy).length, first: s.carouselOrder[0], hp: s.carouselOrder.map(w => w === 'me' ? s.hp : s.bots[w].hp) }; });

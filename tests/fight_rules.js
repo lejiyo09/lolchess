@@ -1,4 +1,5 @@
 // Rules of the fight that once went wrong: emblems, spells that go on with the next enemy, recasts, what the other side of the board sees. Usage: node tests/fight_rules.js
+require('./still');
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); let bad = 0;

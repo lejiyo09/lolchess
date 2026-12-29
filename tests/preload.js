@@ -1,4 +1,5 @@
 // Models and pictures are fetched ahead, kept in the browser, and opened before the shop's champions reach the board.
+require('./still');
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..');
 (async () => {
   let fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fail++; }, asked = [];
@@ -14,7 +15,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const kept = () => p.evaluate(async () => (await (await caches.open('tft-models-' + TFT_MODELS.v)).keys()).length); let n = 0; for (let i = 0; i < 80 && (n = await kept()) < ahead.length + 2; i++) await p.waitForTimeout(500);
     ok(n === ahead.length + 2 /* the tactician's emotes */, 'all models fetched ahead, nobody playing: ' + n);
     await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }); await p.waitForTimeout(500); ok(loads === 0, 'the first visit does not reload by itself');
-    asked.length = 0; await open(); await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
+    asked.length = 0; await open(); await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart');
     await p.evaluate(() => { const s = TL.state.sim; Object.assign(s, { phase: 'planning', stage: 3, round: 2, choices: [] }); s.board = [{ id: 'a', champ: 'garen', star: 1, items: [], pos: 3 }]; s.shop = ['jax', 'lux', 'vayne', 'ahri', 'ekko']; TL.views.sim.render(); });
     await p.waitForFunction(() => document.querySelectorAll('.is3d').length >= 1, null, { timeout: 15000 }); await p.waitForTimeout(2500);
     // The winners' dance is a file of its own: fetched while planning when the idle saving has not reached it yet

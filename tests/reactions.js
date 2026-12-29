@@ -1,5 +1,6 @@
 // What answers at once: gold for a won fight, a spell whose target has died, the shop lock, the burning portrait, a trait turning on, a lost drag, the chosen tactician.
 // Usage: node tests/reactions.js
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route(/^https:/, r => r.abort());

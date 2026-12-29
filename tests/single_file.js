@@ -1,4 +1,5 @@
 // Single-file build: tools/build_single.py → dist/TFT-Lab-Set19.html opens from file:// with no JS errors and runs a battle.
+require('./still');
 const { chromium } = require('playwright'); const path = require('path'); const { execFileSync } = require('child_process');
 (async () => {
   execFileSync('python3', [path.resolve(__dirname, '../tools/build_single.py')], { stdio: 'inherit' });

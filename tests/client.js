@@ -1,4 +1,5 @@
 /* The client's screens: home, mode select, lobby, queue, ready check, tour, journal, collection, leaderboard, end of game. Online play itself: tests/online.js. */
+require('./still');
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }), errs = []; p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/Failed to load|ERR_/.test(m.text()) && errs.push(m.text()));

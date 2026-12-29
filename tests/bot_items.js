@@ -1,4 +1,5 @@
 // The AI players' items: carries get attack items, tanks defence, nobody two of the same, what fits nobody waits, a deck's emblem goes to someone without the trait
+require('./still');
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ ') + n + (c ? '' : ' ' + JSON.stringify(x))); };

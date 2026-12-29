@@ -1,8 +1,9 @@
 // True Damage cashout: every step of the client's table gives exactly one of its bundles, offered after every fourth player combat; the AI opponents use the same table
+require('./still');
 const { chromium } = require('playwright'), path = require('path'); let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log(c ? '  ✓' : '  ✗', m); };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => window.TL?.state && TL.battle);
-  await p.evaluate(() => { TL.state.settings.battle3d = false; TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart'); await p.waitForTimeout(200);
+  await p.evaluate(() => { TL.state.settings.battle3d = false; TL.state.sim = null; TL.go('sim'); }); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart'); await p.waitForTimeout(200);
   const R = await p.evaluate(() => { const D = TL.data.rules().set19Model.trueDamageConvert, A = TL.views.sim._api, out = D.levels.map((bling, lv) => { const bad = [], seen = new Set(); let gold = 0; for (let i = 0; i < 60; i++) { const [g, l] = A.tdLoot(bling + 3); gold = Math.max(gold, g);
       const size = l.reduce((n, x) => n + (x[0] === 'item' || x[0] === 'champ' ? 1 : x[2]), 0), fits = D.table[lv].findIndex((q, k) => q.filter(x => x[0] === 'gold').reduce((n, x) => n + x[1], 0) === g && q.filter(x => x[0] !== 'gold').reduce((n, x) => n + (['component', 'componentAny', 'completed', 'craftable', 'emblem', 'radiant', 'tactician'].includes(x[0]) ? x[1] : x[2] || 1), 0) === size && !seen.has('x' + k) | 1);
       if (fits < 0 || l.some(x => x[0] === 'item' ? !TL.data.item(x[1]) : x[0] === 'champ' ? !TL.data.champ(x[1]) : false)) bad.push(JSON.stringify([g, l])); seen.add(g + '|' + size); } return { bling, kinds: seen.size, bad: bad.slice(0, 2) }; }); return { D: { levels: D.levels, values: D.values, n: D.table.map(x => x.length) }, out }; });

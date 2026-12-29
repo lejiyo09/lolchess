@@ -1,5 +1,6 @@
 /* Data-agnostic check of the CURRENT data/ (run after every data update):
    validator, every menu renders, a full simulator game completes, builder/augment/drill basics, no JS errors. */
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1366, height: 768 } }); const errs = []; const res = [];
@@ -219,13 +220,13 @@ const { chromium } = require('playwright'); const path = require('path');
     return { count: rows.length, missingStats: rows.filter(i => !String(i.stats || '').trim()).map(i => i.id), missingDescriptions: rows.filter(i => !String(TL.data.desc(i) || '').trim()).map(i => i.id) };
   });
   ok('33개 유물 모두 기본 능력치 스펙과 효과 설명 표시 데이터 보유', artifactSpecs.count === 33 && !artifactSpecs.missingStats.length && !artifactSpecs.missingDescriptions.length, JSON.stringify(artifactSpecs));
-  await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
+  await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart');
   for (let i = 0; i < 80; i++) {
     const ph = await p.evaluate(() => TL.state.sim.phase); if (ph === 'over') break;
     if (ph === 'carousel') { await p.evaluate(() => TL.views.sim._api.pickCarousel(TL.state.sim.carousel.findIndex(o => !o.takenBy))); }
-    else if (ph === 'encounter') await p.click('#sEncGo');
+    else if (ph === 'encounter') await p.evaluate(() => { TL.views.sim._api.timeUp(); });
     else if (ph === 'augment') { if (!(await p.$('[data-aug]'))) await p.click('[data-augt=""]'); await p.click('[data-aug]'); }
-    else { await p.evaluate(() => { const s = TL.state.sim; s.shop.forEach((c, k) => { if (c && s.gold >= 10) TL.views.sim._api.buy(k); }); }); await p.click('#sFight'); if (await p.$('#sBattleDone')) await p.click('#sBattleDone'); }
+    else { await p.evaluate(() => { const s = TL.state.sim; s.shop.forEach((c, k) => { if (c && s.gold >= 10) TL.views.sim._api.buy(k); }); }); await p.evaluate(() => { TL.views.sim._api.fight(); }); if (await p.evaluate(() => TL.state.sim.phase === 'combat')) await p.evaluate(() => { TL.views.sim._api.finishBattle(); }); }
     await p.waitForTimeout(15);
   }
   const sim = await p.evaluate(() => ({ ph: TL.state.sim.phase, pl: TL.state.sim.placement, r: TL.state.sim.stage + '-' + TL.state.sim.round }));
@@ -595,11 +596,11 @@ const { chromium } = require('playwright'); const path = require('path');
     ok('오른쪽 플레이어 클릭으로 정찰 대상 전환', nextCandidate.length > 1 ? scoutBefore !== scoutAfter : scoutBefore.length > 0);
     await p.click('[data-scout-self]'); await p.waitForTimeout(100);
     ok('내 플레이어 행 클릭 → 원래 전장 복귀', !(await p.$('.gf-board.is-scouting')));
-    await p.click('#sFight'); await p.waitForTimeout(400);
+    await p.evaluate(() => { TL.views.sim._api.fight(); }); await p.waitForTimeout(400);
     ok('실전 전투 화면 (아레나 + 유닛 + 시간)', (await p.$$('#sArena .ar-u')).length >= 4 && /s/.test(await p.innerText('.ar-time')));
     await p.$eval('[data-sp="skip"]', e => e.click()); await p.waitForTimeout(150);
     ok('전투 종료 → 결과 + 피해량 미터', (await p.evaluate(() => new Set([...document.querySelectorAll('#sArena .ar-u:not(.dead)')].map(n => n.classList.contains('en'))).size <= 1)) && (await p.evaluate(() => { document.querySelector('#sRecap').click(); return document.querySelectorAll('#sMeter .dm-row').length; })) >= 1);
-    await p.click('#sBattleDone'); await p.waitForTimeout(150);
+    await p.evaluate(() => { TL.views.sim._api.finishBattle(); }); await p.waitForTimeout(150);
     const h = await p.evaluate(() => TL.state.sim.history.at(-1));
     ok('결과 적용 → PvP 기록(상대 이름·전투 엔진)', h.type === 'pvp' && h.battle && /Bot/.test(h.vs), JSON.stringify(h));
     ok('시뮬레이터 봇 = 기존 티어덱 19.2b 조합·상황별 선택 + 4-2 보드·아이템 + 전투 엔진', bt.decksOk && bt.units >= 6 && bt.items >= 4 && ['P', 'E', 'draw'].includes(bt.winner) && bt.frames > 10 && bt.dealt > 1000, JSON.stringify(bt));

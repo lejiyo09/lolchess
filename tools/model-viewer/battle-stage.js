@@ -303,7 +303,7 @@ class Actor {
     this.body = new THREE.Group(); this.body.add(this.model); this.group.add(this.body);
     this.mixer = new THREE.AnimationMixer(this.model);
     this.mix = [];
-    this.mixer.addEventListener('finished', e => { if (e.action !== this.action || this.risen && this.state === 'attack' /* keeps aiming until the next shot */) return; /* one that is only fading out */ if (this.state === 'act' && this.then) { this.play('act', this.then, true); this.then = null; return; } if (this.state !== 'death' && this.state !== 'cast') this.loop(); });
+    this.mixer.addEventListener('finished', e => { if (e.action !== this.action || this.risen && this.state === 'attack' /* keeps aiming until the next shot */) return; /* one that is only fading out */ if (this.state === 'act' && this.then) { this.play('act', this.then, !this.last); this.then = null; return; } if (this.state !== 'death' && this.state !== 'cast') this.loop(); });
     this.flies = /\/(elder-)?dragon\.glb/.test(unit.key); // sits on the ground until the fight begins, then stays in the air (footage 4290 s, round 5-7)
     this.gait = proto.gait; this.grow = this.grown = 1;
     this.home = unit.face != null ? unit.face : unit.side === 'P' && (!unit.x || unit.tactician) ? Math.PI : 0; // in a fight toward the opposing half; between fights and on the bench toward the player (footage 93:20, 101:00)
@@ -326,8 +326,8 @@ class Actor {
   loop() {
     if (!this.alive) return;
     if (this.rolling && this.named['AS_NunuSpell2']) { if (this.state !== 'roll') this.play('roll', this.named['AS_NunuSpell2'], true); return; }
-    const state = this.dancing && !(this.moving > 0) && this.clips.dance ? 'dance' : (this.moving > 0 || this.walking) && this.clips.run ? 'run' : 'idle';
-    if (this.state !== state) this.play(state, this.aloft && state === 'idle' ? this.clips.run : this.clips[state], true);
+    const O = this.shape2; const state = this.dancing && !(this.moving > 0) && this.clips.dance ? 'dance' : (this.moving > 0 || this.walking) && this.clips.run ? 'run' : 'idle';
+    if (state === 'run') this.tale = null; if (this.state !== state) this.play(state, this.aloft && state === 'idle' ? this.clips.run : O && this.named[O[state]] || this.clips[state], true);
   }
   // A second shape (Nidalee's cougar): both stay on the body, one is seen
   setForm(proto) {
@@ -362,7 +362,12 @@ class Actor {
     const was = this.moving; this.moving = 0; this.walking = !!p.run; this.quiet = 0; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
   /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
-  act(name, o = {}) { const [first, then] = String(name).split('>'), c = this.named[first] || this.named[then]; if (o.stay) { this.alive = false; this.gone = -1e9; } if (c) this.play(o.stay ? 'death' : 'act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); this.then = c && !o.stay && this.named[then]; }
+  act(name, o = {}) {
+    // Ionic Spark Gwen's last emote makes her a doll until it is asked for again: a doll stands, walks, leaps and jokes in her own way (assets/tacfx/68006.json: other)
+    const O = this.aura?.acts?.D.other; if (O) { if (name === O.into) { const back = !!this.shape2; this.shape2 = back ? null : O; if (back) name = O.back; } else if (this.shape2) name = O.as[String(name).split('>')[0]] || name; }
+    // 'a|b|c': one after the other each time it is asked for again; 'a>b/c>b': c when it is asked for while b goes on
+    this.last = String(name).endsWith('.'); const [main, again] = String(name).replace(/\.$/, '').split('/'), row = main.split('|'), k = this.tale?.name === name ? (this.tale.k + 1) % row.length : 0, [first, then] = (again?.split('>').includes(this.action?.getClip().name) ? again : row[k]).split('>'), c = this.named[first] || this.named[then]; if (o.stay) { this.alive = false; this.gone = -1e9; } if (c) this.play(o.stay ? 'death' : 'act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); this.then = c && !o.stay && this.named[then]; this.tale = row.length > 1 ? { name, k } : null;
+  }
   /* An attack: the swing starts so much ahead that its blow falls together with the damage (late: seconds until then), at the clip's own speed or as fast as the attacks follow on each other.
      The way back gives way to the next swing, a step or an ability. more: changed by an ability or a passive */
   attack(more, late = 0, at = null) {
@@ -582,7 +587,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   const sun = new THREE.DirectionalLight(0xffffff, 0.01), ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14, 40, 40).rotateX(-Math.PI / 2), null), few = quality > 1 && !high();
   ground.material = keep(few ? 'few' : 'soft', () => { const m = new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }); return few ? lighter(m) : m; });
   sun.position.set(2.8, 9, -3.4); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality > 1 ? 1024 : 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.002;
-  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; ground.frustumCulled = false; scene.add(sun, ground);
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, near: 1, far: 24 }); ground.receiveShadow = true; ground.frustumCulled = false; ground.visible = !view.airy; /* nothing below it to cast a shadow on */ scene.add(sun, ground);
   /* The see-through ground that takes the shadows was more than half of what a frame costs the graphics chip, because it asked for shadows on the whole board. Only the squares a shadow can fall on are
      drawn: those round the points under the bones of everything that throws one, looked for along the light */
   const N = 40, all = ground.geometry.index.array.slice(), some = new Uint8Array(N * N); ground.geometry.index.setUsage(THREE.DynamicDrawUsage); scene.matrixWorldAutoUpdate = false;
@@ -682,7 +687,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       const rests = half && a.still && a.state === 'idle' && a.mix.length < 2 && !a.unit.tactician && !a.walking && !(a.lift > 0) && !a.rims && !a.golds && Math.abs(a.angle - a.seenAt) < 1e-3 && (nth++ + turn & 1) === 1 && !a.rests && a.pos; a.seenAt = a.angle;
       if (rests !== !!a.rests) { a.rests = !!rests; a.model.userData.skeletons?.forEach(k => { k.rests = a.rests; }); } if (a.rests) a.owed = dt; });
     actors.forEach(a => { if (!a.pos || a.rests) return; const own = dt; { const dt = own + (a.owed || 0); a.owed = 0; a.update(dt, ended ? 1 : speed); if (a.barAt != null && a.grown !== a.barAt && (a.grown === a.grow || Math.abs(a.grown - a.barAt) > .02)) ready(a.unit, a); } a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.arms(); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
-    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); actors.forEach(a => { if (!a.aura || !a.group.visible) return; a.aura.sort(quality > 2 && !high()); a.aura.step(dt, eat ? eat.camera : camera); }); if (boom) { boom.step(dt, eat ? eat.camera : camera); if (boom.done) boom = null; } lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
+    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); actors.forEach(a => { if (!a.aura || !a.group.visible) return; a.aura.sort(quality > 2 && !high()); a.aura.step(dt, eat ? eat.camera : camera, a.action); }); if (boom) { boom.step(dt, eat ? eat.camera : camera); if (boom.done) boom = null; } lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
   };
   const stage = {
     regrade: () => step(quality),
@@ -757,7 +762,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (!still && u.key.includes('wukong')) idle().then(() => { if (!stopped) a.ready6(); }); // his clones must not wait for the cast
     if (!proto.warm) { proto.warm = []; idle().then(() => { if (stopped) { if (!proto.warm.length) proto.warm = null; return; } gl.compile(discs.P, camera, scene); const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([, m]) => [].concat(m).forEach(x => { if (x.map) gl.initTexture(x.map); })); gl.compile(a.model, camera, scene); /* before it comes through the portal */ l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
     ready(u, a); if (stars.has(u.id)) shine(u.id, a); if (u.line != null) a.glow(Infinity, u.line); if (u.pose) pose(a, u);
-    if (u.tactician) { const id = u.key.match(/tacticians\/(\d+)/)?.[1]; if (id) Aura.on(id, a.model, a.body, quality > 2 && !high()).then(x => { if (!x) return; if (stopped || actors.get(u.id) !== a) return x.stop(); a.aura = x; }, () => {}); }
+    if (u.tactician) { const id = u.key.match(/tacticians\/(\d+)/)?.[1]; if (id) Aura.on(id, a.model, a.body, quality > 2 && !high()).then(x => { if (!x) return; if (stopped || actors.get(u.id) !== a) return x.stop(); a.aura = x; idle().then(() => x.more(id, scene, shady)).catch(() => {}); }, () => {}); }
     if (u.tactician && proto.more) { const m = proto.more; proto.more = null; still && u.id !== 's:me' ? soon(m) : still ? idle().then(m) : soon(m); }
     if (!still && proto.clips.short && proto.more) soon(() => rest(proto));
     if (!still && proto.dance) setTimeout(() => { if (!stopped && proto.dance) soon(() => !stopped && a.alive && loadDance(proto)).then(() => { if (a.dancing) a.loop(); }); }, 4000);

@@ -1,5 +1,6 @@
 /* Gemini plans for the AI players, against a stand-in for the service: nothing is asked without a key, the key stays out of the state and of the question,
    a good answer becomes the plan of the players it names, and a wrong one or none changes nothing */
+require('./still');
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), bad = [], calls = []; let answer = () => ({ status: 200, body: '{}' });

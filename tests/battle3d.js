@@ -1,4 +1,5 @@
 // 3D battle layer inside the real simulator flow. Uses a tiny generated GLB, so no game assets are needed.
+require('./still');
 const { chromium } = require('playwright');
 const path = require('path');
 function glb() {
@@ -20,7 +21,7 @@ function glb() {
   const fight = () => p.evaluate(() => { const s = TL.state.sim; s.phase = 'planning'; s.combatMode = 'battle'; s.stage = 3; s.round = 3; s.hp = 90; s.level = 6; s.gold = 50; s.bench = s.bench.map(() => null); s.board = [{ id: 'b1', champ: 'braum', star: 2, items: [], pos: 3 }, { id: 'b2', champ: 'jinx', star: 1, items: [], pos: 24 }]; TL.state.settings.battleSpeed = 1; TL.views.sim._api.fight(); });
   try {
     await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForTimeout(300);
-    await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.uncheck('#ngTimer'); await p.click('#ngStart');
+    await p.evaluate(() => { TL.state.sim = null; TL.go('sim'); }); await p.evaluate(() => { TL.still = true; }); await p.click('#ngStart');
     await fight(); await p.waitForTimeout(300);
     ok(await cv() === 0 && await p.locator('.ar-3dbtn').isHidden(), 'no models → portraits only, no 3D button');
     ok(await p.locator('#sArena :is(.ar-scene, .ar-flat)').count() === 1 && await p.locator('.ar-ground').count() === 0 && await p.locator('#sArena .ar-u').count() > 1, 'offline → bundled scenery without the floor texture');
@@ -48,7 +49,7 @@ function glb() {
     const planned = await p.waitForSelector('.gf-board .hex.is3d', { timeout: 10000 }).then(() => true, () => false);
     ok(planned && await p.locator('.ig-home canvas.ar-3d').count() === 1, 'planning board shows the model on the same arena');
     { // three copies of a five-cost champion at two stars: the celebration picture of its trait lies under it, then goes; a cheaper one has none
-      const r = await p.evaluate(async () => { const A = TL.views.sim._api, s = TL.state.sim, set = (c, at) => [0, 1, 2].map(i => ({ id: 'z' + c + i, champ: c, star: 2, items: [], pos: at + i })); s.timerOn = false; s.phase = 'planning'; s.board = [...set('vi', 7), ...set('olaf', 14)]; A.merge(); TL.views.sim.render(); const n = document.querySelectorAll('.fx-star').length; TL.views.sim.render(); const again = document.querySelectorAll('.fx-star').length; await new Promise(q => setTimeout(q, TL.traitFx.STAR_MS + 300)); return { stars: s.board.map(u => u.star).join(), n, again, left: document.querySelectorAll('.fx-star').length }; });
+      const r = await p.evaluate(async () => { const A = TL.views.sim._api, s = TL.state.sim, set = (c, at) => [0, 1, 2].map(i => ({ id: 'z' + c + i, champ: c, star: 2, items: [], pos: at + i })); TL.still = true; s.phase = 'planning'; s.board = [...set('vi', 7), ...set('olaf', 14)]; A.merge(); TL.views.sim.render(); const n = document.querySelectorAll('.fx-star').length; TL.views.sim.render(); const again = document.querySelectorAll('.fx-star').length; await new Promise(q => setTimeout(q, TL.traitFx.STAR_MS + 300)); return { stars: s.board.map(u => u.star).join(), n, again, left: document.querySelectorAll('.fx-star').length }; });
       ok(r.stars === '3,3' && r.n === 1 && r.again === 1 && r.left === 0, 'a five-cost champion celebrates its third star once ' + JSON.stringify(r));
     }
     ok(!errs.length, 'no JS errors ' + errs.join(' | '));

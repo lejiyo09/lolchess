@@ -1,4 +1,5 @@
 // Every artifact and support item does what its text says, in a fight and between fights. Usage: node tests/artifacts.js
+require('./still');
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); let bad = 0;

@@ -1,10 +1,11 @@
 // Things traits put on the board (instruments, idol, clones, spotlight), effects added in 2.57.0, emotes and the carousel's eye.
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m); } else { fail++; console.log('  ✗', m); } };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1366, height: 768 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route(/^https:/, r => r.abort());
   await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForTimeout(500);
-  const board = l => p.evaluate(l => { const A = TL.views.sim._api; A.newGame({ combatMode: 'battle', scenario: { stage: 4, round: 2, hp: 62, gold: 53, level: 10, xp: 0, streak: 0 } }); TL.state.settings.battle3d = false; TL.go('sim'); const s = TL.state.sim; TL.data.champs().forEach(c => { s.unlocked[c.id] = true; }); s.choices = []; s.phase = 'planning'; s.timerOn = false; s.bench = Array(9).fill(null); s.board = l.map(([c, pos], i) => ({ id: 'q' + i, champ: c, star: 2, items: [], pos })); TL.views.sim.render(); return (s.objs || []).map(o => [o.name, o.pos]); }, l);
+  const board = l => p.evaluate(l => { const A = TL.views.sim._api; A.newGame({ combatMode: 'battle', scenario: { stage: 4, round: 2, hp: 62, gold: 53, level: 10, xp: 0, streak: 0 } }); TL.state.settings.battle3d = false; TL.go('sim'); const s = TL.state.sim; TL.data.champs().forEach(c => { s.unlocked[c.id] = true; }); s.choices = []; s.phase = 'planning'; TL.still = true; s.bench = Array(9).fill(null); s.board = l.map(([c, pos], i) => ({ id: 'q' + i, champ: c, star: 2, items: [], pos })); TL.views.sim.render(); return (s.objs || []).map(o => [o.name, o.pos]); }, l);
   const of = (t, n) => p.evaluate(([t, n]) => TL.data.champs().filter(c => c.traits.includes(t) && !c.formOf).slice(0, n).map(c => c.id), [t, n]), at = [1, 2, 3, 4, 5, 24, 25, 26];
   const objs = () => p.evaluate(() => TL.state.sim.objs.map(o => [o.name, o.pos])), n = q => p.locator(q).count();
 

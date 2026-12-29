@@ -267,7 +267,6 @@
     const p = P();
     p.activeMatchId = TL.state.sim.id;
     TL.state.sim.rankedSession.matchRankIndex = p.placementsPlayed < 5 ? 2 : p.rankIndex;
-    TL.state.sim.timerOn = TL.state.settings.simTimer !== false;
     TL.save();
     TL.go('sim');
   }

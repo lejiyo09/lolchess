@@ -1,5 +1,6 @@
 // Bot strength check (training diagnostic): bots' boards vs a 'real Plat+ player' board of the same Blitz deck and level
 // (stars sampled from Blitz final-board star rates — no 3★ at 3-2 — items = the deck's final items, scaled by round; a strong reference). Prints win rate / level / 2★ share. Usage: node tests/bot_strength.js [games]
+require('./still');
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); await p.goto('file://' + path.resolve('/home/user/lolchess/index.html')); await p.waitForTimeout(600);
@@ -16,7 +17,7 @@ const { chromium } = require('playwright'); const path = require('path');
           s.bots.forEach(bt => { if (!bt.alive || !bt.deck) return; const d = decks.find(x => x.id === bt.deck); const mine = A.botBoard(bt); const ref = refBoard(d, bt.level, { '3-2': 2, '4-2': 4, '5-1': 6, '5-5': 7 }[r]); res[r].r2 = (res[r].r2 || 0) + ref.filter(u => u.star >= 2).length; res[r].ru = (res[r].ru || 0) + ref.length;
             const rr = TL.battle.run(mine, ref, { record: false, pLevel: bt.level, eLevel: bt.level }); res[r].n++; if (rr.winner === 'P') res[r].w++; res[r].lv += bt.level; res[r].st2 += mine.filter(u => u.star >= 2).length; res[r].u += mine.length; }); }
         if (s.choices?.length) { s.items.push(s.choices.shift().options[0]); continue; }
-        if (s.phase === 'encounter') { TL.views.sim.render(); document.querySelector('#sEncGo').click(); continue; }
+        if (s.phase === 'encounter') { TL.views.sim.render(); TL.views.sim._api.timeUp(); continue; }
         if (s.phase === 'carousel') { A.pickCarousel(s.carousel.findIndex(o => !o.takenBy)); continue; }
         if (s.phase === 'augment') { if (!s.augOffer.length) A.genAugOffer(); A.pickAug(s.augOffer[0], ''); continue; }
         if (s.phase === 'combat') { A.finishBattle(); continue; }
