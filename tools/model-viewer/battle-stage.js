@@ -350,7 +350,7 @@ class Actor {
     const own = this.model.getObjectByName('Horse_all'); if (own) rig = { geometry: own.geometry, material: own.material, bones: own.skeleton.bones.map(b => b.name), inverses: own.skeleton.boneInverses };
     const find = part => Object.entries(this.named).find(([n]) => n.endsWith(part))?.[1], C = desc.clips, clip = Object.fromEntries(Object.keys(C).map(k => [k, find(C[k])])); if (!clip.idle || !clip.run || !clip.attack) return;
     const mesh = own || new THREE.SkinnedMesh(rig.geometry, rig.material); if (!own) { mesh.bind(onBones(rig, this.model), new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; shady(mesh); mesh.visible = false; this.model.add(mesh); }
-    this.horse = { rig, mesh, clip, armour: this.model.getObjectByName(desc.hide), clips: { ...this.clips, idle: clip.idle, run: clip.run, attack: [clip.attack], after: new Map(), next: [], third: null, cast: clip.cast && [{ clip: clip.cast, how: '', sec: 0 }], death: clip.death, dance: clip.dance } }; if (this.riding) this.mount();
+    this.horse = { rig, mesh, clip, armour: this.model.getObjectByName(desc.hide), clips: { ...this.clips, idle: clip.idle, run: clip.run, attack: [clip.attack], after: new Map(), next: [], third: null, cast: clip.cast && [{ clip: clip.cast, how: '=', sec: 1.39 }, clip.then && { clip: clip.then, how: '=', sec: 1.04 }].filter(Boolean), death: clip.death, dance: clip.dance } }; if (this.riding) this.mount();
   }
   mount() {
     this.riding = true; const h = this.horse; if (!h || this.clips === h.clips) return; this.dark(); h.mesh.visible = true; if (h.armour) h.armour.visible = false; this.clips = h.clips; if (!this.alive) return;

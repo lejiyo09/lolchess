@@ -13,7 +13,7 @@ const PLAY = {
   vladimir: { cast: ['spell1=.95@.175-1.136'], fifth: ['spell3cast=.46@0-.46', 'laugh=1.35@3.41-4.636'] },
   vi: { cast: ['ViSpell3=.55@0-.7', 'Skin11Attack3=.15@0-.175', 'Skin11Attack3=.4@.175-1.16', 'ViSpell3=.55@0-.7', 'Skin11Attack3=.15@0-.175', 'Skin11Attack3=.4@.175-1.16', 'ViSpell3=.55@0-.7', 'Skin11Recall=.4@0-.47'] },
   'baron-nashor': { cast: ['YordleSpell1=1.92@.5-2.5'] },
-  'akali-k-da': { cast: ['Spell3DashSpraycan~', 'Spell3ToIdle'] },
+  'akali-k-da': { cast: ['Spell4Dash1Hit=.33', 'Spell3DashSpraycan~', 'Spell3ToIdle'], third: ['Spell4Dash1Hit=.33', 'Spell3DashSpraycan:.4', 'AkaliKDA3Spell3=.45@0-.452', 'AkaliKDA3Spell3=.14@.452-.496', 'AkaliKDA3Spell3=.21@.496-.77', 'Spell3ToIdle=.21@.306-.623'] },
   'akali-true-damage': { cast: ['Spell4Dash1Hit=.5@0-.53', 'Damage2Spell1=.2@.4-.9', 'Spell4Dash2=.8', 'Damage2Spell3=1.33'] },
   alune: { cast: ['SpellCharge', 'SpellFire'] },
   amumu: { cast: ['amumuspell4'] },
@@ -53,7 +53,7 @@ const PLAY = {
   samira: { cast: ['Spell4Start='] },
   seraphine: { cast: ['Spell2passive=', 'Spell2passivetoidle'] }, // she leaps up once, stays there while she sings, and lands
   sett: { cast: ['Spell1A:.35', 'Spell1B:.6', 'Spell1BINTOIdle'] },
-  smeech: { cast: ['SpellAntic', 'JazzSpell:.4', 'SpellAtkLeft:.6'] },
+  smeech: { cast: ['SpellSpin=.8@.395-1.175', 'SpellSpin=.29@1.175-2', 'SpellAntic=.09', 'JazzSpell=.34', 'SpellAtkLeft=.4@0-.6', 'SpellAtkLeft=.58@0-.8'] },
   swain: { cast: ['DemonWindup'] },
   'swain-demon': { cast: ['DemonTrigger'] },
   taliyah: { cast: ['Spell10=1.91'], third: ['Spell4toRun=.46@0-.45', 'taliyahrecall=.84@6.8-8.667', 'Spell4Run:.4', 'Spell4JumpOffRun'], star3: ['Spell4toRun=.46@0-.45', 'taliyahrecall=.84@6.8-8.667', 'Spell4Run:.4', 'Spell4JumpOffRun'] },
