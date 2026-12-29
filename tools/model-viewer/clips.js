@@ -54,7 +54,7 @@ const PLAY = {
   viego: { cast: ['Spell2Dash', 'Spell2Dashtoidle'] },
   wukong: { cast: ['spell2'] },
   xayah: { cast: ['Spell4base=.5@0-.304', 'Spell4base=.61@.304-1.051', 'Spell4base=.39@1.051-1.1', 'Spell42idle=.62@0-1.5'] }, // cd_xayah19_castanim: up, slowly round, a long hover while the feathers leave, down
-  yasuo: { cast: ['2_Spell3'], third: ['Spell1C:.6', '2_spell4'] },
+  yasuo: { cast: ['2_Spell3=.87'], third: ['2_spell4'], attack: ['2Attack1', '2Attack2', '2_Attack4'] }, // cd_yasuo19_basespell; BV1fGUzz7Egh 1.4-2.5: up at once, down .92 s later
   yone: { cast: ['Spell3BodyIn=.3', 'Spell3BodyLoop~', 'Spell3end2:.5'] },
   yunara: { next: ['Spell1Attack1'] },
   yuumi: { cast: ['DiscSpell_L'] },
