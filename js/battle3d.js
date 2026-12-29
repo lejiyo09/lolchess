@@ -33,11 +33,16 @@
   const FORMS = { nidalee: 'nidalee-cougar', elise: 'elise-spider', shyvana: 'shyvana-dragon', kayn: 'kayn-assassin', 'dr-mundo': 'dr-mundo-pumped', swain: 'swain-demon' }; // what they turn into in a fight
   const GROWS = new Set(['kobuko', 'dr-mundo']);
   const growth = (champ, u) => (u?.big || 1) * (champ === 'kobuko' ? 1 + .0004 * (u?.hypeHp || 0) : champ === 'dr-mundo' && u?.pumped ? 1.15 : 1);
-  const enabled = () => TL.state.settings.battle3d !== false;
+  const enabled = () => TL.state.settings.battle3d !== false, booms = new Map(), coming = new Set();
   let fresh = true; // switching the models off holds until the app is opened again
 
   TL.battle3d = {
     FORMS, BIAS,
+    // Opens a tactician's own boom while the fight goes on. Two are kept: the player's and the opponent's
+    async readyBoom(id) {
+      id = String(id); if (booms.has(id)) { const D = booms.get(id); booms.delete(id); booms.set(id, D); return; } if (!enabled() || coming.has(id) || navigator.onLine === false) return; coming.add(id);
+      try { await TL.loadModelViewer(); const D = await window.TFT_BOOM(id); if (booms.size > 1) { const [k, old] = booms.entries().next().value; old.drop(); booms.delete(k); } booms.set(id, D); } catch (e) { /* the usual boom */ } finally { coming.delete(id); }
+    },
     grows: id => GROWS.has(id), growth,
     // Opens the models of these units ahead of time ([{ champ } | { name, monster } | { tactician }], most urgent first)
     async warm(units) {
@@ -113,6 +118,8 @@
         star(id, ms) { stage ? stage.star('s:' + id, ms) : stars.set('s:' + id, performance.now() + ms); }, // reached three stars
         tint(id, ms, colour) { stage?.tint('s:' + id, ms, colour); }, // a trait has just turned on
         glow(id, fighter) { const k = fighter ? id : 's:' + id; lit.set(k, performance.now() + GLOW); stage?.glow(k, GLOW); },
+        /* A tactician's own boom, if it is ready: o.from, o.to(), o.shots[].at as [x, z] of the arena; 0 = not to be had, 1 = started, 2 = with shots of its own for the units */
+        boom(id, o) { const D = booms.get(String(id)); if (!D || !stage) return 0; const ok = stage.boom(D, { ...o, from: view.spotAt(o.from), to: () => view.spotAt(o.to()), shots: o.shots.map(s => ({ ...s, at: view.spotAt(s.at) })) }); return ok ? D.unit ? 2 : 1 : 0; },
         act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name
         async flair(id, part) { for (let i = 0; i < 40 && !stage; i++) await new Promise(r => setTimeout(r, 100)); return !!stage && stage.flair('s:' + id, part); }, // one of the rare clips, by its name
         hands: id => stage?.hands(id),

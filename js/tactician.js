@@ -14,6 +14,8 @@
       main: { long: 330, wide: 44, fly: 1.35, hit: 105, tail: ['#fff1d6', '#ff7a1c', '#ff2a0800'] }, wait: .68, /* seconds from the first shot of a unit to the tactician's own */
     },
   };
+  /* The prestige tacticians have booms of their own, played in 3D (tools/model-viewer/boom.js): seconds until the blow that counts */
+  const OWN = { 38003: 1.9, 44003: .9, 45003: 2.5, 49004: 2.3, 54003: 2.4, 68003: 2.3, 77004: 2.3, 79003: 2, 80003: 1.7, 113003: 3 };
   const USUAL = { leap: 'Dive_In', land: 'Dive_Out', shoot: 'Cast_Damage', hurt: 'Damage_Hurt', death: 'Death', star3: 'Reaction_3Star', streak: 'Reaction_WinStreakStart', top4: 'Reaction_Top4', boom: 'default' }, MORE = window.TFT_TACS || {};
   // The one the player chose, if its model is there; the River Sprite otherwise
   const has = id => String(id) === '1' || !!(MORE[id] && (TL.models.file('tacticians', id) || TL.localModels?.has('tacticians', id))), use = id => has(id) ? String(id) : '1';
@@ -79,20 +81,21 @@
   function boom(o) {
     const B = BOOM[o.boom] || BOOM.default, V = o.view, W = V.crop.w, H = V.crop.h, c = document.createElement('canvas'), k = TL.pace.fine(Math.min(2, (o.field.clientWidth || W) * (devicePixelRatio || 1) / W)); let t0 = 0, total = 0, stop = false, fired = false;
     ['spray_flare', 'spray_flash_yellow', 'spray_flame_ring'].forEach(pic); c.className = 'tac-boom'; c.width = W * k; c.height = H * k; o.field.append(c); const g = c.getContext('2d'); g.scale(k, k);
-    const shots = o.units.map((at, i) => ({ at, t: .06 * (i % 3) + Math.random() * .12, S: B.unit, n: 1, side: (Math.random() - .5) * 60 })); shots.push({ at: o.from, t: o.units.length ? B.wait : .15, S: B.main, n: o.stage, side: 0, big: true });
+    const shots = o.units.map((at, i) => ({ at, t: .06 * (i % 3) + Math.random() * .12, S: B.unit, n: 1, side: (Math.random() - .5) * 60 })), own = o.own?.({ from: o.from, to: o.to, shots: shots.map(s => ({ at: s.at, t: s.t, fly: s.S.fly })), hurt: () => o.hurt?.(), hit: () => { if (wait) { wait = false; blow = true; } } }) || 0; let wait = !!own, blow = false;
+    if (own) { fired = true; o.shoot?.(); if (own > 1) shots.forEach(s => { s.bare = true; }); } else shots.push({ at: o.from, t: o.units.length ? B.wait : .15, S: B.main, n: o.stage, side: 0, big: true });
     const tall = 75, hits = [], marks = [], ground = [], where = (s, q) => { const [x, z] = o.to(), e = q * q * .35 + q * .65; return V.at(s.at[0] + (x - s.at[0]) * e + s.side * Math.sin(Math.PI * e), 70 + (tall - 70) * e, s.at[1] + (z - s.at[1]) * e); };
     const text = (s, x, y, px, a, fill, edge) => { g.globalAlpha = a; g.font = `700 ${px}px "Beaufort for LOL",Georgia,serif`; g.textAlign = 'center'; g.lineWidth = px * .16; g.strokeStyle = edge; g.fillStyle = fill; g.lineJoin = 'round'; g.strokeText(s, x, y); g.fillText(s, x, y); };
     const tick = now => {
-      if (stop || !c.isConnected) return; if (!TL.pace.turn(now)) return void requestAnimationFrame(tick); t0 = t0 || now; const t = (now - t0) / 1000; g.clearRect(0, 0, W, H); let busy = false;
+      if (stop || !c.isConnected) return; if (!TL.pace.turn(now)) return void requestAnimationFrame(tick); t0 = t0 || now; const t = (now - t0) / 1000; g.clearRect(0, 0, W, H); if (t > 9) blow ||= wait; if (blow && wait !== null) { blow = false; wait = null; shots.push({ at: o.from, t: t - B.main.fly, S: B.main, n: o.stage, side: 0, big: true, bare: true }); } let busy = !!wait;
       for (const s of shots) {
         const q = (t - s.t) / s.S.fly; if (q < 0) { busy = true; continue; } if (s.big && !fired) { fired = true; o.shoot?.(); }
-        if (q < 1) {
+        if (q < 1 && s.bare) busy = true; else if (q < 1) {
           busy = true; const p = where(s, q), b = where(s, Math.max(0, q - .02)), a = Math.atan2(p.y - b.y, p.x - b.x), L = s.S.long * p.scale * Math.min(1, q * 7), w = s.S.wide * p.scale; g.save(); g.translate(p.x, p.y); g.rotate(a);
           g.globalCompositeOperation = 'lighter'; const h = g.createRadialGradient(0, 0, 0, 0, 0, w * 2.2); h.addColorStop(0, '#ff8a2a88'); h.addColorStop(1, '#ff3a0000'); g.fillStyle = h; g.fillRect(-w * 2.2, -w * 2.2, w * 4.4, w * 4.4); g.globalCompositeOperation = 'source-over';
           for (const [m, col] of [[1, 1], [.55, 0]]) { const T = g.createLinearGradient(w * .8, 0, -L * m, 0); T.addColorStop(0, s.S.tail[0]); T.addColorStop(.22, col ? s.S.tail[1] : s.S.tail[0]); T.addColorStop(1, s.S.tail[2]); g.fillStyle = T; g.globalAlpha = col ? .95 : .85; const y = w * (col ? .5 : .24); g.beginPath(); g.moveTo(w * .95, 0); g.quadraticCurveTo(w * .25, -y, -L * m * .35, -y * .8); g.lineTo(-L * m, 0); g.lineTo(-L * m * .35, y * .8); g.quadraticCurveTo(w * .25, y, w * .95, 0); g.fill(); }
           if (s.big) for (let j = 0; j < 5; j++) { const f = (t * 2.3 + j * .37) % 1; g.globalAlpha = (1 - f) * .8; g.strokeStyle = '#ffd08a'; g.lineWidth = 2 * p.scale; g.beginPath(); const y = Math.sin(j * 2.4) * w * .6; g.moveTo(-L * f, y); g.lineTo(-L * f - 34 * p.scale, y * 1.3); g.stroke(); }
           g.restore();
-        } else if (!s.hit) { s.hit = 1; const p = where(s, 1), dx = (Math.random() - .5) * (s.big ? 10 : 90) * p.scale, dy = (Math.random() - .5) * (s.big ? 10 : 70) * p.scale; total += s.n; hits.push({ t, x: p.x + dx, y: p.y + dy, k: p.scale, big: s.big, S: s.S, r: Math.random() * 6 }); marks.push({ t, x: p.x + dx * 1.2 + (s.big ? 22 : 0) * p.scale, y: p.y + dy - (s.big ? 40 : 0) * p.scale, k: p.scale, n: s.n, big: s.big }); ground[0] = { t: ground[0]?.t ?? t, last: t, n: total }; o.onHit?.(total, !!s.big); }
+        } else if (!s.hit) { s.hit = 1; const p = where(s, 1), dx = (Math.random() - .5) * (s.big ? 10 : 90) * p.scale, dy = (Math.random() - .5) * (s.big ? 10 : 70) * p.scale; total += s.n; if (!s.bare) hits.push({ t, x: p.x + dx, y: p.y + dy, k: p.scale, big: s.big, S: s.S, r: Math.random() * 6 }); marks.push({ t, x: p.x + dx * 1.2 + (s.big ? 22 : 0) * p.scale, y: p.y + dy - (s.big ? 40 : 0) * p.scale, k: p.scale, n: s.n, big: s.big }); ground[0] = { t: ground[0]?.t ?? t, last: t, n: total }; o.onHit?.(total, !!s.big); }
       }
       for (const h of hits) {
         const a = (t - h.t) / (h.big ? .5 : .38); if (a > 1) continue; busy = true; const d = h.S.hit * h.k * (.75 + a * .7); g.save(); g.translate(h.x, h.y); g.rotate(h.r);
@@ -119,5 +122,5 @@
     document.addEventListener('keydown', key, true); document.addEventListener('pointerdown', out, true); w.onclick = e => { const b = e.target.closest('[data-emote]'); if (b) pick(+b.dataset.emote); };
   }
 
-  TL.tactician = { has, use, mine, list, face, deal, swirl, STREAK, WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
+  TL.tactician = { OWN, has, use, mine, list, face, deal, swirl, STREAK, WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
 })(window.TL);

@@ -46,7 +46,7 @@
     classroom: [[[356, 468.5], [371.5, 403.5], [386, 341.5], [400, 283], [413.5, 227.5]], [[1322, 160], [1333.5, 211], [1345, 264.5], [1357.5, 321], [1370.5, 380.5]]],
   };
   Object.keys(PILES).forEach(id => Object.assign(ARENAS[id], { flat: `assets/arenas/${id}.webp`, night: `assets/arenas/${id}-night.webp`, portal: ARENAS.default.portal, props: ARENAS.default.props, gold: { sheet: `assets/arenas/${id}-gold.webp`, w: 120, h: 120, mine: PILES[id][0], theirs: PILES[id][1] } }));
-  ARENAS.cafe.film = 'cafe'; // the maids walk about, the fountain runs; at night macarons and cups float
+  ARENAS.cafe.film = 'cafe2'; // (a film shows only where something moves, <film>-live.webp; all the rest is the sharper picture) the maids walk about, the fountain runs; at night macarons and cups float
   /* A field's look: the arena's id, with ":n" once its owner has reached level 7 */
   const LOOK = look => { const [id, n] = String(look || 'default').split(':'), A = ARENAS[id] || ARENAS.default; return { A, id: ARENAS[id] ? id : 'default', src: A.flat && (n ? A.night : A.flat), film: A.film && A.film + (n ? '-night' : '') }; };
   const mine = () => (ARENAS[TL.state?.settings?.arena] ? TL.state.settings.arena : 'default'); // the player's own arena
@@ -86,7 +86,13 @@
     return `matrix3d(${[a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, c, f, 0, 1].map(n => +n.toPrecision(9)).join(',')})`;
   }
   // Bench slots and gold columns, from the same map data (BenchHomeLocator, GoldMineLocator and their Away twins)
-  const benchXZ = (i, away) => away ? [2801 - i * 187, 2865] : [1204 + i * 187, 1135];
+  /* The nine places of a bench: the middle of the cells in each arena's own picture [first x, step, z] on my side and the opponent's (measured on the pictures;
+     the map data says 1204 + 187i, 1135) */
+  const SEATS = {
+    default: [[1195, 187.8, 1103], [2815, -189.9, 2900]], cafe: [[1196, 193.9, 1124], [2870, -195.3, 2974]],
+    court: [[1202, 187.7, 1103], [2806, -188.7, 2884]], classroom: [[1186, 191.1, 1093], [2818, -191.9, 2927]],
+  };
+  const benchOf = id => (i, away) => { const [x, d, z] = (SEATS[id] || SEATS.default)[away ? 1 : 0]; return [x + i * d, z]; };
   const goldXZ = (i, away) => away ? [2916, 2462 - i * 160] : [1104, 1615 + i * 160];
   const image = src => new Promise((ok, no) => { const i = new Image(); if (/^https?:/.test(src)) i.crossOrigin = 'anonymous'; i.alt = ''; i.draggable = false; i.onload = () => ok(i); i.onerror = () => no(new Error('arena image')); i.src = src; });
 
@@ -167,7 +173,7 @@
       spotOn(x, y) { return this.spotAt([MID + (x - 3.25) * HEX, MID + (3.5 - y / 0.8660254) * ROW]); }, // a place of the fight's own plane (1 = one hex)
       spotAt: ([x, z]) => [(x - MID) / HEX, (MID - z) / HEX],
       spotBox(x, z) { return Object.fromEntries(this.box([x * HEX + MID, MID - z * HEX]).split(';').map(l => l.split(':'))); }, // the same place back to a box on the page
-      centre, bench: benchXZ, gold: goldXZ,
+      centre, bench: (i, away) => benchOf(LOOK(skin).id)(i, away), gold: goldXZ,
       // Height of a point h hex widths above a hex, in % of that hex's box (0 = top edge)
       head(r, c, h) { return this.headAt(centre(r, c), h); },
       headAt([x, z], h) { const a = at(x, 0, z), b = at(x, h * HEX, z); return 50 - (a.y - b.y) / (HEX * a.scale * 0.8) * 100; },
@@ -204,9 +210,10 @@
   const films = new Map(); TL.clip = id => { if (!films.has(id)) { const u = `assets/clips/${id}.webm`; films.set(id, location.protocol === 'file:' ? Promise.resolve(u) : fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { films.delete(id); return null; })); } return films.get(id); };
   /* What moves in an arena: a film of 20 seconds without a seam over the still picture, the board itself stands still in it. One <video> for all fields; it goes to the one that is seen */
   let live = null; const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches, calm = () => still() || TL.pace?.slow && TL.state?.settings?.gfx !== 'high'; // a device that cannot keep up: not during fights
+  const LIVE = film => new URL(`assets/arenas/${film}-live.webp`, document.baseURI).href;
   const moving = async () => {
     const at = !document.hidden && !calm() && !TL.finisher?.covers && [...document.querySelectorAll('.ar-floor')].filter(d => d.film && d.offsetParent && d.querySelector('.ar-full')).pop(), want = at && at.film; if (!want) { if (live) { live.v.pause(); live.v.remove(); } return; }
-    if (live?.id !== want) { live?.v.remove(); const me = live = { id: want, v: document.createElement('video') }; Object.assign(me.v, { muted: true, loop: true, playsInline: true, className: 'ar-live' }); me.v.disableRemotePlayback = true; const src = await TL.clip(want); if (live !== me) return; if (!src) { live = null; return; } me.v.src = src; me.v.onplaying = () => me.v.classList.add('on'); }
+    if (live?.id !== want) { live?.v.remove(); const me = live = { id: want, v: document.createElement('video') }; Object.assign(me.v, { muted: true, loop: true, playsInline: true, className: 'ar-live' }); if (location.protocol !== 'file:') me.v.style.webkitMaskImage = me.v.style.maskImage = `url(${LIVE(want)})`; me.v.disableRemotePlayback = true; const src = await TL.clip(want); if (live !== me) return; if (!src) { live = null; return; } me.v.src = src; me.v.onplaying = () => me.v.classList.add('on'); }
     const v = live.v; if (!v.src || !at.isConnected) return; if (v.parentNode !== at) { v.style.left = -at.crop.x + 'px'; v.style.top = -at.crop.y + 'px'; at.append(v); } if (v.paused) v.play().catch(() => {});
   }; setInterval(moving, 400);
   /* The opening of an arena, seen once when its owner first comes home; the last part of the film lies exactly over the board and gives way to it */
@@ -216,5 +223,5 @@
     const v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, src, className: 'ar-intro' }); const host = field.closest('.ig') || field, lay = () => { if (!v.isConnected) return; const n = field.querySelector('.ar-floor') || F; v.style.transform = `${n.style.transform} translate(${-crop.x}px,${-crop.y}px)`; requestAnimationFrame(lay); }; field.append(v); host.classList.add('opening'); lay(); const end = () => { v.remove(); host.classList.remove('opening'); }; v.onended = v.onerror = end;
     v.ontimeupdate = () => { if (v.currentTime >= o[0] && !v.out) { v.out = true; host.classList.remove('opening'); v.style.transition = `opacity ${o[1]}s linear`; v.style.opacity = 0; setTimeout(end, o[1] * 1000 + 100); } }; try { await v.play(); } catch (e) { end(); return 0; } setTimeout(end, 12000); return o[0];
   }
-  TL.arena = { films: all => (all ? Object.keys(ARENAS) : [mine()]).flatMap(id => [...(ARENAS[id]?.film ? [ARENAS[id].film, ARENAS[id].film + '-night'] : []), ...(OPEN[id] ? ['intro-' + id] : [])]), intro, warm: () => { if (OPEN[mine()] && !still()) TL.clip('intro-' + mine()); }, OPEN, ARENAS, art, /* the textures the arenas load */ get worn() { return mine(); }, wear(id) { if (ARENAS[id]) { TL.state.settings.arena = id; TL.save(); } }, deal, /* every arena's own pictures: any player of the lobby may have brought it */ pics: () => Object.values(ARENAS).flatMap(A => (A.flat ? [A.flat, A.night, A.gold.sheet] : [])), wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE, 'default') };
+  TL.arena = { films: all => (all ? Object.keys(ARENAS) : [mine()]).flatMap(id => [...(ARENAS[id]?.film ? [ARENAS[id].film, ARENAS[id].film + '-night'] : []), ...(OPEN[id] ? ['intro-' + id] : [])]), intro, warm: () => { if (OPEN[mine()] && !still()) TL.clip('intro-' + mine()); }, OPEN, ARENAS, art, /* the textures the arenas load */ get worn() { return mine(); }, wear(id) { if (ARENAS[id]) { TL.state.settings.arena = id; TL.save(); } }, deal, /* every arena's own pictures: any player of the lobby may have brought it */ pics: () => Object.values(ARENAS).flatMap(A => (A.flat ? [A.flat, A.night, A.gold.sheet, ...(A.film ? [`assets/arenas/${A.film}-live.webp`, `assets/arenas/${A.film}-night-live.webp`] : [])] : [])), wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE, 'default') };
 })(window.TL);

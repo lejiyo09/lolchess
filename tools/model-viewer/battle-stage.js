@@ -5,6 +5,7 @@ import { pickClips, repick } from './clips.js';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { finale, devour } from './finale.js';
 import { Aura } from './aura.js';
+import { Boom } from './boom.js';
 import { clone as cloneAll } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const HEX_T = 212 / 550, LEAP = 0.42; // seconds for one hex (550 units a second, as in js/battle.js) and for a dash of any length
@@ -666,7 +667,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (mid > (quality > 2 ? 1 / 26 : 1 / 48)) { free = 0; if (++slow > (weak ? 0 : 1) && quality < (mid > 1 / 24 ? 4 : 3)) { if (raised) raised = 2; step(mid > 1 / 24 ? Math.max(3, quality + 1) : quality + 1); } return; } slow = 0;
     if (quality > (weak ? 2 : 0) && mid < 1 / 55 && raised < 1 && ++free > 5) { raised = 1; step(quality - 1); }
   };
-  let settle = 1, turn = 0; const sizer = new ResizeObserver(() => { fit = true; }); let fit = true; sizer.observe(field);
+  let settle = 1, turn = 0, boom = null; const sizer = new ResizeObserver(() => { fit = true; }); let fit = true; sizer.observe(field);
   let then = performance.now(), beat = then;
   const tick = now => {
     ease(Math.min(0.1, Math.max(0, (now - beat) / 1000))); beat = now; if (window.TL?.pace && !window.TL.pace.turn(now)) return;
@@ -681,7 +682,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       const rests = half && a.still && a.state === 'idle' && a.mix.length < 2 && !a.unit.tactician && !a.walking && !(a.lift > 0) && !a.rims && !a.golds && Math.abs(a.angle - a.seenAt) < 1e-3 && (nth++ + turn & 1) === 1 && !a.rests && a.pos; a.seenAt = a.angle;
       if (rests !== !!a.rests) { a.rests = !!rests; a.model.userData.skeletons?.forEach(k => { k.rests = a.rests; }); } if (a.rests) a.owed = dt; });
     actors.forEach(a => { if (!a.pos || a.rests) return; const own = dt; { const dt = own + (a.owed || 0); a.owed = 0; a.update(dt, ended ? 1 : speed); if (a.barAt != null && a.grown !== a.barAt && (a.grown === a.grow || Math.abs(a.grown - a.barAt) > .02)) ready(a.unit, a); } a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.arms(); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
-    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); actors.forEach(a => { if (!a.aura || !a.group.visible) return; a.aura.sort(quality > 2 && !high()); a.aura.step(dt, eat ? eat.camera : camera); }); lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
+    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); actors.forEach(a => { if (!a.aura || !a.group.visible) return; a.aura.sort(quality > 2 && !high()); a.aura.step(dt, eat ? eat.camera : camera); }); if (boom) { boom.step(dt, eat ? eat.camera : camera); if (boom.done) boom = null; } lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
   };
   const stage = {
     regrade: () => step(quality),
@@ -714,12 +715,13 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     // both hands on the picture, as x, y of the field
     hands(id) { const a = actors.get(id); if (!a?.group.visible) return null; a.palms ||= ['R_Hand', 'L_Hand'].map(n => a.model.getObjectByName(n)).filter(Boolean); return a.palms.length ? a.palms.map(b => { b.getWorldPosition(palm).project(camera); return { x: (palm.x + 1) / 2 * crop.w, y: (1 - palm.y) / 2 * crop.h }; }) : null; },
     act(id, name, o) { actors.get(id)?.act(name, o); },
+    boom(D, o) { if (quality > 3 && !high()) return false; boom?.stop(); boom = new Boom(D, scene, o); return true; }, // the loser's or the winner's own (boom.js); not on a device that has no room for it
     // a clip most fights never need, found by its name and fetched with the model's other rare clips
     async flair(id, part) { for (let i = 0; i < 50 && !stopped && actors.get(id)?.unit.key !== wanted.get(id)?.key; i++) await new Promise(r => setTimeout(r, 100)); /* he comes back in another model */ const a = actors.get(id), P = a?.proto; if (!P) return false; if (/bias/i.test(part.source)) { a.wear(false); a.tear = 9; } if (P.more) { const m = P.more; P.more = null; P.late = m(); } await P.late; const n = Object.keys(P.named).find(x => part.test(x)); if (n && !stopped) { a.act(n); if (a.tear > 0) a.tear = 1.2; } return !!n; },
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
-      gl.setAnimationLoop(null); sizer.disconnect(); skulls.length = 0; herd?.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; fin?.stop(); fin = null; clear([...actors.values()]); actors.clear();
+      gl.setAnimationLoop(null); sizer.disconnect(); skulls.length = 0; boom?.stop(); boom = null; herd?.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; fin?.stop(); fin = null; clear([...actors.values()]); actors.clear();
       ground.geometry.dispose(); sun.dispose(); disc.dispose(); Object.values(discs).forEach(d => d.dispose()); canvas.remove();
     },
   };
