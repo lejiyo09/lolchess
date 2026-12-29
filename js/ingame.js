@@ -118,6 +118,14 @@
   let orbs = [], openOrb = null;
   const orbNode = id => root?.querySelector(`[data-orb="${id}"]`);
   function touch() { orbs.slice().forEach(o => { if (o.air > performance.now() || Math.hypot(o.at[0] - TAC.me.at[0], o.at[1] - TAC.me.at[1]) > 115 || o.stuck) return; const n = orbNode(o.id), got = openOrb?.(o.id); if (!got) { o.stuck = true; setTimeout(() => { o.stuck = false; }, 2500); return; } orbs = orbs.filter(x => x !== o); if (n) burst(n, o.at, got); }); }
+  /* The fight is over: a second later every coin still on the ground slides to the tactician, all at once and a little faster all the time (BV1jEC7zKEqk 32.0-32.45 s, about 1300 units a second) */
+  let pulling = 0;
+  function pull(now) {
+    pulling = 0; if (!cur?.field.isConnected || !root) return; const L = orbs.filter(o => o.pull);
+    L.forEach(o => { const t = Math.max(0, now - Math.max(o.pull.t, o.air)) / 1000, [x, z] = o.pull.from, dx = TAC.me.at[0] - x, dz = TAC.me.at[1] - z, len = Math.hypot(dx, dz), d = 900 * t + 1100 * t * t; if (d < len - 15) { o.at = [x + dx / len * d, z + dz / len * d]; const n = orbNode(o.id); if (n) seat(n, o.at); return; }
+      const n = orbNode(o.id), got = openOrb?.(o.id); orbs = orbs.filter(q => q !== o); if (n && got) burst(n, o.at, got); });
+    if (orbs.some(o => o.pull)) pulling = requestAnimationFrame(pull);
+  }
   function shove(t, k, to) { const from = t.at.slice(); TL.tactician.leap(from, [TL.clamp(to[0], 1130, 2870), TL.clamp(to[1], 1000, 3000)], { ms: 320, high: .18 }, o => { t.at = o.at; const n = root?.querySelector(`[data-tac=${k}]`); if (n && cur) { seat(n, o.at); cur.d3?.put('tac:' + k, { at: o.at, y: o.y, angle: t.angle }); } }); }
   /* It pops into light. Items fly straight into the inventory, champions stand on the bench at once, gold falls to the ground as coins (layCoins in sim.js) */
   const FLY = 500, GLOW = 1000;
@@ -232,13 +240,19 @@
       const r = document.createElement('i'); r.className = 'ig-ring'; r.style.cssText = `left:${(a.x - b.x) / b.width * 100}%;top:${(a.y - b.y) / b.height * 100}%;width:${a.width / b.width * 100}%;height:${a.height / b.height * 100}%`; l.append(r);
     },
     orbs(list, open) {
-      arrivals(); shine(); openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, air: air[o.id]?.air || 0, fl: air[o.id]?.fl, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
+      arrivals(); shine(); openOrb = open; const now = performance.now(), air = Object.fromEntries(orbs.map(o => [o.id, o])); orbs = list.map(o => ({ ...o, ...(air[o.id]?.pull ? { at: air[o.id].at, pull: air[o.id].pull } : {}), air: air[o.id]?.air || 0, fl: air[o.id]?.fl, from: air[o.id]?.from, stuck: air[o.id]?.stuck })); const el = root.querySelector('.ig-orbs'); if (!el || !cur) return;
       [...el.children].forEach(n => { if (!orbs.some(o => o.id === n.dataset.orb)) n.remove(); });
       orbs.forEach(o => { let n = orbNode(o.id); if (n) return seat(n, o.at); el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); n = el.lastElementChild; seat(n, o.at); fly(n, o, now); }); if (orbs.length && !walking) touch();
       el.onclick = e => { const o = orbs.find(x => x.id === e.target.closest('[data-orb]')?.dataset.orb); if (o) goTo(o.at); };
     },
     orbDrop(o, from, fl) { const now = performance.now(), x = { ...o, from, fl, air: now + (fl || 550) }; /* fl: how long it is in the air */ orbs.push(x); const el = root?.querySelector('.ig-orbs'); if (!el || !cur || !document.querySelector('.ig:not(.ig-scout)')) return; el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); const n = orbNode(o.id); seat(n, o.at); fly(n, x, now); setTimeout(() => { if (!walking) touch(); }, (fl || 550) + 50); },
     /* The record player pays out (Set 19 game, December 2026): it bursts in orange light with the mark of the trait flying off all round, then violet light and rays; gold and orbs come out of it */
+    sweep() { const t = performance.now(); orbs.forEach(o => { if (o.k === 'coin') o.pull ||= { t, from: o.at.slice() }; }); if (!pulling && orbs.some(o => o.pull)) pulling = requestAnimationFrame(pull); },
+    /* Gold comes in for a fight won or a champion sold (the player's own Set 19 game, 410 s): yellow light and sparks at the feet, one large coin and six small ones rise behind the tactician. The client's own pictures */
+    goldUp() {
+      const l = fxLayer(); if (!l || !cur) return; const b = document.createElement('div'); b.className = 'gold-up'; b.innerHTML = '<i></i>' + [[-40, 10, 0], [-22, -34, 60], [-8, 22, 30], [20, 14, 90], [34, -20, 50], [6, -44, 120]].map(([x, y, w]) => `<s style="--x:${x};--y:${y};--w:${w}ms"></s>`).join('') + [[-44, -138, 60, 1], [-27, -118, 110, .8], [-12, -150, 170, 1.1], [18, -128, 90, .9], [33, -146, 30, 1], [45, -112, 140, .85]].map(([x, y, w, k]) => `<em style="--x:${x};--y:${y};--w:${w}ms;--k:${k}"></em>`).join('') + '<b></b>';
+      l.append(b); seat(b, TAC.me.at); setTimeout(() => b.remove(), 1250);
+    },
     cashout(at) { const l = fxLayer(); if (!l || !cur) return; const b = document.createElement('div'); b.className = 'td-out'; b.innerHTML = '<i></i><u></u>' + Array.from({ length: 14 }, (_, k) => `<s style="--a:${k / 14 * 360 + (k * 37) % 19}deg;--r:${70 + (k * 53) % 60};--w:${16 + (k * 29) % 14}"></s>`).join('') + '<b></b><b></b><b></b><b></b>'; l.append(b); seat(b, at); setTimeout(() => b.remove(), 1500); },
     /* The player's own fighters take items: dropped on them. Closest one under the pointer. */
     /* Items taken off a champion fly together into the inventory. box: where the champion stood */
@@ -308,7 +322,7 @@
       const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a); const strike = () => T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); if (down) { const f = cur?.field; setTimeout(() => { b.dead = f; if (cur?.field === f) conceal(Z); }, 1900); } // it falls, then it is gone
         d3?.act('tac:' + Z, down ? l.death : l.hurt, down ? { stay: true } : undefined); } /* it falls with the hit that takes the last Health */ if (last && !dies) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / far * 80, b.at[1] + dz / far * 80]); } onHit?.(n, last); } });
       /* The last Health taken by a tactician with a finisher of its own: its scene instead of the blows; the loser is not seen again (footage: 56-65 s of the Dragonmancer Ashe film) */
-      if (!dies || !TL.finisher?.has(a.tac)) return void strike(); const f = cur.field, host = root;
+      if (!dies || !TL.finisher?.has(a.tac)) return void strike(); const f = cur.field, host = () => root; // drawn anew while the scene is loaded
       TL.finisher.play(String(a.tac), String(b.tac), host, { gone: () => { b.dead = f; if (cur?.field === f) conceal(Z); }, end: () => { if (cur?.field === f) onHit?.(Math.max(dies, units.length + stage), true); } }).then(ok => { if (!ok && cur?.field === f) strike(); });
     },
     /* The fight begins: whatever unit is still in the player's hand goes back to where it stood */
