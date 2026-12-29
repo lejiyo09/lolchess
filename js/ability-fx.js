@@ -176,10 +176,11 @@
     if (second()) { waits.set(key, b => { if (b) raws[key] = b; else here(); }); hand.postMessage([key, new URL(link(src), document.baseURI).href, !!ring, sized(most)]); return null; }
     here(); return null;
     function here() {
-    const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+    const im = new Image(), own = location.protocol === 'file:' && !/^(https?|data|blob):/.test(link(src)); if (!own) im.crossOrigin = 'anonymous'; im.decoding = 'async'; // opened as a file: our own pictures can be shown but not read
     const make = () => {
       const s = Math.min(1, sized(most) / Math.max(im.width, im.height)), w = Math.max(1, Math.floor(im.width * s)), h = Math.max(1, Math.floor(im.height * s)), k = sheet(w, h), g = k.getContext('2d');
       // Pictures on black are meant to be added to the scene: here black becomes clear
+      if (own) { g.drawImage(im, 0, 0, w, h); raws[key] = k; return; }
       try {
         desk ||= sheet(512, 512).getContext('2d', { willReadFrequently: true }); if (desk.canvas.width < w || desk.canvas.height < h) { desk.canvas.width = Math.max(w, desk.canvas.width); desk.canvas.height = Math.max(h, desk.canvas.height); }
         desk.clearRect(0, 0, w, h); desk.drawImage(im, 0, 0, w, h); const D = desk.getImageData(0, 0, w, h), d = D.data, n = d.length, r = w * 4;
@@ -484,5 +485,5 @@
   };
   TL.abilityFx.renew = () => [raws, pics].forEach(l => Object.keys(l).forEach(k => { if (l[k]) delete l[k]; })); // read again in the size the setting asks for
   TL.abilityFx.prep = prep; TL.abilityFx.look = look; TL.abilityFx.LOOK = LOOK;
-  TL.abilityFx.ART = [...new Set([...Object.values(BA).flatMap(b => [link(b.a[0]), link(b.t)]), ...Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))), ...['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8', 'seraphine/vfx/textures/t_seraphine_star2', ...['rings/t_radialgradient_soft', 'shape/t_z_glowstar_02', 'rings/t_hwei_base_glow_ring_edge', 'rings/t_shieldring', 'shape/t_rengar_base_slash', 'flipbooks/t_smoke_2x2', 'impacts/caitlyn_skin06_z_flash_01', 'other/t_stun_slicestar', 'trails/t_stun_new_startrail', 'decals/t_galio_base_r_cracks_v04'].map(n => '/vfx_shared/content/textures/' + n), '/set_19/content/traits/kda/trait/vfx/textures/t_tft19_kda_shield_decal', '/set_19/content/traits/kda/trait/vfx/textures/t_garden_sparkles_2x2', 'yasuo/vfx/textures/t_yasuo_skin97_q_sword', 'yasuo/vfx/textures/t_yasuo_skin77_glowtrail_02', 'locke/vfx/textures/t_locke_line', 'akali_kda/vfx/textures/t_akalispraypaint_2x2', 'leona/vfx/textures/t_leona_ring4', 'rell/vfx/textures/rell_speaker', ...(TL.abilityScenes?.ART || [])].map(link)])];
+  TL.abilityFx.ART = [...new Set([...SHARED().map(([p]) => link(p)), ...Object.values(BA).flatMap(b => [link(b.a[0]), link(b.t)]), ...Object.values(ART).flatMap(o => Object.values(o).map(a => link(a[0]))), ...['yuumi/vfx/textures/t_draven_skin68_ba_mis_spinning8', 'seraphine/vfx/textures/t_seraphine_star2', ...['rings/t_radialgradient_soft', 'shape/t_z_glowstar_02', 'rings/t_hwei_base_glow_ring_edge', 'rings/t_shieldring', 'shape/t_rengar_base_slash', 'flipbooks/t_smoke_2x2', 'impacts/caitlyn_skin06_z_flash_01', 'other/t_stun_slicestar', 'trails/t_stun_new_startrail', 'decals/t_galio_base_r_cracks_v04'].map(n => '/vfx_shared/content/textures/' + n), '/set_19/content/traits/kda/trait/vfx/textures/t_tft19_kda_shield_decal', '/set_19/content/traits/kda/trait/vfx/textures/t_garden_sparkles_2x2', 'yasuo/vfx/textures/t_yasuo_skin97_q_sword', 'yasuo/vfx/textures/t_yasuo_skin77_glowtrail_02', 'locke/vfx/textures/t_locke_line', 'akali_kda/vfx/textures/t_akalispraypaint_2x2', 'leona/vfx/textures/t_leona_ring4', 'rell/vfx/textures/rell_speaker', ...(TL.abilityScenes?.ART || [])].map(link)])];
 })(window.TL);
