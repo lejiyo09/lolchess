@@ -192,14 +192,14 @@
     attach(el, flipped) { root = el; onFlip = flipped; fit(); watch.disconnect(); watch.observe(el); },
     isPortrait: () => !!root?.classList.contains('ig-port'),
     /* Arena without a fight. live: a battle is on screen, so its own stage draws the 3D units. */
-    home(el, live) {
+    home(el, live, look = TL.arena.worn) { // look: whose arena, and by day or by night
       const near = !!root?.classList.contains('ig-port');
       if (!home.field || home.near !== near) {
-        home.d3?.stop(); home.near = near; home.view = TL.arena.view(near);
+        home.d3?.stop(); home.near = near; home.view = TL.arena.view(near, undefined, look);
         const f = home.field = document.createElement('div'); f.className = 'ar-field'; f.innerHTML = home.view.hexes(); home.view.paint(f, true);
         home.d3 = TL.battle3d.attach(f, home.view, null, {}, null);
       }
-      if (home.field.parentNode !== el) el.prepend(home.field); if (live) home.d3.stop();
+      if (home.field.parentNode !== el) el.prepend(home.field); home.view.dress?.(look); if (live) home.d3.stop();
       return home;
     },
     closeHome(reset) { home.d3?.stop(); if (reset) home.field = null; }, // reset: build it again (3D switched on or off)
@@ -219,7 +219,7 @@
       const free = opts.meeps ? bench.map((u, i) => u || anvil(i) ? -1 : i).filter(i => i >= 0).pop() ?? -1 : -1; // Bard's meeps share one free place; on a full bench they wait
       TL.morph(el, bench.map((u, i) => !u && anvil(i) ? `<div class="slot occ ig-anvil" style="${view.box(view.bench(i, opts.flip), 187)};z-index:${opts.flip ? 5 : 26}" data-slot="${i}" data-uid="${anvil(i).id}" data-sell="${OPEN[anvil(i).kind]}" data-tip="anvil:${anvil(i).kind}" aria-label="${anvil(i).name}" draggable="true" tabindex="0"><span class="ig-hit"></span><span class="ar-mon">모루</span></div>` : i === free ? `<div class="slot occ ig-meep ${opts.selected === 'meep' ? 'sel' : ''}" style="${view.box(view.bench(i), 187)};z-index:26" data-slot="${i}" data-uid="meep" data-sell="정령 ${opts.meeps}마리: XP ${opts.meeps}에 판매" title="정령 ${opts.meeps}마리 · 판매하면 XP ${opts.meeps}" draggable="true" tabindex="0"><span class="ig-hit"></span><b>${opts.meeps}</b></div>` : `<div class="slot ${u ? 'occ cost-' + TL.data.champ(u.champ)?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" style="${view.box(view.bench(i, opts.flip), 187)};z-index:${opts.flip ? 5 : 26}" data-slot="${i}" ${attrs(u, opts)} tabindex="0">${u ? body(u) : '<span class="ig-hit"></span>'}</div>`).join(''));
       TL.board.wireBench(el, { ...opts, onDrag });
-      return [...(opts.anvils || []).map(a => hold({ id: a.id, monster: true, name: a.name, star: 1, side: opts.flip ? 'E' : 'P', at: view.bench(a.slot, opts.flip), node: el.querySelector(`[data-uid="${a.id}"]`) })), ...(free >= 0 ? [hold({ id: 'meep', monster: true, name: '정령', star: 1, side: 'P', at: view.bench(free), node: el.querySelector('.ig-meep') })] : []), ...bench.map((u, i) => u && hold({ bias: u.bias, id: u.id ?? 'b' + i, champ: u.champ, star: u.star, side: opts.flip ? 'E' : 'P', at: view.bench(i, opts.flip), node: el.querySelector(`[data-slot="${i}"]`) }))].filter(Boolean);
+      return [...(opts.anvils || []).map(a => hold({ id: a.id, monster: true, name: a.name, star: 1, side: opts.flip ? 'E' : 'P', at: view.bench(a.slot, opts.flip), node: el.querySelector(`[data-uid="${a.id}"]`) })), ...(free >= 0 ? [hold({ id: 'meep', monster: true, name: '정령', star: 1, side: 'P', at: view.bench(free), node: el.querySelector('.ig-meep') })] : []), ...bench.map((u, i) => u && hold({ bias: u.bias, id: u.id ?? 'b' + i, champ: u.champ, star: u.star, grow: u.champ === 'baron-nashor' ? .9 : 1 /* BenchPercentScaleDecrease */, side: opts.flip ? 'E' : 'P', at: view.bench(i, opts.flip), node: el.querySelector(`[data-slot="${i}"]`) }))].filter(Boolean);
     },
     /* Monsters of a PvE round, waiting on the enemy half while the player gets ready */
     monsters(el, list, view) {
@@ -238,6 +238,8 @@
       el.onclick = e => { const o = orbs.find(x => x.id === e.target.closest('[data-orb]')?.dataset.orb); if (o) goTo(o.at); };
     },
     orbDrop(o, from, fl) { const now = performance.now(), x = { ...o, from, fl, air: now + (fl || 550) }; /* fl: how long it is in the air */ orbs.push(x); const el = root?.querySelector('.ig-orbs'); if (!el || !cur || !document.querySelector('.ig:not(.ig-scout)')) return; el.insertAdjacentHTML('beforeend', TL.orbs.html(o)); const n = orbNode(o.id); seat(n, o.at); fly(n, x, now); setTimeout(() => { if (!walking) touch(); }, (fl || 550) + 50); },
+    /* The record player pays out (Set 19 game, December 2026): it bursts in orange light with the mark of the trait flying off all round, then violet light and rays; gold and orbs come out of it */
+    cashout(at) { const l = fxLayer(); if (!l || !cur) return; const b = document.createElement('div'); b.className = 'td-out'; b.innerHTML = '<i></i><u></u>' + Array.from({ length: 14 }, (_, k) => `<s style="--a:${k / 14 * 360 + (k * 37) % 19}deg;--r:${70 + (k * 53) % 60};--w:${16 + (k * 29) % 14}"></s>`).join('') + '<b></b><b></b><b></b><b></b>'; l.append(b); seat(b, at); setTimeout(() => b.remove(), 1500); },
     /* The player's own fighters take items: dropped on them. Closest one under the pointer. */
     /* Items taken off a champion fly together into the inventory. box: where the champion stood */
     takeOff(box, ids) { const now = performance.now(), r = { left: box.left + box.width / 2, top: box.top + box.height * .3 }; ids.forEach((v, k) => { const sel = `.hud-inv [data-item="${v}"]`, f = { sel, n: 0, at: now + 380 + k * 25 }; fresh.push(f); fresh.forEach(x => { if (x !== f && x.sel === sel) x.n++; }); flyIn(f, r, TL.ui.item(v), k * 25); }); arrivals(); },
@@ -262,7 +264,7 @@
       cur = { d3, view, field }; led = follow; const el = root.querySelector('.ig-tacs'), keyed = [me && { ...me, me: true, key: 'me' }, op && { ...op, key: 'op' }, ...others].filter(Boolean);
       keyed.forEach(t => { const T = TAC[t.key] ||= {}, p = led[t.key]?.(performance.now()); if (p && !T.fly && !trip?.hid[t.key]) { T.at = p.at; T.angle = p.angle; } else if (t.at && (T.of !== t.name || T.on !== field)) T.at = t.at.slice(); T.of = t.name; T.on = field; T.at ||= [1165, 1600]; T.run = undefined; });
       if (Object.keys(led).length) wakeSteer(); const list = keyed.filter(t => TAC[t.key].dead !== field); /* who fell here is gone */ TL.morph(el, list.map(plate).join(''));
-      return list.map(t => { const k = t.key, n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; TAC[k].tac = TL.tactician.use(t.tac); return { id: 'tac:' + k, tactician: true, tac: t.tac, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
+      return list.map(t => { const k = t.key, n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; TAC[k].tac = TL.tactician.use(t.tac); return { id: 'tac:' + k, tactician: true, tac: t.tac, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n, grow: t.grow || 1 }; });
     },
     plate, mark, TAC, wakeSteer, pace: () => pace(performance.now()), onTrip: () => !!(TAC.me.fly || trip && Object.values(trip.hid).some(Boolean)),
     act(who, name, o) { const t = TAC[who]; if (t?.fly || t?.to && !o?.force) { if (!o?.force) return; } cur?.d3?.act('tac:' + who, name, o); },
@@ -303,9 +305,11 @@
     /* The winner's boom. won: by the player; units: [[x, z]] that still stand; stage: damage of the stage; onHit(total) */
     boom(won, units, stage, onHit, dies, near = 'me') { // near: whose tactician is on the near side; dies: the Health the loser has left, if this ends it; 0 otherwise
       if (!cur) return; let down = false; const T = TL.tactician, [a, b] = won ? [TAC[near], TAC.op] : [TAC.op, TAC[near]], w = T.who(a.tac), l = T.who(b.tac), A = won ? near : 'op', Z = won ? 'op' : near, d3 = cur.d3; if (!won && near === 'me') { TAC.me.to = null; TAC.me.fly = true; setTimeout(() => { TAC.me.fly = false; if (TAC.me.to && !walking) walk(performance.now()); }, 2300); } // hit: it cannot walk for a moment
-      const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a);
-      T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); if (down) { const f = cur?.field; setTimeout(() => { b.dead = f; if (cur?.field === f) conceal(Z); }, 1900); } // it falls, then it is gone
+      const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a); const strike = () => T.boom({ field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); if (down) { const f = cur?.field; setTimeout(() => { b.dead = f; if (cur?.field === f) conceal(Z); }, 1900); } // it falls, then it is gone
         d3?.act('tac:' + Z, down ? l.death : l.hurt, down ? { stay: true } : undefined); } /* it falls with the hit that takes the last Health */ if (last && !dies) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / far * 80, b.at[1] + dz / far * 80]); } onHit?.(n, last); } });
+      /* The last Health taken by a tactician with a finisher of its own: its scene instead of the blows; the loser is not seen again (footage: 56-65 s of the Dragonmancer Ashe film) */
+      if (!dies || !TL.finisher?.has(a.tac)) return void strike(); const f = cur.field, host = root;
+      TL.finisher.play(String(a.tac), String(b.tac), host, { gone: () => { b.dead = f; if (cur?.field === f) conceal(Z); }, end: () => { if (cur?.field === f) onHit?.(Math.max(dies, units.length + stage), true); } }).then(ok => { if (!ok && cur?.field === f) strike(); });
     },
     /* The fight begins: whatever unit is still in the player's hand goes back to where it stood */
     letGo() { if (drag?.u) { release(); } },
@@ -315,7 +319,7 @@
     emoteWheel() { const b = root.getBoundingClientRect(); TL.tactician.emotes(root, [TL.clamp(mouse[0] - b.left, 130, b.width - 130), TL.clamp(mouse[1] - b.top, 110, b.height - 110)], name => { if (TL.concert.me) TL.concert.act(name); else { TAC.me.to = null; TL.tacMoved?.(name); /* it goes on looking where it looked */ cur?.d3?.put('tac:me', { at: TAC.me.at, angle: TAC.me.angle }); cur?.d3?.act('tac:me', name); } }); },
     gold(view, mine, theirs) {
       const G = view.arena.gold;
-      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = G[away ? 'theirs' : 'mine'][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${G.w * 100 / c.w}%;height:${G.h * 100 / c.h}%;background-image:url(${G.sheet});background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');
+      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = G[away ? 'theirs' : 'mine'][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${G.w * 100 / c.w}%;height:${G.h * 100 / c.h}%;background-image:url(${G.sheet});background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; })[away ? 'slice' : 'reverse']().join(''); // the nearer one covers the farther one
       return row(mine, false) + (theirs == null ? '' : row(theirs, true));
     },
   };

@@ -47,14 +47,17 @@
     (TL.data.items() || []).forEach(i => add(TL.img.item(i.id))); (TL.data.augs?.() || []).forEach(a => add(TL.img.aug(a.id)));
     { const m = !TL.models.file('champions', 'nidalee-cougar') && TL.cdragonModel('nidalee-cougar'); if (m) JSON.stringify(m, (k, v) => { if (typeof v === 'string' && /\.(png|skn)$/.test(v)) add(/^https:/.test(v) ? v : (m.base || '') + v); return v; }); }
     add(...(TL.client?.ART || []), ...(TL.history?.ART || []), ...(TL.tour?.art(all) || []), ...(all ? TL.tactician.list() : [TL.tactician.mine()]).map(id => TL.img.tactician(id)));
-    add(TL.img.TACICON, TL.tactician.face(), TL.img.tactician('1'), ...TL.tactician.list().map(TL.tactician.face), ...(TL.abilityFx?.ART || []), ...(TL.traitFx?.STAR_ART || []), ...(TL.mixer?.ART || []), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art(), ...(TL.arenaCast?.ART || []), ...(TL.vfx?.art?.() || []), ...(TL.traitOn?.ART || []));
+    add(TL.img.TACICON, TL.tactician.face(), TL.img.tactician('1'), ...TL.tactician.list().map(TL.tactician.face), ...(TL.abilityFx?.ART || []), ...(TL.traitFx?.STAR_ART || []), ...(TL.mixer?.ART || []), ...(TL.hud?.ART || []), ...(TL.tactician?.ART || []), ...TL.arena.art(), ...TL.arena.pics(), ...(TL.arenaCast?.ART || []), ...(TL.vfx?.art?.() || []), ...(TL.traitOn?.ART || []));
     for (const st of ['current', 'upcoming', 'defeat', 'victory']) { ['minions', 'krugs', 'wolves', 'raptors', 'dragon', 'elder', 'herald', 'swords'].forEach(n => add(`${UX}stageicons/${n}${st}.png`));
       add(`${UX}stageicons/augment_${st === 'upcoming' ? 'up_coming' : st}.png`); if (st !== 'victory') add(`${UX}stageicons/draft${st}.png`); if (st !== 'defeat') add(`${UX}stageicons/encounter_${st}.png`); }
     add(FONT + 'statbaseattack.png', ...(TL.ranked?.ART || [])); if (all) (TL.data.arenas?.() || []).forEach(a => add(TL.img.arena(a.id)));
     return [...new Set(l)];
   }
   const json = async u => { try { return await (await fetch(u)).json(); } catch (e) { return null; } }, own = async () => Object.keys(await json('assets/files.json') || {});
-  const list = async all => { const m = await modelList(all); return [...new Set([...(await own()).map(abs), ...(await styled()).filter(u => /^https:/.test(u)), ...remote(all)])].map(url => ({ url })).concat(m.map(url => ({ url: abs(url), model: url }))); };
+  // The client files behind what tacticians always wear (assets/tacfx): only one's own, all of them would be some 185 MB
+  const worn = async () => { const ids = [TL.tactician.mine()].filter(id => TL.TACFX?.has(String(id))), l = await Promise.all(ids.map(id => fetch(`assets/tacfx/${id}.json`).then(r => r.ok ? r.text() : '', () => '')));
+    return l.flatMap(t => { const worn = /AttachedMesh/.test(t); return [...t.matchAll(/"((?:assets|data)\/[^"]+\.(tex|dds|scb|sco|skn|skl|anm))"/gi)].filter(m => worn || !/^"skn|^"skl/.test(t.slice(m.index - 6, m.index))).map(m => 'https://raw.communitydragon.org/16.24/game/' + m[1].toLowerCase().replace(/\.(tex|dds)$/, '.png')); }); };
+  const list = async all => { const m = await modelList(all), aura = await worn(); return [...new Set([...aura, ...(await own()).map(abs), ...(await styled()).filter(u => /^https:/.test(u)), ...remote(all)])].map(url => ({ url })).concat(m.map(url => ({ url: abs(url), model: url }))); };
   const canKeep = () => location.protocol !== 'file:' && 'caches' in window && 'serviceWorker' in navigator;
   async function missing(all) { // → { total, todo }
     const have = new Set(); for (const k of (await caches.keys()).filter(k => /^tft-(lab|art|models)-/.test(k))) (await (await caches.open(k)).keys()).forEach(r => have.add(r.url));

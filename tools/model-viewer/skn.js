@@ -131,6 +131,14 @@ async function loadGlb(url) {
       gl_FragColor = vec4(mix(mix(vec3(.10, .40, .45), vec3(.24, .66, .68), top), vec3(.36, .97, .95), smoothstep(.25, .75, rim)), mix(.8, 1., rim));`); };
     if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = m;
   });
+  // Glass (the dome over the cat in Space Groove Blitzcrank, Pengu Tristana's muzzle, the frames of K/DA Kai'Sa's wings): the export makes it a solid grey or black. Colours and edge are the client's (materials with the shader "Glass", and her Prestige_Kaisa_Glass_Surface)
+  all.filter(o => o.material.name === 'GlassCoverVFX' || o.material.name === 'Glass' && !o.material.map).forEach(o => {
+    const kda = o.material.name === 'Glass', m = new THREE.MeshLambertMaterial({ color: 0x000000, transparent: true, depthWrite: false }); m.name = o.material.name; if (kda) m.blending = THREE.AdditiveBlending;
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      float rim = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), ${kda ? '1.' : '2.04'});
+      gl_FragColor = ${kda ? 'vec4(vec3(.15, .26, .54) * rim, .28)' : 'vec4(mix(vec3(.61, .66, .71), vec3(.91, .89, .89), rim), .15 + .85 * rim)'};`); }; m.customProgramCacheKey = () => 'glass' + kda;
+    if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = m;
+  });
   const whole = SOLID[String(url).match(/([\w-]+)\.glb/)?.[1]]; if (whole) all.forEach(o => { if (whole.split(' ').includes(o.name) && o.material.transparent) { o.material.transparent = false; o.material.depthWrite = true; } });
   if (all.some(o => o.material.map)) all.filter(blank).forEach(o => { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); });
   return gltf;

@@ -154,12 +154,15 @@
         ${TL.offline.can() ? `<div class="panel" id="offBox"><h3>오프라인 플레이</h3><div class="small" id="offSay" aria-live="polite">확인하는 중…</div><progress id="offBar" max="1" value="0" style="width:100%;margin:8px 0" hidden></progress>
           <div class="row" style="margin-top:6px"><button class="primary sm" id="offSave">지금 전부 저장</button>${TL.pwa.standalone() ? '' : '<button class="sm" id="offInstall">앱으로 설치</button>'}</div>
           <div class="tiny" style="margin-top:6px">한 번 저장하면 인터넷 없이도 봇과 게임할 수 있어 (친구와 멀티플레이는 인터넷 필요). 오프라인에서는 <b>설치한 앱</b>으로 열거나, 주소 끝에 <b>/</b>까지 넣어 <code>${TL.esc(new URL('./', location.href).href)}</code>로 열어 줘. <b>/</b>가 없으면 열리지 않아. 방문 기록이나 사이트 데이터를 지우면 저장한 파일도 지워져.</div></div>` : ''}
+        <div class="panel"><h3>AI 상대 — 제미나이 사용</h3><div class="tiny">켜면 2-6, 3-1, 4-1, 4-5, 5-1에 AI 상대들의 덱과 운영(리롤·저축)을 제미나이가 고르고, 꺼 두거나 응답이 없으면 원래 AI가 그대로 해. 멀티플레이에서는 방장만 켜면 돼.<br>본인 API 키가 필요해. 키는 이 기기에만 저장되고 백업 파일이나 다른 플레이어에게 가지 않아. Google에는 AI 상대들의 게임 상태만 보내.</div>
+          <div class="field" style="margin-top:6px"><label for="gmKey">제미나이 API 키</label><input id="gmKey" type="password" autocomplete="off" spellcheck="false" placeholder="${TL.advisor.has() ? '저장되어 있어' : ''}"/></div>
+          <div class="row" style="margin-top:6px"><button class="primary sm" id="gmSave">저장하고 켜기</button><button class="sm" id="gmOff" ${TL.advisor.has() ? '' : 'disabled'}>끄고 키 지우기</button></div><div class="tiny" id="gmSay" aria-live="polite" style="margin-top:6px">${TL.advisor.has() ? '사용 중' + (TL.advisor.said() ? ' — 마지막 요청: ' + TL.esc(TL.advisor.said()) : '') : '꺼져 있어'}</div></div>
         ${TL.views.sim.practice.html()}
         <div class="panel"><h3>앱 기록 백업 / 복원</h3><div class="tiny">조합·시뮬레이터·증강·정찰·매치 기록·설정 전체(JSON). 다른 기기/브라우저로 옮길 때 사용.</div>
           <div class="row" style="margin-top:6px"><button class="sm gold" id="aExport">전체 기록 내보내기</button><button class="sm" id="aImportBtn">앱 기록 복원…</button><input type="file" id="aImport" accept="application/json,.json" hidden/></div>
           <div class="divider"></div><button class="sm danger" id="aReset">전체 기록 초기화</button>
           <div class="tiny" style="margin-top:6px">저장 위치: 이 브라우저의 localStorage(기록) + IndexedDB(데이터셋·백업). 공용 PC에서는 내보낸 뒤 초기화해.</div></div>
-        <div class="panel"><h3>정보</h3><div class="tiny">TFT Lab v${TL.APP_VERSION} · 데이터 ${TL.esc(p.dataVersion)} · 정적 HTML/CSS/JS · 서버·로그인·API 키 없음 · 외부 라이브러리 없음<br>비공식 팬 제작 도구이며 Riot Games와 무관합니다.</div></div>
+        <div class="panel"><h3>정보</h3><div class="tiny">TFT Lab v${TL.APP_VERSION} · 데이터 ${TL.esc(p.dataVersion)} · 정적 HTML/CSS/JS<br>비공식 팬 제작 도구이며 Riot Games와 무관합니다.</div></div>
       </div>
     </div>`;
     bind(); renderBackups();
@@ -193,6 +196,8 @@
     TL.$$('[data-exp]').forEach(b => b.onclick = () => TL.download(b.dataset.exp + '.json', b.dataset.exp === 'meta-comps' ? TL.data.meta() : b.dataset.exp === 'tier-decks' ? TL.data.tierDecks() : TL.data.bundle()[b.dataset.exp]));
     TL.$('#bkNow').onclick = async () => { await TL.idb.addBackup({ id: TL.uid('bk'), kind: 'state', created: new Date().toISOString(), note: '수동 백업', data: TL.clone(TL.state) }); await TL.idb.pruneBackups('state', 10); renderBackups(); TL.toast('백업 완료', 'ok'); };
     TL.$('#stSave').onclick = () => { s.playerName = TL.$('#stName').value.trim() || '나'; s.defaultPatch = TL.$('#stPatch').value.trim() || '19.2'; s.showKo = TL.$('#stKo').checked; s.board3d = TL.$('#st3d').checked; TL.save(); TL.refreshHeader(); TL.toast('설정 저장', 'ok'); render(); };
+    TL.$('#gmSave').onclick = async () => { const v = TL.$('#gmKey').value.trim(), say = t => { const e = TL.$('#gmSay'); if (e) e.textContent = t; }; if (!v && !TL.advisor.has()) return say('키를 넣어 줘.'); if (v && !TL.advisor.set(v)) return say('이 브라우저에는 저장할 수 없어.'); say('확인하는 중…'); const bad = await TL.advisor.test(); if (bad && v && bad === '키가 맞지 않아') TL.advisor.set(''); await render(); say(bad ? bad + (TL.advisor.has() ? ' (키는 저장했어)' : '') : '사용 중'); };
+    TL.$('#gmOff').onclick = () => { TL.advisor.set(''); render(); };
     TL.$('#aExport').onclick = () => TL.download(`tft-lab-backup-${TL.today()}.json`, { ...TL.state, exportedAt: new Date().toISOString(), appVersion: TL.APP_VERSION, dataVersion: TL.data.patch().dataVersion });
     TL.$('#aImportBtn').onclick = () => TL.$('#aImport').click();
     TL.$('#aImport').onchange = async e => {

@@ -13,9 +13,9 @@ const { chromium } = require('playwright'), path = require('path');
   const count = q => p.locator(q).count(), S = f => p.evaluate(f);
 
   await board([['Hyperpop', 4], ['Ionic Spark', 3], ['True Damage', 3]]);
-  await p.waitForTimeout(400); const w = () => S(() => +getComputedStyle(document.querySelector('#rBar')).transform.match(/[\d.]+/)[0]), at = []; for (let i = 0; i < 6; i++) { at.push(await w()); await p.waitForTimeout(40); }
+  await p.waitForTimeout(400); const at = await S(() => new Promise(done => { const l = [], f = () => { l.push(+getComputedStyle(document.querySelector('#rBar')).transform.match(/[\d.]+/)[0]); l.length < 6 ? requestAnimationFrame(f) : done(l); }; requestAnimationFrame(f); })); // frame by frame: a slow machine draws fewer of them
   ok(at.every((x, i) => !i || x < at[i - 1]), 'the timer bar shrinks between ticks, not in steps ' + at.join(' '));
-  await S(() => TL.views.sim.render()); const again = await w(); ok(again < at[5] && at[5] - again < 0.03, 'redrawing the page does not make it jump');
+  await S(() => TL.views.sim.render()); const again = await S(() => +getComputedStyle(document.querySelector('#rBar')).transform.match(/[\d.]+/)[0]); ok(again <= at[5] && at[5] - again < 0.03, 'redrawing the page does not make it jump ' + at[5] + ' ' + again);
 
   ok(await count('.ig-home .fx-device') === 1 && await count('.ig-home .fx-table') === 1 && await count('.ig-home .fx-pad') === 1 && await count('.fx-fan') === 5, 'Hyperpop device, record player, star stage with fans');
   await S(() => { const s = TL.state.sim; s.timerOn = false; TL.views.sim.render(); TL.views.sim._api.fight(); }); await p.$eval('[data-sp=skip]', e => e.click()); ok(await count('#sArena .fx-device') === 1, 'the props stay during the fight');

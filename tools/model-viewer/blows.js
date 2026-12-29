@@ -1,5 +1,6 @@
 /* When the blow of a swing falls, in seconds into the clip, where that is not about 0.3: measured on the models (the moment the hand or the weapon is furthest forward, at its fastest) */
 export const BLOWS = {
+  'jhin': { 'AS_JhinClassicalSpell4Shooting': .68 }, // fires while the barrel is level, half a second before it goes up again
   'katarina': { 'AS_katarinaattack2': .37 },
   'kayn': { 'AS_KaynHEARTSTEEL2Attack1': .33, 'AS_KaynHEARTSTEEL2Attack2': .33 },
   'kobuko': { 'AS_KobukoGlitterbombAtk1': .15, 'Kobuko_Glitterbomb_Atk2': .2 },

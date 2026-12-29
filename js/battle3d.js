@@ -26,11 +26,13 @@
     const cd = (kind === 'champions' || id === 'meep' || id.startsWith('anvil-')) && TL.cdragonModel(id);
     return cd ? { key: 'cd:' + id, scale: u.monster ? 1 : scaleOf(id), height: u.monster ? TALL[id] : 0, load: async () => ({ url: cd }) } : null;
   }
-  // Champions whose own kit gives them maximum Health grow with it (the ability texts: Kobuko, Renekton "grow larger", Swain's and Shyvana's forms …).
-  // How much is not published: the 0.35th power of the gain, at most 1.4 times
+  // Who grows, and by how much. From the client's data: Kobuko .0004 for every point of Health his Hyperpop hype has given him, without end (PermanentScalePerHP), Dr. Mundo 1.15 while
+  // pumped up, Baron .9 on the bench, a Big Shot 1.1 (battle.js). Not published: Renekton, measured in a 3-star duel at 1.16 after one cast and 1.36 after two; about 2.1 and no more after many
+  // (BV12CkszMEhv) -> .17 a cast, at most 2 (abilities.js). Nobody else's text or data says that they grow.
+  // The augments that say so make everybody bigger or smaller (big: worked out in battle.js)
   const FORMS = { nidalee: 'nidalee-cougar', elise: 'elise-spider', shyvana: 'shyvana-dragon', kayn: 'kayn-assassin', 'dr-mundo': 'dr-mundo-pumped', swain: 'swain-demon' }; // what they turn into in a fight
-  const GROWS = new Set(['kobuko', 'renekton', 'swain', 'tibbers', 'shyvana', 'thresh', 'dr-mundo']);
-  const growth = (champ, star, maxHp) => { const b = GROWS.has(champ) && TL.data.champ(champ)?.stats?.hp, base = (Array.isArray(b) ? b[0] : b) * Math.pow(1.8, (star || 1) - 1); return b && maxHp > base ? Math.min(1.4, Math.pow(maxHp / base, 0.35)) : 1; };
+  const GROWS = new Set(['kobuko', 'dr-mundo']);
+  const growth = (champ, u) => (u?.big || 1) * (champ === 'kobuko' ? 1 + .0004 * (u?.hypeHp || 0) : champ === 'dr-mundo' && u?.pumped ? 1.15 : 1);
   const enabled = () => TL.state.settings.battle3d !== false;
   let fresh = true; // switching the models off holds until the app is opened again
 
@@ -44,8 +46,8 @@
     },
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
-      let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];
-      const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: growth(u.champ, u.star, u.maxHp), line: u.alone ? 0x7a1cff : null /* Amumu, Emo: a violet line round him as long as he fights alone (Riot's video nnTuD221moQ) */, form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
+      let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = []; const sized = {}; // how big everybody is by now
+      const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: sized[u.id] = growth(u.champ, u), line: u.alone ? 0x7a1cff : null /* Amumu, Emo: a violet line round him as long as he fights alone (Riot's video nnTuD221moQ) */, form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
       const fin = res?.frames?.slice(0, 4).flatMap(f => f.e || []).find(e => e[0] === 'v' && e[1] === 'finale'); if (fin) units.forEach(u => { if ([fin[2], fin[3].w, fin[3].l, fin[3].j].includes(u.id)) u.rare = true; }); // the finale's own clips
       const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
       const off = n => n && n.classList.remove('is3d');
@@ -53,7 +55,7 @@
       const at0 = view.spot(0, 0), atX = view.spot(0, 1), atY = view.spot(2, 0), onto = ([x, y]) => [0, 1].map(i => at0[i] + (atX[i] - at0[i]) * x + (atY[i] - at0[i]) / 1.7320508 * y); // a point given in hexes
       const shades = l => l.map(e => e[0] === 'v' && e[1] === 'line' && e[3].rim ? [e[0], e[1], e[2], { ...e[3], p: onto(e[3].p), q: onto(e[3].q) }] : e[0] === 'v' && e[1] === 'finale' ? [e[0], e[1], e[2], { ...e[3], pts: e[3].pts.map(onto) }] : e[0] === 'v' && e[1] === 'rim' ? [e[0], e[1], e[2], { ...e[3], pts: e[3].pts.map(onto), q: onto(e[3].q) }] : e);
       const forms = new Map(), gone = new Set(); // what a fighter has turned into; who had fallen before the models were opened
-      const conv = f => f.u.filter(x => x[6] || !gone.has(x[0])).map(([id, r, c, , sh, , al]) => [id, ...view.spot(r, c), al, sh]);
+      const conv = f => f.u.filter(x => x[6] || !gone.has(x[0])).map(([id, r, c, , sh, , al]) => { const b = f.b?.find(x => x[0] === id); return b ? [id, ...view.spotOn(b[1], b[2]), al, sh, b[5]] : [id, ...view.spot(r, c), al, sh]; }); // 1: rolls its disco ball
       const lit = new Map(), stars = new Map(), GLOW = 1050; // units that have just put on an item, until when they shine
       const onReady = (id, h) => {
         const left = (lit.get(id) || 0) - performance.now(); if (left > 0) stage?.glow(id, left); else lit.delete(id);
@@ -84,20 +86,20 @@
         } catch (e) { stage = null; clear(); } // no WebGL or no viewer script → portraits
         finally { if (t === token) opening = false; }
       }
-      const sized = {}, wild = {};
+      const wild = {};
       const close = () => { token++; opening = false; stage?.stop(); stage = null; clear(); };
       if (button) {
         button.hidden = !units.length; const mark = () => { button.classList.toggle('primary', enabled()); button.setAttribute('aria-pressed', enabled()); }; mark();
         button.onclick = () => { TL.state.settings.battle3d = !enabled(); TL.save(); mark(); enabled() ? open() : close(); };
       }
       if (units.length && enabled()) open();
-      const forming = f => f.e?.forEach(e => { if (e[0] !== 'v') return; if (e[1] === 'form') forms.set(e[2], e[3].k); else if (e[1] === 'grow') { sized[e[2]] = e[3].k; stage?.size(e[2], e[3].k); } });
+      const forming = f => f.e?.forEach(e => { if (e[0] !== 'v') return; if (e[1] === 'form') { forms.set(e[2], e[3].k); const u = byId[e[2]]; if (u?.champ === 'dr-mundo') { u.pumped = !!e[3].k; stage?.size(u.id, sized[u.id] = growth(u.champ, u)); } } else if (e[1] === 'grow') stage?.size(e[2], (sized[e[2]] = e[3].k * (byId[e[2]]?.big || 1)) * (wild[e[2]] ? 1.5 : 1)); });
       return {
-        note(f) { last = f; forming(f); f.s?.forEach(([id, hp]) => { const u = byId[id]; if (u && GROWS.has(u.champ)) sized[id] = growth(u.champ, u.star, hp); }); }, // goes on without being drawn
+        note(f) { last = f; forming(f); }, // goes on without being drawn
         rest(on) { if (on) close(); else if (units.length && enabled() && !stage && !opening) open(); },
         frame(f, sp, soon) { // soon: [[a frame to come, seconds until then]]. Its attacks begin now, so that blow and damage fall together
           last = f; speed = sp; forming(f); const next = (soon || []).flatMap(([g, lead]) => { const seen = new Set(); return (g?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', e[1], e[2], e[3], lead]); });
-          stage?.frame(conv(f), [...shades(f.e), ...next], sp, f.t); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) { sized[id] = growth(u.champ, u.star, hp); stage?.size(id, sized[id] * (wild[id] ? 1.5 : 1)); } });
+          stage?.frame(conv(f), [...shades(f.e), ...next], sp, f.t);
           // Lulu's Wild Growth: the ally stands half as big again until it runs out (duel BV1vgUYzsEg1 362.6-366)
           f.e?.forEach(e => { if (e[0] === 'v' && e[1] === 'heal' && e[3]?.on && byId[e[2]]?.champ === 'lulu') { const id = e[3].on; wild[id] = f.t + (e[3].d || 5); stage?.size(id, (sized[id] || 1) * 1.5); } });
           for (const id in wild) if (f.t >= wild[id]) { delete wild[id]; stage?.size(id, sized[id] || 1); } },

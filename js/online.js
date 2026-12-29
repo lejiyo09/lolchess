@@ -76,7 +76,7 @@
   }
   // Another tactician was chosen: the party and the friends see it, too
   const wear = act(async () => { if (!O.me) return; const tac = String(TL.tactician.mine()); if (O.party?.people[uid()]) O.party.people[uid()].tac = tac; await Promise.all([F.updateDoc(D('users', uid()), { tac }), O.code && F.updateDoc(D('parties', O.code), { [`people.${uid()}.tac`]: tac })]); });
-  const card = () => ({ name: O.me.name, tac: String(TL.tactician.mine()), sort: O.me.sort });
+  const card = () => ({ name: O.me.name, tac: String(TL.tactician.mine()), sort: O.me.sort, ver: TL.APP_VERSION });
   function follow(code) {
     partyOff?.(); O.code = code; partyOff = F.onSnapshot(D('parties', code), s => {
       const p = s.data(); if (!p || !p.uids.includes(uid())) { partyOff?.(); partyOff = null; const had = O.party; O.party = O.code = null; if (had && O.ticket) O.ticket = null; if (had && !leaving) O.err = p ? '파티에서 나왔어요.' : '파티가 해산됐어요.'; return emit(); }
@@ -124,9 +124,10 @@
     queueOff = () => { stop(); clearInterval(pulse); tickets = []; queueOff = null; };
   }
   // Everybody works out the same groups from the same list; only the head of a group makes its match
+  const verOf = x => [...new Set(Object.values(x.people || {}).map(p => p.ver))].join(); // only people with the same version of the app come together
   function groups(list, t = now()) {
     const rest = list.filter(x => t - ms(x.seen) < STALE).sort((a, b) => ms(a.at) - ms(b.at) || (a.id < b.id ? -1 : 1)), out = [];
-    while (rest.length) { const h = rest.shift(), g = [h]; if (h.ai) { out.push({ g, n: h.uids.length, ready: true }); continue; } const wait = (t - ms(h.at)) / 1000, reach = h.mode === 'ranked' ? 4 + wait / 5 : 99; let n = h.uids.length; for (let i = 0; i < rest.length;) { const x = rest[i]; if (!x.ai && n + x.uids.length <= 8 && Math.abs(x.level - h.level) <= reach && !x.uids.some(u => g.some(y => y.uids.includes(u)))) { g.push(x); n += x.uids.length; rest.splice(i, 1); } else i++; } out.push({ g, n, ready: n === 8 || wait >= WAIT }); }
+    while (rest.length) { const h = rest.shift(), g = [h]; if (h.ai) { out.push({ g, n: h.uids.length, ready: true }); continue; } const wait = (t - ms(h.at)) / 1000, reach = h.mode === 'ranked' ? 4 + wait / 5 : 99; let n = h.uids.length; for (let i = 0; i < rest.length;) { const x = rest[i]; if (!x.ai && verOf(x) === verOf(h) && n + x.uids.length <= 8 && Math.abs(x.level - h.level) <= reach && !x.uids.some(u => g.some(y => y.uids.includes(u)))) { g.push(x); n += x.uids.length; rest.splice(i, 1); } else i++; } out.push({ g, n, ready: n === 8 || wait >= WAIT }); }
     return out;
   }
   async function form() {

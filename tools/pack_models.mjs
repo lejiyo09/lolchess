@@ -34,6 +34,8 @@ const EXTRA = { 'champions/rell': { bones: /^H_(Spine[123]|Pelvis|Rump_Helper|Ta
   'champions/k-sante': { apart: { Blades: /Weapon/ } },
   'champions/k-sante-allout': { apart: { Ball: /^Ball$/, Blades: /Weapon/ }, drop: /^[LR]WeaponHandle$/, only: /AllOut|Spell2_Dash|Bias_Selection|Death|Dance_Loop|PrismaticCar|Trait_Activation/ }, // All Out: long blades on the other pair of grips; the basketball belongs to the clip Bias_Selection
   'champions/sett': { apart: { Shirt: /^Shirt$/ }, drop: /^Tear$/, solid: true } }; // the shirt is taken off when he becomes the Bias; Tear: the shreds of that moment. solid: the file calls everything see-through, which would draw the collar over his face
+/* Numbers of indices of the parts of a face in the client's order (submeshRenderOrder): eyes and mouth are drawn over the blush. The exports had the blush last, over the eyes */
+const FACE = { 58002: [882, 588, 48], 76002: [840, 330, 570, 39], 79001: [288, 267, 42], 79002: [576, 966, 48], 83001: [996, 885, 42], 83003: [996, 894, 42], 85001: [1044, 774, 72, 108] };
 const apart = (id, m) => Object.entries(EXTRA[id]?.apart || {}).find(([, r]) => r.test(m?.getName()))?.[0] || ''; // parts the app shows and hides on their own → a mesh of its own, <name>_all
 function join(doc, id) {
   if (EXTRA[id]?.solid) doc.getRoot().listMaterials().forEach(m => m.setAlphaMode('MASK').setAlphaCutoff(.3));
@@ -59,6 +61,7 @@ function join(doc, id) {
     const mid = lo.map((v, k) => (v + hi[k]) / 2), half = Math.max(...lo.map((v, k) => (hi[k] - v) / 2)) || 1, D = [half, 0, 0, 0, 0, half, 0, 0, 0, 0, half, 0, ...mid, 1];
     const skin = doc.createSkin().setInverseBindMatrices(acc(new Float32Array([...used.keys()].flatMap(j => mul(body.ibm.get(j), D))), 'MAT4')); used.forEach((_, j) => { skin.addJoint(j); for (let x = j; x; x = x.getParentNode()) needed.add(x); });
     const kinds = new Map(); body.parts.forEach(x => { const m = x.p.getMaterial(), k = apart(id, m) + (!m || /^(Body|Eyes)$/.test(m.getName()) && !m.getBaseColorTexture() ? parts.indexOf(x) : JSON.stringify([root.listTextures().indexOf(m.getBaseColorTexture()), m.getAlphaMode(), m.getAlphaCutoff(), m.getDoubleSided(), m.getBaseColorFactor(), m.listExtensions().map(e => e.extensionName), !!x.uv])); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(x); });
+    const face = FACE[path.basename(id)], rank = x => face.indexOf(x.p.getIndices().getCount()); if (face) for (const list of kinds.values()) if (list.some(x => rank(x) >= 0)) list.sort((a, b) => rank(a) - rank(b));
     for (const list of kinds.values()) {
       const idx = [], pos = [], uv = [], j = [], w = []; for (const x of list) { const at = pos.length; [...x.p.getIndices()?.getArray() || x.pos.keys()].forEach(i => idx.push(i + at)); for (const [a, b] of [[pos, x.pos], [uv, x.uv || []], [j, x.j], [w, x.w]]) b.forEach(v => a.push(v)); }
       const flat = uv.flat(), prim = doc.createPrimitive().setMaterial(list[0].p.getMaterial()).setIndices(acc(pos.length > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 'SCALAR'));
@@ -71,6 +74,9 @@ function join(doc, id) {
   const fresh = new Set(root.listNodes().filter(n => n.getMesh()?.listPrimitives()[0].fresh)); parts.forEach(x => { x.n.setMesh(null).setSkin(null); });
   // Bones that carry something the file has no mesh for (Rell's horse, drawn from the client: js/cdragon-models.js). They stay, and move only in the clips that show it
   const own = EXTRA[id], idle = new Set(); if (own?.bones) root.listNodes().filter(n => own.bones.test(n.getName())).forEach(n => { for (let x = n; x; x = x.getParentNode()) { if (!needed.has(x)) idle.add(x); needed.add(x); } });
+  // … and those a tactician's effects sit on (assets/tacfx, tools/model-viewer/aura.js)
+  const worn = id.startsWith('tacticians/') && fs.existsSync(new URL('../assets/tacfx/' + path.basename(id) + '.json', import.meta.url)) ? new Set(JSON.parse(fs.readFileSync(new URL('../assets/tacfx/' + path.basename(id) + '.json', import.meta.url))).idle.map(x => x[1])) : null;
+  if (worn) root.listNodes().filter(n => worn.has(n.getName())).forEach(n => { for (let x = n; x; x = x.getParentNode()) needed.add(x); });
   if (own?.clips) root.listAnimations().filter(a => !own.clips.test(a.getName())).forEach(a => a.listChannels().forEach(c => { if (idle.has(c.getTargetNode())) { c.getSampler()?.dispose(); c.dispose(); } }));
   root.listAnimations().forEach(a => a.listChannels().forEach(c => { const n = c.getTargetNode(); if (!n || !needed.has(n)) { c.getSampler()?.dispose(); c.dispose(); } }));
   root.listNodes().forEach(n => { if (!needed.has(n) && !fresh.has(n)) n.dispose(); });

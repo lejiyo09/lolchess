@@ -457,7 +457,7 @@
     const thrown = u => ({ note: 'note', arrow: 'arrow', card: 'card', feather: 'feather', bullet: 'bullet', missile: 'bullet', bomb: 'bullet' })[look(U[u].champ)[2]] || 'orb';
     return {
       frame(f, sp) {
-        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const p = [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; if (!al) p.fell = at[id]?.dead ? at[id].fell : performance.now(); p.sh = sh; at[id] = p;
+        speed = sp; f.u.forEach(([id, r, c, , sh, , al]) => { const b = f.b?.find(x => x[0] === id), p = b ? [b[1], b[2]] : [c + (r & 1 ? 0.5 : 0), r * 0.8660254]; p.dead = !al; p.ball = b && { h: [b[3], b[4]], m: b[5] }; if (!al) p.fell = at[id]?.dead ? at[id].fell : performance.now(); p.sh = sh; at[id] = p;
           if (p.dead && red[id] && U[id]?.champ) { const [when, by] = red[id]; delete red[id]; if (now - when < .4) { let k = list.find(x => x.kind === 'cards'); if (!k) { add('cards', by, { fell: [] }); k = list.find(x => x.kind === 'cards'); } if (k) k.fell.push([U[id].champ, p[0], p[1], now]); } } });
         const won = list.find(x => x.kind === 'cards' && x.go == null); if (won && f.u.every(([id, , , , , , al]) => !al || U[id]?.side === U[won.u].side)) won.go = now + 4;
         if (sp > 8) return;
@@ -467,7 +467,7 @@
           if (e[0] === 'v') { add(e[1], e[2], e[3]); if (e[1] === 'hit' && e[3] && !e[3].ba && U[e[2]]?.champ === 'twisted-fate' && U[e[2]].star >= 3) (e[3].ids || [e[3].to]).forEach(id => { red[id] = [now, e[2]]; }); }
           else if (e[0] === 'c' && system(e[1], 'cast')) { play(e[1], 'cast', { at: standing(e[1], 0.02), end: 1.5 }); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }
           else if (e[0] === 's' && e[2]) add('stun', e[1], { d: e[2] });
-          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const d = e[4] || .18, far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; const up = e[3], ch = U[e[1]].champ; if (ch === 'gnar' && up) return; /* his third attack is the boulder alone */ if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d, big: 0.55, ba: 1, up, n: casts[e[1]] || 0, shape: thrown(e[1]) }); if (system(e[1], 'bahit')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? d : 0.06 }); add('strike', e[1], { to: e[2], up, wait: far ? d + 0.02 : 0.06 }); }
+          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const d = e[4] || .18, far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; const up = e[3] === 2 ? 0 : e[3], ch = U[e[1]].champ; if (ch === 'gnar' && up) return; /* his third attack is the boulder alone */ if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d, big: 0.55, ba: 1, up, n: casts[e[1]] || 0, shape: thrown(e[1]) }); if (system(e[1], 'bahit')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? d : 0.06 }); add('strike', e[1], { to: e[2], up, wait: far ? d + 0.02 : 0.06 }); }
           else if (e[0] === 'x' && e[1] === 'ricochet' && at[e[2]] && at[e[3]] && U[e[4]] && list.length < 90) { const ba = !e[5]; add('shot', e[4], { p: at[e[2]].slice(0, 2), to: e[3], d: e[6], ric: 1, ...(ba ? { big: .55, ba: 1, n: casts[e[4]] || 0, shape: thrown(e[4]) } : {}) }); if (ba && system(e[4], 'bahit')) add('hit', e[4], { to: e[3], ba: 1, wait: e[6] }); add('strike', e[4], { to: e[3], wait: e[6] }); } // Trickshot: the same thing flies on
         });
       },
