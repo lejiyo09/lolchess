@@ -3602,7 +3602,7 @@ syncScroll();
       units3d.push(...TL.ingame.tacticians(fight || homeStage.d3, fight ? fight.view : view, fight ? TL.$((own ? '#sArena' : '#wArena') + ' .ar-field') : homeStage.field, !out && s.hp > 0 && { ...card({ tac: TL.tactician.mine(), name: TL.myName(), level: s.level }, s.hp, 0), grow: tacSize() }, op, others, follow));
     }
     if (startTrip && live && !viewBot && livePlayer) { const pb = s.pendingBattle; startTrip = false; if (pb?.go - Date.now() > 4000) pb.kind === 'pve' ? null : TL.ingame.travel(!!pb.away); }
-    if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
+    if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) { if (s.stage === 1 && !s.opened) { s.opened = true; const f = homeStage.field; TL.arena.intro(f, view.crop).then(w => { if (f.isConnected) setTimeout(() => TL.ingame.arrive(w > 0), Math.max(0, w - .6) * 1000); }); } else TL.ingame.arrive(); } if (stagePhase() && !s.opened) TL.arena.warm(); wasStage = stagePhase() && !!stage;
     TL.ingame.ring(!live && !viewBot && !wasStage ? sel : null);
     showCut(); TL.ingame.orbs(viewBot || wasStage ? [] : live && s.pendingBattle?.away ? (s.orbs || []).filter(o => o.f === s.pendingBattle.r) : s.orbs || [], openOrb); // only on the player's own field
     if (live && !viewBot) TL.ingame.fighters(livePlayer?.nodes, liveRes.units, (d, u, uid) => { const own = u ? s.board.find(x => x.pos === u.startPos) : uid && findU(uid); if (!d) return own; if (own && d.kind === 'item' && d.from === 'sim' && s.items[+d.idx] === d.item) equipFromBench(+d.idx, own.id); }, lookFight);

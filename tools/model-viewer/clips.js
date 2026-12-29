@@ -3,7 +3,7 @@ import { BLOWS } from './blows.js';
 const choose = (clips, want, not) => clips.filter(c => want.test(c.name) && !(not && not.test(c.name)));
 /* Abilities of more than one clip, or whose clip cannot be told from its name. The files hold only what the game uses for the champion in Teamfight Tactics;
    the order follows the names (in → loop → out) and the ability's text. A clip is given by the end of its name, then how long:
-     nothing: its own length · ':0.4': cut after so many seconds · '=0.4': squeezed or stretched into them · '~': again and again until the cast is over · '=': once, over the whole cast
+     nothing: its own length · ':0.4': cut after so many seconds · '=0.4': squeezed or stretched into them · '~': again and again until the cast is over · '=': once, over the whole cast; '@.3-1' behind it: only that stretch of the clip
    next: attacks changed by the ability or a passive; third: every third cast; star3: the cast at three stars; way: how a swing goes on where the names do not say it;
    close: the second of next is for a target beside it, the first for one further away */
 const PLAY = {
@@ -53,7 +53,7 @@ const PLAY = {
   vayne: { cast: ['Spell1Ult'], next: ['AttackUlt'] },
   viego: { cast: ['Spell2Dash', 'Spell2Dashtoidle'] },
   wukong: { cast: ['spell2'] },
-  xayah: { cast: ['FinaleCast'] },
+  xayah: { cast: ['Spell4base=.5@0-.304', 'Spell4base=.61@.304-1.051', 'Spell4base=.39@1.051-1.1', 'Spell42idle=.62@0-1.5'] }, // cd_xayah19_castanim: up, slowly round, a long hover while the feathers leave, down
   yasuo: { cast: ['2_Spell3'], third: ['Spell1C:.6', '2_spell4'] },
   yone: { cast: ['Spell3BodyIn=.3', 'Spell3BodyLoop~', 'Spell3end2:.5'] },
   yunara: { next: ['Spell1Attack1'] },
@@ -63,7 +63,7 @@ const PLAY = {
   zoe: { cast: ['Spell1180:.45', 'Spell1bbase', 'Spell1toIdle:.5'] },
 };
 const find = (clips, end) => clips.find(c => c.name.endsWith(end)) || clips.find(c => c.name.toLowerCase().endsWith(end.toLowerCase()));
-const steps = (clips, list) => { const out = []; for (const s of list || []) { const [, name, how, sec] = s.match(/^(.+?)(?:([:=~])([\d.]*))?$/), clip = find(clips, name); if (!clip) return null; out.push({ clip, how: how || '', sec: +sec || 0 }); } return out.length ? out : null; };
+const steps = (clips, list) => { const out = []; for (const s of list || []) { const [, name, how, sec, from, to] = s.match(/^(.+?)(?:([:=~])([\d.]*))?(?:@([\d.]+)-([\d.]+))?$/), clip = find(clips, name); if (!clip) return null; out.push({ clip, how: how || '', sec: +sec || 0, ...(to ? { from: +from, to: +to } : {}) }); } return out.length ? out : null; };
 /* Many attacks come in pieces: the swing up to the blow (about 0.3 s), then the blow and the way back as clips of their own (Attack1GunStart → Attack1GunHit → Attack1GunINTOIdle).
    Each swing with the pieces that go on from it, found by the names */
 const PART = /^(.*?attack)0*(\d*)([a-z]*)/, part = c => { const n = c.name.toLowerCase().replace(/_portedfrombase\d*$/, '').replace(/^a[sc]_/, '').replace(/_/g, ''), m = n.match(PART); return m && { of: m[1], n: m[2] || n.match(/idle(\d+)$/)?.[1] || '', end: m[3] }; };
@@ -84,7 +84,7 @@ export function pickClips(clips, id) {
   const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), star3 = steps(clips, mine.star3), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean), risen = (mine.risen || []).map(n => find(clips, n)).filter(Boolean);
   const death = choose(clips, /death/i)[0];
   const dance = choose(clips, /dance\d*_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
-  const short = [...mine.cast || [], ...mine.third || [], ...mine.star3 || [], ...mine.next || [], ...mine.attack || [], ...mine.risen || [], ...Object.values(mine.way || {})].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
+  const short = [...mine.cast || [], ...mine.third || [], ...mine.star3 || [], ...mine.next || [], ...mine.attack || [], ...mine.risen || [], ...Object.values(mine.way || {})].some(s => !find(clips, s.replace(/[:=~][\d.]*(@.*)?$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
   return { idle, run, attack, after, cast, third, star3, next, risen, close: mine.close, short, death, dance, blows: BLOWS[id] };
 }
 /* The other file has come: only what was missing changes */

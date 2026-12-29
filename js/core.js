@@ -3,7 +3,7 @@
 'use strict';
 window.TL = window.TL || {};
 (function (TL) {
-  const APP_VERSION = '2.76.0';
+  const APP_VERSION = '2.77.0';
   TL.APP_VERSION = APP_VERSION;
   /* A device that cannot keep up with the screen draws the field an even 30 times a second instead of as often as it just manages: everything that moves on the field asks here, so that
      all of it is drawn in the same frames. js/vendor/model-viewer.min.js decides who is slow */
@@ -1504,8 +1504,8 @@ window.TL = window.TL || {};
     const idOf = el => el.dataset.iid || el.dataset.item || 'cons:' + el.dataset.cons;
     const ico = (id, cls = '') => TL.ui.item(id, cls);
 
-    function descHTML(it) {
-      let d = TL.data.desc(it); if (!d) return ''; const g = /: \?/.test(d) ? TL.itemGold?.(it.id) : null; if (g != null) d = d.replace(/((?:획득한 골드|골드 획득량|this game|collected): )\?/i, (m, a) => a + g);
+    function descHTML(it, el) {
+      let d = TL.data.desc(it); if (!d) return ''; const g = /: \?/.test(d) ? TL.itemGold?.(it.id) : null; if (g != null) d = d.replace(/((?:획득한 골드|골드 획득량|this game|collected): )\?/i, (m, a) => a + g); d = d.replace(/((?:아군 체력 회복량|Ally Healing): )\?/, (m, a) => a + (+(el?.closest?.('.uc')?.dataset.now || '').split(',').pop() || 0)); // the Hextech Gunblade: so far in this fight
       if (it.type === 'component' && it.stats) return '';                       // stats already say it
       d = d.replace(/^(.+?)\s+\1(\s)/, '$1$2')                                    // "마나 재생 마나 재생 +1" → "마나 재생 +1"
         .replace(/\s•\s/g, '\n• ').replace(/\s(?=(?:파열|파쇄|화상|상처|정밀|둔화): )/g, '\n').replace(/\s(?=(?:진귀|고유) - )/g, '\n')
@@ -1522,7 +1522,7 @@ window.TL = window.TL || {};
     function tipHTML(id, el, wear) { // icon, name and stats · text · who wears it and the two components
       const use = id.startsWith('cons:') && TL.consumable?.(id.slice(5)), it = use || TL.data.item(id); if (!it) return '';
       const w = wear?.wear ? { dataset: wear } : el?.closest?.('[data-wear]'), c = w && TL.data.champ(w.dataset.wear), rc = it.recipe && it.recipe.length === 2;
-      return `<div class="it-h">${use ? use.icon : ico(id, 'lg')}<div><div class="it-n">${TL.esc(use ? use.ko : TL.data.name(it))}</div><div class="it-ic">${use ? '' : statLine(it.stats) || `<em>${typeKo(it)}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${use ? use.text : descHTML(it)}`
+      return `<div class="it-h">${use ? use.icon : ico(id, 'lg')}<div><div class="it-n">${TL.esc(use ? use.ko : TL.data.name(it))}</div><div class="it-ic">${use ? '' : statLine(it.stats) || `<em>${typeKo(it)}${it.grantsTrait ? ' · ' + TL.esc(TL.data.tn(it.grantsTrait)) : ''}</em>`}</div></div></div>${use ? use.text : descHTML(it, el)}`
         + (c || rc ? `<div class="it-ft">${c ? `<span class="it-w">${TL.ui.champ(c)}<u>${'★'.repeat(+w.dataset.star || 1)}</u></span><b>${TL.esc(TL.data.name(c))}</b>` : ''}${rc ? `<span class="it-rc">${ico(it.recipe[0])}<span>+</span>${ico(it.recipe[1])}</span>` : ''}</div>` : it.type === 'component' ? '<div class="it-ft hint">오른쪽 클릭으로 조합표 확인</div>' : '');
     }
     function place(box, x, y, dx = 16, dy = 16) {

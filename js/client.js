@@ -119,7 +119,7 @@
         ${crew.slice(0, 8).map((c, i) => { const [x, y] = i ? SEATS[i - 1] : [505, 564]; return `<span class="lb-at" style="left:${x}px;top:${y + 10}px">${plate(c, i)}</span>`; }).join('')}
         ${mode === 'ranked' && !p ? `<div class="lb-rank">${rk.r ? `<img src="${rankPic(rk.r.tier)}" alt="">` : `<img class="none" src="${MODE}icons/t_modeselect_ranked_icon.png" alt="">`}<b>${rk.v ? '배치 게임' : rk.name}</b><em>${rk.v ? `${rk.p.placementsPlayed}/5` : rk.p.lp.toLocaleString() + ' LP'}</em></div>` : ''}</div>
       ${back(MODES[mode].name)}${bar()}
-      <div class="lb-gear"><button type="button" id="lbTac" title="전략가" aria-label="전략가 바꾸기"><img src="${art(TL.tactician.mine())}" alt=""></button><button type="button" id="lbAll" class="cl-rd" title="소장품" aria-label="소장품">${icon('t_menu_icon')}</button><button type="button" id="lbArena" title="결투장: 기본 결투장" aria-label="결투장"><img src="${TL.img.arena('default-arena') || 'assets/arenas/default-arena.webp'}" alt="" onerror="this.onerror=null;this.src='assets/arenas/default-arena.webp'"></button></div>
+      <div class="lb-gear"><button type="button" id="lbTac" title="전략가" aria-label="전략가 바꾸기"><img src="${art(TL.tactician.mine())}" alt=""></button><button type="button" id="lbAll" class="cl-rd" title="소장품" aria-label="소장품">${icon('t_menu_icon')}</button><button type="button" id="lbArena" title="결투장: ${esc(arenaName(TL.arena.worn))}" aria-label="결투장 바꾸기"><img src="${arenaFace(TL.arena.worn)}" alt="" onerror="this.onerror=null;this.src='assets/arenas/default-arena.webp'"></button></div>
       ${p ? `<div class="lb-party"><button type="button" id="lbCode" title="파티 코드 복사">파티 코드 <b>${o.code}</b>${icon('t_icon_copy')}</button>${brown('lbLeave', '파티 나가기')}</div>` : `<div class="lb-party">${brown('lbMake', '파티 생성', t ? 'off' : '')}${o.on ? brown('lbJoin', '코드로 참가', t ? 'off' : '') : ''}</div>`}
       ${p ? `<div class="lb-chat"><div>${p.chat.slice(-8).map(c => `<p><b>${esc(c.n)}</b>: ${esc(c.t)}</p>`).join('')}</div><form id="lbSay"><span>파티 ${icon('t_icon_dots')}</span><input id="lbText" maxlength="120" placeholder="메시지를 입력하세요..." autocomplete="off"><button aria-label="보내기">${icon('t_simplearrow_right_icon')}</button></form></div>` : ''}
       <p class="lb-say">${esc(o.err || (over ? `이 모드는 ${TL.online.LIMIT[mode]}명까지 함께할 수 있어요.` : !o.on ? TL.online.can ? '사람과 함께하려면 로그인하세요.' : offline : ''))}</p>
@@ -127,7 +127,7 @@
       ${t ? `<div class="lb-q">${round('lbStop', icon('t_icon_x'), '취소', t.member ? 'off' : '')}<div class="q-pill"><b id="lbTime">${clock(waited(t))}</b><small>${t.ai ? 'AI와 시작하는 중' : `${TL.online.WAIT}초 뒤 AI와 시작`}</small></div></div>` : playBtn('lbGo', '시작', boss && !over ? '' : 'off')}`);
     const list = crew.slice(0, 8).map((c, i) => { const [x, y] = i ? SEATS[i - 1] : [505, 564]; return { tac: TL.tactician.use(c.tac), x, y: y - 17, tall: i ? 1.4 : 2.05 }; }); figures($('.lb-field', el), list);
     const c = (q, f) => { const b = $(q, el); if (b) b.onclick = f; };
-    c('#clBack', async () => { if (O().party) await TL.online.leave(); else await stop(); TL.go('home'); }); c('#lbTac', () => TL.go('loadout')); c('#lbAll', () => TL.go('loadout')); c('#lbArena', () => TL.toast('지금은 기본 결투장만 있어요.'));
+    c('#clBack', async () => { if (O().party) await TL.online.leave(); else await stop(); TL.go('home'); }); c('#lbTac', () => { C.tab = 'tac'; TL.go('loadout'); }); c('#lbAll', () => TL.go('loadout')); c('#lbArena', () => { C.tab = 'arena'; TL.go('loadout'); });
     c('#lbMake', () => O().on ? TL.online.create(modeNow()) : account()); c('#lbJoin', joinBox); c('#lbLeave', TL.online.leave); c('#lbCode', async () => { try { await navigator.clipboard.writeText(O().code); TL.toast('파티 코드를 복사했어요.', 'ok'); } catch (e) { TL.toast(O().code); } });
     on(el, '[data-guest]', b => b.dataset.guest ? guestMenu(b.dataset.guest) : social()); c('#lbGo', go); c('#lbStop', stop);
     on(el, '[data-foe]', b => { if (b.dataset.foe === 'all' && !O().on) return TL.online.can ? account() : TL.toast(offline); cfg().foes = b.dataset.foe; TL.save(); draw(); });
@@ -166,8 +166,9 @@
   const C = { q: '', pick: null };
   const X = { client: true };
   /* The arenas that can be worn: a square picture of each from the client (TFT set data), the worn one is played on from the next game on */
+  const arenaFace = id => TL.img.arena(TL.data.arenas().find(a => a.riotId === String(TL.arena.ARENAS[id].riot) && !a.hidden)?.id), arenaName = id => TL.arena.ARENAS[id][TL.data.ko() ? 'name' : 'en'];
   function arenas() {
-    const A = TL.arena.ARENAS, face = id => TL.img.arena(TL.data.arenas().find(a => a.riotId === String(A[id].riot) && !a.hidden)?.id), nm = id => (TL.data.ko() ? A[id].name : A[id].en), worn = TL.arena.worn, now = A[C.arena] ? C.arena : worn, on1 = now === worn;
+    const A = TL.arena.ARENAS, face = arenaFace, nm = arenaName, worn = TL.arena.worn, now = A[C.arena] ? C.arena : worn, on1 = now === worn;
     const el = screen('loadout', `<div class="lo-bg"></div>${back('소장품')}${bar()}${tabs('arena')}
       <div class="lo-list"><div>${Object.keys(A).map(id => `<button type="button" class="${id === now ? 'on' : ''} ${id === worn ? 'worn' : ''}" data-arena="${id}" title="${esc(nm(id))}"><img src="${face(id)}" alt="${esc(nm(id))}"></button>`).join('')}</div></div>
       <div class="lo-show"><div class="lo-pic"><img src="${face(now)}" alt=""></div><b>${esc(nm(now))}</b>${brown('loWear', on1 ? '장착됨' : '장착', on1 ? 'off' : 'cy')}</div>`);
