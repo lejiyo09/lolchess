@@ -29,7 +29,6 @@ const turned = (skl, packed, model, K) => {
   N.invert(); const G = M().set(...R.flatMap(v => new THREE.Vector4(...v).applyMatrix4(N).toArray()), 0, 0, 0, 1);
   for (const a of all) out.set(a.i, M().copy(a.inv).multiply(G).multiply(a.rest));
   skl.joints.forEach((j, i) => { if (!packed[i] || out.has(i)) return; const kid = all.find(a => packed[a.i].parent === packed[i]); if (!kid) return; const b = packed[kid.i], own = M().compose(b.position, b.quaternion, b.scale); out.set(i, own.multiply(kid.inv).multiply(G).multiply(j.inverse.clone().invert())); }); // carries nothing itself
-  if (window.TURNED) { const v = new THREE.Vector3(), w = new THREE.Vector3(); console.log('turned', all.length, Math.max(...all.map(a => v.setFromMatrixPosition(a.rest).applyMatrix4(G).distanceTo(w.setFromMatrixPosition(a.own)))).toFixed(3), G.elements.map(x => +x.toFixed(4)).join(' ')); }
   return out;
 };
 
