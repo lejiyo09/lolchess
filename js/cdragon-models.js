@@ -39,7 +39,7 @@
      hundredth, so the client's own horse goes on them. bones: number of the bone in the mesh file, its name in the Set 19 figure, its inverse bind matrix there.
      The clips' own lists say what is seen: the horse in the mounted ones, her armour only on foot */
   MODELS['rell-horse'] = { rig: true, base: G + 'assets/characters/rell/skins/base/', skn: 'rell_base.skn', map: 'rell_base_horse_tx_cm.png', color: [2.1, 1.42, .72], parts: /^Horse_/, hide: 'Armor_all',
-    clips: { idle: 'RnBIdle', run: 'RnBMountedRun', attack: 'RnBAutoAttack1', cast: 'RnBSpell1', death: 'RnBMountedDeath', dance: 'RnBMountedDance_1', up: 'RnBSpell2toMountMaster', gallop: 'RnBGallop' }, bones: {
+    clips: { idle: 'RnBIdle', run: 'RnBMountedRun', attack: 'RnBAutoAttack1', cast: 'RnBSpell2Dismount', then: 'RnBSpell2toMountMaster', death: 'RnBMountedDeath', dance: 'RnBMountedDance_1', up: 'RnBSpell2toMountMaster', gallop: 'RnBGallop' }, bones: {
       95: ['H_Spine2', 0.9993, 0, -0.0371, -0.0371, 0, -0.9993, 0, 1, 0, 0.3135, 0, 1.4914],
       96: ['H_Spine3', 1, 0.0022, 0.0017, 0.0016, 0.0272, -0.9996, -0.0023, 0.9996, 0.0272, 0.0526, -0.041, 1.4819],
       97: ['H_L_Clavicle', 0.2479, -0.0041, 0.9688, -0.9687, -0.0154, 0.2478, 0.0139, -0.9999, -0.0078, 1.2475, -0.1861, -0.9077],
