@@ -23,7 +23,7 @@ const PLAY = {
   graves: { cast: ['skin05Spell3:.5'], next: ['skin05Spell1'] },
   jax: { cast: ['Spell1'] },
   jhin: { attack: ['Attack1', 'Attack5', 'Attack5', 'Attack5'], next: ['Attack4'], risen: ['Spell4Shooting'] }, // duel BV1vgUYzsEg1 1135-1138: upright, twice bent forward, then the fourth; once the violins stay he shoots kneeling with the long rifle (BV1TYUUzREKJ 8.4-11.3)
-  jinx: { cast: ['Spell_Intro=.35', 'Spell_Loop~', 'Spell_Exit'] },
+  jinx: { cast: ['Spell_Intro=.67', 'Spell_Loop~', 'Spell_Exit'] },
   'k-sante': { cast: ['Spell2_Enter=.25', 'Spell2_Dash:.4', '2Spell1A'] },
   'k-sante-allout': { cast: ['Spell2_Enter_AllOut=.25', 'Spell2_Dash:.4', 'Spell1_A_AllOut'] },
   katarina: { cast: ['katarinaspell4:.45', 'katarinaattack2:.6'] }, // she twirls, then stabs

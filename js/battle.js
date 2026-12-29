@@ -138,6 +138,8 @@
     swiftstriker: { as: 10 },          // "Your team gains 10% Attack Speed. Swiftstrikers gain more every 2 seconds, up to 5 times."
     prodigy: { manaRegen: 1 },         // "Your team gains 1 Mana Regen. Prodigies gain more."
   };
+  const FAME = 175; // Illaoi's quest
+  const starred = (o, star) => Array.isArray(o) ? o.map(x => starred(x, star)) : o && typeof o === 'object' ? o.s && Object.keys(o).length === 1 ? starred(o.s[Math.min(3, star || 1) - 1], star) : Object.fromEntries(Object.entries(o).map(([k, v]) => [k, starred(v, star)])) : o; // a copy with the values of this star
   const NOSTAT = new Set(['country', 'record-mogul', 'synthwave', 'melodic-heart', 'mariachi', 'beat-master', 'k-da', 'rock', 'composer', 'illbeats', 'edm', 'indie', 'producer', '8-bit', 'boy-band', 'one-monster-band', 'hype-man']);
   function teamTraitFx(board, level, collab) {
     let list = []; try { list = TL.engine.traits(board.filter(x => !x.monster), { collab: collab || [] }); } catch (e) { return []; }
@@ -201,7 +203,7 @@
     if (items.includes('radiant-thiefs-gloves')) { // "Each round: Equip 2 random Radiant items"
       const pool = TL.data.items().filter(i => i.type === 'radiant' && /^radiant-|crownguard/.test(i.id) && !/gloves|chest/.test(i.id)).map(i => i.id); items = ['radiant-thiefs-gloves', ...(u.fx?.ideal?.length === 2 ? u.fx.ideal.map(i => TL.data.item('radiant-' + i) ? 'radiant-' + i : i) : [TL.pick(pool), TL.pick(pool)])];
     }
-    const script = ch.hero ? { lock: ch.hero.lock || .7, cast: TL.clone(ch.hero.ops || [{ op: 'hero' }]) } : (TL.abilities && TL.abilities[ch.id]) ? TL.clone(TL.abilities[ch.id]) : null; // per-unit copy: battle state must never leak into the shared script
+    const script = ch.hero ? { lock: ch.hero.lock || .7, cast: TL.clone(ch.hero.ops || [{ op: 'hero' }]) } : (TL.abilities && TL.abilities[ch.id]) ? starred(TL.abilities[ch.id], star) : null; // per-unit copy: battle state must never leak into the shared script
     const x = {
       id: side[0] + k, champ: ch.id, name: TL.data.name(ch), side, star, cost: ch.cost, role,
       r: side === 'P' ? 4 + r0 : 3 - r0, c: side === 'P' ? c0 : 6 - c0,
@@ -215,7 +217,7 @@
     const acc = { adp: 0, hpPct: 0, as: 0 };
     if (x.itsMeBaby) { x.amp += 15; acc.as += 15; }
     const F = x.fx; // per-unit extras carried on the board unit (simulator): Record Contract, Mundo's permanent Health, Ionic Spark gifts, Gu Feng scroll
-    if (F.permHp) x.hp += F.permHp; if (F.platinum) x.dr += 15; if (F.permAp) x.ap += F.permAp; if (F.perm) { x.hp += F.perm.hp || 0; acc.adp += F.perm.ad || 0; x.ap += F.perm.ap || 0; } if (F.extraHp) x.hp += F.extraHp;
+    if (F.permHp) x.hp += F.permHp; if (F.fame != null) { x.fame = F.fame; if (x.fame >= FAME) x.dr += 15; } if (F.got) x.got = F.got; if (F.permAp) x.ap += F.permAp; if (F.perm) { x.hp += F.perm.hp || 0; acc.adp += F.perm.ad || 0; x.ap += F.perm.ap || 0; } if (F.extraHp) x.hp += F.extraHp;
     if (F.noScoutStacks) { acc.adp += F.noScoutStacks; x.ap += F.noScoutStacks; acc.hpPct += F.noScoutStacks; }
     if (F.contract) x.amp += 5; // Record Contract text: "They gain 5% Damage Amp"
     if (F.gifts) { const g = F.gifts; acc.adp += g.ad || 0; x.ap += g.ap || 0; acc.as += g.as || 0; x.crit += g.crit || 0; acc.hpPct += g.hp || 0; }
@@ -373,6 +375,8 @@
     }
     const stats = { P: mkStats(), E: mkStats() };
     // Gold that drops during the fight: a coin jumps out of the champion at that moment (BV1jEC7zKEqk 20.3, BV1DLStzzEkU 31). by: the item it comes from
+    /* Illaoi: "On cast during player combat, gains 3 Fame + 1 more for every 10g you have, up to 70g. At 175, goes Platinum, gaining 15% Durability and dropping 1 gold on cast instead" */
+    const bling = u => { if (u.fame == null || u.clone) return; if (u.fame >= FAME) { coin(u, 1); u.got = (u.got || 0) + 1; } else if (u.fx.fameGain) { u.fame = Math.min(FAME, u.fame + u.fx.fameGain); if (u.fame >= FAME) u.dr += 15; } };
     const coin = (u, n, by, S) => { const st = stats[S || u.side]; st.augGold += n; if (by) { st.itemGold = st.itemGold || {}; st.itemGold[by] = (st.itemGold[by] || 0) + n; } if (rec) ev.push(['g', u.id, n, by]); };
     const executed = v => { if (rec) ev.push(['v', 'exec', v.id, { p: xy(v) }]); };
     const SIDE = { P: { tf: pT, units: P, aug: augOf(opts.pBuffs), tr: opts.pTr || {}, level: opts.pLevel || 1 }, E: { tf: eT, units: Eb, aug: augOf(opts.eBuffs), tr: opts.eTr || {}, level: opts.eLevel || 1 } };
@@ -518,7 +522,9 @@
     const rolls = u => u.ball && u.alive && !u.ball.up;
     let snaps = 0; const tally = () => all.filter(u => !u.monster).map(u => [u.id, ...(u.by || [0, 0, 0]).map(Math.round), Math.round(u.taken || 0), Math.round(u.recv || 0)]);
     const by = (u, type, v) => { (u.by = u.by || [0, 0, 0])[type === 'physical' ? 0 : type === 'magic' ? 1 : 2] += v; };
-    const now = u => [u.id, Math.round(u.maxHp), Math.round(u.ad), Math.round(u.adp || 0), Math.round(u.ap - 100), Math.round(armorOf(u)), Math.round(mrOf(u)), +u.as.toFixed(2), Math.round(u.crit), Math.round(u.vamp + (u.slayerVamp || 0) + hojVamp(u)), Math.round(u.amp), Math.round(drOf(u)), +(u.manaRegen || 0).toFixed(1), u.range]; // STAT below
+    /* The number that an ability's text keeps count of, as it is this moment */
+    const TALE = { kobuko: u => u.hypeHp, neeko: u => (u.fx.permAp || 0) + (u.permAp || 0), gragas: u => 12 * kda3(u), illaoi: u => u.fame, qiyana: u => u.got, viego: u => (u.fx.viego || 0) + (u.takedowns || 0), 'akali-true-damage': u => ((u.fx.viego || 0) + (u.takedowns || 0)) % 4, smeech: u => u.beatsOut }, tale = u => Math.round(TALE[u.champ]?.(u) || 0);
+    const now = u => [u.id, Math.round(u.maxHp), Math.round(u.ad), Math.round(u.adp || 0), Math.round(u.ap - 100), Math.round(armorOf(u)), Math.round(mrOf(u)), +u.as.toFixed(2), Math.round(u.crit), Math.round(u.vamp + (u.slayerVamp || 0) + hojVamp(u)), Math.round(u.amp), Math.round(drOf(u)), +(u.manaRegen || 0).toFixed(1), u.range, tale(u)]; // STAT below
     const snap = tt => frames.push({ ...(snaps++ % 5 ? {} : { n: tally(), s: all.filter(u => u.alive).map(now) }), t: +tt.toFixed(1), u: all.map(u => [u.id, u.r, u.c, Math.max(u.alive ? 1 : 0, Math.round(u.hp)), Math.round(shieldOf(u)), Math.round(u.mana), u.alive ? 1 : 0, ...(countsOf(u).length ? [countsOf(u)] : [])]), e: ev.splice(0), ...(all.some(rolls) ? { b: all.filter(rolls).map(u => [u.id, ...[u.ball.x, u.ball.y, u.ball.hx, u.ball.hy, u.ball.wait > 0.3 ? 0 : u.ball.mult].map(v => +v.toFixed(3))]) } : {}) }); // b: who rolls a disco ball: where, which way, how big (0: not out yet)
     const setAd = u => { u.ad = u.baseAd * (1 + u.adp / 100); }, setAs = u => { if (hasIt(u, 'silvermere-dawn')) { u.as = 0.5; return; } if (u.champ === 'jhin') { const e = u.asB * 0.8 - (u.asConv || 0); u.asConv = (u.asConv || 0) + e; u.adp += e; setAd(u); u.as = u.baseAs; return; } u.as = u.baseAs * (1 + u.asB / 100); }; // Jhin: 1% bonus Attack Speed → 0.8% Attack Damage
     const hpPct = u => u.hp / u.maxHp, hojVamp = u => [0, 12, 25][u.flags?.hoj || 0] * (hpPct(u) < 0.5 ? 2 : 1);
@@ -539,7 +545,7 @@
     function kill(u, src) {
       if (u.revive && !u.flags.revived) { u.flags.revived = true; u.hp = u.maxHp; u.asB += u.revive.asPct; setAs(u); u.drain = u.revive.drainPct; fx('revive', u, {}); return; } // Olaf: heal to full, +100% AS, lose 22% max Health each second
       if (u.hurtBy) u.hurtBy.forEach(v => { v.takedowns = (v.takedowns || 0) + 1; });
-      u.alive = false; u.hp = 0; u.shields = []; if (rec) ev.push(['k', u.id]);
+      u.alive = false; u.hp = 0; u.shields = []; if (rec) ev.push(['k', u.id]); if (src?.champ === 'dr-mundo' && src.star >= 3 && !src.clone) coin(src, 4); // client: GoldPerKill 0/0/4
       onDeath(u, src);
     }
     function titanStack(u) { const k = iv(u, 'titans-resolve', 1, 2); if (!k || u.st.titan >= 25) return; u.st.titan++; u.adp += 2 * k; u.ap += 2 * k; setAd(u); if (u.st.titan === 25) { u.maxHp *= 1 + 0.15 * k; u.hp *= 1 + 0.15 * k; u.flags.titanFull = true; } }
@@ -572,13 +578,13 @@
       if (vs) dst.deb.shred = Math.max(dst.deb.shred || 0, t + vs);
     }
     // Trickshot (video BV1eZS8zUE5m 76.0-76.8): what was thrown flies on to the nearest enemy it has not hit yet, as fast as it came, and deals its part on arrival; Draven's record leaves a vortex wherever it lands
-    const flight = (u, d) => d <= 1 ? 0.06 : u.champ === 'draven' ? d / 10 : 0.18; // how long a basic attack is under way (Draven's axe: 4 hexes in 0.4 s, BV1fvCTzCEhw 27.36-27.56 at double speed)
+    const flight = (u, d) => d <= 1 ? 0.06 : BOLT[u.champ] ? d / (BOLT[u.champ] / 212) : 0.18; // how long a basic attack is under way
     function bounce(src, first, raw, type, isAbility) {
       const seen = [first], land = src.landOps; let left = src.bounces || 1;
       const go = from => { if (left-- <= 0) return; const near = L => L.sort((a, b) => dist(a, from) - dist(b, from))[0], n = near(foes(src).filter(v => !seen.includes(v))) || near(foes(src).filter(v => v !== from)); if (!n) return;
         const fly = +Math.max(0.1, dist(from, n) / (isAbility ? 8 : 10)).toFixed(2); raw *= src.ricochet / 100; const v = raw, k = Math.pow(src.ricochet / 100, seen.length); seen.push(n); if (rec) ev.push(['x', 'ricochet', from.id, n.id, src.id, isAbility ? 1 : 0, fly]);
         later.push({ at: t + fly, u: src, tgt: n, aim: src.aim, free: true, ops: [{ op: 'call', f: () => { if (n.alive) hit(src, n, v, type, isAbility, true); if (land) exec(src, land.map(o => ({ ...o, mult: k })), n, { free: true }); go(n); } }] }); };
-      if (isAbility) go(first); else later.push({ at: t + flight(src, dist(src, first)), u: src, tgt: first, aim: src.aim, free: true, ops: [{ op: 'call', f: () => go(first) }] });
+      go(first); // a basic attack deals its damage on arrival, so this is where it is
     }
     function hit(src, dst, raw, type, isAbility, sub) {
       if (!dst || !dst.alive || !src || !(raw > 0) || dst.invuln > t) return 0;
@@ -716,16 +722,16 @@
       if (s === 'lineRest') { const h = u.aim?.top || []; return inLine(u, T, 12, LINE_W).filter(v => !h.includes(v)); }
       if (s === 'behindLeast') return T ? F.filter(v => v !== T && dist(u, v) >= dist(u, T)).sort((a, b) => a.items.length - b.items.length || dist(a, T) - dist(b, T)).slice(0, 1) : [];
       if (s === 'near2poi') return T ? byD(T).filter(v => v !== T).sort((a, b) => ((a.dots || []).some(d => d.src === u && d.until > t) ? 1 : 0) - ((b.dots || []).some(d => d.src === u && d.until > t) ? 1 : 0)).slice(0, 2) : [];
-      if (s === 'randSelf2') { const L = F.filter(v => dist(v, u) <= 2); return L.length ? [L[Math.floor(Math.random() * L.length)]] : []; }
+      if ((m = s.match(/^randSelf(\d)$/))) { const L = F.filter(v => dist(v, u) <= +m[1]); return L.length ? [L[Math.floor(Math.random() * L.length)]] : []; }
       if (s === 'painted') return F.filter(v => isPainted(v));
       if ((m = s.match(/^r(\d)$/))) return C ? F.filter(v => dist(v, C) <= +m[1]) : [];
       if ((m = s.match(/^others(\d)$/))) return C ? F.filter(v => v !== T && dist(v, C) <= +m[1]) : [];
       if ((m = s.match(/^self(\d)$/))) return F.filter(v => dist(v, u) <= +m[1]);
-      if ((m = s.match(/^near(\d)$/))) return byD(u).slice(0, +m[1]);
+      if ((m = s.match(/^near(\d+)$/))) return byD(u).slice(0, +m[1]);
       if (s === 'near2o') return T ? byD(T).filter(v => v !== T).slice(0, 2) : [];
       if ((m = s.match(/^other(\d)$/))) return T ? byD(T).filter(v => v !== T).slice(+m[1], +m[1] + 1) : [];
       if (s === 'nearOther') return T ? byD(T).filter(v => v !== T).slice(0, 1) : [];
-      if (s === 'adj3') return T ? [T, ...byD(T).filter(v => v !== T && dist(v, T) <= 2).slice(0, 2)] : [];
+      if (s === 'adj3' || s === 'adj3w4') return T ? [T, ...byD(T).filter(v => v !== T && dist(v, T) <= (s === 'adj3' ? 2 : 4)).slice(0, 2)] : [];
       if (s === 'far') return F.length ? [byD(u).pop()] : [];
       if ((m = s.match(/^far(\d)$/))) return F.filter(v => dist(v, u) <= +m[1]).sort((a, b) => dist(u, b) - dist(u, a)).slice(0, 1);
       if (s === 'top') return F.length ? [F.slice().sort((a, b) => b.dealt - a.dealt)[0]] : [];
@@ -751,8 +757,9 @@
     }
     function moveTo(u, o) { const oc = occ(); const f = nbrs(o.r, o.c).filter(([y, x]) => !oc.has(y * 7 + x)); if (f.length) { const b = f.sort((a, c) => dist({ r: a[0], c: a[1] }, u) - dist({ r: c[0], c: c[1] }, u))[0]; u.r = b[0]; u.c = b[1]; } }
     const kda3 = u => allies(u).filter(a => a.star >= 3 && a.isT && a.isT('K/DA')).length;
+    const foxes = u => 6 + (u.star >= 3 ? 4 : 2) * (u.st.casts - 1);
     function hitsOf(u, o) {
-      if (o.hitsFn === 'ahri') return Math.min(14, 6 + 2 * (u.st.casts - 1)); // fox-fires: 6, +2 per cast, up to 14
+      if (o.hitsFn === 'ahri') return Math.min(14, foxes(u)); // fox-fires: 6, +2 per cast (three stars: 4), up to 14
       if (o.hitsFn === 'jinx') return 16 + Math.floor(Math.max(0, u.asB) / 35); // 16 missiles, one more for every 35% bonus Attack Speed (the client's values)
       if (o.hitsFn === 'kayle') return Math.max(1, u.st.atk - (u.st.kayle0 || 0));
       if (o.hitsFn === 'viego') return 10 + Math.floor(((u.fx?.viego || 0) + (u.takedowns || 0)) / 8);
@@ -805,8 +812,8 @@
         if (T && !T.alive && !(ctx && ctx.free)) T = next(u) || T; // the enemy it was meant for has died: the rest of the ability goes to another at once
         switch (o.op) {
           case 'hero': TL.augRules.heroes[u.champ].cast(API, u, T); break;
-          case 'call': if (o.f === 'spendBeats') { u.beats = 0; fx('beats', u, { n: 0 }); break; } o.f(); break;
-          case 'flow': exec(u, 6 + 2 * (u.st.casts - 1) > 14 ? o.b : o.a, T, ctx); break; // Ahri: once all 14 fox-fires have been gathered
+          case 'call': if (o.f === 'spendBeats') { u.beatsOut += u.beats; u.beats = 0; fx('beats', u, { n: 0 }); break; } o.f(); break;
+          case 'flow': exec(u, foxes(u) > 14 ? o.b : o.a, T, ctx); break; // Ahri: once all 14 fox-fires have been gathered
           case 'mainOnly': if (!u.clone) exec(u, o.ops, T, ctx); break;
           case 'aimFar': { const e = pick(u, T, o.sel)[0] || T; if (e) { u.aim = aimAt(u, e); u.st.far = e; } break; }
           case 'fx': { if (o.star && u.star < o.star) break; const g = o.sel ? shapeOf(u, T && T.alive ? T : null, o.sel) : ['', {}]; if (g) fx(o.k || g[0], u, { ...(T ? { to: T.id } : {}), ...g[1], ...(o.d ? { d: o.d } : {}), ...(o.on ? { ids: pick(u, T && T.alive ? T : null, o.on).map(v => v.id) } : {}), ...(o.i != null ? { i: o.i, g: o.g } : {}) }); break; }
@@ -826,10 +833,10 @@
             const n = o.hitsFn ? hitsOf(u, o) : o.k || 1; let L = pick(u, T, o.sel || 'tgt'); if (!L.length) break; const aim3 = o.split && T ? (() => { const near = foes(u).filter(v => v !== T && dist(v, T) <= 2), rest = foes(u).filter(v => v !== T && dist(v, T) > 2), a = Math.round(n * o.split[1]), b = Math.round(n * o.split[2]), l = Array(n).fill(T); for (let i = 0; i < a + b; i++) { const k = Math.floor((i + 0.5) * n / (a + b)), g = i % 5 < 3 ? near : rest, h = g.length ? g : near.length ? near : rest; if (h.length) l[k] = h[i % h.length]; } return l; })() : null; // three quarters at the target, the rest on those round it and further away
             const list = aim3 || (o.spread ? Array.from({ length: n }, (_, i) => L[i % L.length]) : L.flatMap(v => Array(n).fill(v)).sort(() => 0));
             const per = o.spread || L.length === 1 ? 1 : L.length;
-            list.forEach((v0, i) => { const due = t + (o.wait || 0) + (o.gap || 0) * Math.floor(i / per), ops = i ? o.ops.map(q => ({ ...q, noEnc: true })) : o.ops;
+            list.forEach((v0, i) => { const due = t + (o.wait || 0) + (o.over ? o.over / list.length * per : o.gap || 0) * Math.floor(i / per), ops = i ? o.ops.map(q => ({ ...q, noEnc: true })) : o.ops;
               const go = () => { // it takes aim as it leaves: whoever has died by then is passed over for the nearest enemy left
-                const v = v0.alive ? v0 : foes(u).sort((a, b) => dist(u, a) - dist(u, b))[0]; if (!v) return; const w = Math.max(0, due - t), fly = o.fly || Math.max(0.1, dist(u, v) / (o.spd || 8));
-                fx('shot', u, { ...(o.sky ? { sky: 1 } : { p: o.off && T ? xy(T) : xy(u) }), ...(o.off ? { off: 1 } : {}), ...(o.as ? { as: o.as } : {}), to: v.id, d: +fly.toFixed(2), w: +w.toFixed(2) });
+                const v = v0.alive ? v0 : foes(u).sort((a, b) => dist(u, a) - dist(u, b))[0]; if (!v) return; const w = Math.max(0, due - t), way = o.path && TL.pick(Array.from({ length: TL.paths(o.path) }, (_, k) => k)), fly = o.fly || Math.max(0.1, (o.path ? TL.path(o.path, way, dist(u, v)).len : dist(u, v)) / (o.spd || 8));
+                fx('shot', u, { ...(o.sky ? { sky: 1 } : { p: o.off && T ? xy(T) : xy(u) }), ...(o.off ? { off: 1 } : {}), ...(o.as ? { as: o.as } : {}), ...(o.path ? { way } : {}), to: v.id, d: +fly.toFixed(2), w: +w.toFixed(2) });
                 later.push({ at: t + w + fly, u, ops, tgt: v, aim: aimAt(u, v), free: true, fly: 1, spd: o.spd || 9, as: o.as }); };
               if (due - t < DT) go(); else later.push({ at: due - DT, u, ops: [{ op: 'call', f: go }], tgt: null, aim: u.aim }); });
             break; }
@@ -842,7 +849,7 @@
           case 'paint': { const P = SIDE[u.side].paint = SIDE[u.side].paint || { units: new Set(), hexes: new Set() }; const a = u.aim; if (!a) break; const L = inLine(u, null, 12, LINE_W), end = L.length ? rel(a, L[L.length - 1]).d : 1; L.forEach(v => P.units.add(v.id)); const hs = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) { const q = rel(a, { r, c }); if (q.d > -0.3 && q.d <= end + 0.5 && q.w <= 0.5) { P.hexes.add(r * 7 + c); hs.push(xy({ r, c })); } } fx('paint', u, { pts: hs }); break; }
           case 'refund': if (pick(u, T, o.sel).length <= o.max || (u.st.rowHit != null && u.st.rowHit <= o.max)) { u.mana = Math.min(u.maxMana * 2, u.mana + o.v); } break;
           case 'count': u.st.rowHit = pick(u, T, o.sel).length; break;
-          case 'gold': coin(u, o.v); break;
+          case 'gold': coin(u, o.v); u.got = (u.got || 0) + o.v; break;
           case 'refreshAs': if ((u.atList || []).some(x => x.done)) { (u.temps || []).filter(x => x.key === 'asB' && x.decay).forEach(x => { u.asB += x.v - x.cur; x.cur = x.v; x.until = t + x.dur; }); if (!(u.temps || []).some(x => x.key === 'asB' && x.decay)) temp(u, 'asB', o.pct, o.dur, true); setAs(u); } break;
           /* Zeri: she stays on her hex; a shade of her shoots from the rim of the arena, each time from another side, through the target and a little further (Riot's own video of the Goth trait, NCaLi3NL4Cw) */
           case 'rim': { const V = T?.alive ? T : foes(u)[0]; if (V) fx('rim', u, { to: V.id, q: xy(V), n: ROUND, pts: ROUND.map(i => RIM[i]).map(([x, y]) => u.side === 'P' ? [x, y] : [+(6.5 - x).toFixed(2), +(6.06 - y).toFixed(2)]), g: o.g, w: o.w }); break; }
@@ -878,7 +885,7 @@
           case 'allyAs': { const a = allies(u).filter(x => x !== u).sort((x, y) => y.dealt - x.dealt)[0] || u; u.st.ally = a; temp(a, 'asB', NV(u, o.n), o.dur, true); if (o.hit != null) (a.onhits = a.onhits || []).push({ n: o.hit, t: 'm', until: t + o.dur, by: u }); fx('haste', u, { on: a.id, d: o.dur }); break; }
           case 'allyHp': { const a = allies(u).sort((x, y) => hpPct(x) - hpPct(y))[0] || u; u.st.ally = a; const v = NV(u, o.n); a.maxHp += v; a.hp += v; fx('heal', u, { on: a.id, d: o.dur }); (a.temps = a.temps || []).push({ key: 'maxHp', v, cur: v, until: t + o.dur, dur: o.dur }); break; }
           case 'dash': { const from = xy(u); if (o.to === 'kite') { kite(u, T); fx('dash', u, { p: from, q: xy(u) }); break; } if (o.to === 'far3' || o.to === 'far4') { const f = u.st.far && u.st.far.alive ? u.st.far : pick(u, T, o.to)[0]; u.st.far = null; if (f) u.target = f; } if (u.target && u.target.alive && (dist(u, u.target) > 1 || o.hop)) moveTo(u, u.target); if (u.target) u.aim = aimAt(u, u.target); fx('dash', u, { p: from, q: xy(u) }); break; }
-          case 'rand': exec(u, o.list[Math.floor(Math.random() * o.list.length)], T); break;
+          case 'rand': { let x = Math.random() * (o.w ? TL.sum(o.w) : o.list.length), i = 0; while (i < o.list.length - 1 && (x -= o.w ? o.w[i] : 1) >= 0) i++; exec(u, o.list[i], T); break; }
           case 'markDet': { if (T && T.marks && T.marks[u.id]) { delete T.marks[u.id]; exec(u, o.det, T); } else { exec(u, o.mark, T); if (T && T.alive) (T.marks = T.marks || {})[u.id] = true; } break; }
           case 'untarg': u.untarg = Math.max(u.untarg || 0, t + o.dur); all.forEach(v => { if (v.target === u) v.target = null; }); break;
           case 'taunt': pick(u, T, o.sel).forEach(v => { v.target = u; }); break;
@@ -929,7 +936,7 @@
       if (p.onhitDot) u.onhitDot = p.onhitDot;
       if (p.pumped) u.pump = { ...p.pumped }; // checked every second: he can also reach 3000 Health in the fight
       if (p.hpMult) { const g = Math.max(0, u.maxHp - u.hpBase) * p.hpMult / 100; u.maxHp += g; u.hp += g; u.hpGainMult = 1 + p.hpMult / 100; }
-      if (p.dashNew) u.dashNew = true; if (p.beats) u.beats = 0; if (p.violins) { if (u.star >= 3) { u.baseAs = Math.max(u.baseAs, 1.04); u.as = Math.max(u.as, u.baseAs); } /* client: BaseAttackSpeed .84/.84/1.04 */ u.violin = { seq: 0, k: 0 }; u.maxMana = u.mana = 4; }
+      if (p.dashNew) u.dashNew = true; if (p.beats) { u.beats = 0; u.beatsOut = u.fx.beats || 0; } if (p.violins) { if (u.star >= 3) { u.baseAs = Math.max(u.baseAs, 1.04); u.as = Math.max(u.as, u.baseAs); } /* client: BaseAttackSpeed .84/.84/1.04 */ u.violin = { seq: 0, k: 0 }; u.maxMana = u.mana = 4; }
       if (p.captOnCrit) u.captOnCrit = p.captOnCrit;
       if (p.captOnHit) u.captOnHit = p.captOnHit;
       if (p.captEvery) u.captEvery = p.captEvery;
@@ -958,7 +965,7 @@
     function cast(u) {
       const a = u.ab; const s = u.star - 1; const tgt = u.target && u.target.alive ? u.target : null; const spent = u.maxMana;
       const said = ['c', u.id, tgt ? tgt.id : null, CAST_T, u.st.casts + 1]; if (rec) ev.push(said); // … how long the cast takes, which one it is
-      u.st.casts++; onCast(u, spent); u.aim = tgt ? aimAt(u, tgt) : null; u.castExtra = 0;
+      u.st.casts++; bling(u); onCast(u, spent); u.aim = tgt ? aimAt(u, tgt) : null; u.castExtra = 0;
       if (u.champ && !u.clone) stats[u.side].manaSpent += spent;
       const d0 = u.dealt; const ezB = u.bias && u.champ === 'ezreal'; if (ezB) u.amp += 25;
       if (u.champ === 'baron-nashor') castBaronEnsemble(u);
@@ -1018,10 +1025,11 @@
       if (!z.go || z.until < t || t < (z.busy || 0) || z.tgt?.alive || foes(u).some(e => dist(e, z.at) <= z.rad)) return; const v = foes(u).filter(e => !(e.untarg > t)).sort((a, b) => dist(a, z.at) - dist(b, z.at))[0]; if (!v) return;
       const d = +Math.max(0.2, dist(v, z.at) / 6).toFixed(2); z.busy = t + d; z.tgt = v; z.at = { r: v.r, c: v.c }; fx('zoneGo', u, { z: z.go, q: xy(v), d }); }));
     const beams = () => all.forEach(u => { const b = u.ball; if (!u.alive || !b?.up || t < b.beam) return; b.beam = t + 1 / 3; const L = foes(u).sort((x, y) => dist(u, x) - dist(u, y)), v = L[b.k++ % L.length]; if (v) { hit(u, v, 2000 * u.ap / 100, 'magic', true); } });
+    const BOLT = { ahri: 1750, alune: 1750, annie: 1200, aphelios: 3000, ashe: 2500, aurora: 1750, bard: 2000, 'baron-nashor': 1300, draven: 1600, ezreal: 2000, gnar: 1500, graves: 3000, janna: 1600, jhin: 2600, jinx: 2750, 'kai-sa': 2000, karthus: 1200, kayle: 2250, kennen: 1700, lucian: 2800, lulu: 1450, lux: 1600, malzahar: 2000, mel: 1600, 'miss-fortune': 2000, neeko: 2000, nidalee: 2500, 'renata-glasc': 1800, samira: 2800, senna: 4000, seraphine: 1300, 'seraphine-rising-star': 1300, 'seraphine-superstar': 1300, swain: 1800, syndra: 1800, taliyah: 1500, teemo: 1300, tristana: 2250, 'twisted-fate': 1500, varus: 2000, vayne: 2000, vladimir: 1600, xayah: 2500, yunara: 2000, yuumi: 1500, zeri: 2000, ziggs: 1500, zoe: 1900 }; // units a second, the client's MoveSpeed of every basic attack (gamefeatures 19.2, …19_AutoAttackProjectile); a hex is 212 units. Jinx's 4 hexes take 0.3 s in BV1pKkoz9ERT 28.2 as well
     function attack(u) {
       if (hasIt(u, 'fishbones')) { const L = foes(u).filter(v => dist(u, v) <= u.range && !(v.untarg > t)); if (L.length) u.target = TL.pick(L); }
-      const tg = u.target; let more = 0; /* an attack changed by an ability or a passive */ u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
-      if (u.beats != null) { u.beats += 1 + Math.floor(Math.random() * 4); fx('beats', u, { n: u.beats }); }
+      const tg = u.target, fl = flight(u, dist(u, tg)); let plain = false, more = 0; /* an attack changed by an ability or a passive */ u.st.atk++; u.chase = 0; u.aim = aimAt(u, tg);
+      if (u.beats != null) { const [a, b] = u.script.passive.beats; u.beats += a + Math.floor(Math.random() * (b - a + 1)); fx('beats', u, { n: u.beats }); }
       if (u.champ && !u.clone && u.isT && u.isT('Swiftstriker')) stats[u.side].swiftstrikerAttacks++;
       if (u.chakram && u.st.atk % u.chakram.every === 0 && u.chakram.have < u.chakram.max) { u.chakram.have++; if (u.chakram.have === u.chakram.max) { u.adp += 30; setAd(u); u.range = 8; } }
       if (u.chakram) fx('discs', u, { n: u.chakram.have, to: tg.id });
@@ -1030,13 +1038,16 @@
       else if (u.violin) violins(u, tg);
       else if (u.everyN && u.st.atk % u.everyN.k === 0 && !u.everyN.keep) { exec(u, u.everyN.ops, tg); more = 1; }
       else if (u.ab.everyN && u.st.atk % u.ab.everyN === 0 && u.ab.parts.length) { const p = u.ab.parts[0]; hit(u, tg, partVal(u, p), p.type, true); more = 1; }
-      else { u.lastCrit = false; hit(u, tg, u.ad, 'physical', false); if (u.lastCrit && iv(u, 'nashors-tooth', 1, 1)) gainMana(u, 2); } // Nashor: 2 → 4 Mana on crit
+      else plain = true;
       if (u.everyN && u.everyN.keep && u.st.atk % u.everyN.k === 0) exec(u, u.everyN.ops, tg);
+      const land = () => { // what the missile brings is felt when it arrives
+      if (plain) { u.lastCrit = false; hit(u, tg, u.ad, 'physical', false); if (u.lastCrit && iv(u, 'nashors-tooth', 1, 1)) gainMana(u, 2); } // Nashor: 2 → 4 Mana on crit
       if (tg.alive) (u.onhits || []).forEach(o => { if (o.until > t) hit(u, tg, NV(o.by || u, o.n) * (o.kda3 ? 1 + o.kda3 / 100 * kda3(u) : 1), o.t === 'p' ? 'physical' : 'magic', false, true); });
       if (u.pump && u.pump.on && tg.alive) hit(u, tg, NV(u, u.pump.n), 'magic', false, true);
       if (u.chakram && u.chakram.have && tg.alive) hit(u, tg, NV(u, u.chakram.n) * u.chakram.have, 'physical', false, true);
       if (u.onhit2) pick(u, tg, u.onhit2.sel).forEach(v => hit(u, v, NV(u, u.onhit2.n), 'magic', false, true));
       if (u.onhitDot && tg.alive) (tg.dots = tg.dots || []).push({ src: u, per: NV(u, u.onhitDot.n) / u.onhitDot.dur, until: t + u.onhitDot.dur, type: 'magic' }), tg.viral !== u && fx('viral', u, { to: tg.id }), tg.viral = u;
+      }; if (plain && fl > DT) later.push({ at: t + fl, u, tgt: tg, aim: u.aim, free: true, ops: [{ op: 'call', f: land }] }); else land();
       if (u.onAtkHealN != null) heal(u, NV(u, u.onAtkHealN));
       if (u.captOnHit && tg.alive) captivate(u, tg, u.captOnHit);
       if (u.bias && u.champ === 'k-sante' && tg.alive) hit(u, tg, NV(u, 2), 'physical', false, true); // K'Sante Bias: Armor/MR-scaled bonus physical damage on attack
@@ -1053,7 +1064,7 @@
       if (hasIt(u, 'silvermere-dawn') && tg.alive && !unstoppable(tg)) { tg.stun = Math.max(tg.stun, 0.8 * otCut()); if (rec) ev.push(['s', tg.id]); zap(u, tg); }
       if (hasIt(u, 'gamblers-blade') && !u.clone && Math.random() < 0.06) coin(u, 1, 'gamblers-blade');
       titanStack(u);
-      if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? (u.violin?.all ? 3 : 1) : u.violin?.all ? 2 : 0, ...(u.champ === 'draven' ? [flight(u, dist(u, tg))] : [])]);
+      if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? (u.violin?.all ? 3 : 1) : u.violin?.all ? 2 : 0, ...(BOLT[u.champ] ? [+fl.toFixed(2)] : [])]);
     }
     function violins(u, tg) { // Jhin: one more violin plays with every attack, the 4th attack is empowered and sends them away; from the 4th sequence on all of them stay
       const V = u.violin, asc = u.star >= 3 ? 1 : 3 /* client: Num4thShotsToAscend 3/3/1 */, all4 = V.seq >= asc; V.k++; u.mana = 4 - V.k % 4; /* the bar shows the rounds left: 4 of 4 at the start (client data; 3/4 in BV1PYSEzTEHd) */ const last = V.k % 4 === 0, n = all4 ? 3 : last ? 3 : V.k % 4, L = all4 ? inLine(u, tg, 14, LINE_W, aimAt(u, tg)) : [tg]; if (!L.includes(tg)) L.unshift(tg); V.all = all4;
@@ -1300,7 +1311,7 @@
     all.forEach(u => { if (u.alive && u.champ && !u.clone && winner === u.side && hasIt(u, 'tacticians-crown') && Math.random() < .1) coin(u, 1, 'tacticians-crown'); });
     ['P', 'E'].forEach(S => augs(S, 'end', winner === S));
     if (rec) snap(t);
-    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).flatMap(s => [SIDE[s].spotAt, ...(SIDE[s].spots2 || [])].map(h => ({ side: s, ...h }))), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, ...(u.big ? { big: u.big } : {}), ...(u.augScienceSize ? { sci: u.augScienceSize } : {}), ...(u.hypeHp ? { hypeHp: u.hypeHp } : {}), items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.hats || u.hatsLost ? { hats: [u.hats || 0, !!u.hatsLost] } : {}), ...(u.gained ? { gain: u.gained } : {}), ...(u.face ? { face: u.face } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.alone ? { alone: 1 } : {}), ...(u.tango || u.dances ? { tango: 1 } : {}), ...(u.fx?.hand ? { cards: u.fx.hand, drawn: u.fx.drawn } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
+    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).flatMap(s => [SIDE[s].spotAt, ...(SIDE[s].spots2 || [])].map(h => ({ side: s, ...h }))), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, ...(u.big ? { big: u.big } : {}), ...(u.augScienceSize ? { sci: u.augScienceSize } : {}), ...(u.hypeHp ? { hypeHp: u.hypeHp } : {}), items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.hats || u.hatsLost ? { hats: [u.hats || 0, !!u.hatsLost] } : {}), ...(u.gained ? { gain: u.gained } : {}), ...(u.face ? { face: u.face } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.fame != null ? { fame: u.fame } : {}), ...(u.got ? { got: u.got } : {}), ...(u.beatsOut ? { beats: u.beatsOut } : {}), ...(u.alone ? { alone: 1 } : {}), ...(u.tango || u.dances ? { tango: 1 } : {}), ...(u.fx?.hand ? { cards: u.fx.hand, drawn: u.fx.drawn } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
   }
 
 
@@ -1395,6 +1406,6 @@
     return rows.map(r => { const u = U[r[0]], v = val(r), art = TL.img.champ(u.champ), part = kind ? `<i class="k${kind}" style="width:${v / mx * 100}%"></i>` : ['p', 'm', 't'].map((c, i) => `<i class="${c}" style="width:${r[i + 1] / mx * 100}%"></i>`).join('');
       return `<div class="dm-row" title="${TL.esc(u.name)}"><span class="dm-ic cost-${u.cost || 1}">${art ? `<img src="${art}" alt="">` : ''}<em class="s${u.star}">${'★'.repeat(u.star || 1)}</em></span><b>${v.toLocaleString()}</b><span class="dm-bar">${part}</span></div>`; }).join('');
   }
-  const STAT = ['id', 'maxHp', 'ad', 'adp', 'ap', 'armor', 'mr', 'as', 'crit', 'vamp', 'amp', 'dr', 'regen', 'range'], stat = l => Object.fromEntries((l || []).map((v, i) => [STAT[i], v]).slice(1));
+  const STAT = ['id', 'maxHp', 'ad', 'adp', 'ap', 'armor', 'mr', 'as', 'crit', 'vamp', 'amp', 'dr', 'regen', 'range', 'tale'], stat = l => Object.fromEntries((l || []).map((v, i) => [STAT[i], v]).slice(1));
   TL.battle = { stat, counts: id => !!COUNT[id], STAR_HP, STAR_AD, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
 })(window.TL);

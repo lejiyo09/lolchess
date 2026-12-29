@@ -29,7 +29,7 @@
   const shown = (k, n) => /adp|ap$|crit|vamp|amp|dr/.test(k) ? Math.round(n[k]) + '%' : k === 'as' ? (+n[k]).toFixed(2) : n[k], num = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ','); /* the browser's own way took a tenth of a second the first time */
   const BARS = n => ({ hp: `${num(n.hp)}/${num(n.maxHp)}`, mana: n.maxMana ? `${Math.floor(n.mana)}/${Math.round(n.maxMana)}` : '', regen: n.maxMana && n.regen ? `<i></i>초당 ${n.regen}` : '' });
   const cut = (v, of) => `inset(0 ${(100 - TL.clamp(v / (of || 1), 0, 1) * 100).toFixed(1)}% 0 0)`;
-  const NOW = ['adp', 'ap', 'maxHp', 'armor', 'mr'];
+  const NOW = ['adp', 'ap', 'maxHp', 'armor', 'mr', 'tale'];
   function updateCard(el, n) { // the same panel a moment later in the fight
     if (!el) return; const b = BARS(n), t = (k, v) => { const x = el.querySelector(`[data-k="${k}"]`); if (x && x._v !== v) { x._v = v; x.innerHTML = v; } }; Object.keys(b).forEach(k => t(k, b[k])); STATS.forEach(([k]) => { if (n[k] != null) t(k, String(shown(k, n))); });
     el.dataset.now = NOW.map(k => Math.round(n[k]) || 0); const h = el.querySelector('.uc-hp'), m = el.querySelector('.uc-mp'); if (h) h.style.clipPath = cut(n.hp, n.maxHp); if (m) m.style.clipPath = cut(n.mana, n.maxMana);
@@ -55,10 +55,10 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
   /* live: what the unit has right now; without it, the champion's own values and those of its items */
   function unitCard(u, { button = '', live = null } = {}) { // the number on the name is what the champion sells for, as in the client
     const c = u.monster ? { id: '', cost: 1, traits: [], stats: { range: live?.range || 1 } } : TL.data.champ(u.champ); if (!c) return '';
-    const base = numbers(c, u), n = { hp: base.maxHp, mana: c.ability?.manaStart || 0, maxMana: c.ability?.manaCost || 0, regen: / Caster$/.test(c.role || '') ? 2 : 0, ...base, ...live }, star = u.star || 1, art = c.id && (TL.img.champSplash(c.id) || TL.img.champ(c.id)), bar = BARS(n), range = live?.range || c.stats?.range || 1, a = c.ability || {};
+    const base = numbers(c, u), n = { hp: base.maxHp, tale: { neeko: u.permAp, viego: u.takedowns, 'akali-true-damage': (u.takedowns || 0) % 4, illaoi: u.fame, qiyana: u.got, smeech: u.beatsOut }[c.id] || 0, mana: c.ability?.manaStart || 0, maxMana: c.ability?.manaCost || 0, regen: / Caster$/.test(c.role || '') ? 2 : 0, ...base, ...live }, star = u.star || 1, art = c.id && (TL.img.champSplash(c.id) || TL.img.champ(c.id)), bar = BARS(n), range = live?.range || c.stats?.range || 1, a = c.ability || {};
     const flag = [144, 176, 208, 240, 272][Math.min(c.cost, 5) - 1], S = { 1: [266, 336, 306, 362], 2: [308, 336, 370, 362], 3: [372, 336, 452, 362], 4: [266, 364, 362, 390] }[star], sw = S[2] - S[0];
     const row = range >= 3 ? [337, 46, 383, 69] : [289, 46, 335, 69];
-    return `<div class="uc ${roleOn ? 'role-on' : ''}" data-wear="${c.id}" data-star="${star}" data-now="${NOW.map(k => Math.round(n[k]) || 0)}" data-bias="${u.bias ? 1 : 0}" data-edm="${u.edm ? 1 : 0}">${pic('unit', [2, 34, 253, 44], 0, 32, 251, 716)}${pic('unit', [2, 2, 253, 34], 0, 0, 251, 32)}${pic('unit', [2, 44, 253, 76], 0, 748, 251, 32)}
+    return `<div class="uc ${roleOn ? 'role-on' : ''}" data-wear="${c.id}" data-star="${star}" data-now="${NOW.map(k => Math.round(n[k]) || 0)}" data-bias="${u.bias ? 1 : 0}" data-edm="${u.edm ? 1 : 0}" data-got="${u.got || 0}">${pic('unit', [2, 34, 253, 44], 0, 32, 251, 716)}${pic('unit', [2, 2, 253, 34], 0, 0, 251, 32)}${pic('unit', [2, 44, 253, 76], 0, 748, 251, 32)}
       <span class="uc-art" style="${at(11, 34, 240, 142)}">${art ? `<img src="${art}" alt="" draggable="false">` : ''}</span>${pic('unit', S, 151 - sw / 2 - 20, 8, sw, 26)}
       ${c.traits.slice(0, 4).map((t, i) => { const src = TL.img.traitByName(t); return `<span class="uc-tr" style="${at(21, 46 + i * 32, 170, 24)}">${src ? `<img src="${src}" alt="">` : '<b></b>'}${esc(TL.data.tn(t))}</span>`; }).join('')}
       ${pic('unit', [266, flag, 506, flag + 30], 11, 176, 240, 30)}
@@ -114,8 +114,11 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
       const now = c.id === 'yone' ? v * Math.max(ad, ap) : t ? t.reduce((x, y) => x + part(y), 0) : k.includes('AD') ? v * ad : k.includes('AP') ? v * ap : v;
       return `${+now.toFixed(now < 10 ? 1 : 0)}${icons ? ` (${icons.map(k => `<i style="--x:${ICON[k][0]};--y:${ICON[k][1]}" title="${ICON[k][2]}"></i>`).join('')})` : ''}`;
     };
-    return esc(a.markKo).replace(/((?:\[\w+\])+)?(\d[\d.]*(?:\/\d[\d.]*)+|(?<=\])[\d.?]+)/g, (m, ic, s) => { const l = ic?.match(/\w+/g); return /^0\//.test(s) ? m : value(l, s); })
-      .replace(/\{g:(\S*) /g, (m, tag) => `<span class="${lit(tag) ? '' : 'ab-r'}">`).replace(/\{(\w) /g, '<span class="ab-$1">').replace(/\}/g, '</span>');
+    /* The counters of the text ("현재 처치 관여: 5"): what the champion has at this moment */
+    const x = uc ? n.tale || 0 : null, keep = [], put = v => `\u0001${keep.push(v) - 1}\u0002`, T = x == null ? a.markKo : { kobuko: t => t.replace('{r 0}', () => `{r ${put(x)}}`), neeko: t => t.replace('{r 0}', () => `{r ${put(x)}}`), viego: t => t.replace('{r 0}', () => `{r ${put(x)}}`), qiyana: t => t.replace('{r 0}', () => `{r ${put(x)}}`), gragas: t => t.replace('총 증가량: ?', () => '총 증가량: ' + put(x + '%')), 'akali-true-damage': t => t.replace('(0/4)', () => `(${put(x + '/4')})`),
+      illaoi: t => t.replace('(현재 명성: 0/175)', () => x < 175 ? `(현재 명성: ${put(x + '/175')})` : `일라오이가 플래티넘에 돌입했습니다! (생성된 골드: ${put(+uc.dataset.got || 0)})`), smeech: t => { const need = TL.views.sim?.beatsNeed?.() || 15; return t.replace('0/15', () => put(x + '/' + need)).replace(/(비트를 \D*)15/, (m, y) => y + put(need)); } }[c.id]?.(a.markKo) || a.markKo;
+    return esc(T).replace(/((?:\[\w+\])+)?(\d[\d.]*(?:\/\d[\d.]*)+|(?<=\])[\d.?]+)/g, (m, ic, s) => { const l = ic?.match(/\w+/g); return /^0\//.test(s) ? m : value(l, s); })
+      .replace(/\{g:(\S*) /g, (m, tag) => `<span class="${lit(tag) ? '' : 'ab-r'}">`).replace(/\{(\w) /g, '<span class="ab-$1">').replace(/\}/g, '</span>').replace(/\u0001(\d+)\u0002/g, (m, k) => esc(String(keep[k])));
   }
   const KIND = {
     anvil: k => box('', { component: '조합 아이템 모루', completed: '완성 아이템 모루', artifact: '유물 아이템 모루' }[k], '', { component: '이 아이템을 상점에 끌어다 놓으면 조합 아이템이 가득한 무기고가 열립니다!', completed: '이 아이템을 상점에 끌어다 놓으면 완성 아이템이 가득한 무기고가 열립니다!', artifact: '상점에 끌어다 놓으면 유물 아이템이 가득한 무기고가 열립니다!' }[k] + '\n30초 안에 선택해야 합니다.'),
