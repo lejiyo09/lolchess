@@ -384,10 +384,10 @@ class Actor {
   cast(lock = 0.5, n = 1) {
     if (!this.alive) return; this.said = [lock, n]; const C = this.clips; if (C.close) this.gild(1100, 0xff3c00); const list = C.star3 && this.unit.star >= 3 ? C.star3 : C.third && n % 3 === 0 ? C.third : C.cast || C.attack.slice(0, 1).map(clip => ({ clip, how: '', sec: 0 })); if (!list.length) return;
     const own = s => s.how === '=' ? s.sec : s.how === ':' ? Math.min(s.sec, s.clip.duration) : s.how === '~' ? 0 : s.clip.duration, open = s => s.how === '~' || s.how === '=' && !s.sec, all = list.reduce((t, s) => t + own(s), 0);
-    this.queue = list.map(s => { const sec = open(s) ? Math.max(0.3, lock - (list.length > 1 && s.how === '~' ? all : 0)) : list.length === 1 && !s.how ? Math.min(s.clip.duration, Math.max(1.4, lock)) : own(s); return { clip: s.clip, loop: s.how === '~', sec, rate: s.how === '~' || s.how === ':' ? 1 : s.clip.duration / sec }; });
+    this.queue = list.map(s => { const sec = open(s) ? Math.max(0.3, lock - (list.length > 1 && s.how === '~' ? all : 0)) : list.length === 1 && !s.how ? Math.min(s.clip.duration, Math.max(1.4, lock)) : own(s); return { clip: s.clip, loop: s.how === '~', sec, rate: s.how === '~' || s.how === ':' ? 1 : (s.to ? s.to - s.from : s.clip.duration) / sec, from: s.from }; });
     this.busy = Math.max(lock, 0.5); this.left = 0; this.state = 'cast'; this.follow(); this.prop(true);
   }
-  follow() { const s = this.queue.shift(); if (!s) return this.loop(); this.left += s.sec; if (this.clips.close && /Spell1(Short)?$/.test(s.clip.name)) this.arm(s.sec * 1000 + 250); this.play('cast', s.clip, s.loop, s.rate); }
+  follow() { const s = this.queue.shift(); if (!s) return this.loop(); this.left += s.sec; if (this.clips.close && /Spell1(Short)?$/.test(s.clip.name)) this.arm(s.sec * 1000 + 250); this.play('cast', s.clip, s.loop, s.rate); if (s.from) { this.action.time = s.from; } }
   // Wukong's clones: six copies of the figure run out in a ring and straight back (SPLIT seconds, the same path as the clouds in js/ability-scenes.js)
   split(r) {
     this.ready6(); this.twinT = 0; this.twinR = r || 2.4;

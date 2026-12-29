@@ -57,7 +57,9 @@
   // The client files behind what tacticians always wear (assets/tacfx): only one's own, all of them would be some 185 MB
   const worn = async () => { const ids = [TL.tactician.mine()].filter(id => TL.TACFX?.has(String(id))), l = await Promise.all(ids.map(id => fetch(`assets/tacfx/${id}.json`).then(r => r.ok ? r.text() : '', () => '')));
     return l.flatMap(t => { const worn = /AttachedMesh/.test(t); return [...t.matchAll(/"((?:assets|data)\/[^"]+\.(tex|dds|scb|sco|skn|skl|anm))"/gi)].filter(m => worn || !/^"skn|^"skl/.test(t.slice(m.index - 6, m.index))).map(m => 'https://raw.communitydragon.org/16.24/game/' + m[1].toLowerCase().replace(/\.(tex|dds)$/, '.png')); }); };
-  const list = async all => { const m = await modelList(all), aura = await worn(); return [...new Set([...aura, ...(await own()).map(abs), ...(await styled()).filter(u => /^https:/.test(u)), ...remote(all)])].map(url => ({ url })).concat(m.map(url => ({ url: abs(url), model: url }))); };
+  // The films: all of them only when everything is asked for (some 54 MB), otherwise one's own arena and tactician
+  const clips = all => [...(TL.arena.films?.(all) || []), ...[...(TL.finisher?.CLIPS || [])].filter(id => all || id === String(TL.tactician.mine()))].map(id => `assets/clips/${id}.webm`);
+  const list = async all => { const m = await modelList(all), aura = await worn(); return [...new Set([...aura, ...(await own()).map(abs), ...clips(all).map(abs), ...(await styled()).filter(u => /^https:/.test(u)), ...remote(all)])].map(url => ({ url })).concat(m.map(url => ({ url: abs(url), model: url }))); };
   const canKeep = () => location.protocol !== 'file:' && 'caches' in window && 'serviceWorker' in navigator;
   async function missing(all) { // → { total, todo }
     const have = new Set(); for (const k of (await caches.keys()).filter(k => /^tft-(lab|art|models)-/.test(k))) (await (await caches.open(k)).keys()).forEach(r => have.add(r.url));
@@ -69,7 +71,7 @@
     const mine = x.url.startsWith(location.origin), r = await fetch(x.url, mine ? { cache: 'reload' } : { mode: 'cors', credentials: 'omit' });
     if (!r.ok) { if (r.status === 404 || r.status === 403) gone.add(x.url); throw new Error(x.url + ' ' + r.status); }
     if (navigator.serviceWorker.controller) return r.arrayBuffer();
-    return (await caches.open(!mine || /\/assets\/(splashes|faces|augments)\//.test(x.url) ? 'tft-art-1' : 'tft-lab-' + TL.APP_VERSION)).put(x.url, r);
+    return (await caches.open(!mine || /\/assets\/(splashes|faces|augments|clips)\//.test(x.url) ? 'tft-art-1' : 'tft-lab-' + TL.APP_VERSION)).put(x.url, r);
   }
   // Fetches all that is missing. say(done, total) as it goes → what could not be fetched
   let saving = null;

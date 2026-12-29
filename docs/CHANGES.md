@@ -1,5 +1,16 @@
 # 변경 사항 보고서 — v0.1.0 → v2.21.0
 
+## 2.77.0
+
+- **Arena openings**: Le Bunny BonBon Bistro, Everything Goes On and Heaven's Celestial Court play their opening from the client when the player first comes home (stage 1). The film lies over the board to the pixel and fades into it; then the tactician comes through the portal. `TL.arena.intro`, `assets/clips/intro-*.webm`.
+- **The bistro is alive**: the maids walk about, by day and by night (a film of 20 seconds without a seam over the still picture; the board stands still in it). Off during fights on a device that cannot keep up and with reduced motion.
+- New, sharper backdrops for the three arenas, day and night (1920 × 1080).
+- **Finishers of the prestige tacticians** are the client's own scene as a film: Yasuo 38003, Lee Sin 44003, Kai'Sa 45003, Ahri 49004, Annie 54003, Gwen 68003, Yone 79003, Ezreal 80003.
+- The films are fetched when they are needed and kept; "save for offline" keeps all of them. They are not part of the first download.
+- **Hextech Gunblade** heals the ally with the least Health, never its holder; the unit window counts it.
+- Café Cuties Gwen is no longer pink: an outline layer (depth bias) covered her whole body. The same fix goes for ten other tacticians. Turning pictures and Fresnel colours of tactician effects now follow the client's data.
+- Xayah: feathers, wings and timing after the client's data. The arena button in the lobby opens the arena tab.
+
 ## 2.76.0 — 승리 골드와 골드 회수, 일라오이·스미치, 징크스, 클라이언트 원본 수치
 - 전투의 승패가 갈리는 순간 승리 골드와 연승이 바로 오르고, 1초 뒤 바닥에 남은 골드가 모두 전략가에게 날아온다. 시점은 사용자 영상(2-2)과 BV1jEC7zKEqk에서 쟀다. `tests/equip.js`
 - 일라오이: 플레이어 전투에서 스킬을 쓸 때마다 명성이 쌓이고, 175부터 내구력 15%와 함께 스킬마다 골드가 그 자리에 떨어진다.

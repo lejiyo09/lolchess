@@ -46,8 +46,9 @@
     classroom: [[[356, 468.5], [371.5, 403.5], [386, 341.5], [400, 283], [413.5, 227.5]], [[1322, 160], [1333.5, 211], [1345, 264.5], [1357.5, 321], [1370.5, 380.5]]],
   };
   Object.keys(PILES).forEach(id => Object.assign(ARENAS[id], { flat: `assets/arenas/${id}.webp`, night: `assets/arenas/${id}-night.webp`, portal: ARENAS.default.portal, props: ARENAS.default.props, gold: { sheet: `assets/arenas/${id}-gold.webp`, w: 120, h: 120, mine: PILES[id][0], theirs: PILES[id][1] } }));
+  ARENAS.cafe.film = 'cafe'; // the maids walk about, the fountain runs; at night macarons and cups float
   /* A field's look: the arena's id, with ":n" once its owner has reached level 7 */
-  const LOOK = look => { const [id, n] = String(look || 'default').split(':'), A = ARENAS[id] || ARENAS.default; return { A, id: ARENAS[id] ? id : 'default', src: A.flat && (n ? A.night : A.flat) }; };
+  const LOOK = look => { const [id, n] = String(look || 'default').split(':'), A = ARENAS[id] || ARENAS.default; return { A, id: ARENAS[id] ? id : 'default', src: A.flat && (n ? A.night : A.flat), film: A.film && A.film + (n ? '-night' : '') }; };
   const mine = () => (ARENAS[TL.state?.settings?.arena] ? TL.state.settings.arena : 'default'); // the player's own arena
   const deal = s => { const l = Object.keys(ARENAS); let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return l[(h ^ h >>> 9) % l.length]; }; // an AI player's: the same on every device
   /* The light of the torches flickers with the pictures the game draws anyway, 20 times a second. As a CSS animation it made the browser put the whole screen together
@@ -179,7 +180,7 @@
       },
       // Puts the arena under the hexes. Drawn for the size on screen, and again when that has clearly changed.
       paint(field, stays) {
-        const V = this, d = document.createElement('div'); d.className = 'ar-floor'; d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d); let drawn = 0, busy = false;
+        const V = this, d = document.createElement('div'); d.className = 'ar-floor'; d.crop = crop; d.film = LOOK(skin).film; d.style.width = crop.w + 'px'; d.style.height = crop.h + 'px'; field.prepend(d); let drawn = 0, busy = false;
         const show = b => {
           const old = [...d.querySelectorAll(':scope>canvas,:scope>img')], soft = V.soft && old.length && b.flat; V.soft = false; const drop = () => old.forEach(x => x.remove()); if (soft) setTimeout(drop, 2600); else drop();
           if (b.flat) { let c = b.flat; if (stays || c.isConnected) { c = document.createElement('canvas'); c.width = b.flat.width; c.height = b.flat.height; c.getContext('2d').drawImage(b.flat, 0, 0); } // the planning field keeps a copy of its own, every fight uses the same picture again
@@ -194,10 +195,26 @@
           const of = skin; busy = true; backdrop(skin, crop, cam, px).then(b => { if (of === skin) show(b); else drawn = 0; }).catch(() => {}).finally(() => { busy = false; if (d.isConnected) fit(); });
         }; fit();
         /* another arena on the same field (somebody else's was looked at), or the same one at nightfall */
-        V.dress = look => { if (look === skin) return; V.soft = look.split(':')[0] === skin.split(':')[0]; skin = V.look = look; V.arena = LOOK(look).A; if (!V.arena.fires) d.querySelectorAll('.ar-fire').forEach(x => x.remove()); field.classList.remove('hasfloor'); drawn = 0; d.querySelectorAll('.ar-fire').forEach(x => x.remove()); fit(); };
+        V.dress = look => { if (look === skin) return; V.soft = look.split(':')[0] === skin.split(':')[0]; skin = V.look = look; d.film = LOOK(look).film; V.arena = LOOK(look).A; if (!V.arena.fires) d.querySelectorAll('.ar-fire').forEach(x => x.remove()); field.classList.remove('hasfloor'); drawn = 0; d.querySelectorAll('.ar-fire').forEach(x => x.remove()); fit(); };
         if (window.ResizeObserver) new ResizeObserver(fit).observe(field);
       },
     };
   }
-  TL.arena = { ARENAS, art, /* the textures the arenas load */ get worn() { return mine(); }, wear(id) { if (ARENAS[id]) { TL.state.settings.arena = id; TL.save(); } }, deal, /* every arena's own pictures: any player of the lobby may have brought it */ pics: () => Object.values(ARENAS).flatMap(A => (A.flat ? [A.flat, A.night, A.gold.sheet] : [])), wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE, 'default') };
+  /* Films (assets/clips): fetched whole, so that they run without a pause and are kept for playing offline. Resolves to an address for a <video>, or null */
+  const films = new Map(); TL.clip = id => { if (!films.has(id)) { const u = `assets/clips/${id}.webm`; films.set(id, location.protocol === 'file:' ? Promise.resolve(u) : fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { films.delete(id); return null; })); } return films.get(id); };
+  /* What moves in an arena: a film of 20 seconds without a seam over the still picture, the board itself stands still in it. One <video> for all fields; it goes to the one that is seen */
+  let live = null; const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches, calm = () => still() || TL.pace?.slow && TL.state?.settings?.gfx !== 'high'; // a device that cannot keep up: not during fights
+  const moving = async () => {
+    const at = !document.hidden && !calm() && !TL.finisher?.covers && [...document.querySelectorAll('.ar-floor')].filter(d => d.film && d.offsetParent && d.querySelector('.ar-full')).pop(), want = at && at.film; if (!want) { if (live) { live.v.pause(); live.v.remove(); } return; }
+    if (live?.id !== want) { live?.v.remove(); const me = live = { id: want, v: document.createElement('video') }; Object.assign(me.v, { muted: true, loop: true, playsInline: true, className: 'ar-live' }); me.v.disableRemotePlayback = true; const src = await TL.clip(want); if (live !== me) return; if (!src) { live = null; return; } me.v.src = src; me.v.onplaying = () => me.v.classList.add('on'); }
+    const v = live.v; if (!v.src || !at.isConnected) return; if (v.parentNode !== at) { v.style.left = -at.crop.x + 'px'; v.style.top = -at.crop.y + 'px'; at.append(v); } if (v.paused) v.play().catch(() => {});
+  }; setInterval(moving, 400);
+  /* The opening of an arena, seen once when its owner first comes home; the last part of the film lies exactly over the board and gives way to it */
+  const OPEN = { cafe: [5.3, 1.3], classroom: [4.25, .75], court: [5.35, .75] };
+  async function intro(field, crop) { // resolves to the seconds until the board is seen, or 0
+    const id = mine(), o = OPEN[id], F = field?.querySelector('.ar-floor'); if (!o || !F || still()) return 0; const src = await Promise.race([TL.clip('intro-' + id), new Promise(ok => setTimeout(ok, 1500, null))]); if (!src || !field.isConnected) return 0;
+    const v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, src, className: 'ar-intro' }); const host = field.closest('.ig') || field, lay = () => { if (!v.isConnected) return; const n = field.querySelector('.ar-floor') || F; v.style.transform = `${n.style.transform} translate(${-crop.x}px,${-crop.y}px)`; requestAnimationFrame(lay); }; field.append(v); host.classList.add('opening'); lay(); const end = () => { v.remove(); host.classList.remove('opening'); }; v.onended = v.onerror = end;
+    v.ontimeupdate = () => { if (v.currentTime >= o[0] && !v.out) { v.out = true; host.classList.remove('opening'); v.style.transition = `opacity ${o[1]}s linear`; v.style.opacity = 0; setTimeout(end, o[1] * 1000 + 100); } }; try { await v.play(); } catch (e) { end(); return 0; } setTimeout(end, 12000); return o[0];
+  }
+  TL.arena = { films: all => (all ? Object.keys(ARENAS) : [mine()]).flatMap(id => [...(ARENAS[id]?.film ? [ARENAS[id].film, ARENAS[id].film + '-night'] : []), ...(OPEN[id] ? ['intro-' + id] : [])]), intro, warm: () => { if (OPEN[mine()] && !still()) TL.clip('intro-' + mine()); }, OPEN, ARENAS, art, /* the textures the arenas load */ get worn() { return mine(); }, wear(id) { if (ARENAS[id]) { TL.state.settings.arena = id; TL.save(); } }, deal, /* every arena's own pictures: any player of the lobby may have brought it */ pics: () => Object.values(ARENAS).flatMap(A => (A.flat ? [A.flat, A.night, A.gold.sheet] : [])), wide: {}, /* window size → how wide the field is drawn */ view, stage: () => view(false, STAGE, 'default') };
 })(window.TL);

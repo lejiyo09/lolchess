@@ -101,7 +101,7 @@
     thresh: { passive: { captEvery: 6 }, cast: [heal(0), { op: 'drain', n: 1, sel: 'near3', dur: 3 }, { op: 'dr', pct: 15, dur: 3 }] },
     vayne: { passive: { tumble: { pct: 40 } }, cast: [{ op: 'tumble' }, { op: 'next', k: 3, as: 0, ops: [shot([D(0, 'tgt', { t: 'p', pctHpTrue: by(1.5, 2.5, 20) })], { spd: 16 })] }] },
     wukong: { lock: 0.8, cast: [heal(0), { op: 'fx', k: 'clones', sel: 'self2' }, D(1, 'self2', { t: 'p', steal: 5, fx: 0 })] },
-    xayah: { lock: 1.5, cast: [{ op: 'fx', k: 'wings', d: 1.55 }, shot([D(0, 'tgt', { t: 'p', resist: 1, resistType: 'armor', fx: 0 })], { k: by(30, 30, 60), wait: 0.95, gap: by(0.017, 0.017, 0.0085), fly: 0.2 })] },
+    /* cd_xayah19_castanim and _spellmis: half of the feathers from 0.25 s on, the others from 0.7 s, one every 0.025 s; they wait 0.88 and 0.4 s and go at 3200 units a second */ xayah: { lock: 2.12, cast: [{ op: 'fx', k: 'wings', d: by(1.55, 1.55, 1.95) }, shot([D(0, 'tgt', { t: 'p', resist: 1, resistType: 'armor', fx: 0 })], { k: by(30, 30, 60), wait: 1.1, gap: 0.0128, spd: 3200 / 212 })] },
     yasuo: { cast: [{ op: 'every', k: 3, a: [stun('tgt', 1, true), D(1, 'tgt', P), at(0.95, [D(2, by('adj', 'adj', 'r2'), P)])], b: [D(0, 'line3', P), { op: 'through', len: 3 }] }] },
     yone: { lock: 1.7, passive: { onhit: { n: 0, t: 'p' } }, cast: [{ op: 'fx', k: 'flurry', on: 'adj3', d: 1.35 }, times(by(10, 10, 30), by(0.13, 0.13, 0.043), [D(1, by('adj3', 'adj3', 'adj3w4'), P)]), at(1.5, [D(2, 'tgt', { t: 'p', fx: 'bigslash' })])] },
     yorick: { lock: 0.8, cast: [heal(0), { op: 'zone', n: 1, dur: 2, at: 'self', rad: 2 }, at(2, [{ op: 'fx', k: 'bolts', on: 'self2' }, D(2, 'self2', { fx: 0 }), { op: 'slow', sel: 'self2', pct: 20, dur: 4 }])] },

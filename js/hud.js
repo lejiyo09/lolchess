@@ -29,7 +29,7 @@
   const shown = (k, n) => /adp|ap$|crit|vamp|amp|dr/.test(k) ? Math.round(n[k]) + '%' : k === 'as' ? (+n[k]).toFixed(2) : n[k], num = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ','); /* the browser's own way took a tenth of a second the first time */
   const BARS = n => ({ hp: `${num(n.hp)}/${num(n.maxHp)}`, mana: n.maxMana ? `${Math.floor(n.mana)}/${Math.round(n.maxMana)}` : '', regen: n.maxMana && n.regen ? `<i></i>초당 ${n.regen}` : '' });
   const cut = (v, of) => `inset(0 ${(100 - TL.clamp(v / (of || 1), 0, 1) * 100).toFixed(1)}% 0 0)`;
-  const NOW = ['adp', 'ap', 'maxHp', 'armor', 'mr', 'tale'];
+  const NOW = ['adp', 'ap', 'maxHp', 'armor', 'mr', 'tale', 'gun'];
   function updateCard(el, n) { // the same panel a moment later in the fight
     if (!el) return; const b = BARS(n), t = (k, v) => { const x = el.querySelector(`[data-k="${k}"]`); if (x && x._v !== v) { x._v = v; x.innerHTML = v; } }; Object.keys(b).forEach(k => t(k, b[k])); STATS.forEach(([k]) => { if (n[k] != null) t(k, String(shown(k, n))); });
     el.dataset.now = NOW.map(k => Math.round(n[k]) || 0); const h = el.querySelector('.uc-hp'), m = el.querySelector('.uc-mp'); if (h) h.style.clipPath = cut(n.hp, n.maxHp); if (m) m.style.clipPath = cut(n.mana, n.maxMana);

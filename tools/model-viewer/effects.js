@@ -61,26 +61,26 @@ const FS = `precision highp float;varying vec4 vt,vc,vx;varying vec3 vn,vw;unifo
   if(has.y>0.){float e=dot(texture2D(w,vt.xy),mixer);q.a*=vx.x<=0.?1.:clamp((e-vx.x)/max(fe.x,.004),0.,1.);q.a*=clamp((vx.x+fe.z-e)/max(fe.y,.004),0.,1.);}
   q.a=clamp(q.a,0.,1.);if(q.a<=cut)discard;if(opaque>0.)gl_FragColor=vec4(q.rgb,1.);else if(add>1.5)gl_FragColor=vec4(q.rgb*q.a,0.);else gl_FragColor=vec4(q.rgb*q.a,add>.5?0.:q.a);}`;
 const QUAD = `attribute vec4 t,c,x;varying vec4 vt,vc,vx;varying vec3 vn,vw;void main(){vt=t;vc=c;vx=x;vn=vec3(0.,0.,1.);vw=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const MESH = `uniform vec4 tint,wear,run,mid,mult,turn;uniform mat4 place;varying vec4 vt,vc,vx;varying vec3 vn,vw;
+const MESH = `uniform vec4 tint,wear,run,mid,mult,turn;uniform mat4 place;uniform float behind,swell,twist;varying vec4 vt,vc,vx;varying vec3 vn,vw;
   #include <common>
   #include <skinning_pars_vertex>
-  void main(){vec2 p=(uv-mid.xy)*run.xy;p=vec2(p.x*turn.x-p.y*turn.y,p.x*turn.y+p.y*turn.x)+mid.xy;vt=vec4((p+mid.zw)/turn.zw+run.zw,(uv-.5)*mult.xy+.5+mult.zw);vc=tint;vx=wear;
+  void main(){vec2 p=(uv-mid.xy)*run.xy;p=vec2(p.x*turn.x-p.y*turn.y,p.x*turn.y+p.y*turn.x)+mid.xy;vec2 h=uv-.5;h=vec2(h.x*cos(twist)-h.y*sin(twist),h.x*sin(twist)+h.y*cos(twist));vt=vec4((p+mid.zw)/turn.zw+run.zw,h*mult.xy+.5+mult.zw);vc=tint;vx=wear;
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <begin_vertex>
   #include <skinning_vertex>
   #ifdef USE_SKINNING
-  vec4 g=modelMatrix*vec4(transformed,1.);vn=mat3(modelMatrix)*objectNormal;
+  transformed*=swell;vec4 g=modelMatrix*vec4(transformed,1.);vn=mat3(modelMatrix)*objectNormal;
   #else
   vec4 g=modelMatrix*place*vec4(transformed,1.);vn=mat3(modelMatrix)*mat3(place)*objectNormal;
   #endif
-  vw=g.xyz;gl_Position=projectionMatrix*viewMatrix*g;}`;
+  vw=g.xyz;vec4 u=viewMatrix*g;gl_Position=projectionMatrix*u;if(behind!=0.){vec4 q=projectionMatrix*(u-vec4(0.,0.,behind,0.));gl_Position.z=q.z/q.w*gl_Position.w;}}`;
 /* How an emitter is painted. Numbers of the client: 1 over, 2 screen, 3 solid, everything else added */
 function paint(e, skinned, quad) {
   const solid = e.blend === 3, m = new THREE.ShaderMaterial({ vertexShader: quad ? QUAD : MESH, fragmentShader: FS, transparent: true, depthWrite: solid, depthTest: !e.over, side: quad || e.both ? THREE.DoubleSide : THREE.FrontSide,
     uniforms: { a: { value: blank }, m: { value: blank }, w: { value: blank }, r: { value: blank }, l: { value: blank }, has: { value: new THREE.Vector4() }, mixer: { value: new THREE.Vector4(...e.mix) }, fe: { value: new THREE.Vector4(e.wIn, e.wOut, e.wide, 0) }, add: { value: e.blend === 1 || solid ? 0 : 1 }, cut: { value: e.cutAlpha }, opaque: { value: +solid }, eye: { value: new THREE.Vector3() }, edge: { value: +!!e.rim }, rim: { value: new THREE.Vector4(...(e.rim ? e.rim.c : [0, 0, 0, 0])) },
-      tint: { value: new THREE.Vector4(1, 1, 1, 1) }, wear: { value: new THREE.Vector4() }, run: { value: new THREE.Vector4(1, 1, 0, 0) }, mid: { value: new THREE.Vector4(.5, .5, 0, 0) }, mult: { value: new THREE.Vector4(1, 1, 0, 0) }, turn: { value: new THREE.Vector4(1, 0, 1, 1) }, place: { value: new THREE.Matrix4() } } });
+      tint: { value: new THREE.Vector4(1, 1, 1, 1) }, wear: { value: new THREE.Vector4() }, run: { value: new THREE.Vector4(1, 1, 0, 0) }, mid: { value: new THREE.Vector4(.5, .5, 0, 0) }, mult: { value: new THREE.Vector4(1, 1, 0, 0) }, turn: { value: new THREE.Vector4(1, 0, 1, 1) }, place: { value: new THREE.Matrix4() }, twist: { value: 0 }, behind: { value: skinned ? Math.max(0, e.behind) : 0 }, swell: { value: skinned ? e.grown : 1 } } });
   if (solid) m.blending = THREE.NoBlending; else { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = e.blend === 2 ? THREE.OneMinusSrcColorFactor : THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
   if (e.mark) { m.stencilWrite = true; m.stencilRef = e.ref; if (e.mark === 1) { m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; } else m.stencilFunc = e.mark === 2 ? THREE.EqualStencilFunc : THREE.NotEqualStencilFunc; } if (e.dumb) m.colorWrite = false;
   if (skinned) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; } return m;
@@ -92,6 +92,8 @@ function dress(e, m) {
 }
 
 /* The effects of one skin file */
+/* The steady number of a value */
+const born0 = (v, none = 1) => { const c = v?.constantValue ?? v?.dynamics?.values?.[0] ?? none; return Array.isArray(c) ? c[0] : c; };
 const effects = (char, skin) => once(`fx:${char}/${skin}`, async () => define(await json(`${CD}data/characters/${char.toLowerCase()}/skins/skin${skin}.bin.json`)));
 function define(d) {
   const all = new Map(Object.entries(d).map(([k, v]) => [k.toLowerCase(), v])), keys = new Map(), made = new Map(), names = new Map();
@@ -107,7 +109,8 @@ function define(d) {
     const go = e.mesh && moves(x) && (mesh.mAnimationName || mesh.mAnimationVariants?.[0]); e.motion = go ? CD + go.toLowerCase() : null; e.bones = go && mesh.mMeshSkeletonName ? CD + mesh.mMeshSkeletonName.toLowerCase() : null; if (e.motion && !e.bones) e.motion = null;
     e.joints = x.childParticleSetDefinition?.boneToSpawnAt || null; e.parts = mesh.mSubmeshesToDraw?.map(tag) || null; e.always = new Set((mesh.mSubmeshesToDrawAlways || []).map(tag)); e.face = !!(p.AlignPitchToCamera || p.AlignYawToCamera);
     e.blend = x.blendMode ?? 4; e.over = !!((x.miscRenderFlags || 0) & 1); e.both = !!x.disableBackfaceCull; e.cutAlpha = (x.alphaRef ?? 5) / 255; e.own = x.isLocalOrientation !== 0 && x.isLocalOrientation !== false || !!x.particleIsLocalOrientation; e.turned = x.rotationOverride; e.moved = x.translationOverride; e.sized = x.scaleOverride; e.mid = x.uvTransformCenter || [.5, .5]; e.held = x.uvScrollClamp; e.mark = x.stencilMode || 0; e.ref = x.stencilRef || 0; e.dumb = !!x.WriteAlphaOnly;
-    e.go = x.velocity ? V().value(x.velocity, 3, [0, 0, 0]) : null; e.tail = typeof x.emitterLinger === 'number' ? x.emitterLinger : 0; const f = x.reflectionDefinition; e.rim = f?.fresnelColor && (kind === 'VfxPrimitiveMesh' || e.worn3) && f.fresnelColor.slice(0, 3).some(c => c > .01) ? { c: [...f.fresnelColor.slice(0, 3), Math.min(1, f.fresnel ?? 1)] } : null;
+    e.behind = x['{cb13aff1}'] || 0; e.grown = born0(x.birthScale0); e.turning = born0(x.birthUvRotateRate, 0); e.mTurning = born0(x.textureMult?.birthUvRotateRateMult, 0);
+    e.go = x.velocity ? V().value(x.velocity, 3, [0, 0, 0]) : null; e.tail = typeof x.emitterLinger === 'number' ? x.emitterLinger : 0; const f = x.reflectionDefinition; e.rim = f?.fresnelColor && (kind === 'VfxPrimitiveMesh' || e.worn3) && f.fresnelColor[3] !== 0 /* switched off */ && f.fresnelColor.slice(0, 3).some(c => c > .01) ? { c: [...f.fresnelColor.slice(0, 3).map(c => c * (f.fresnelColor[3] ?? 1)), Math.min(1, f.fresnel ?? 1)] } : null;
     if (/default/i.test(e.pal || '')) e.pal = null; if (x.colorLookUpTypeX === 3) e.rampX = 3; return e;
   };
   const get = k => { let id = String(k || '').toLowerCase(); id = all.get(id)?.__type === 'VfxSystemDefinitionData' ? id : keys.get(id) || keys.get(hash(id)) || names.get(id); if (!id || all.get(id)?.__type !== 'VfxSystemDefinitionData') id = names.get(id) || names.get(hash(id || '')) || id; const v = all.get(id); if (v?.__type !== 'VfxSystemDefinitionData') return null;
@@ -196,7 +199,7 @@ class Effects {
       z.node = z.rig ? new THREE.SkinnedMesh(g, m) : e.mesh ? new THREE.Mesh(g, m) : (S.body || this.figure)?.wear(m, e.parts, e.always); if (!z.node) { z.none = true; m.dispose(); return; } z.ownGeo ||= !e.mesh && !S.body; z.node.frustumCulled = false; z.node.renderOrder = order(e); if (e.mesh) { z.node.matrixAutoUpdate = false; this.world.add(z.node); } if (z.rig) { z.node.add(z.rig.root); z.node.updateMatrixWorld(true); z.node.bind(z.rig.skeleton, new THREE.Matrix4()); }
     }
     const n = z.node, m = n.material, U = m.uniforms; n.visible = dress(e, m) && o.tint[3] > .002 && (!e.worn3 || (S.body || this.figure).shows(e.parts, e.always)); if (!n.visible) return;
-    U.tint.value.set(...o.tint); U.wear.value.set(o.wear, o.rx, o.ry, 0); const ua = z.ua * RAD; U.turn.value.set(Math.cos(ua), Math.sin(ua), e.div[0], e.div[1]); U.run.value.set(z.us[0], z.us[1], o.uv[0], o.uv[1]); U.mid.value.set(e.mid[0], e.mid[1], o.fc, o.fr); U.mult.value.set(z.ms[0], z.ms[1], o.mu[0], o.mu[1]); U.eye.value.copy(this.view.eye);
+    U.tint.value.set(...o.tint); U.wear.value.set(o.wear, o.rx, o.ry, 0); const ua = (z.ua + e.turning * z.t) * RAD; U.twist.value = e.mTurning * z.t * RAD; U.turn.value.set(Math.cos(ua), Math.sin(ua), e.div[0], e.div[1]); U.run.value.set(z.us[0], z.us[1], o.uv[0], o.uv[1]); U.mid.value.set(e.mid[0], e.mid[1], o.fc, o.fr); U.mult.value.set(z.ms[0], z.ms[1], o.mu[0], o.mu[1]); U.eye.value.copy(this.view.eye);
     if (e.mesh) { const M = this.place(S, z, o); if (z.rig) { this.move(z); n.matrix.copy(M); } else n.material.uniforms.place.value.copy(M); n.matrixWorldNeedsUpdate = true; }
   }
   /* Where a shape stands, how it is turned and how large it is */
