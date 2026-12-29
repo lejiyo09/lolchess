@@ -302,12 +302,12 @@ class Actor {
     this.body = new THREE.Group(); this.body.add(this.model); this.group.add(this.body);
     this.mixer = new THREE.AnimationMixer(this.model);
     this.mix = [];
-    this.mixer.addEventListener('finished', e => { if (e.action !== this.action) return; /* one that is only fading out */ if (this.state === 'act' && this.then) { this.play('act', this.then, true); this.then = null; return; } if (this.state !== 'death' && this.state !== 'cast') this.loop(); });
+    this.mixer.addEventListener('finished', e => { if (e.action !== this.action || this.risen && this.state === 'attack' /* keeps aiming until the next shot */) return; /* one that is only fading out */ if (this.state === 'act' && this.then) { this.play('act', this.then, true); this.then = null; return; } if (this.state !== 'death' && this.state !== 'cast') this.loop(); });
     this.flies = /\/(elder-)?dragon\.glb/.test(unit.key); // sits on the ground until the fight begins, then stays in the air (footage 4290 s, round 5-7)
     this.gait = proto.gait; this.grow = this.grown = 1;
     this.home = unit.face != null ? unit.face : unit.side === 'P' && (!unit.x || unit.tactician) ? Math.PI : 0; // in a fight toward the opposing half; between fights and on the bench toward the player (footage 93:20, 101:00)
     this.angle = this.want = this.home; this.body.rotation.y = this.angle;
-    this.pos = null; this.way = []; this.alive = true; this.swing = 0; this.busy = 0; this.moving = 0; this.gone = 0; this.dancing = false; this.queue = []; this.left = 0;
+    this.pos = null; this.way = []; this.alive = true; this.risen = false; this.swing = 0; this.busy = 0; this.moving = 0; this.gone = 0; this.dancing = false; this.queue = []; this.left = 0;
     this.play('idle', this.clips.idle, true); this.wear(unit.bias); this.prop(false);
   }
   play(state, clip, repeat, rate = 1) {
@@ -371,11 +371,11 @@ class Actor {
     if (this.later && (this.later.t -= dt) <= 0) { const l = this.later; this.later = null; this.cast(l.lock, l.n); }
     if (!this.due?.length) return; const list = this.due; list.forEach(d => { d.t -= dt; });
     for (; list.length;) {
-      const d = list[0], gap = (this.beat || 0) > 0 ? this.clock + d.t - this.beat : 9, C = this.clips, own = d.more && C.next?.length ? C.next : C.attack; if (!this.alive || !own.length) { list.shift(); continue; }
+      const d = list[0], gap = (this.beat || 0) > 0 ? this.clock + d.t - this.beat : 9, C = this.clips, own = d.more > 1 && C.risen?.length ? C.risen : d.more && C.next?.length ? C.next : C.attack; if (!this.alive || !own.length) { list.shift(); continue; }
       const rate = gap > 0.05 ? Math.min(4, Math.max(1, 1.43 / gap)) : 4, part = own[own === C.next && C.close && own[1] ? +(d.at && Math.hypot(d.at[0] - this.pos.x, d.at[1] - this.pos.y) < 1.3) : this.swing % own.length], blow = (C.blows?.[part.name] ?? (C.after?.get(part)?.length && part.duration < .7 ? part.duration : BLOW)) / (this.flies ? 1 : rate);
       if (d.t > blow) return; if (d.t > 0.02 && (this.busy > 0 || this.moving > 0)) return; list.shift(); if (this.busy > 0) continue; this.beat = this.clock + d.t; this.swing++; if (d.at) this.face(d.at[0], d.at[1]);
       if (this.flies) { this.aloft = true; this.play('attack', part, false, part.duration / 1.43); continue; } // one after the other at the dragons' attack speed, wings beating all the while
-      if (own === C.next && C.close) this.arm((blow - d.t) * 1000 + 250);
+      this.risen = own === C.risen; if (own === C.next && C.close) this.arm((blow - d.t) * 1000 + 250);
       this.play('attack', whole(part, C.after?.get(part)), false, rate); this.action.time = Math.max(0, (blow - d.t) * rate);
     }
   }
@@ -657,7 +657,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   let slow = 0, free = 0, spent = 0; const gaps = []; const step = q => {
     quality = q; settle = 1; slow = free = 0; if (!high()) try { localStorage.setItem('tftLab19.3dq4', q + ':' + Date.now()); } catch (e) { /* storage blocked */ } lean();
     if (q > 1) protos.forEach(p => p.then(thin, () => {}));
-    const m = q > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; } const d = ratio(); if (d !== gl.getPixelRatio()) gl.setPixelRatio(d); // makes the drawing surface anew by itself; once is enough
+    const m = q > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; turn = 0; /* the very next frame draws the shadows: without them every square of the ground that takes some is dark */ } const d = ratio(); if (d !== gl.getPixelRatio()) gl.setPixelRatio(d); // makes the drawing surface anew by itself; once is enough
   };
   let calm = null; const ease = dt => {
     if (high()) return; const P = window.TL?.pace, at30 = !!P?.slow; if (calm !== at30) { calm = at30; gaps.length = spent = 0; settle = Math.max(settle, 1); slow = free = 0; } // times of the two paces are not mixed
@@ -680,7 +680,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     let nth = 0; const half = quality > 2 && !high(); actors.forEach(a => {
       const rests = half && a.still && a.state === 'idle' && a.mix.length < 2 && !a.unit.tactician && !a.walking && !(a.lift > 0) && !a.rims && !a.golds && Math.abs(a.angle - a.seenAt) < 1e-3 && (nth++ + turn & 1) === 1 && !a.rests && a.pos; a.seenAt = a.angle;
       if (rests !== !!a.rests) { a.rests = !!rests; a.model.userData.skeletons?.forEach(k => { k.rests = a.rests; }); } if (a.rests) a.owed = dt; });
-    actors.forEach(a => { if (!a.pos || a.rests) return; const own = dt; { const dt = own + (a.owed || 0); a.owed = 0; a.update(dt, ended ? 1 : speed); } a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.arms(); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
+    actors.forEach(a => { if (!a.pos || a.rests) return; const own = dt; { const dt = own + (a.owed || 0); a.owed = 0; a.update(dt, ended ? 1 : speed); if (a.barAt != null && a.grown !== a.barAt && (a.grown === a.grow || Math.abs(a.grown - a.barAt) > .02)) ready(a.unit, a); } a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.arms(); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
     gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); actors.forEach(a => { if (!a.aura || !a.group.visible) return; a.aura.sort(quality > 2 && !high()); a.aura.step(dt, eat ? eat.camera : camera); }); lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
   };
   const stage = {
@@ -727,7 +727,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   if (protos.size > CACHE_MAX) trimCache(new Set(units.map(u => u.key)));
   // A figure that stands in one of several ways; from: what leads there from the way before ("in>loop", names of clips)
   const pose = (a, u, was) => { const late = !was && u.enter && a.proto.late; if (late) a.model.visible = false; /* it comes down from above: not seen standing before that motion is there */ const go = () => { a.model.visible = true; if (stopped || actors.get(u.id) !== a || a.unit.pose !== u.pose || fin && a === beastOf(a.unit.side === 'P' ? 'P' : 'E')) return; const P = u.poses?.[u.pose]; if (!P) return a.loop(); a.act(was ? P.in + '>' + P.loop : u.enter ? u.enter + '>' + P.loop : P.loop + '>' + P.loop, {}); }; Promise.resolve(a.proto.late).then(go, go); };
-  const ready = (u, a) => onReady?.(u.id, a.tall * starSize(u)); // height in hex widths
+  const ready = (u, a) => onReady?.(u.id, a.tall * starSize(u) * (1 + (u.tactician ? 1 : .57) * ((a.barAt = a.grown) - 1))); // the bar goes up a little more than half as much as the body (Renekton's duel: 12 and 11 of 119 points for two steps of .17). // height in hex widths
   function shine(id, a) {
     const left = (stars.get(id) || 0) - performance.now(); stars.delete(id); if (left < 300) return;
     a.gild(left); a.dancing = true; a.loop(); Promise.resolve(loadDance(a.proto)).then(() => { if (!stopped && a.dancing) a.loop(); });

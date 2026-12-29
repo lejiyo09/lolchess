@@ -2407,9 +2407,11 @@ syncScroll();
     const s = S(), n = Math.min(most, gold), dir = Math.atan2(2150 - from[1], 2000 - from[0]) + (Math.random() - .5) * (fight ? 3.6 : 1), off = fight ? 420 + Math.random() * 380 : n > 1 ? 330 : 190, mid = [from[0] + Math.cos(dir) * off, from[1] + Math.sin(dir) * off], far = n > 1 ? 70 + n * 8 : 0; if (most > 10) mid.splice(0, 2, 1950, 1900);
     for (let i = 0; i < n; i++) { const a = most > 10 ? i * 2.4 : i / n * 2 * Math.PI + dir, r = most > 10 ? 90 + 520 * Math.sqrt(i / n) : far * (i % 2 ? 1 : .55), o = { id: TL.uid('o'), k: 'coin', ...(s.phase === 'combat' ? { f: rid() } : {}) /* seen on the other's field, too */, g: Math.floor(gold / n) + (i < gold % n ? 1 : 0), at: [TL.clamp(mid[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(mid[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round) }; s.orbs.push(o); TL.ingame.orbDrop(o, from, fight && 1100); }
   }
+  // Money Hungry: "picking up gold makes your Tactician larger" (client: ScalePerGoldFast .015 up to MaxScaleAddendFast .75, then ScalePerGoldSlow .01 up to MaxScaleAddendSlow 2)
+  const hungry = () => S().augments.some(a => /^money-hungry/.test(a.id)), tacSize = () => { const g = hungry() && S().eaten || 0; return 1 + Math.min(.75, g * .015) + Math.min(1.25, Math.max(0, g - 50) * .01); };
   function openOrb(id) { // the tactician has reached it → true when it is gone
     const s = S(), o = (s.orbs || []).find(x => x.id === id); if (!o || s.phase === 'over') return false; const got = [], show = [];
-    if (o.k === 'coin') { s.gold += o.g; s.orbs.splice(s.orbs.indexOf(o), 1); TL.save(); setTimeout(render); return [['gold', o.g]]; }
+    if (o.k === 'coin') { s.gold += o.g; if (hungry()) s.eaten = (s.eaten || 0) + o.g; s.orbs.splice(s.orbs.indexOf(o), 1); TL.save(); setTimeout(render); return [['gold', o.g]]; }
     o.in ||= TL.orbs.inside(o.k, o.stage); const left = [];
     o.in.forEach(([kind, a, n = 1]) => {
       if (kind === 'gold') { got.push(a + 'G'); layCoins(a, o.at); }
@@ -3452,8 +3454,8 @@ syncScroll();
   }
   function lookFrame(f) { if (!looked?.id) return; const v = liveStat(f, looked.id); if (!v || v.hp <= 0) return show(null); TL.hud.updateCard(TL.$('#sSel .uc'), v); }
   // Stats of a team before the fight: what its items and traits give it from the start
-  function teamStat(board, uid, opts) { const i = board.findIndex(u => u.id === uid); if (i < 0) return null; try { const r = TL.battle.run(battleBoard(board), [], opts), u = r.units[i], f = r.frames[0]; return u && { hp: f.u[i][3], mana: f.u[i][5], maxMana: u.maxMana, ...TL.battle.stat(f.s[i]) }; } catch (e) { return null; } }
-  const grownBy = u => { const s = S(), o = { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }, k = u.id + JSON.stringify([s.board, o]); if ((grownBy.m ||= {})[u.id]?.k !== k) grownBy.m[u.id] = { k, v: TL.battle3d.growth(u.champ, u.star, teamStat(s.board, u.id, o)?.maxHp || 0) }; return grownBy.m[u.id].v; }; // only counted again when the team changes
+  function teamStat(board, uid, opts) { const i = board.findIndex(u => u.id === uid); if (i < 0) return null; try { const r = TL.battle.run(battleBoard(board), [], opts), u = r.units[i], f = r.frames[0]; return u && { big: (u.big || 1) / ({ huge: 1.2, tiny: .8 }[u.sci] || 1) /* Mad Science draws lots when the fight begins */, hypeHp: u.hypeHp, hp: f.u[i][3], mana: f.u[i][5], maxMana: u.maxMana, ...TL.battle.stat(f.s[i]) }; } catch (e) { return null; } }
+  const grownBy = (u, bot, team) => { const s = S(), o = bot ? { stage: s.stage, pLevel: bot.level, pBuffs: augBuffs(bot.augs), pHype: bot.hype } : { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }, board = team || s.board, k = u.id + JSON.stringify([board, o]); if ((grownBy.m ||= {})[u.id]?.k !== k) grownBy.m[u.id] = { k, v: (st => TL.battle3d.growth(u.champ, st))(teamStat(board, u.id, o)) }; return grownBy.m[u.id].v; }; // only counted again when the team changes
   let startTrip = false; // a fight has just been set up: the tacticians are still to travel
   let wasStage = false; // the player has just been there: they come back through a portal
   const stagePhase = () => ['encounter', 'carousel'].includes(S().phase);
@@ -3549,10 +3551,10 @@ syncScroll();
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
     const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [], out = s.phase === 'over' && s.hp <= 0; // out: nobody is left on the player's own field
     const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live && scoutTarget == null || stage || !!seenFight, lookOf(scoutTarget == null ? null : seenFight ? s.bots[byKey(seenFight.w.home)] : s.bots[scoutTarget])), view = homeStage.view;
-    const viewBot = scoutTarget == null ? null : s.bots[scoutTarget];
+    const viewBot = scoutTarget == null ? null : s.bots[scoutTarget]; let grownTeam = null;
     if (viewBot) {
       const enemyBoard = viewBot.alive ? botBoard(viewBot) : (viewBot.board || []).map(u => ({ ...u, items: (u.items || []).slice() })), L = viewBot.alive && viewBot.live;
-      const shown = enemyBoard.map((u, k) => ({ id: 'sc' + scoutTarget + '_' + k, ...u }));
+      const shown = grownTeam = enemyBoard.map((u, k) => ({ id: 'sc' + scoutTarget + '_' + k, ...u }));
       if (seenFight) TL.morph(boardEl, ''); else units3d.push(...TL.ingame.board(boardEl, shown, view, { flip: true, readOnly: true, objects: L ? L.objs : [], onInspect: uid => { const unit = shown.find(x => x.id === uid); if (unit) show({ k: 's' + uid, see: seeKey(), u: unit, live: teamStat(shown, uid, { stage: s.stage, pLevel: viewBot.level, pBuffs: augBuffs(viewBot.augs) }) }); } }));
       const enemyBench = L ? nine(L.bench) : [...scoutBench(viewBot, enemyBoard).slice(0, 9), ...Array(9).fill(null)].slice(0, 9);
       units3d.push(...TL.ingame.bench(benchEl, enemyBench, view, { flip: true, readOnly: true, anvils: L ? L.anvils.map(a => ({ ...a, name: ANVIL[a.kind] })) : [] })); benchEl.onclick = e => { const i = e.target.closest('.slot.occ')?.dataset.slot, u = i && enemyBench[i]; if (u) show({ k: 'sb' + i, see: seeKey(), u: { items: [], ...u } }); };
@@ -3573,7 +3575,7 @@ syncScroll();
       if (op) { const f = feed(bot.seat, here); if (f) follow.op = f; }
       if (seenFight && seenFight.w.foe != null) { const i = byKey(seenFight.w.foe), b = s.bots[i]; if (b) { const key = 'v' + seenFight.w.foe, f = feed(b.seat, here); others.push({ ...card(b, b.hp, i + 1), key, at: [1165, 1600] }); if (f) follow[key] = f; } }
       if (here) s.bots.forEach((b, i) => { const key = 'v' + b.seat, f = b !== bot && b.alive && !others.some(o => o.key === key) && feed(b.seat, here); if (f) { others.push({ ...card(b, b.hp, i + 1), key }); follow[key] = f; } }); // visitors
-      units3d.push(...TL.ingame.tacticians(fight || homeStage.d3, fight ? fight.view : view, fight ? TL.$((own ? '#sArena' : '#wArena') + ' .ar-field') : homeStage.field, !out && s.hp > 0 && card({ tac: TL.tactician.mine(), name: TL.myName(), level: s.level }, s.hp, 0), op, others, follow));
+      units3d.push(...TL.ingame.tacticians(fight || homeStage.d3, fight ? fight.view : view, fight ? TL.$((own ? '#sArena' : '#wArena') + ' .ar-field') : homeStage.field, !out && s.hp > 0 && { ...card({ tac: TL.tactician.mine(), name: TL.myName(), level: s.level }, s.hp, 0), grow: tacSize() }, op, others, follow));
     }
     if (startTrip && live && !viewBot && livePlayer) { const pb = s.pendingBattle; startTrip = false; if (pb?.go - Date.now() > 4000) pb.kind === 'pve' ? null : TL.ingame.travel(!!pb.away); }
     if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
@@ -3583,7 +3585,7 @@ syncScroll();
     if (seenFight) TL.ingame.fighters(seenFight.player.nodes, seenFight.res.units, () => null, lookFight);
     if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
     { const io = !viewBot && !stage && TRS(s.board).find(x => x.name === 'Ionic Spark' && x.active >= 0), v = live && livePlayer ? livePlayer.view : view; if (io) TL.traitFx.fans(v, 5 + 2 * io.active).forEach((f, i) => units3d.push({ id: 'fan' + i, monster: true, name: '열혈 팬', star: 1, side: i % 2 ? 'P' : 'E', at: f.at, node: f.node })); }
-    if (!viewBot) units3d.forEach(u => { if (TL.battle3d.grows(u.champ) && s.board.some(b => b.id === u.id)) u.grow = grownBy(u); });
+    if (!live && !seenFight) { const team = viewBot ? grownTeam : s.board, all = augBuffs(viewBot ? viewBot.augs : s.augments).some(b => b.size || b.special === 'bigShot'), shots = team && TRS(team).some(x => x.name === 'Hitmaker' && x.active >= 0); if (team) units3d.forEach(u => { if ((all || TL.battle3d.grows(u.champ) || shots) && team.some(b => b.id === u.id)) u.grow = grownBy(u, viewBot, team); }); }
     if (viewBot || stage) starFx = [];
     starFx.forEach(x => { if (x.at) return; const free = s.bench.map((u, i) => u ? -1 : i).filter(i => i >= 0), v = live && livePlayer ? livePlayer.view : view; const left = free.filter(i => !x.gone.some(g => stood[g.id] && Math.abs(stood[g.id][0] - v.bench(i)[0]) + Math.abs(stood[g.id][1] - v.bench(i)[1]) < 9)); x.at = x.gone.map(g => stood[g.id] || v.bench(left.shift() ?? free[0] ?? 0)); /* one just bought goes to the first place that was free */ passing.push(...x.gone.map((g, i) => ({ ...g, at: x.at[i], until: performance.now() + 470 }))); setTimeout(() => { if (TL.current === 'sim') render(); }, 490); });
     { // the Beast: the player's own on whatever field they fight, another player's at the far side

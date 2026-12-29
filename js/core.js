@@ -1328,7 +1328,7 @@ window.TL = window.TL || {};
         parsed.triggers.push({ on: 'pcombat', n: 1, every: true, grants: [{ k: 'cloneRandomBoard' }] });
         parsed.skipped = parsed.skipped.filter(x => !/after each player combat, gain a copy of a random champion on your board/i.test(x));
       }
-      if (aug.id === 'giant-and-mighty') parsed.buffs.push({ cond: {}, fx: { hp: 225, hpPct: 10 } });
+      if (aug.id === 'giant-and-mighty') parsed.buffs.push({ cond: {}, fx: { hp: 225, hpPct: 10 }, size: 1.12 }); // client: SizeScaleIncrease .12
       if (aug.id === 'capital-gains') {
         parsed.triggers.push({ on: 'atRound', r: '3-3', once: true, grants: [{ k: 'goldStoredPct', n: 100 }] });
         parsed.skipped = parsed.skipped.filter(x => !/on 3-3, gain gold equal to 100% of the stored gold/i.test(x));

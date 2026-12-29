@@ -62,7 +62,7 @@
       [{ op: 'fx', k: 'slab', sel: 'line9', i: 1 }, D(1, 'lineO', P), D(0, 'tgt', { t: 'p', fx: 0 }), { op: 'through' }, { op: 'mana', n: 10, flat: true }],
       [{ op: 'gold', v: 1 }, { op: 'rand', list: [[{ op: 'fx', k: 'slab', sel: 'line9', i: 3, g: 1 }, D(1, 'lineO', { t: 'p', mult: 1.2 }), D(0, 'tgt', { t: 'p', mult: 1.2, fx: 0 }), { op: 'through' }], [{ op: 'fx', k: 'slab', sel: 'line9', i: 3, g: 1 }, D(1, 'lineO', { t: 'p', lifesteal: 20 }), D(0, 'tgt', { t: 'p', lifesteal: 20, fx: 0 }), { op: 'through' }], [{ op: 'fx', k: 'slab', sel: 'line9', i: 3, g: 1 }, D(1, 'lineO', P), D(0, 'tgt', { t: 'p', fx: 0 }), { op: 'through' }, { op: 'mana', n: 10, flat: true }]] }]] }] }, // red, green, blue, gold ring
     'renata-glasc': { cast: [shot([{ op: 'fx', k: 'toxin', d: 15 }, { op: 'dot', n: 0, sel: 'tgt', dur: 15, mult: 2 }, capt('tgt', 3, { starDur: 6 })], { spd: 7 }), shot([{ op: 'fx', k: 'toxin', d: 15 }, { op: 'dot', n: 0, sel: 'tgt', dur: 15 }, capt('tgt', 3, { starDur: 6 })], { sel: 'near2poi', spd: 7 })] },
-    renekton: { lock: 1.1, cast: [{ op: 'hpGain', n: 0 }, at(0.8, [D(1, 'self1', P)])] },
+    renekton: { lock: 1.1, cast: [{ op: 'hpGain', n: 0 }, { op: 'grow', by: .17, max: 2 }, at(0.8, [D(1, 'self1', P)])] },
     samira: { lock: 0.9, passive: { captOnCrit: 7 }, cast: [shot([D(0, 'tgt', P)], { k: 10, gap: 0.07, spd: 14 })] },
     seraphine: { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })])] },
     'seraphine-rising-star': { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })]), shot([D(1)], { sel: 'near3', k: 6, gap: 0.4, spread: true, spd: 8 })] },

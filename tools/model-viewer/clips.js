@@ -22,7 +22,7 @@ const PLAY = {
   gnar: { next: ['PentakillActIII_Spell1'] }, // every third attack: the boulder
   graves: { cast: ['skin05Spell3:.5'], next: ['skin05Spell1'] },
   jax: { cast: ['Spell1'] },
-  jhin: { next: ['Attack4'] },
+  jhin: { attack: ['Attack1', 'Attack5', 'Attack5', 'Attack5'], next: ['Attack4'], risen: ['Spell4Shooting'] }, // duel BV1vgUYzsEg1 1135-1138: upright, twice bent forward, then the fourth; once the violins stay he shoots kneeling with the long rifle (BV1TYUUzREKJ 8.4-11.3)
   jinx: { cast: ['Spell_Intro=.35', 'Spell_Loop~', 'Spell_Exit'] },
   'k-sante': { cast: ['Spell2_Enter=.25', 'Spell2_Dash:.4', '2Spell1A'] },
   'k-sante-allout': { cast: ['Spell2_Enter_AllOut=.25', 'Spell2_Dash:.4', 'Spell1_A_AllOut'] },
@@ -79,15 +79,15 @@ export function pickClips(clips, id) {
   let attack = choose(clips, /attack|auto|atk\d/i, /to_?idle|into|start$|end$|mid$|hit$|passive|tumble|ult|frenzy|spell|toidle/i);
   if (!attack.length) attack = choose(clips, /attack|crit/i, TO);
   if (attack.some(c => goesOn(clips, c).length)) attack = attack.filter(c => goesOn(clips, c).length); // a swing without its way back would break off
-  attack = attack.slice(0, 2); const after = new Map([...attack, ...(mine.next || []).map(n => find(clips, n)).filter(Boolean)].map(c => [c, mine.way?.[c.name] ? [find(clips, mine.way[c.name])].filter(Boolean) : goesOn(clips, c)]));
+  attack = mine.attack?.every(n => find(clips, n)) ? mine.attack.map(n => find(clips, n)) : attack.slice(0, 2); const after = new Map([...attack, ...(mine.next || []).map(n => find(clips, n)).filter(Boolean)].map(c => [c, mine.way?.[c.name] ? [find(clips, mine.way[c.name])].filter(Boolean) : goesOn(clips, c)]));
   const one = choose(clips, /spell|cast/i, /idle|run|loop|recall|out$|winddown|back|end$|windup|dash/i)[0] || choose(clips, /spell|channel/i, TO)[0];
-  const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), star3 = steps(clips, mine.star3), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean);
+  const cast = steps(clips, mine.cast) || (one && !mine.next ? [{ clip: one, how: '', sec: 0 }] : null), third = steps(clips, mine.third), star3 = steps(clips, mine.star3), next = (mine.next || []).map(n => find(clips, n)).filter(Boolean), risen = (mine.risen || []).map(n => find(clips, n)).filter(Boolean);
   const death = choose(clips, /death/i)[0];
   const dance = choose(clips, /dance\d*_?loop/i)[0] || choose(clips, /dance/i, /_?in$|intro|start/i)[0] || choose(clips, /celebrat/i)[0];
-  const short = [...mine.cast || [], ...mine.third || [], ...mine.star3 || [], ...mine.next || [], ...Object.values(mine.way || {})].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
-  return { idle, run, attack, after, cast, third, star3, next, close: mine.close, short, death, dance, blows: BLOWS[id] };
+  const short = [...mine.cast || [], ...mine.third || [], ...mine.star3 || [], ...mine.next || [], ...mine.attack || [], ...mine.risen || [], ...Object.values(mine.way || {})].some(s => !find(clips, s.replace(/[:=~][\d.]*$/, ''))) || !attack.length || attack.some(c => c.duration < 0.6 && !after.get(c).length); // some of its clips are in the other file
+  return { idle, run, attack, after, cast, third, star3, next, risen, close: mine.close, short, death, dance, blows: BLOWS[id] };
 }
 /* The other file has come: only what was missing changes */
-export const repick = (picked, clips, id) => { const { cast, third, star3, next, short, attack, after } = pickClips(clips, id); Object.assign(picked, { cast, third, star3, next, short, attack, after }); };
+export const repick = (picked, clips, id) => { const { cast, third, star3, next, risen, short, attack, after } = pickClips(clips, id); Object.assign(picked, { cast, third, star3, next, risen, short, attack, after }); };
 /* Every clip a pick stands for: what the first file must hold */
 export const clipsOf = p => [p.idle, p.run, p.death, ...p.attack, ...p.next, ...[...p.cast || [], ...p.third || []].map(s => s.clip)].filter(Boolean);

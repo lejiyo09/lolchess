@@ -39,8 +39,13 @@
     cafe: { name: '토끼 사탕 비스트로', en: 'Le Bunny Bonbon Bistro', riot: 125 }, court: { name: '천상의 궁정', en: "Heaven's Celestial Court", riot: 119 }, classroom: { name: 'Everything Goes On', en: 'Everything Goes On', riot: 78 },
   };
   Object.assign(ARENAS.default, { name: '기본 결투장', en: 'Default Arena', riot: 1 });
-  const THEIRS = { cafe: [[1339.2, 234.9], [1352.3, 288.8], [1364, 345.5], [1377.3, 403], [1392.4, 467.7]], court: [[1332.2, 288.9], [1341.3, 340.8], [1358, 390.5], [1370.3, 442], [1380.4, 492.7]], classroom: [[1330.2, 219.9], [1341.3, 268.8], [1353, 320.5], [1365.3, 375], [1378.4, 432.7]] }; // on the plates, the ripples and the chairs of each
-  ['cafe', 'court', 'classroom'].forEach(id => Object.assign(ARENAS[id], { flat: `assets/arenas/${id}.webp`, night: `assets/arenas/${id}-night.webp`, portal: ARENAS.default.portal, props: ARENAS.default.props, gold: { sheet: `assets/arenas/${id}-gold.webp`, w: 96, h: 96, mine: [[373.8, 512.4], [389.4, 450.3], [404.2, 391.6], [418.2, 336.2], [431.4, 283.7]], theirs: THEIRS[id] } }));
+  /* The gold of the three: the client's own models (tft_goldmine skins 66/67, 60/61, 35/36) with their idle effects, drawn from the game's camera; [own side, the opponent's] */
+  const PILES = {
+    cafe: [[[366, 490.5], [381.5, 424.5], [396, 363.5], [410, 304], [423.5, 249.5]], [[1351, 210], [1362.5, 263], [1374, 318.5], [1387.5, 379], [1401.5, 444.5]]],
+    court: [[[365, 463.5], [380.5, 405.5], [395, 349.5], [409, 297], [422.5, 247.5]], [[1318, 231], [1329.5, 280], [1341, 331.5], [1353.5, 386], [1366.5, 443.5]]],
+    classroom: [[[356, 468.5], [371.5, 403.5], [386, 341.5], [400, 283], [413.5, 227.5]], [[1322, 160], [1333.5, 211], [1345, 264.5], [1357.5, 321], [1370.5, 380.5]]],
+  };
+  Object.keys(PILES).forEach(id => Object.assign(ARENAS[id], { flat: `assets/arenas/${id}.webp`, night: `assets/arenas/${id}-night.webp`, portal: ARENAS.default.portal, props: ARENAS.default.props, gold: { sheet: `assets/arenas/${id}-gold.webp`, w: 120, h: 120, mine: PILES[id][0], theirs: PILES[id][1] } }));
   /* A field's look: the arena's id, with ":n" once its owner has reached level 7 */
   const LOOK = look => { const [id, n] = String(look || 'default').split(':'), A = ARENAS[id] || ARENAS.default; return { A, id: ARENAS[id] ? id : 'default', src: A.flat && (n ? A.night : A.flat) }; };
   const mine = () => (ARENAS[TL.state?.settings?.arena] ? TL.state.settings.arena : 'default'); // the player's own arena

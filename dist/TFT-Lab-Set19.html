@@ -1436,7 +1436,7 @@ window.TL = window.TL || {};
         parsed.triggers.push({ on: 'pcombat', n: 1, every: true, grants: [{ k: 'cloneRandomBoard' }] });
         parsed.skipped = parsed.skipped.filter(x => !/after each player combat, gain a copy of a random champion on your board/i.test(x));
       }
-      if (aug.id === 'giant-and-mighty') parsed.buffs.push({ cond: {}, fx: { hp: 225, hpPct: 10 } });
+      if (aug.id === 'giant-and-mighty') parsed.buffs.push({ cond: {}, fx: { hp: 225, hpPct: 10 }, size: 1.12 }); // client: SizeScaleIncrease .12
       if (aug.id === 'capital-gains') {
         parsed.triggers.push({ on: 'atRound', r: '3-3', once: true, grants: [{ k: 'goldStoredPct', n: 100 }] });
         parsed.skipped = parsed.skipped.filter(x => !/on 3-3, gain gold equal to 100% of the stored gold/i.test(x));
@@ -2531,7 +2531,7 @@ window.TL = window.TL || {};
       [{ op: 'fx', k: 'slab', sel: 'line9', i: 1 }, D(1, 'lineO', P), D(0, 'tgt', { t: 'p', fx: 0 }), { op: 'through' }, { op: 'mana', n: 10, flat: true }],
       [{ op: 'gold', v: 1 }, { op: 'rand', list: [[{ op: 'fx', k: 'slab', sel: 'line9', i: 3, g: 1 }, D(1, 'lineO', { t: 'p', mult: 1.2 }), D(0, 'tgt', { t: 'p', mult: 1.2, fx: 0 }), { op: 'through' }], [{ op: 'fx', k: 'slab', sel: 'line9', i: 3, g: 1 }, D(1, 'lineO', { t: 'p', lifesteal: 20 }), D(0, 'tgt', { t: 'p', lifesteal: 20, fx: 0 }), { op: 'through' }], [{ op: 'fx', k: 'slab', sel: 'line9', i: 3, g: 1 }, D(1, 'lineO', P), D(0, 'tgt', { t: 'p', fx: 0 }), { op: 'through' }, { op: 'mana', n: 10, flat: true }]] }]] }] }, // red, green, blue, gold ring
     'renata-glasc': { cast: [shot([{ op: 'fx', k: 'toxin', d: 15 }, { op: 'dot', n: 0, sel: 'tgt', dur: 15, mult: 2 }, capt('tgt', 3, { starDur: 6 })], { spd: 7 }), shot([{ op: 'fx', k: 'toxin', d: 15 }, { op: 'dot', n: 0, sel: 'tgt', dur: 15 }, capt('tgt', 3, { starDur: 6 })], { sel: 'near2poi', spd: 7 })] },
-    renekton: { lock: 1.1, cast: [{ op: 'hpGain', n: 0 }, at(0.8, [D(1, 'self1', P)])] },
+    renekton: { lock: 1.1, cast: [{ op: 'hpGain', n: 0 }, { op: 'grow', by: .17, max: 2 }, at(0.8, [D(1, 'self1', P)])] },
     samira: { lock: 0.9, passive: { captOnCrit: 7 }, cast: [shot([D(0, 'tgt', P)], { k: 10, gap: 0.07, spd: 14 })] },
     seraphine: { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })])] },
     'seraphine-rising-star': { lock: 2.5, cast: [{ op: 'fx', k: 'stream', d: 2.5 }, times(10, 0.25, [D(0, 'tgt', { mult: 0.1, fx: 0 })]), shot([D(1)], { sel: 'near3', k: 6, gap: 0.4, spread: true, spd: 8 })] },
@@ -3301,8 +3301,8 @@ window.TL = window.TL || {};
     });
     units.forEach(u => {
       if (u.monster) return; const row = u.side === 'P' ? u.r - 4 : 3 - u.r; // 0 = front row
-      buffs.forEach(b => { if (b.aug) return; if (b.special) {
-        if (b.special === 'madScience') { const huge = Math.random() < 0.5; u.augScienceSize = huge ? 'huge' : 'tiny'; addFx(u, huge ? b.huge : b.tiny); }
+      buffs.forEach(b => { if (b.aug) return; if (b.size) u.big = (u.big || 1) * b.size; if (b.special) {
+        if (b.special === 'madScience') { const huge = Math.random() < 0.5; u.augScienceSize = huge ? 'huge' : 'tiny'; u.big = (u.big || 1) * (huge ? 1.2 : .8); /* client: HugeScale .2, TinyScale -.2 */ addFx(u, huge ? b.huge : b.tiny); }
         else u.augSpecials = { ...(u.augSpecials || {}), [b.special]: { ...b } };
         return;
       } const c = b.cond || {}; let k = 1;
@@ -3358,8 +3358,8 @@ window.TL = window.TL || {};
     const P = playerBoard.map((u, k) => makeUnit(u, 'P', k, pT, CL)).filter(Boolean);
     const Eb = enemyBoard.map((u, k) => makeUnit(u, 'E', k, eT, CL)).filter(Boolean);
     [[P, pT], [Eb, eT]].forEach(([side, tf]) => { const hm = tf.find(t => t.id === 'hitmaker'); if (!hm) return; // Big Shots = Hitmakers with the most items
-      side.filter(u => u.traits.includes(hm.name)).sort((a, b) => b.items.length - a.items.length).slice(0, hm.special.bigShots).forEach(u => { u.adp += hm.special.ad; u.bigShot = true; });
-      side.filter(u => !u.bigShot && emb(u, 'hitmaker')).forEach(u => { u.adp += hm.special.ad; u.bigShot = true; }); }); // the Emblem: "Become an additional Big Shot"
+      side.filter(u => u.traits.includes(hm.name)).sort((a, b) => b.items.length - a.items.length).slice(0, hm.special.bigShots).forEach(u => { u.adp += hm.special.ad; u.bigShot = true; u.big = (u.big || 1) * 1.1; }); // TopHitMakerPercentScaleIncrease 1.1
+      side.filter(u => !u.bigShot && emb(u, 'hitmaker')).forEach(u => { u.adp += hm.special.ad; u.bigShot = true; u.big = (u.big || 1) * 1.1; }); }); // the Emblem: "Become an additional Big Shot"
     applyBuffs(P, playerBoard, opts.pBuffs, opts.pLevel, pT); applyBuffs(Eb, enemyBoard, opts.eBuffs, opts.eLevel, eT);
     teamExtras(P, pT, opts.pTr || {}); teamExtras(Eb, eT, opts.eTr || {});
     const all = [...P, ...Eb]; const frames = [], ev = []; const rec = opts.record !== false;
@@ -3458,7 +3458,7 @@ window.TL = window.TL || {};
       if (S === 'P' ? opts.pTdSide === 'B' : opts.eTdSide === 'B') U.forEach(u => { u.trueDmg = 0; });
       const td = T('true-damage'); if (td) mem(td.name).forEach(u => { u.tdMember = true; });
       if (X.classical) mem(X.classical.name).forEach(u => { u.classical = true; u.classicalMem = true; });
-      const hype = S === 'P' ? opts.pHype : opts.eHype; if (hype) { const k = U.filter(u => u.champ === 'kobuko').sort((a, b) => b.star - a.star)[0]; if (k) { k.maxHp += hype * 0.75; k.hp += hype * 0.75; } } // Kobuko passive
+      const hype = S === 'P' ? opts.pHype : opts.eHype; if (hype) { const k = U.filter(u => u.champ === 'kobuko').sort((a, b) => b.star - a.star)[0]; if (k) { k.maxHp += hype * 0.75; k.hp += hype * 0.75; k.hypeHp = hype * 0.75; } } // Kobuko passive
       const en = T('encore'); if (en) { const m = en.eff.match(/(\d+)%/); mem(en.name).forEach(u => { u.encore = m ? +m[1] : 25; }); }
       const tg = T('tango'); if (tg) { const tf = best(tg.name); const pr = tf && U.filter(a => a !== tf).sort((a, b) => dist(a, tf) - dist(b, tf))[0]; if (pr) { pr.tango = tf.dances = true; pr.asB += 15; setAs(pr); } }
       const go = T('goth'); if (go) { const z = best(go.name); if (z) z.goth = true; }
@@ -3556,7 +3556,7 @@ window.TL = window.TL || {};
     const otN = () => (t > OT ? Math.floor(t - OT + 1e-6) : 0), otCut = () => 1 - Math.min(0.7, 0.1 * otN());
     function addShield(u, v, dur, decay, kda) { v *= (1 + iv(u, 'crownguard', 0.2, 0.5)) * (u.healMult || 1) * otCut(); u.recv = (u.recv || 0) + v; if (hasIt(u, 'forbidden-idol')) { u.maxHp += v * 0.5; u.hp += v * 0.5; return; } u.shields.push({ v, v0: v, until: t + dur, decay: decay ? dur : 0 }); if (rec && v >= 1 && u.alive) fx('shield', u, { d: dur, ...(kda ? { kda: 1 } : {}) }); }
     function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t && !hasIt(u, 'mittens') ? 0.67 : 1) * (1 + iv(u, 'crownguard', 0.2, 0.5)) * (u.healMult || 1) * otCut(); const got = Math.min(v, u.maxHp - u.hp); if (v > got) augs(u.side, 'over', u, v - got); u.recv = (u.recv || 0) + got; if (rec && got >= 10) ev.push(['h', u.id, Math.round(got)]); u.hp = Math.min(u.maxHp, u.hp + v); }
-    function gainMana(u, v) { if (!u.maxMana || u.manaLock > 1e-6 || u.castLock > 1e-6) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
+    function gainMana(u, v) { if (!u.maxMana || u.violin /* Jhin: rounds left, not mana */ || u.manaLock > 1e-6 || u.castLock > 1e-6) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
     function kill(u, src) {
       if (u.revive && !u.flags.revived) { u.flags.revived = true; u.hp = u.maxHp; u.asB += u.revive.asPct; setAs(u); u.drain = u.revive.drainPct; fx('revive', u, {}); return; } // Olaf: heal to full, +100% AS, lose 22% max Health each second
       if (u.hurtBy) u.hurtBy.forEach(v => { v.takedowns = (v.takedowns || 0) + 1; });
@@ -3918,7 +3918,7 @@ window.TL = window.TL || {};
           case 'star3': exec(u, u.star >= 3 ? o.a : o.b, T); break;
           case 'lock': u.castExtra = Math.max(u.castExtra || 0, o.dur); break; // this cast takes longer
           case 'spend': u.dry = true; u.maxMana = u.mana = 0; break; // no Mana for the rest of the fight
-          case 'grow': fx('grow', u, { k: o.k }); break;
+          case 'grow': u.grew = o.by ? Math.min(o.max, (u.grew || 1) + o.by) : o.k; fx('grow', u, { k: u.grew }); break;
           case 'setEveryN': u.everyN = { k: o.k, ops: o.ops, keep: true }; break;
           case 'tickUp': u.tickMult = 1 + o.pct / 100; break;
           case 'capt': pick(u, T, o.sel).forEach(v => { if (o.lessHp && v.maxHp >= u.maxHp) return; captivate(u, v, o.starDur && v.star < u.star ? o.starDur : o.dur); }); break;
@@ -3950,7 +3950,7 @@ window.TL = window.TL || {};
       if (p.onhitDot) u.onhitDot = p.onhitDot;
       if (p.pumped) u.pump = { ...p.pumped }; // checked every second: he can also reach 3000 Health in the fight
       if (p.hpMult) { const g = Math.max(0, u.maxHp - u.hpBase) * p.hpMult / 100; u.maxHp += g; u.hp += g; u.hpGainMult = 1 + p.hpMult / 100; }
-      if (p.dashNew) u.dashNew = true; if (p.beats) u.beats = 0; if (p.violins) u.violin = { seq: 0, k: 0 };
+      if (p.dashNew) u.dashNew = true; if (p.beats) u.beats = 0; if (p.violins) { if (u.star >= 3) { u.baseAs = Math.max(u.baseAs, 1.04); u.as = Math.max(u.as, u.baseAs); } /* client: BaseAttackSpeed .84/.84/1.04 */ u.violin = { seq: 0, k: 0 }; u.maxMana = u.mana = 4; }
       if (p.captOnCrit) u.captOnCrit = p.captOnCrit;
       if (p.captOnHit) u.captOnHit = p.captOnHit;
       if (p.captEvery) u.captEvery = p.captEvery;
@@ -4074,11 +4074,11 @@ window.TL = window.TL || {};
       if (hasIt(u, 'silvermere-dawn') && tg.alive && !unstoppable(tg)) { tg.stun = Math.max(tg.stun, 0.8 * otCut()); if (rec) ev.push(['s', tg.id]); zap(u, tg); }
       if (hasIt(u, 'gamblers-blade') && !u.clone && Math.random() < 0.06) coin(u, 1, 'gamblers-blade');
       titanStack(u);
-      if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? 1 : 0, ...(u.champ === 'draven' ? [flight(u, dist(u, tg))] : [])]);
+      if (rec) ev.push(['a', u.id, tg.id, more || (u.onhits || []).some(o => o.until > t && (o.by || u) === u) || u.violin && u.violin.k % 4 === 0 ? (u.violin?.all ? 3 : 1) : u.violin?.all ? 2 : 0, ...(u.champ === 'draven' ? [flight(u, dist(u, tg))] : [])]);
     }
     function violins(u, tg) { // Jhin: one more violin plays with every attack, the 4th attack is empowered and sends them away; from the 4th sequence on all of them stay
-      const V = u.violin, all4 = V.seq >= 3; V.k++; const last = V.k % 4 === 0, n = all4 ? 3 : last ? 3 : V.k % 4, L = all4 ? inLine(u, tg, 14, LINE_W, aimAt(u, tg)) : [tg]; if (!L.includes(tg)) L.unshift(tg);
-      if (last) { exec(u, [{ op: 'dmg', n: 1, sel: 'tgt', t: 'p' }], tg); V.seq++; if (V.seq === 3) { u.range = 12; fx('haste', u, { d: 2 }); } } else hit(u, tg, u.ad, 'physical', false);
+      const V = u.violin, asc = u.star >= 3 ? 1 : 3 /* client: Num4thShotsToAscend 3/3/1 */, all4 = V.seq >= asc; V.k++; u.mana = 4 - V.k % 4; /* the bar shows the rounds left: 4 of 4 at the start (client data; 3/4 in BV1PYSEzTEHd) */ const last = V.k % 4 === 0, n = all4 ? 3 : last ? 3 : V.k % 4, L = all4 ? inLine(u, tg, 14, LINE_W, aimAt(u, tg)) : [tg]; if (!L.includes(tg)) L.unshift(tg); V.all = all4;
+      if (last) { exec(u, [{ op: 'dmg', n: 1, sel: 'tgt', t: 'p' }], tg); V.seq++; if (V.seq === asc) { u.range = 12; fx('haste', u, { d: 2 }); } } else hit(u, tg, u.ad, 'physical', false);
       fx('violins', u, { to: tg.id, n, ...(last ? { n4: 1 } : {}), ...(all4 ? { all: 1 } : {}) });
       L.forEach((v, i) => { const k = Math.pow(0.4, i); if (i && v.alive) hit(u, v, (last ? NV(u, 1) : u.ad) * k, 'physical', false, true); for (let j = 0; j < n; j++) if (v.alive) hit(u, v, NV(u, 0) * k, 'physical', false, true); });
     }
@@ -4298,7 +4298,7 @@ window.TL = window.TL || {};
         }
         if (dist(u, u.target) <= u.range) {
           u.met = u.target; u.chase = 0; if (u.moveCd > 0) { u.moveCd -= DT; if (u.walked) continue; } u.walked = false; // it arrives before it strikes
-          if (u.maxMana && u.mana >= u.maxMana && !(t - u.struck < AFTER - 1e-6)) { cast(u); continue; }
+          if (u.maxMana && !u.violin && u.mana >= u.maxMana && !(t - u.struck < AFTER - 1e-6)) { cast(u); continue; }
           if (u.noAttack) continue;
           u.atkCd -= DT;
           if (u.atkCd <= 0) { u.atkCd += 1 / Math.max(0.2, Math.min(5, u.as * (1 + 0.1 * otN()))); attack(u); u.struck = t; }
@@ -4321,7 +4321,7 @@ window.TL = window.TL || {};
     all.forEach(u => { if (u.alive && u.champ && !u.clone && winner === u.side && hasIt(u, 'tacticians-crown') && Math.random() < .1) coin(u, 1, 'tacticians-crown'); });
     ['P', 'E'].forEach(S => augs(S, 'end', winner === S));
     if (rec) snap(t);
-    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).flatMap(s => [SIDE[s].spotAt, ...(SIDE[s].spots2 || [])].map(h => ({ side: s, ...h }))), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.hats || u.hatsLost ? { hats: [u.hats || 0, !!u.hatsLost] } : {}), ...(u.gained ? { gain: u.gained } : {}), ...(u.face ? { face: u.face } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.alone ? { alone: 1 } : {}), ...(u.tango || u.dances ? { tango: 1 } : {}), ...(u.fx?.hand ? { cards: u.fx.hand, drawn: u.fx.drawn } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
+    return { insts: ['P', 'E'].flatMap(s => (SIDE[s].inst || []).map((h, i) => ({ side: s, i, r: h.r, c: h.c }))), spots: ['P', 'E'].filter(s => SIDE[s].spotAt).flatMap(s => [SIDE[s].spotAt, ...(SIDE[s].spots2 || [])].map(h => ({ side: s, ...h }))), biases: all.filter(u => u.bias).map(u => u.id), link: ['P', 'E'].map(s => SIDE[s].link).filter(Boolean).map(l => [l.mel.id, l.rell.id]), winner, time: +t.toFixed(1), survivors: { P: winner === 'P' ? pa.length : 0, E: winner === 'E' ? ea.length : 0 }, units: all.map(u => ({ id: u.id, champ: u.champ, name: u.name, side: u.side, star: u.star, startPos: u.startPos, itsMeKills: u.itsMeKills || 0, maxHp: Math.round(u.maxHp), maxMana: u.maxMana, ...(u.big ? { big: u.big } : {}), ...(u.augScienceSize ? { sci: u.augScienceSize } : {}), ...(u.hypeHp ? { hypeHp: u.hypeHp } : {}), items: u.items, dealt: Math.round(u.dealt), taken: Math.round(u.taken), kills: u.kills || 0, casts: u.st?.casts || 0, takedowns: u.takedowns || 0, ...(u.hats || u.hatsLost ? { hats: [u.hats || 0, !!u.hatsLost] } : {}), ...(u.gained ? { gain: u.gained } : {}), ...(u.face ? { face: u.face } : {}), ...(u.meeps ? { meeps: u.meeps } : {}), ...(u.alone ? { alone: 1 } : {}), ...(u.tango || u.dances ? { tango: 1 } : {}), ...(u.fx?.hand ? { cards: u.fx.hand, drawn: u.fx.drawn } : {}), alive: u.alive, cost: u.cost, monster: !!u.monster, summon: !!u.summon, clone: !!u.clone, armor: Math.round(u.armor0), mr: Math.round(u.mr0), ad: +(+u.ad || 0).toFixed(2), baseAd: +(+u.baseAd || 0).toFixed(2), ap: +(+u.ap || 0).toFixed(2), as: +(+u.as || 0).toFixed(3), baseAs: +(+u.baseAs || 0).toFixed(3), crit: +(+u.crit || 0).toFixed(2), role: u.role })), frames, stats };
   }
 
 
@@ -7488,9 +7488,11 @@ syncScroll();
     const s = S(), n = Math.min(most, gold), dir = Math.atan2(2150 - from[1], 2000 - from[0]) + (Math.random() - .5) * (fight ? 3.6 : 1), off = fight ? 420 + Math.random() * 380 : n > 1 ? 330 : 190, mid = [from[0] + Math.cos(dir) * off, from[1] + Math.sin(dir) * off], far = n > 1 ? 70 + n * 8 : 0; if (most > 10) mid.splice(0, 2, 1950, 1900);
     for (let i = 0; i < n; i++) { const a = most > 10 ? i * 2.4 : i / n * 2 * Math.PI + dir, r = most > 10 ? 90 + 520 * Math.sqrt(i / n) : far * (i % 2 ? 1 : .55), o = { id: TL.uid('o'), k: 'coin', ...(s.phase === 'combat' ? { f: rid() } : {}) /* seen on the other's field, too */, g: Math.floor(gold / n) + (i < gold % n ? 1 : 0), at: [TL.clamp(mid[0] + Math.cos(a) * r, 1220, 2780), TL.clamp(mid[1] + Math.sin(a) * r, 1260, 2760)].map(Math.round) }; s.orbs.push(o); TL.ingame.orbDrop(o, from, fight && 1100); }
   }
+  // Money Hungry: "picking up gold makes your Tactician larger" (client: ScalePerGoldFast .015 up to MaxScaleAddendFast .75, then ScalePerGoldSlow .01 up to MaxScaleAddendSlow 2)
+  const hungry = () => S().augments.some(a => /^money-hungry/.test(a.id)), tacSize = () => { const g = hungry() && S().eaten || 0; return 1 + Math.min(.75, g * .015) + Math.min(1.25, Math.max(0, g - 50) * .01); };
   function openOrb(id) { // the tactician has reached it → true when it is gone
     const s = S(), o = (s.orbs || []).find(x => x.id === id); if (!o || s.phase === 'over') return false; const got = [], show = [];
-    if (o.k === 'coin') { s.gold += o.g; s.orbs.splice(s.orbs.indexOf(o), 1); TL.save(); setTimeout(render); return [['gold', o.g]]; }
+    if (o.k === 'coin') { s.gold += o.g; if (hungry()) s.eaten = (s.eaten || 0) + o.g; s.orbs.splice(s.orbs.indexOf(o), 1); TL.save(); setTimeout(render); return [['gold', o.g]]; }
     o.in ||= TL.orbs.inside(o.k, o.stage); const left = [];
     o.in.forEach(([kind, a, n = 1]) => {
       if (kind === 'gold') { got.push(a + 'G'); layCoins(a, o.at); }
@@ -8533,8 +8535,8 @@ syncScroll();
   }
   function lookFrame(f) { if (!looked?.id) return; const v = liveStat(f, looked.id); if (!v || v.hp <= 0) return show(null); TL.hud.updateCard(TL.$('#sSel .uc'), v); }
   // Stats of a team before the fight: what its items and traits give it from the start
-  function teamStat(board, uid, opts) { const i = board.findIndex(u => u.id === uid); if (i < 0) return null; try { const r = TL.battle.run(battleBoard(board), [], opts), u = r.units[i], f = r.frames[0]; return u && { hp: f.u[i][3], mana: f.u[i][5], maxMana: u.maxMana, ...TL.battle.stat(f.s[i]) }; } catch (e) { return null; } }
-  const grownBy = u => { const s = S(), o = { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }, k = u.id + JSON.stringify([s.board, o]); if ((grownBy.m ||= {})[u.id]?.k !== k) grownBy.m[u.id] = { k, v: TL.battle3d.growth(u.champ, u.star, teamStat(s.board, u.id, o)?.maxHp || 0) }; return grownBy.m[u.id].v; }; // only counted again when the team changes
+  function teamStat(board, uid, opts) { const i = board.findIndex(u => u.id === uid); if (i < 0) return null; try { const r = TL.battle.run(battleBoard(board), [], opts), u = r.units[i], f = r.frames[0]; return u && { big: (u.big || 1) / ({ huge: 1.2, tiny: .8 }[u.sci] || 1) /* Mad Science draws lots when the fight begins */, hypeHp: u.hypeHp, hp: f.u[i][3], mana: f.u[i][5], maxMana: u.maxMana, ...TL.battle.stat(f.s[i]) }; } catch (e) { return null; } }
+  const grownBy = (u, bot, team) => { const s = S(), o = bot ? { stage: s.stage, pLevel: bot.level, pBuffs: augBuffs(bot.augs), pHype: bot.hype } : { pBuffs: augBuffs(s.augments), pLevel: s.level, ...myBattleOpts() }, board = team || s.board, k = u.id + JSON.stringify([board, o]); if ((grownBy.m ||= {})[u.id]?.k !== k) grownBy.m[u.id] = { k, v: (st => TL.battle3d.growth(u.champ, st))(teamStat(board, u.id, o)) }; return grownBy.m[u.id].v; }; // only counted again when the team changes
   let startTrip = false; // a fight has just been set up: the tacticians are still to travel
   let wasStage = false; // the player has just been there: they come back through a portal
   const stagePhase = () => ['encounter', 'carousel'].includes(S().phase);
@@ -8630,10 +8632,10 @@ syncScroll();
     const busy = s.phase === 'over'; // in combat the board is locked by moveUnit/equip/sell (bench and shop stay usable)
     const boardEl = TL.$('#sBoard'), benchEl = TL.$('#sBench'), units3d = [], out = s.phase === 'over' && s.hp <= 0; // out: nobody is left on the player's own field
     const live = s.phase === 'combat' && !!liveRes, stage = onStage(), homeStage = TL.ingame.home(TL.$('.ig-home'), live && scoutTarget == null || stage || !!seenFight, lookOf(scoutTarget == null ? null : seenFight ? s.bots[byKey(seenFight.w.home)] : s.bots[scoutTarget])), view = homeStage.view;
-    const viewBot = scoutTarget == null ? null : s.bots[scoutTarget];
+    const viewBot = scoutTarget == null ? null : s.bots[scoutTarget]; let grownTeam = null;
     if (viewBot) {
       const enemyBoard = viewBot.alive ? botBoard(viewBot) : (viewBot.board || []).map(u => ({ ...u, items: (u.items || []).slice() })), L = viewBot.alive && viewBot.live;
-      const shown = enemyBoard.map((u, k) => ({ id: 'sc' + scoutTarget + '_' + k, ...u }));
+      const shown = grownTeam = enemyBoard.map((u, k) => ({ id: 'sc' + scoutTarget + '_' + k, ...u }));
       if (seenFight) TL.morph(boardEl, ''); else units3d.push(...TL.ingame.board(boardEl, shown, view, { flip: true, readOnly: true, objects: L ? L.objs : [], onInspect: uid => { const unit = shown.find(x => x.id === uid); if (unit) show({ k: 's' + uid, see: seeKey(), u: unit, live: teamStat(shown, uid, { stage: s.stage, pLevel: viewBot.level, pBuffs: augBuffs(viewBot.augs) }) }); } }));
       const enemyBench = L ? nine(L.bench) : [...scoutBench(viewBot, enemyBoard).slice(0, 9), ...Array(9).fill(null)].slice(0, 9);
       units3d.push(...TL.ingame.bench(benchEl, enemyBench, view, { flip: true, readOnly: true, anvils: L ? L.anvils.map(a => ({ ...a, name: ANVIL[a.kind] })) : [] })); benchEl.onclick = e => { const i = e.target.closest('.slot.occ')?.dataset.slot, u = i && enemyBench[i]; if (u) show({ k: 'sb' + i, see: seeKey(), u: { items: [], ...u } }); };
@@ -8654,7 +8656,7 @@ syncScroll();
       if (op) { const f = feed(bot.seat, here); if (f) follow.op = f; }
       if (seenFight && seenFight.w.foe != null) { const i = byKey(seenFight.w.foe), b = s.bots[i]; if (b) { const key = 'v' + seenFight.w.foe, f = feed(b.seat, here); others.push({ ...card(b, b.hp, i + 1), key, at: [1165, 1600] }); if (f) follow[key] = f; } }
       if (here) s.bots.forEach((b, i) => { const key = 'v' + b.seat, f = b !== bot && b.alive && !others.some(o => o.key === key) && feed(b.seat, here); if (f) { others.push({ ...card(b, b.hp, i + 1), key }); follow[key] = f; } }); // visitors
-      units3d.push(...TL.ingame.tacticians(fight || homeStage.d3, fight ? fight.view : view, fight ? TL.$((own ? '#sArena' : '#wArena') + ' .ar-field') : homeStage.field, !out && s.hp > 0 && card({ tac: TL.tactician.mine(), name: TL.myName(), level: s.level }, s.hp, 0), op, others, follow));
+      units3d.push(...TL.ingame.tacticians(fight || homeStage.d3, fight ? fight.view : view, fight ? TL.$((own ? '#sArena' : '#wArena') + ' .ar-field') : homeStage.field, !out && s.hp > 0 && { ...card({ tac: TL.tactician.mine(), name: TL.myName(), level: s.level }, s.hp, 0), grow: tacSize() }, op, others, follow));
     }
     if (startTrip && live && !viewBot && livePlayer) { const pb = s.pendingBattle; startTrip = false; if (pb?.go - Date.now() > 4000) pb.kind === 'pve' ? null : TL.ingame.travel(!!pb.away); }
     if (wasStage && !stagePhase() && !viewBot && !live && ['planning', 'augment'].includes(s.phase)) TL.ingame.arrive(); wasStage = stagePhase() && !!stage;
@@ -8664,7 +8666,7 @@ syncScroll();
     if (seenFight) TL.ingame.fighters(seenFight.player.nodes, seenFight.res.units, () => null, lookFight);
     if (live && !viewBot) (liveRes.insts || []).forEach(h => units3d.push({ id: 'inst' + h.side + h.i, monster: true, name: INST[h.i] || INST[0], star: 1, side: h.side, at: view.centre(h.r, h.c) }));
     { const io = !viewBot && !stage && TRS(s.board).find(x => x.name === 'Ionic Spark' && x.active >= 0), v = live && livePlayer ? livePlayer.view : view; if (io) TL.traitFx.fans(v, 5 + 2 * io.active).forEach((f, i) => units3d.push({ id: 'fan' + i, monster: true, name: '열혈 팬', star: 1, side: i % 2 ? 'P' : 'E', at: f.at, node: f.node })); }
-    if (!viewBot) units3d.forEach(u => { if (TL.battle3d.grows(u.champ) && s.board.some(b => b.id === u.id)) u.grow = grownBy(u); });
+    if (!live && !seenFight) { const team = viewBot ? grownTeam : s.board, all = augBuffs(viewBot ? viewBot.augs : s.augments).some(b => b.size || b.special === 'bigShot'), shots = team && TRS(team).some(x => x.name === 'Hitmaker' && x.active >= 0); if (team) units3d.forEach(u => { if ((all || TL.battle3d.grows(u.champ) || shots) && team.some(b => b.id === u.id)) u.grow = grownBy(u, viewBot, team); }); }
     if (viewBot || stage) starFx = [];
     starFx.forEach(x => { if (x.at) return; const free = s.bench.map((u, i) => u ? -1 : i).filter(i => i >= 0), v = live && livePlayer ? livePlayer.view : view; const left = free.filter(i => !x.gone.some(g => stood[g.id] && Math.abs(stood[g.id][0] - v.bench(i)[0]) + Math.abs(stood[g.id][1] - v.bench(i)[1]) < 9)); x.at = x.gone.map(g => stood[g.id] || v.bench(left.shift() ?? free[0] ?? 0)); /* one just bought goes to the first place that was free */ passing.push(...x.gone.map((g, i) => ({ ...g, at: x.at[i], until: performance.now() + 470 }))); setTimeout(() => { if (TL.current === 'sim') render(); }, 490); });
     { // the Beast: the player's own on whatever field they fight, another player's at the far side
@@ -10383,8 +10385,13 @@ window.TL.FIREBASE = {
     cafe: { name: '토끼 사탕 비스트로', en: 'Le Bunny Bonbon Bistro', riot: 125 }, court: { name: '천상의 궁정', en: "Heaven's Celestial Court", riot: 119 }, classroom: { name: 'Everything Goes On', en: 'Everything Goes On', riot: 78 },
   };
   Object.assign(ARENAS.default, { name: '기본 결투장', en: 'Default Arena', riot: 1 });
-  const THEIRS = { cafe: [[1339.2, 234.9], [1352.3, 288.8], [1364, 345.5], [1377.3, 403], [1392.4, 467.7]], court: [[1332.2, 288.9], [1341.3, 340.8], [1358, 390.5], [1370.3, 442], [1380.4, 492.7]], classroom: [[1330.2, 219.9], [1341.3, 268.8], [1353, 320.5], [1365.3, 375], [1378.4, 432.7]] }; // on the plates, the ripples and the chairs of each
-  ['cafe', 'court', 'classroom'].forEach(id => Object.assign(ARENAS[id], { flat: `assets/arenas/${id}.webp`, night: `assets/arenas/${id}-night.webp`, portal: ARENAS.default.portal, props: ARENAS.default.props, gold: { sheet: `assets/arenas/${id}-gold.webp`, w: 96, h: 96, mine: [[373.8, 512.4], [389.4, 450.3], [404.2, 391.6], [418.2, 336.2], [431.4, 283.7]], theirs: THEIRS[id] } }));
+  /* The gold of the three: the client's own models (tft_goldmine skins 66/67, 60/61, 35/36) with their idle effects, drawn from the game's camera; [own side, the opponent's] */
+  const PILES = {
+    cafe: [[[366, 490.5], [381.5, 424.5], [396, 363.5], [410, 304], [423.5, 249.5]], [[1351, 210], [1362.5, 263], [1374, 318.5], [1387.5, 379], [1401.5, 444.5]]],
+    court: [[[365, 463.5], [380.5, 405.5], [395, 349.5], [409, 297], [422.5, 247.5]], [[1318, 231], [1329.5, 280], [1341, 331.5], [1353.5, 386], [1366.5, 443.5]]],
+    classroom: [[[356, 468.5], [371.5, 403.5], [386, 341.5], [400, 283], [413.5, 227.5]], [[1322, 160], [1333.5, 211], [1345, 264.5], [1357.5, 321], [1370.5, 380.5]]],
+  };
+  Object.keys(PILES).forEach(id => Object.assign(ARENAS[id], { flat: `assets/arenas/${id}.webp`, night: `assets/arenas/${id}-night.webp`, portal: ARENAS.default.portal, props: ARENAS.default.props, gold: { sheet: `assets/arenas/${id}-gold.webp`, w: 120, h: 120, mine: PILES[id][0], theirs: PILES[id][1] } }));
   /* A field's look: the arena's id, with ":n" once its owner has reached level 7 */
   const LOOK = look => { const [id, n] = String(look || 'default').split(':'), A = ARENAS[id] || ARENAS.default; return { A, id: ARENAS[id] ? id : 'default', src: A.flat && (n ? A.night : A.flat) }; };
   const mine = () => (ARENAS[TL.state?.settings?.arena] ? TL.state.settings.arena : 'default'); // the player's own arena
@@ -10671,11 +10678,13 @@ window.TL.FIREBASE = {
     const cd = (kind === 'champions' || id === 'meep' || id.startsWith('anvil-')) && TL.cdragonModel(id);
     return cd ? { key: 'cd:' + id, scale: u.monster ? 1 : scaleOf(id), height: u.monster ? TALL[id] : 0, load: async () => ({ url: cd }) } : null;
   }
-  // Champions whose own kit gives them maximum Health grow with it (the ability texts: Kobuko, Renekton "grow larger", Swain's and Shyvana's forms …).
-  // How much is not published: the 0.35th power of the gain, at most 1.4 times
+  // Who grows, and by how much. From the client's data: Kobuko .0004 for every point of Health his Hyperpop hype has given him, without end (PermanentScalePerHP), Dr. Mundo 1.15 while
+  // pumped up, Baron .9 on the bench, a Big Shot 1.1 (battle.js). Not published: Renekton, measured in a 3-star duel at 1.16 after one cast and 1.36 after two; about 2.1 and no more after many
+  // (BV12CkszMEhv) -> .17 a cast, at most 2 (abilities.js). Nobody else's text or data says that they grow.
+  // The augments that say so make everybody bigger or smaller (big: worked out in battle.js)
   const FORMS = { nidalee: 'nidalee-cougar', elise: 'elise-spider', shyvana: 'shyvana-dragon', kayn: 'kayn-assassin', 'dr-mundo': 'dr-mundo-pumped', swain: 'swain-demon' }; // what they turn into in a fight
-  const GROWS = new Set(['kobuko', 'renekton', 'swain', 'tibbers', 'shyvana', 'thresh', 'dr-mundo']);
-  const growth = (champ, star, maxHp) => { const b = GROWS.has(champ) && TL.data.champ(champ)?.stats?.hp, base = (Array.isArray(b) ? b[0] : b) * Math.pow(1.8, (star || 1) - 1); return b && maxHp > base ? Math.min(1.4, Math.pow(maxHp / base, 0.35)) : 1; };
+  const GROWS = new Set(['kobuko', 'dr-mundo']);
+  const growth = (champ, u) => (u?.big || 1) * (champ === 'kobuko' ? 1 + .0004 * (u?.hypeHp || 0) : champ === 'dr-mundo' && u?.pumped ? 1.15 : 1);
   const enabled = () => TL.state.settings.battle3d !== false;
   let fresh = true; // switching the models off holds until the app is opened again
 
@@ -10689,8 +10698,8 @@ window.TL.FIREBASE = {
     },
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
-      let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [];
-      const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: growth(u.champ, u.star, u.maxHp), line: u.alone ? 0x7a1cff : null /* Amumu, Emo: a violet line round him as long as he fights alone (Riot's video nnTuD221moQ) */, form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
+      let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = []; const sized = {}; // how big everybody is by now
+      const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: sized[u.id] = growth(u.champ, u), line: u.alone ? 0x7a1cff : null /* Amumu, Emo: a violet line round him as long as he fights alone (Riot's video nnTuD221moQ) */, form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
       const fin = res?.frames?.slice(0, 4).flatMap(f => f.e || []).find(e => e[0] === 'v' && e[1] === 'finale'); if (fin) units.forEach(u => { if ([fin[2], fin[3].w, fin[3].l, fin[3].j].includes(u.id)) u.rare = true; }); // the finale's own clips
       const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
       const off = n => n && n.classList.remove('is3d');
@@ -10729,20 +10738,20 @@ window.TL.FIREBASE = {
         } catch (e) { stage = null; clear(); } // no WebGL or no viewer script → portraits
         finally { if (t === token) opening = false; }
       }
-      const sized = {}, wild = {};
+      const wild = {};
       const close = () => { token++; opening = false; stage?.stop(); stage = null; clear(); };
       if (button) {
         button.hidden = !units.length; const mark = () => { button.classList.toggle('primary', enabled()); button.setAttribute('aria-pressed', enabled()); }; mark();
         button.onclick = () => { TL.state.settings.battle3d = !enabled(); TL.save(); mark(); enabled() ? open() : close(); };
       }
       if (units.length && enabled()) open();
-      const forming = f => f.e?.forEach(e => { if (e[0] !== 'v') return; if (e[1] === 'form') forms.set(e[2], e[3].k); else if (e[1] === 'grow') { sized[e[2]] = e[3].k; stage?.size(e[2], e[3].k); } });
+      const forming = f => f.e?.forEach(e => { if (e[0] !== 'v') return; if (e[1] === 'form') { forms.set(e[2], e[3].k); const u = byId[e[2]]; if (u?.champ === 'dr-mundo') { u.pumped = !!e[3].k; stage?.size(u.id, sized[u.id] = growth(u.champ, u)); } } else if (e[1] === 'grow') stage?.size(e[2], (sized[e[2]] = e[3].k * (byId[e[2]]?.big || 1)) * (wild[e[2]] ? 1.5 : 1)); });
       return {
-        note(f) { last = f; forming(f); f.s?.forEach(([id, hp]) => { const u = byId[id]; if (u && GROWS.has(u.champ)) sized[id] = growth(u.champ, u.star, hp); }); }, // goes on without being drawn
+        note(f) { last = f; forming(f); }, // goes on without being drawn
         rest(on) { if (on) close(); else if (units.length && enabled() && !stage && !opening) open(); },
         frame(f, sp, soon) { // soon: [[a frame to come, seconds until then]]. Its attacks begin now, so that blow and damage fall together
           last = f; speed = sp; forming(f); const next = (soon || []).flatMap(([g, lead]) => { const seen = new Set(); return (g?.e || []).filter(e => e[0] === 'a' && !seen.has(e[1]) && seen.add(e[1])).map(e => ['b', e[1], e[2], e[3], lead]); });
-          stage?.frame(conv(f), [...shades(f.e), ...next], sp, f.t); f.s?.forEach(([id, hp]) => { const u = GROWS.size && byId[id]; if (u && GROWS.has(u.champ)) { sized[id] = growth(u.champ, u.star, hp); stage?.size(id, sized[id] * (wild[id] ? 1.5 : 1)); } });
+          stage?.frame(conv(f), [...shades(f.e), ...next], sp, f.t);
           // Lulu's Wild Growth: the ally stands half as big again until it runs out (duel BV1vgUYzsEg1 362.6-366)
           f.e?.forEach(e => { if (e[0] === 'v' && e[1] === 'heal' && e[3]?.on && byId[e[2]]?.champ === 'lulu') { const id = e[3].on; wild[id] = f.t + (e[3].d || 5); stage?.size(id, (sized[id] || 1) * 1.5); } });
           for (const id in wild) if (f.t >= wild[id]) { delete wild[id]; stage?.size(id, sized[id] || 1); } },
@@ -12355,25 +12364,31 @@ window.TFT_ABILITY_ICONS = {"ahri":"dd:spell/AhriE.png",
         if (t < .55) { const v = clamp(t / .15) * clamp((.55 - t) * 4); add(low, () => { if (fl) lay(fl, ...p, 1.5, v); spot(low, c, '#fff2a8', S * 1.1 * ease(clamp(t / .3)), v); }); for (let i = 0; i < 16; i++) { const g = i * 2.4 + e.s, d = .3 + 1.9 * ease(t / .55) * (.6 + i % 5 / 10), o = G(p[0] + Math.cos(g) * d, p[1] + Math.sin(g) * d, .1 + .5 * (i % 3) / 2); spot(top, o, i % 2 ? '#8fd4ff' : '#fff6c8', S * .07, v); } } } } },
 
       // the violins hang round Jhin, one more with every shot; each fires a golden bolt along with him, the fourth shot is a burst of brush strokes
-      // Jhin (Bilibili BV1TYUUzREKJ 8.4-11.1, BV1HvUkzFEBX 4.5-5.7): orange cellos lie round him, their necks pointed at the target like barrels. A shot is a soft puff of orange fire, then a small yellow star
-      // at the tip while the neck jumps back, and a long royal blue streak with a pale yellow point. His own fourth shot: a yellow cone, golden notes along its way, and magenta and violet smoke that stays
-      jhin: { violins: { d: () => 90, start: (e, list) => list.filter(o => o.kind === 'violins' && o.u === e.u && o !== e).forEach(o => { e.was = o.n4 && !o.all ? 0 : o.n; list.splice(list.indexOf(o), 1); }), f: (e, q, t) => {
-          if (at[e.u]?.dead) return true; const c = xyOf(e.u), im = P('jCello'), b = e.hold ||= xyOf(e.to).slice(0, 2), Lg = Math.hypot(b[0] - c[0], b[1] - c[1]) || 1, ux = (b[0] - c[0]) / Lg, uy = (b[1] - c[1]) / Lg, gone = e.n4 && !e.all, out = gone ? clamp((.75 - t) * 5) : 1;
+      // Jhin (duel BV1vgUYzsEg1 1135-1138, Bilibili BV1TYUUzREKJ 8.4-11.1, BV1urCczjEqA 98-102 and 158-162): orange cellos lie on the ground round him, one on his left, one behind and one on his right, as long as he is
+      // tall, their necks a little raised and pointed at the target like barrels. Each comes tumbling in with the shot it belongs to and fires a sixth of a second after him: a soft puff of orange fire, then a small yellow
+      // star at the tip while the neck jumps up, and a royal blue streak with a pale point. With the fourth shot the cellos play first, then he himself: a yellow cone, golden notes along its way.
+      // From the moment they stay for good a violet and magenta mist lies round his feet
+      jhin: { violins: { d: () => 90, start: (e, list) => list.filter(o => o.kind === 'violins' && o.u === e.u && o !== e).forEach(o => { e.was = o.n4 && !o.all ? 0 : o.n; e.mist = o.all || o.n4 && e.all; list.splice(list.indexOf(o), 1); }), f: (e, q, t0) => {
+          if (at[e.u]?.dead) return true; const wait = e.n4 ? 0 : .16, t = t0 - wait, c = xyOf(e.u), im = P('jCello'), b = e.hold ||= xyOf(e.to).slice(0, 2), Lg = Math.hypot(b[0] - c[0], b[1] - c[1]) || 1, ux = (b[0] - c[0]) / Lg, uy = (b[1] - c[1]) / Lg, gone = e.n4 && !e.all, out = gone ? clamp((.95 - t0) * 5) : 1;
           const fire = P('jFire', '#ffb21e'), star = P('hit', '#ffe21a'), hd = P('jHead', '#fff2a0'), sm = P('akSmoke', '#d23ab4'), sv = P('akSmoke', '#5a35d8');
-          const gun = (m, tip, z, big, col) => { const fly = .24 * Math.max(.6, Lg / 4), S = G(...c, .4).scale * dx, w = Math.atan2(z.y - tip.y, z.x - tip.x); add(top, () => { if (t < .16) { const k = clamp((.16 - t) * 12); spot(top, tip, '#ff9a1a', S * .42 * big, k); if (fire) [0, 1, 2].forEach(i => cell(top, fire, 2, 2, (i + m) % 4, { x: tip.x + Math.cos(w) * S * .12 * i, y: tip.y + Math.sin(w) * S * .12 * i }, S * .55 * big, k * .9, w + Math.PI / 2 + (i - 1) * .5)); }
+          const gun = (m, tip, z, big, t, gold) => { if (t < 0) return; const fly = .24 * Math.max(.6, Lg / 4), S = G(...c, .4).scale * dx, w = Math.atan2(z.y - tip.y, z.x - tip.x); add(top, () => { if (t < .16) { const k = clamp((.16 - t) * 12); spot(top, tip, '#ff9a1a', S * .42 * big, k); if (fire) [0, 1, 2].forEach(i => cell(top, fire, 2, 2, (i + m) % 4, { x: tip.x + Math.cos(w) * S * .12 * i, y: tip.y + Math.sin(w) * S * .12 * i }, S * .55 * big, k * .9, w + Math.PI / 2 + (i - 1) * .5)); }
               if (star && t > .07 && t < .24) put(top, star, tip, S * .5 * big, clamp((.24 - t) * 10), m * 1.3); });
-            const lt = (x, y, s) => ({ x: x.x + (y.x - x.x) * s, y: x.y + (y.y - x.y) * s }), h = t / fly, tl = Math.max(0, (t - .22) / fly); if (tl < 1) { const p = lt(tip, z, Math.min(1, h)), y = lt(tip, z, tl); drag(tail(T.soft, '#0f2fb0', '#2f6dff'), y, p, S * .36 * big, .95); drag(tail(T.soft, '#2f6dff', '#9fd0ff'), lt(y, p, .3), p, S * .16 * big, .9); if (hd && h < 1) add(top, () => put(top, hd, p, S * .4 * big, 1, w + Math.PI / 2)); } };
-          const aim = G(...b, .55), spots = [[-.75, .1], [.72, .05], [1.25, .4]];
-          for (let i = 0; i < Math.min(3, e.n); i++) { const [sx, f] = spots[i], o = [c[0] - uy * sx + ux * f, c[1] + ux * sx + uy * f], p = G(...o, .32), S = p.scale * dx, w = Math.atan2(aim.y - p.y, aim.x - p.x), born = i >= (e.was ?? 0) ? clamp(t * 8) : 1, a = born * out; if (a <= 0 || !im) continue; const kick = t < .1 ? t / .1 : clamp(1 - (t - .1) / .3), Z = S * 1.5;
-            top.save(); top.globalAlpha = .28 * a; top.fillStyle = '#10180c'; top.beginPath(); top.ellipse(p.x + S * .12, p.y + S * .2, Z * .4, Z * .16, w, 0, TAU); top.fill(); top.restore();
-            put(top, im, { x: p.x - Math.cos(w) * S * .14 * kick, y: p.y - Math.sin(w) * S * .14 * kick }, Z, a, w + Math.PI / 2); gun(i, { x: p.x + Math.cos(w) * Z * .52, y: p.y + Math.sin(w) * Z * .52 }, aim, 1); }
-          if (!e.n4 && t < .6) { const m = G(c[0] + ux * .5, c[1] + uy * .5, .7); gun(4, m, aim, .9); }
-          if (e.n4 && t < 1) { const S = G(...c).scale * dx, m = G(c[0] + ux * .55, c[1] + uy * .55, .75), w = Math.atan2(aim.y - m.y, aim.x - m.x), no = P('jNotes', '#ffcf2a'), D = Math.hypot(aim.x - m.x, aim.y - m.y), on = k => ({ x: m.x + Math.cos(w) * k, y: m.y + Math.sin(w) * k });
-            const sa = clamp(t * 9) * clamp((1 - t) * 3); if (sm) for (let i = 0; i < 7; i++) { const g = i * 2.4 + e.s, r = .3 + .1 * i, o = G(c[0] + ux * .3 + Math.cos(g) * r, c[1] + uy * .3 + Math.sin(g) * r * .8, .25 + .07 * (i % 3) + t * .2); cell(top, i % 3 === 2 ? sv : sm, 4, 4, i % 4 + 4 * Math.min(3, Math.floor(t * 4)), o, S * (1.05 + .5 * t), sa * .75, g); }
+            const lt = (x, y, s) => ({ x: x.x + (y.x - x.x) * s, y: x.y + (y.y - x.y) * s }), h = t / fly, tl = Math.max(0, (t - .22) / fly), col = gold ? ['#c25a08', '#ff9a1e', '#ffe07a'] : ['#0f2fb0', '#2f6dff', '#9fd0ff']; if (tl < 1) { const p = lt(tip, z, Math.min(1, h)), y = lt(tip, z, tl); drag(tail(T.soft, col[0], col[1]), y, p, S * .36 * big, .95); drag(tail(T.soft, col[1], col[2]), lt(y, p, .3), p, S * .16 * big, .9); if (hd && h < 1) add(top, () => put(top, hd, p, S * .4 * big, 1, w + Math.PI / 2)); } };
+          if (e.all || e.n4) { const S = G(...c).scale * dx, a = (e.mist ? 1 : clamp(t0 * 4)) * (e.all ? 1 : clamp((1 - t0) * 3)), v = G(c[0], c[1] - .12, .25), m = G(c[0] + .04, c[1] + .16, .06); if (a > 0) { spot(low, v, '#5a35ff', S * .85, .5 * a); spot(low, m, '#ff2ad0', S * .8, a); // four soft puffs in the client's picture; they turn slowly in one another
+            if (sm) for (let i = 0; i < 8; i++) { const g = i * 2.4 + t0 * .3, r = .16 + .035 * i, o = G(c[0] + Math.cos(g) * r, c[1] + .06 + Math.sin(g) * r, .08 + .05 * (i % 3)), up = Math.sin(g) < .1; cell(low, up ? sv : sm, 2, 2, i, o, S * (.72 + .1 * (i % 3)), a * .34, g * .7 + t0 * .4); } spot(top, m, '#ff2ad0', S * .5, .3 * a); } }
+          const aim = G(...b, .55), spots = [[-.42, .1], [.12, -.62], [.55, .06]];
+          // the picture shows a cello from above, its neck up: laid between the points where its body and its tip are, no broader when it is seen from the side; its shadow falls as those of the figures do
+          const cello = (g, A, B, W, a, dark) => { if (!im || a <= 0) return; const L = Math.hypot(B.x - A.x, B.y - A.y); g.save(); g.globalAlpha = a; g.translate((A.x + B.x) / 2, (A.y + B.y) / 2); g.rotate(Math.atan2(B.y - A.y, B.x - A.x) + Math.PI / 2); g.drawImage(dark || im, -W / 2, -L / 2, W, L); g.restore(); };
+          const ink = im && once('jInk', 128, (g, n) => { g.drawImage(im, 0, 0, n, n); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, n, n); });
+          for (let i = 0; i < Math.min(3, e.n); i++) { const [sx, f] = spots[i], o = [c[0] - uy * sx + ux * f, c[1] + ux * sx + uy * f], fresh = i >= (e.was ?? 0), in0 = fresh ? clamp(t0 / .17) : 1, a = in0 * out; if (a <= 0) continue;
+            const kick = t < 0 ? 0 : t < .08 ? t / .08 : clamp(1 - (t - .08) / .28), lie = 1 - (fresh ? ease(in0) : 1), turn = lie * 2.2, cu = Math.cos(turn), su = Math.sin(turn), vx = ux * cu - uy * su, vy = ux * su + uy * cu, H = [.1, .3 + .34 * kick - .2 * lie], K = kick * .1, E = s => [o[0] + vx * (s - K), o[1] + vy * (s - K)], A = G(...E(-.5), H[0]), B = G(...E(.52), H[1]), W = A.scale * dx * .98, L = o[1] > c[1] + .02 ? top : low;
+            cello(low, G(E(-.5)[0] - H[0] * .32, E(-.5)[1] + H[0] * .4, 0), G(E(.52)[0] - H[1] * .32, E(.52)[1] + H[1] * .4, 0), W * .96, .42 * a, ink);
+            cello(L, A, B, W, a); if (fresh && t0 < .3) spot(L, G(...o, .2), '#ffcf8a', A.scale * dx * .32, .55 * clamp((.3 - t0) * 6)); gun(i, B, aim, 1, t); }
+          if (e.n4 && t0 > .2 && t0 < 1.2) { const t = t0 - .2, S = G(...c).scale * dx, m = G(c[0] + ux * .55, c[1] + uy * .55, .75), w = Math.atan2(aim.y - m.y, aim.x - m.x), no = P('jNotes', '#ffcf2a'), D = Math.hypot(aim.x - m.x, aim.y - m.y), on = k => ({ x: m.x + Math.cos(w) * k, y: m.y + Math.sin(w) * k });
             if (t < .22) add(top, () => { const k = clamp((.22 - t) * 9), p = on(S * .95), g = top.createLinearGradient(m.x, m.y, p.x, p.y); g.addColorStop(0, `rgba(255,120,30,${.7 * k})`); g.addColorStop(.35, `rgba(255,226,70,${k})`); g.addColorStop(1, 'rgba(255,240,140,0)'); top.fillStyle = g; top.beginPath(); top.moveTo(m.x, m.y); top.lineTo(p.x - Math.sin(w) * S * .26, p.y + Math.cos(w) * S * .26); top.lineTo(p.x + Math.sin(w) * S * .26, p.y - Math.cos(w) * S * .26); top.closePath(); top.fill(); spot(top, m, '#ffd23a', S * .3, k); });
             if (no) for (let i = 0; i < 12; i++) { const k = ((i + .5) / 12) * D * clamp(t / .16), o = on(k), dy = Math.sin(i * 2.7 + e.s) * S * .22, a = clamp((.85 - t) * 3) * clamp(t * 12); cell(top, no, 4, 2, i % 8, { x: o.x - Math.sin(w) * dy, y: o.y + Math.cos(w) * dy + t * S * .2 }, S * .24, a, Math.sin(i) * .5); }
-            gun(5, m, aim, 1.5); } } },
-        shot: { d: e => e.d, f: (e, q) => { const b = xyOf(e.to), hd = P('jHead', '#fff2a0'), p = G(...lit(e.p, b, q), .6), z = G(...lit(e.p, b, Math.max(0, q - .5)), .6), S = p.scale * dx, w = Math.atan2(p.y - z.y, p.x - z.x) + Math.PI / 2; drag(tail(T.soft, '#0f2fb0', '#2f6dff'), z, p, S * .28, .95); add(top, () => { if (hd) put(top, hd, p, S * .4, 1, w); }); } } },
+            gun(5, m, aim, 1.5, t, true); } } },
+        shot: { d: e => e.d, f: (e, q) => { if (e.up) return true; /* the fourth is his golden one */ const b = xyOf(e.to), hd = P('jHead', '#fff2a0'), p = G(...lit(e.p, b, q), .6), z = G(...lit(e.p, b, Math.max(0, q - .5)), .6), S = p.scale * dx, w = Math.atan2(p.y - z.y, p.x - z.x) + Math.PI / 2; drag(tail(T.soft, '#0f2fb0', '#2f6dff'), z, p, S * .28, .95); add(top, () => { if (hd) put(top, hd, p, S * .4, 1, w); }); } } },
       // time runs back: a cyan globe with chevrons closes around him, then a navy ring with a bright core
       ekko: { heal: { d: () => .42, f: (e, q, t0) => { const t = t0 - .18; if (t < 0) return; // round him in the air, a tenth of a second before the blow: a broken pink ring opens, then a cyan disc with a violet rim and star flashes and is gone
         const c = e.u != null && at[e.u] ? xyOf(e.u) : e.p; if (!c) return; const p = G(...c, .8), S = p.scale * dx, bar = P('ekLine', '#ff5a86'), st = P('ekStar', '#8a2cf0'), sy = P('ekStar', '#ffd84a');
@@ -13545,7 +13560,7 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
           if (e[0] === 'v') { add(e[1], e[2], e[3]); if (e[1] === 'hit' && e[3] && !e[3].ba && U[e[2]]?.champ === 'twisted-fate' && U[e[2]].star >= 3) (e[3].ids || [e[3].to]).forEach(id => { red[id] = [now, e[2]]; }); }
           else if (e[0] === 'c' && system(e[1], 'cast')) { play(e[1], 'cast', { at: standing(e[1], 0.02), end: 1.5 }); if (!raf) { then = performance.now(); raf = requestAnimationFrame(tick); } }
           else if (e[0] === 's' && e[2]) add('stun', e[1], { d: e[2] });
-          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const d = e[4] || .18, far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; const up = e[3], ch = U[e[1]].champ; if (ch === 'gnar' && up) return; /* his third attack is the boulder alone */ if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d, big: 0.55, ba: 1, up, n: casts[e[1]] || 0, shape: thrown(e[1]) }); if (system(e[1], 'bahit')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? d : 0.06 }); add('strike', e[1], { to: e[2], up, wait: far ? d + 0.02 : 0.06 }); }
+          else if (e[0] === 'a' && at[e[1]] && at[e[2]] && U[e[1]] && !U[e[1]].monster) { const d = e[4] || .18, far = Math.hypot(at[e[1]][0] - at[e[2]][0], at[e[1]][1] - at[e[2]][1]) > 1.3; const up = e[3] === 2 ? 0 : e[3], ch = U[e[1]].champ; if (ch === 'gnar' && up) return; /* his third attack is the boulder alone */ if (far) add('shot', e[1], { p: at[e[1]].slice(0, 2), to: e[2], d, big: 0.55, ba: 1, up, n: casts[e[1]] || 0, shape: thrown(e[1]) }); if (system(e[1], 'bahit')) add('hit', e[1], { to: e[2], ba: 1, wait: far ? d : 0.06 }); add('strike', e[1], { to: e[2], up, wait: far ? d + 0.02 : 0.06 }); }
           else if (e[0] === 'x' && e[1] === 'ricochet' && at[e[2]] && at[e[3]] && U[e[4]] && list.length < 90) { const ba = !e[5]; add('shot', e[4], { p: at[e[2]].slice(0, 2), to: e[3], d: e[6], ric: 1, ...(ba ? { big: .55, ba: 1, n: casts[e[4]] || 0, shape: thrown(e[4]) } : {}) }); if (ba && system(e[4], 'bahit')) add('hit', e[4], { to: e[3], ba: 1, wait: e[6] }); add('strike', e[4], { to: e[3], wait: e[6] }); } // Trickshot: the same thing flies on
         });
       },
@@ -13784,7 +13799,7 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
       const free = opts.meeps ? bench.map((u, i) => u || anvil(i) ? -1 : i).filter(i => i >= 0).pop() ?? -1 : -1; // Bard's meeps share one free place; on a full bench they wait
       TL.morph(el, bench.map((u, i) => !u && anvil(i) ? `<div class="slot occ ig-anvil" style="${view.box(view.bench(i, opts.flip), 187)};z-index:${opts.flip ? 5 : 26}" data-slot="${i}" data-uid="${anvil(i).id}" data-sell="${OPEN[anvil(i).kind]}" data-tip="anvil:${anvil(i).kind}" aria-label="${anvil(i).name}" draggable="true" tabindex="0"><span class="ig-hit"></span><span class="ar-mon">모루</span></div>` : i === free ? `<div class="slot occ ig-meep ${opts.selected === 'meep' ? 'sel' : ''}" style="${view.box(view.bench(i), 187)};z-index:26" data-slot="${i}" data-uid="meep" data-sell="정령 ${opts.meeps}마리: XP ${opts.meeps}에 판매" title="정령 ${opts.meeps}마리 · 판매하면 XP ${opts.meeps}" draggable="true" tabindex="0"><span class="ig-hit"></span><b>${opts.meeps}</b></div>` : `<div class="slot ${u ? 'occ cost-' + TL.data.champ(u.champ)?.cost : ''} ${u && opts.selected === u.id ? 'sel' : ''}" style="${view.box(view.bench(i, opts.flip), 187)};z-index:${opts.flip ? 5 : 26}" data-slot="${i}" ${attrs(u, opts)} tabindex="0">${u ? body(u) : '<span class="ig-hit"></span>'}</div>`).join(''));
       TL.board.wireBench(el, { ...opts, onDrag });
-      return [...(opts.anvils || []).map(a => hold({ id: a.id, monster: true, name: a.name, star: 1, side: opts.flip ? 'E' : 'P', at: view.bench(a.slot, opts.flip), node: el.querySelector(`[data-uid="${a.id}"]`) })), ...(free >= 0 ? [hold({ id: 'meep', monster: true, name: '정령', star: 1, side: 'P', at: view.bench(free), node: el.querySelector('.ig-meep') })] : []), ...bench.map((u, i) => u && hold({ bias: u.bias, id: u.id ?? 'b' + i, champ: u.champ, star: u.star, side: opts.flip ? 'E' : 'P', at: view.bench(i, opts.flip), node: el.querySelector(`[data-slot="${i}"]`) }))].filter(Boolean);
+      return [...(opts.anvils || []).map(a => hold({ id: a.id, monster: true, name: a.name, star: 1, side: opts.flip ? 'E' : 'P', at: view.bench(a.slot, opts.flip), node: el.querySelector(`[data-uid="${a.id}"]`) })), ...(free >= 0 ? [hold({ id: 'meep', monster: true, name: '정령', star: 1, side: 'P', at: view.bench(free), node: el.querySelector('.ig-meep') })] : []), ...bench.map((u, i) => u && hold({ bias: u.bias, id: u.id ?? 'b' + i, champ: u.champ, star: u.star, grow: u.champ === 'baron-nashor' ? .9 : 1 /* BenchPercentScaleDecrease */, side: opts.flip ? 'E' : 'P', at: view.bench(i, opts.flip), node: el.querySelector(`[data-slot="${i}"]`) }))].filter(Boolean);
     },
     /* Monsters of a PvE round, waiting on the enemy half while the player gets ready */
     monsters(el, list, view) {
@@ -13829,7 +13844,7 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
       cur = { d3, view, field }; led = follow; const el = root.querySelector('.ig-tacs'), keyed = [me && { ...me, me: true, key: 'me' }, op && { ...op, key: 'op' }, ...others].filter(Boolean);
       keyed.forEach(t => { const T = TAC[t.key] ||= {}, p = led[t.key]?.(performance.now()); if (p && !T.fly && !trip?.hid[t.key]) { T.at = p.at; T.angle = p.angle; } else if (t.at && (T.of !== t.name || T.on !== field)) T.at = t.at.slice(); T.of = t.name; T.on = field; T.at ||= [1165, 1600]; T.run = undefined; });
       if (Object.keys(led).length) wakeSteer(); const list = keyed.filter(t => TAC[t.key].dead !== field); /* who fell here is gone */ TL.morph(el, list.map(plate).join(''));
-      return list.map(t => { const k = t.key, n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; TAC[k].tac = TL.tactician.use(t.tac); return { id: 'tac:' + k, tactician: true, tac: t.tac, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n }; });
+      return list.map(t => { const k = t.key, n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; TAC[k].tac = TL.tactician.use(t.tac); return { id: 'tac:' + k, tactician: true, tac: t.tac, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n, grow: t.grow || 1 }; });
     },
     plate, mark, TAC, wakeSteer, pace: () => pace(performance.now()), onTrip: () => !!(TAC.me.fly || trip && Object.values(trip.hid).some(Boolean)),
     act(who, name, o) { const t = TAC[who]; if (t?.fly || t?.to && !o?.force) { if (!o?.force) return; } cur?.d3?.act('tac:' + who, name, o); },
@@ -13884,7 +13899,7 @@ boom: { d: () => .34, f: (e, q, t) => { const c = xyOf(e.to), p = G(...c, .5), S
     emoteWheel() { const b = root.getBoundingClientRect(); TL.tactician.emotes(root, [TL.clamp(mouse[0] - b.left, 130, b.width - 130), TL.clamp(mouse[1] - b.top, 110, b.height - 110)], name => { if (TL.concert.me) TL.concert.act(name); else { TAC.me.to = null; TL.tacMoved?.(name); /* it goes on looking where it looked */ cur?.d3?.put('tac:me', { at: TAC.me.at, angle: TAC.me.angle }); cur?.d3?.act('tac:me', name); } }); },
     gold(view, mine, theirs) {
       const G = view.arena.gold;
-      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = G[away ? 'theirs' : 'mine'][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${G.w * 100 / c.w}%;height:${G.h * 100 / c.h}%;background-image:url(${G.sheet});background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; }).join('');
+      const row = (n, away) => Array.from({ length: Math.min(5, Math.floor((n || 0) / 10)) }, (_, i) => { const [x, y] = G[away ? 'theirs' : 'mine'][i], c = view.crop; return `<span class="ig-gold" style="left:${(x - c.x) / c.w * 100}%;top:${(y - c.y) / c.h * 100}%;width:${G.w * 100 / c.w}%;height:${G.h * 100 / c.h}%;background-image:url(${G.sheet});background-position:${i * 25}% ${away ? 100 : 0}%"></span>`; })[away ? 'slice' : 'reverse']().join(''); // the nearer one covers the farther one
       return row(mine, false) + (theirs == null ? '' : row(theirs, true));
     },
   };
