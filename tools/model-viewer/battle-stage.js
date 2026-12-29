@@ -295,6 +295,7 @@ const stainMaterial = (map, front) => { // the picture only says where the figur
 const rigs = new Map(); // address of a mesh → Promise<rig>
 const getRig = d => { const k = d.base + d.skn; if (!rigs.has(k)) { const p = loadRig(d).then(r => { lit(r.material); return r; }); p.catch(() => rigs.delete(k)); rigs.set(k, p); } return rigs.get(k); };
 const onBones = (rig, model) => new THREE.Skeleton(rig.bones.map(n => model.getObjectByName(n)), rig.inverses.map(m => m.clone()));
+let asDoll = null; // the player's own Ionic Spark Gwen stays a doll through portals, for the length of a game
 class Actor {
   constructor(proto, unit) {
     this.unit = unit; this.proto = proto; this.clips = proto.clips; this.named = proto.named; this.fit = proto.fit;
@@ -361,10 +362,12 @@ class Actor {
     this.pos = { x: p.x, y: p.z }; this.to = { ...this.pos }; this.way = []; this.lift = p.y || 0; if (p.angle != null) this.want = p.angle;
     const was = this.moving; this.moving = 0; this.walking = !!p.run; this.quiet = 0; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
+  /* She was a doll on the field she came from: so she is on this one, as soon as the doll's motions are here */
+  again() { const O = this.aura.acts?.D.other; if (!O || !this.named[O.idle]) return; this.recall = false; this.shape2 = O; if (this.state === 'idle' || this.state === 'run') { this.state = null; this.loop(); } }
   /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
   act(name, o = {}) {
     // Ionic Spark Gwen's last emote makes her a doll until it is asked for again: a doll stands, walks, leaps and jokes in her own way (assets/tacfx/68006.json: other)
-    const O = this.aura?.acts?.D.other; if (O) { if (name === O.into) { const back = !!this.shape2; this.shape2 = back ? null : O; if (back) name = O.back; } else if (this.shape2) name = O.as[String(name).split('>')[0]] || name; }
+    const O = this.aura?.acts?.D.other; if (O) { if (name === O.into) { const back = !!this.shape2; this.shape2 = back ? null : O; this.recall = false; if (this.unit.id === 's:tac:me') asDoll = back ? null : { key: this.unit.key, game: TL.state?.sim?.id }; if (back) name = O.back; } else if (this.shape2) name = O.as[String(name).split('>')[0]] || name; }
     // 'a|b|c': one after the other each time it is asked for again; 'a>b/c>b': c when it is asked for while b goes on
     this.last = String(name).endsWith('.'); const [main, again] = String(name).replace(/\.$/, '').split('/'), row = main.split('|'), k = this.tale?.name === name ? (this.tale.k + 1) % row.length : 0, [first, then] = (again?.split('>').includes(this.action?.getClip().name) ? again : row[k]).split('>'), c = this.named[first] || this.named[then]; if (o.stay) { this.alive = false; this.gone = -1e9; } if (c) this.play(o.stay ? 'death' : 'act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); this.then = c && !o.stay && this.named[then]; this.tale = row.length > 1 ? { name, k } : null;
   }
@@ -687,7 +690,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       const rests = half && a.still && a.state === 'idle' && a.mix.length < 2 && !a.unit.tactician && !a.walking && !(a.lift > 0) && !a.rims && !a.golds && Math.abs(a.angle - a.seenAt) < 1e-3 && (nth++ + turn & 1) === 1 && !a.rests && a.pos; a.seenAt = a.angle;
       if (rests !== !!a.rests) { a.rests = !!rests; a.model.userData.skeletons?.forEach(k => { k.rests = a.rests; }); } if (a.rests) a.owed = dt; });
     actors.forEach(a => { if (!a.pos || a.rests) return; const own = dt; { const dt = own + (a.owed || 0); a.owed = 0; a.update(dt, ended ? 1 : speed); if (a.barAt != null && a.grown !== a.barAt && (a.grown === a.grow || Math.abs(a.grown - a.barAt) > .02)) ready(a.unit, a); } a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.arms(); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
-    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); actors.forEach(a => { if (!a.aura || !a.group.visible) return; a.aura.sort(quality > 2 && !high()); a.aura.step(dt, eat ? eat.camera : camera, a.action); }); if (boom) { boom.step(dt, eat ? eat.camera : camera); if (boom.done) boom = null; } lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
+    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); actors.forEach(a => { if (!a.aura || !a.group.visible) return; if (a.recall) a.again(); a.aura.sort(quality > 2 && !high()); a.aura.step(dt, eat ? eat.camera : camera, a.action); }); if (boom) { boom.step(dt, eat ? eat.camera : camera); if (boom.done) boom = null; } lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
   };
   const stage = {
     regrade: () => step(quality),
@@ -762,8 +765,8 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (!still && u.key.includes('wukong')) idle().then(() => { if (!stopped) a.ready6(); }); // his clones must not wait for the cast
     if (!proto.warm) { proto.warm = []; idle().then(() => { if (stopped) { if (!proto.warm.length) proto.warm = null; return; } gl.compile(discs.P, camera, scene); const l = []; a.model.traverse(o => { if (o.isMesh) l.push([o, o.material]); }); l.forEach(([, m]) => [].concat(m).forEach(x => { if (x.map) gl.initTexture(x.map); })); gl.compile(a.model, camera, scene); /* before it comes through the portal */ l.forEach(([o, m]) => { const c = [].concat(m).map(x => melting(x, { value: 0 })); proto.warm.push(...c); o.material = Array.isArray(m) ? c : c[0]; }); gl.compile(a.model, camera, scene); l.forEach(([o, m]) => { o.material = m; }); }); } // the first death must not wait for its shader
     ready(u, a); if (stars.has(u.id)) shine(u.id, a); if (u.line != null) a.glow(Infinity, u.line); if (u.pose) pose(a, u);
-    if (u.tactician) { const id = u.key.match(/tacticians\/(\d+)/)?.[1]; if (id) Aura.on(id, a.model, a.body, quality > 2 && !high()).then(x => { if (!x) return; if (stopped || actors.get(u.id) !== a) return x.stop(); a.aura = x; idle().then(() => x.more(id, scene, shady)).catch(() => {}); }, () => {}); }
-    if (u.tactician && proto.more) { const m = proto.more; proto.more = null; still && u.id !== 's:me' ? soon(m) : still ? idle().then(m) : soon(m); }
+    if (u.tactician) { const id = u.key.match(/tacticians\/(\d+)/)?.[1]; if (id) Aura.on(id, a.model, a.body, quality > 2 && !high()).then(x => { if (!x) return; if (stopped || actors.get(u.id) !== a) return x.stop(); a.aura = x; a.recall = u.id === 's:tac:me' && asDoll?.key === u.key && asDoll.game === TL.state?.sim?.id; idle().then(() => x.more(id, scene, shady)).catch(() => {}); }, () => {}); }
+    if (u.tactician && proto.more) { const m = proto.more; proto.more = null; still && u.id !== 's:tac:me' ? soon(m) : still ? idle().then(m) : soon(m); }
     if (!still && proto.clips.short && proto.more) soon(() => rest(proto));
     if (!still && proto.dance) setTimeout(() => { if (!stopped && proto.dance) soon(() => !stopped && a.alive && loadDance(proto)).then(() => { if (a.dancing) a.loop(); }); }, 4000);
   }

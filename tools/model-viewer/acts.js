@@ -63,7 +63,7 @@ export class Acts {
   /* action: the motion it is in. less: a slow machine goes without what every step and breath sets off */
   step(dt, camera, action, less) {
     const w = this.world.matrixWorld.elements, s = Math.hypot(w[4], w[5], w[6]); this.field.matrix.copy(FLIP).scale(new THREE.Vector3(s, s, s)); this.field.updateMatrixWorld(true);
-    const clip = action?.getClip().name || '', D = this.D, t = action ? action.time : 0, f = t * FPS; let a = D.A[clip]; if (less && a && !a.dressed && /^(Idle|Run)/.test(clip)) a = null;
+    const clip = (action?.getClip().name || '').replace(/'$/, '') /* battle-stage.js twin(): the same motion blended into itself */, D = this.D, t = action ? action.time : 0, f = t * FPS; let a = D.A[clip]; if (less && a && !a.dressed && /^(Idle|Run)/.test(clip)) a = null;
     if (action !== this.action || clip !== this.clip) {
       this.on.forEach(o => o.S && this.fx.end(o.S)); this.on = (a?.fx || []).map(l => ({ l })); const next = this.row && this.row.first === this.clip && !this.row.then; if (next) this.row.then = clip; else if (this.row && this.row.then !== clip) { this.row.on.forEach(o => o.S && this.fx.end(o.S)); this.row = null; }
       if (a?.row) { this.row?.on.forEach(o => o.S && this.fx.end(o.S)); this.row = { first: clip, t: 0, on: a.row.map(l => ({ l })) }; } this.action = action; this.clip = clip; this.last = -1; this.act = a;
