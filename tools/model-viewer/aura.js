@@ -37,6 +37,8 @@ export class Aura {
     return () => { if (!b) return null; M.copy(this.world.matrixWorld).invert().multiply(b.matrixWorld).multiply(FLIP).decompose(p, q, z); const e = M.makeRotationFromQuaternion(q).elements; return { M: [e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10]], at: p.toArray(), by: [1, 1, 1] }; };
   }
   /* After the bones have moved, before the picture is drawn */
-  step(dt, camera, action) { this.world.updateMatrixWorld(true); this.acts?.step(dt, camera, action, this.less); this.world.visible = !this.acts?.bare;  this.fx.step(dt); this.fx.draw(camera); this.world.updateMatrixWorld(true); this.worn?.forEach(n => { if (!this.world.visible || this.acts?.now && !n.userData.parts.some(x => this.acts.now.has(x))) n.visible = false; n.updateMatrixWorld(true); }); }
+  step(dt, camera, action) { this.world.updateMatrixWorld(true); this.acts?.step(dt, camera, action, this.less); if (this.only) return; /* no more than what its motions set off */ this.world.visible = !this.acts?.bare; this.fx.step(dt); this.fx.draw(camera); this.world.updateMatrixWorld(true); this.worn?.forEach(n => { if (!this.world.visible || this.acts?.now && !n.userData.parts.some(x => this.acts.now.has(x))) n.visible = false; n.updateMatrixWorld(true); }); }
+  /* Out of sight while it is something else */
+  hush(on) { this.world.visible = !on; if (this.acts) this.acts.field.visible = !on; this.worn?.forEach(n => { n.visible = !on; }); }
   stop() { this.gone = true; this.acts?.stop(); this.fx.clear(); this.world.removeFromParent(); this.worn?.forEach(n => n.removeFromParent()); }
 }

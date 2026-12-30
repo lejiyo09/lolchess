@@ -15,7 +15,7 @@
     },
   };
   /* The prestige tacticians have booms of their own, played in 3D (tools/model-viewer/boom.js): seconds until the blow that counts */
-  const OWN = { 38003: 1.9, 44003: .9, 45003: 2.5, 49004: 2.3, 54003: 2.4, 68003: 2.3, 77004: 2.3, 79003: 2, 80003: 1.7, 113003: 3 };
+  const OWN = { 38003: 1.9, 44003: .9, 45003: 2.5, 49004: 2.3, 54003: 2.4, 68003: 2.3, 68006: 2.7, 77004: 2.3, 79003: 2, 80003: 1.7, 113003: 3 };
   const USUAL = { leap: 'Dive_In', land: 'Dive_Out', shoot: 'Cast_Damage', hurt: 'Damage_Hurt', death: 'Death', star3: 'Reaction_3Star', streak: 'Reaction_WinStreakStart', top4: 'Reaction_Top4', boom: 'default' }, MORE = window.TFT_TACS || {};
   // The one the player chose, if its model is there; the River Sprite otherwise
   const has = id => String(id) === '1' || !!(MORE[id] && (TL.models.file('tacticians', id) || TL.localModels?.has('tacticians', id))), use = id => has(id) ? String(id) : '1';

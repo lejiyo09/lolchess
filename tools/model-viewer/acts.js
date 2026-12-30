@@ -15,7 +15,7 @@ export const loadActs = (id, d) => once('acts:' + id, async () => {
   [['position', s.pos, 3], ['normal', s.nor, 3], ['uv', s.uv, 2], ['skinWeight', s.weights, 4]].forEach(([k, a, w]) => geo.setAttribute(k, new THREE.BufferAttribute(a, w))); geo.setAttribute('skinIndex', new THREE.BufferAttribute(Uint16Array.from(s.bones, x => (x >= most ? 0 : x)), 4)); geo.setIndex(new THREE.BufferAttribute(s.index, 1));
   const parts = s.parts.map(p => ({ p, name: tag(p.name), face: /eye|mouth|brow|blush|tear/i.test(p.name) })), hide = new Set(d.skin.hide), look = (a, t) => { const on = new Set(parts.map(x => x.name).filter(x => !hide.has(x))); for (const [from, to, show, off] of a?.sub || []) if (t >= from && (!to || t < to)) { show.forEach(x => on.add(x)); off.forEach(x => on.delete(x)); } return on; }, key = S => [...S].filter(x => parts.some(p => p.name === x)).sort().join(), usual = key(look(A.Idle_Base, 1));
   Object.values(A).forEach(a => { (a.sub ||= []).sort((x, y) => x[0] - y[0]); a.fx ||= []; }); for (const k in A) A[k].dressed = k !== 'Death' && !/^(Idle|Run)/.test(k) && [0, ...A[k].sub.flatMap(x => [x[0], x[1]])].some(t => key(look(A[k], t + .01)) !== usual);
-  return { B, A, k: d.k, skl, shapes, rigs, motions, geo, parts, look, own: d.skin.own, tex: d.skin.tex, other: d.other, pics: new Map() };
+  return { B, A, k: d.k, halt: d.halt, skl, shapes, rigs, motions, geo, parts, look, own: d.skin.own, tex: d.skin.tex, other: d.other, pics: new Map() };
 });
 
 /* The bones of a packed model have the axes of the client's joints, mirrored (K). Not so in a model that came out of another tool (68006): there it is worked out for every bone what lies between the two while
@@ -59,6 +59,12 @@ export class Acts {
     }
     this.body3.forEach(x => { x.n.visible = on.has(x.name); }); if (!this.plain) { this.plain = []; this.model.traverse(o => { if (o.isMesh && o.visible) { this.plain.push(o); o.visible = false; } }); }
   }
+  /* The two light sticks of the little Gwen in the crowd. The client's own are not published; their colours are those of its picture of them (t_petchibigwen_ionicspark_props) */
+  wave(on) {
+    if (!on) { this.wands?.forEach(w => { w.visible = false; }); return; }
+    this.wands ||= [0x19e6ff, 0xff4df0].map(c => { const g = new THREE.Group(), glow = new THREE.Mesh(new THREE.CapsuleGeometry(6.2, 22, 4, 12), new THREE.MeshBasicMaterial({ color: c, toneMapped: false })), grip = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 9, 12), new THREE.MeshBasicMaterial({ color: 0xc9d3e6 })); glow.position.y = 22; grip.position.y = 4; glow.castShadow = true; g.add(glow, grip); this.field.add(g); return g; });
+    ['R', 'L'].forEach((s, i) => { const [hand, arm] = ['Hand', 'Elbow'].map(n => this.seat(`Doll_${s}_${n}`)().at), w = this.wands[i]; w.visible = true; w.position.fromArray(hand); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...hand.map((x, k) => x - arm[k])).normalize()); });
+  }
   fire(l) { const S = this.fx.play(this.D.B.get(l[2]), this.seat(l[3])); return S; }
   /* action: the motion it is in. less: a slow machine goes without what every step and breath sets off */
   step(dt, camera, action, less) {
@@ -68,9 +74,9 @@ export class Acts {
       this.on.forEach(o => o.S && this.fx.end(o.S)); this.on = (a?.fx || []).map(l => ({ l })); const next = this.row && this.row.first === this.clip && !this.row.then; if (next) this.row.then = clip; else if (this.row && this.row.then !== clip) { this.row.on.forEach(o => o.S && this.fx.end(o.S)); this.row = null; }
       if (a?.row) { this.row?.on.forEach(o => o.S && this.fx.end(o.S)); this.row = { first: clip, t: 0, on: a.row.map(l => ({ l })) }; } this.action = action; this.clip = clip; this.last = -1; this.act = a;
     } else if (t < this.last - .05) this.on.forEach(o => { if (!o.l[4] || (o.n = (o.n || 0) + 1) % (o.l[5] || 1)) return; if (o.S) this.fx.end(o.S); o.S = null; o.did = false; }); // once more from the beginning; [5]: only every so many rounds
-    this.last = t; this.pose(a && D.motions.get(a.anm), t); this.now = a?.dressed ? D.look(a, f) : null; this.dress(this.now); this.bare = !!a?.bare?.some(([x, y]) => f >= x && (!y || f < y));
+    this.last = t; this.pose(a && D.motions.get(a.anm), t); this.now = a?.dressed ? D.look(a, f) : null; this.dress(this.now); this.wave(a?.sticks); this.bare = !!a?.bare?.some(([x, y]) => f >= x && (!y || f < y));
     const run = (L, at) => L.forEach(o => { const [from, to] = o.l; if (!o.did && at >= from) { o.did = true; o.S = this.fire(o.l); } if (o.S && to > from && at >= to) { this.fx.end(o.S); o.S = null; } }); run(this.on, f); if (this.row) { this.row.t += dt; run(this.row.on, this.row.t * FPS); }
     this.fx.step(dt); this.fx.draw(camera); this.field.traverse(n => { if (n.material?.transparent && n.renderOrder < 0) n.material.transparent = false; }); /* what lies on the ground is drawn before the figures */ this.field.updateMatrixWorld(true);
   }
-  stop() { this.fx.clear(); this.dress(null); this.body3?.forEach(x => { x.n.geometry.dispose(); x.n.material.dispose(); }); this.rig.skeleton.dispose(); this.field.removeFromParent(); }
+  stop() { this.fx.clear(); this.dress(null); this.body3?.forEach(x => { x.n.geometry.dispose(); x.n.material.dispose(); }); this.rig.skeleton.dispose(); this.wands?.forEach(w => w.children.forEach(x => { x.geometry.dispose(); x.material.dispose(); })); this.field.removeFromParent(); }
 }

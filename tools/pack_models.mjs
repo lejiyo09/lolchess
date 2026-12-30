@@ -28,6 +28,7 @@ const inv = m => { // Gauss-Jordan, column-major
    and draws each figure once or twice instead of up to nine times. Bones that move nothing go. Quantized parts each have a space of their own, hidden in their
    inverse bind matrices; a bone two parts share tells how the spaces relate. */
 const EXTRA = { 'champions/rell': { bones: /^H_(Spine[123]|Pelvis|Rump_Helper|Tail[1-6]|[LR]_(Hip|Back_KneeLower|Back_Foot|Back_Toe|Clavicle|Shoulder|Elbow|Front_KneeLower|Front_Foot|Front_Toe)|Neck[12]?|Head|Chest|Saddle|UnderSaddle)$/, clips: /RnB(Idle|AutoAttack1|Gallop|Dance1|Mounted\w+|Spell1|Spell2\w+)$/, apart: { Armor: /^Armor_/, Horse: /^Horse/ } },
+  'tacticians/68006': { bones: /^(Doll_|C_VFX|VFX_|Scissors_|[LR]_Buffbone)/, bind: true }, // Ionic Spark Gwen: the client moves her as a doll (a part the export left out) and sets off effects from these
   'champions/dr-mundo-pumped': { drop: /^(Phone|Weapon)$/ }, // Pumped Up: the shirt and the golden case; the trousers (Body) belong to both. The upper half of the suit is not in that file, so the suit is packed from another one
   'champions/kayn-assassin': { drop: /_Base|_Fx$|^Flipbook/ }, // the file holds the ordinary Kayn as well, and the blur of a blow
   'champions/teemo': { apart: { Mushroom: /^Mushroom$/ } }, // lies at his feet while he casts, then flies
@@ -58,6 +59,7 @@ function join(doc, id) {
       const get = s => x.p.getAttribute(s) && rows(x.p.getAttribute(s)), t = x.to; x.pos = get('POSITION').map(v => t ? [0, 1, 2].map(r => t[r] * v[0] + t[4 + r] * v[1] + t[8 + r] * v[2] + t[12 + r]) : v); x.uv = get('TEXCOORD_0'); x.w = get('WEIGHTS_0');
       x.j = get('JOINTS_0').map((v, i) => v.map((a, k) => { if (!(x.w[i][k] > 0)) return 0; const j = x.joints[a]; if (!used.has(j)) used.set(j, used.size); return used.get(j); })); x.pos.forEach(v => v.forEach((c, k) => { lo[k] = Math.min(lo[k], c); hi[k] = Math.max(hi[k], c); }));
     }
+    if (EXTRA[id]?.bind) body.ibm.forEach((_, j) => { if (EXTRA[id].bones.test(j.getName()) && !used.has(j)) used.set(j, used.size); }); // how they stand at rest: acts.js needs it to lay the client's own parts on them
     const mid = lo.map((v, k) => (v + hi[k]) / 2), half = Math.max(...lo.map((v, k) => (hi[k] - v) / 2)) || 1, D = [half, 0, 0, 0, 0, half, 0, 0, 0, 0, half, 0, ...mid, 1];
     const skin = doc.createSkin().setInverseBindMatrices(acc(new Float32Array([...used.keys()].flatMap(j => mul(body.ibm.get(j), D))), 'MAT4')); used.forEach((_, j) => { skin.addJoint(j); for (let x = j; x; x = x.getParentNode()) needed.add(x); });
     const kinds = new Map(); body.parts.forEach(x => { const m = x.p.getMaterial(), k = apart(id, m) + (!m || /^(Body|Eyes)$/.test(m.getName()) && !m.getBaseColorTexture() ? parts.indexOf(x) : JSON.stringify([root.listTextures().indexOf(m.getBaseColorTexture()), m.getAlphaMode(), m.getAlphaCutoff(), m.getDoubleSided(), m.getBaseColorFactor(), m.listExtensions().map(e => e.extensionName), !!x.uv])); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(x); });

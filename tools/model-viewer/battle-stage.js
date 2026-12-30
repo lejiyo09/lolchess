@@ -295,6 +295,11 @@ const stainMaterial = (map, front) => { // the picture only says where the figur
 const rigs = new Map(); // address of a mesh → Promise<rig>
 const getRig = d => { const k = d.base + d.skn; if (!rigs.has(k)) { const p = loadRig(d).then(r => { lit(r.material); return r; }); p.catch(() => rigs.delete(k)); rigs.set(k, p); } return rigs.get(k); };
 const onBones = (rig, model) => new THREE.Skeleton(rig.bones.map(n => model.getObjectByName(n)), rig.inverses.map(m => m.clone()));
+/* The client's clip for the hopping little Gwen is not published. It is made from the doll's dance, which has the same two hops with the arms changing sides: as slow and as high as in the recording (1.133 s for two hops; its head goes up by three quarters of its width, quickly off the ground, slowly at the top) */
+const hopping = of => {
+  const c = of.clone(), k = 1.1333 / of.duration; c.name = 'FanDoll'; c.tracks = c.tracks.map(t => { t = t.clone(); t.times = t.times.map(x => x * k); return t; }).filter(t => t.name !== 'Doll_Root.position');
+  const n = 34, at = Array.from({ length: n + 1 }, (_, i) => i * 1.1333 / n); c.tracks.push(new THREE.VectorKeyframeTrack('Doll_Root.position', at, at.flatMap(t => { const q = (t / .56667 + .4177) % 1; return [0, 0, -.12 - .9 * (4 * q * (1 - q)) ** 1.4]; }))); c.duration = 1.1333; return c;
+};
 let asDoll = null; // the player's own Ionic Spark Gwen stays a doll through portals, for the length of a game
 class Actor {
   constructor(proto, unit) {
@@ -327,12 +332,15 @@ class Actor {
   loop() {
     if (!this.alive) return;
     if (this.rolling && this.named['AS_NunuSpell2']) { if (this.state !== 'roll') this.play('roll', this.named['AS_NunuSpell2'], true); return; }
-    const O = this.shape2; const state = this.dancing && !(this.moving > 0) && this.clips.dance ? 'dance' : (this.moving > 0 || this.walking) && this.clips.run ? 'run' : 'idle';
-    if (state === 'run') this.tale = null; if (this.state !== state) this.play(state, this.aloft && state === 'idle' ? this.clips.run : O && this.named[O[state]] || this.clips[state], true);
+    const O = this.fan ? null : this.shape2, was = this.state; const state = this.dancing && !(this.moving > 0) && this.clips.dance ? 'dance' : (this.moving > 0 || this.walking) && this.clips.run ? 'run' : 'idle';
+    if (state === 'run') this.tale = null; if (this.state !== state) {
+      const halt = was === 'run' && state === 'idle' && !this.fan && this.named[(O || this.aura?.acts?.D)?.halt]; if (halt && this.play('act', halt, false)) { this.then = null; return; } // Ionic Spark Gwen's guitar comes flying back when she stops
+      this.play(state, this.aloft && state === 'idle' ? this.clips.run : O && this.named[O[state]] || this.clips[state], true);
+    }
   }
   // A second shape (Nidalee's cougar): both stay on the body, one is seen
-  setForm(proto) {
-    const model = cloneSkinned(proto.root), mixer = new THREE.AnimationMixer(model); model.position.set(-proto.cx, -proto.floor, -proto.cz); model.visible = false; this.body.add(model);
+  setForm(proto, own) {
+    const model = own || cloneSkinned(proto.root), mixer = new THREE.AnimationMixer(model); model.position.set(-proto.cx, -proto.floor, -proto.cz); model.visible = false; this.body.add(model);
     mixer.addEventListener('finished', e => { if (e.action === this.action && this.state !== 'death' && this.state !== 'cast') this.loop(); });
     this.other = { model, mixer, clips: proto.clips.death ? proto.clips : { ...proto.clips, death: this.clips.death } /* Swain's demon falls as he does: the same bones */, fit: proto.fit, gait: proto.gait, action: null, state: null, mix: [] }; this.formed = false; if (this.wantForm) this.shift(true);
   }
@@ -362,13 +370,26 @@ class Actor {
     this.pos = { x: p.x, y: p.z }; this.to = { ...this.pos }; this.way = []; this.lift = p.y || 0; if (p.angle != null) this.want = p.angle;
     const was = this.moving; this.moving = 0; this.walking = !!p.run; this.quiet = 0; if (was || this.walking !== (this.state === 'run')) this.loop();
   }
+  /* Struck by Ionic Spark Gwen's scissors a tactician is a little Gwen with two light sticks for so long, hopping on the spot (the client's fan form: 6 s, ended by whatever it does itself). of: her model */
+  async crowd(of, id, sec, less, scene) {
+    if (this.fan || this.other || !this.alive) return; const F = this.fan = { t: 0, sec }, from = Object.keys(of.named).find(n => n.endsWith('DollDance01')), drop = () => { if (this.fan === F) this.fan = null; }; if (!from) return drop();
+    const root = cloneSkinned(of.root), clip = of.crowd ||= hopping(of.named[from]), aura = await Aura.on(id, root, this.body, less).catch(() => null); if (!aura) return drop(); await aura.more(id, scene, shady).catch(() => {});
+    if (this.fan !== F || !this.alive || !aura.acts) { aura.stop(); return drop(); } aura.only = true; aura.fx.clear();
+    this.setForm({ ...of, root, clips: { idle: clip, run: clip, dance: clip, attack: [], death: this.clips.death } }, root); F.aura = aura; this.aura?.hush(true); this.shift(true, true); this.mix.forEach(a => { a.share = 1; });
+  }
+  uncrowd() {
+    const F = this.fan; if (!F) return; this.fan = null; if (!F.aura) return; this.shift(false, true); const o = this.other; this.other = null; this.wantForm = this.formed = false; F.aura.stop(); this.aura?.hush(false);
+    if (o) { o.mixer.stopAllAction(); o.mixer.uncacheRoot(o.model); o.model.removeFromParent(); o.model.traverse(x => x.skeleton?.dispose()); }
+  }
   /* She was a doll on the field she came from: so she is on this one, as soon as the doll's motions are here */
   again() { const O = this.aura.acts?.D.other; if (!O || !this.named[O.idle]) return; this.recall = false; this.shape2 = O; if (this.state === 'idle' || this.state === 'run') { this.state = null; this.loop(); } }
   /* A clip by name, once (o.fit: squeezed into so many seconds) or again and again until it walks */
   act(name, o = {}) {
+    this.uncrowd();
     // Ionic Spark Gwen's last emote makes her a doll until it is asked for again: a doll stands, walks, leaps and jokes in her own way (assets/tacfx/68006.json: other)
-    const O = this.aura?.acts?.D.other; if (O) { if (name === O.into) { const back = !!this.shape2; this.shape2 = back ? null : O; this.recall = false; if (this.unit.id === 's:tac:me') asDoll = back ? null : { key: this.unit.key, game: TL.state?.sim?.id }; if (back) name = O.back; } else if (this.shape2) name = O.as[String(name).split('>')[0]] || name; }
+    const O = this.aura?.acts?.D.other; if (O) { if (name === O.into) { const back = !!this.shape2; this.shape2 = back ? null : O; this.recall = false; if (this.unit.id === 's:tac:me') asDoll = back ? null : { key: this.unit.key, game: TL.state?.sim?.id }; if (back) { name = O.back; const c = this.named[name]; if (O.stand && c && !c.stood) { const s = this.clips.idle.clone(); s.name = name; s.duration = O.stand; s.stood = true; this.named[name] = s; } /* in the recording she just stands there while the lights go on round her, she does not leap as in the clip */ } } else if (this.shape2) name = O.as[String(name).split('>')[0]] || name; }
     // 'a|b|c': one after the other each time it is asked for again; 'a>b/c>b': c when it is asked for while b goes on
+    if (O?.cone && O.cone.of.includes(name)) this.cut = { t: 0, ...O.cone }; // whoever stands before her now is in for it
     this.last = String(name).endsWith('.'); const [main, again] = String(name).replace(/\.$/, '').split('/'), row = main.split('|'), k = this.tale?.name === name ? (this.tale.k + 1) % row.length : 0, [first, then] = (again?.split('>').includes(this.action?.getClip().name) ? again : row[k]).split('>'), c = this.named[first] || this.named[then]; if (o.stay) { this.alive = false; this.gone = -1e9; } if (c) this.play(o.stay ? 'death' : 'act', c, !!o.loop, o.fit ? c.duration / o.fit : 1); this.then = c && !o.stay && this.named[then]; this.tale = row.length > 1 ? { name, k } : null;
   }
   /* An attack: the swing starts so much ahead that its blow falls together with the damage (late: seconds until then), at the clip's own speed or as fast as the attacks follow on each other.
@@ -529,7 +550,7 @@ class Actor {
   gilded() { if (!this.gold) return; const left = this.gildEnd - performance.now(); if (left <= 0) return this.ungild(); if (this.held && this.shieldGone) return this.ungild(); this.gold.opacity = Math.min(1, (this.gildFor - left) / (this.held ? 60 : 200), left / (this.held ? 250 : this.gildFor * .6)); }
   ungild() { this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.golds = this.gold = null; if (this.held) { this.held = this.shieldGone = false; return; } if (this.dancing) { this.dancing = false; this.loop(); } } // only the dance ends with the light: a blow or an ability goes on
   dark() { this.rims?.forEach(n => n.removeFromParent()); this.rim?.dispose(); this.rims = this.rim = null; }
-  dispose() { this.aura?.stop(); this.aura = null; this.dark(); this.clean(); this.ghosts?.forEach(w => { w.g.removeFromParent(); w.mat.dispose(); }); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); this.horse?.mesh.skeleton.dispose(); this.crowds?.forEach(c => c.l.forEach(m => m.g.removeFromParent())); this.crowds = null; [...this.twins || [], ...this.fans || []].forEach(w => { w.mixer.stopAllAction(); w.g.traverse(o => o.skeleton?.dispose()); }); }
+  dispose() { this.fan?.aura?.stop(); this.fan = null; this.aura?.stop(); this.aura = null; this.dark(); this.clean(); this.ghosts?.forEach(w => { w.g.removeFromParent(); w.mat.dispose(); }); this.golds?.forEach(n => n.removeFromParent()); this.gold?.dispose(); this.gold = null; this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.model.traverse(o => o.skeleton?.dispose()); this.other?.model.traverse(o => o.skeleton?.dispose()); this.horse?.mesh.skeleton.dispose(); this.crowds?.forEach(c => c.l.forEach(m => m.g.removeFromParent())); this.crowds = null; [...this.twins || [], ...this.fans || []].forEach(w => { w.mixer.stopAllAction(); w.g.traverse(o => o.skeleton?.dispose()); }); }
 }
 
 const idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 160 }) : setTimeout(ok, 30));
@@ -690,7 +711,12 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       const rests = half && a.still && a.state === 'idle' && a.mix.length < 2 && !a.unit.tactician && !a.walking && !(a.lift > 0) && !a.rims && !a.golds && Math.abs(a.angle - a.seenAt) < 1e-3 && (nth++ + turn & 1) === 1 && !a.rests && a.pos; a.seenAt = a.angle;
       if (rests !== !!a.rests) { a.rests = !!rests; a.model.userData.skeletons?.forEach(k => { k.rests = a.rests; }); } if (a.rests) a.owed = dt; });
     actors.forEach(a => { if (!a.pos || a.rests) return; const own = dt; { const dt = own + (a.owed || 0); a.owed = 0; a.update(dt, ended ? 1 : speed); if (a.barAt != null && a.grown !== a.barAt && (a.grown === a.grow || Math.abs(a.grown - a.barAt) > .02)) ready(a.unit, a); } a.spread(dt * (ended ? 1 : speed)); a.crowdOut(dt * (ended ? 1 : speed)); a.shamble(dt * (ended ? 1 : speed)); a.arms(); a.stained(dt * (ended ? 1 : speed)); if (a.shadeRun) a.shadeOut(dt * (ended ? 1 : speed)); place(a); if (onMove && !a.still && (a.barX !== a.pos.x || a.barY !== a.pos.y)) onMove(a.unit.id, a.barX = a.pos.x, a.barY = a.pos.y); a.glowing(W, H); a.gilded(); if (a.guns) a.gunning(dt * (ended ? 1 : speed), W, H); });
-    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); actors.forEach(a => { if (!a.aura || !a.group.visible) return; if (a.recall) a.again(); a.aura.sort(quality > 2 && !high()); a.aura.step(dt, eat ? eat.camera : camera, a.action); }); if (boom) { boom.step(dt, eat ? eat.camera : camera); if (boom.done) boom = null; } lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
+    gallop(dt * (ended ? 1 : speed)); toss(dt * (ended ? 1 : speed)); actors.forEach(a => { a.group.rests = a.rests; }); scene.children.forEach(c => { if (!c.rests) c.updateMatrixWorld(); }); actors.forEach(a => { if (!a.aura || !a.group.visible || a.fan?.aura) return; if (a.recall) a.again(); a.aura.sort(quality > 2 && !high()); a.aura.step(dt, eat ? eat.camera : camera, a.action); });
+    actors.forEach(a => {
+      if (a.fan) { a.fan.t += dt; if (a.fan.t > a.fan.sec || !a.alive) a.uncrowd(); else a.fan.aura?.step(dt, eat ? eat.camera : camera, a.action); }
+      const c = a.cut; if (!c) return; c.t += dt; if (c.t > c.to || !a.pos) { a.cut = null; return; } if (c.t < c.from) return; const id = a.unit.key.match(/tacticians\/(\d+)/)?.[1], f = [Math.sin(a.angle), Math.cos(a.angle)];
+      actors.forEach(b => { if (b === a || !b.unit.tactician || !b.pos || !b.group.visible || c.hit?.has(b)) return; const x = b.pos.x - a.pos.x, z = b.pos.y - a.pos.y, l = Math.hypot(x, z); if (l > c.far || (x * f[0] + z * f[1]) < l * c.cos) return; (c.hit ||= new Set()).add(b); b.crowd(a.proto, id, c.sec, quality > 2 && !high(), scene); });
+    }); if (boom) { boom.step(dt, eat ? eat.camera : camera); if (boom.done) boom = null; } lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
   };
   const stage = {
     regrade: () => step(quality),
