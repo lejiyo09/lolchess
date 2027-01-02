@@ -68,7 +68,7 @@
       id: TL.uid('g'), startedAt: new Date().toISOString(), dataVersion: TL.data.patch().dataVersion,
       stage: 1, round: 1, phase: 'carousel', enc: null, augPlan: [null, null, null], augRerollsMax: 1, augRerolls: 0, freeRerolls: 0, hp: R.startingHp || 100, gold: 0, level: 1, xp: 0, streak: 0, lastResult: null,
       shop: [null, null, null, null, null], locked: false, board: [], bench: Array(R.benchSize || 9).fill(null), extra: [], items: [],
-      augments: [], augOffer: [], augRerolled: false, pool, botsHeld: {}, botDiff: opts.botDiff || TL.state.settings.botDiff || 'max', bots: BOT_NAMES.map((n, i) => ({ name: n, tac: tacs[i], hp: 100, alive: true })),
+      augments: [], augOffer: [], augRerolled: false, pool, botsHeld: {}, botDiff: opts.botDiff || TL.state.settings.botDiff || 'max', bots: BOT_NAMES.map((n, i) => ({ name: n, tac: tacs[i], ...TL.tactician.dealLook(), hp: 100, alive: true })),
       unlocked: {}, guaranteed: [], carousel: [], history: [], log: [], cons: consInit(), choices: [], anvils: [], decisions: [], levelLog: [{ level: 1, r: '1-1' }],
       stats: { rollGold: 0, rolls: 0, xpGold: 0, xpBuys: 0, buys: 0, sells: 0, interest: 0, streakGold: 0, winGold: 0, passive: 0, damage: 0, wins: 0, losses: 0, goldStarts: [] },
       combatMode: opts.combatMode || 'battle', contest: { champ: null, players: 0 }, placement: null, roundStart: null, pendingCheckpoint: null, rankedSession: opts.ranked ? { startedAt: new Date().toISOString(), applied: false, season: 'Set 19 · Prismatic Tour' } : null,
@@ -2342,7 +2342,7 @@ syncScroll();
   }
   const myPair = () => { const s = S(); return duels?.r === rid() && duels.pairs.find(q => q.a === s.mp.seat || q.b === s.mp.seat && !q.ghost); };
   const pairRun = (p, rec) => { const at = x => duels.seats.find(y => y.seat === x), A = at(p.a), B = at(p.b); return [p.seed, A.board, B.board, { ...mpOpts(A, B), stage: duels.stage || S().stage, equips: p.equips || [], ...(rec ? {} : { record: false }) }]; };
-  function refit(p) { const s = S(), [seed, a, b, o] = pairRun(p, true), res = TL.battle.seeded(seed, () => TL.battle.run(TL.clone(a), TL.clone(b), TL.clone(o))); fitted(p.a === s.mp.seat ? res : TL.battle.flip(res)); return true; }
+  function refit(p) { p.seen = JSON.stringify(p.equips || []); /* what the fight on the screen counts in */ const s = S(), [seed, a, b, o] = pairRun(p, true), res = TL.battle.seeded(seed, () => TL.battle.run(TL.clone(a), TL.clone(b), TL.clone(o))); fitted(p.a === s.mp.seat ? res : TL.battle.flip(res)); return true; }
   /* Host: somebody has put something on. The pair's fight is worked out again from the same seed, and what it did to the two is done over */
   async function mpOnWear(m, from) {
     const s = S(), x = s.mp.seats.find(y => y.seat === m.seat), q = m.q; if (!x || x.pid !== from || !duels || duels.r !== m.r || !q || !Number.isFinite(q.t) || !Array.isArray(q.items) || !Array.isArray(q.was)) return;
@@ -2356,10 +2356,10 @@ syncScroll();
   }
   function mpOnRefit(m) {
     const s = S(); if (!duels || duels.r !== m.r || !Array.isArray(m.equips)) return; const p = duels.pairs.find(y => y.a === m.a && y.b === m.b); if (!p) return;
-    const was = JSON.stringify(p.equips || []); Object.assign(p, { equips: m.equips, winner: m.winner, sP: m.sP, sE: m.sE, time: m.time }); const fix = l => (m.seats || []).forEach(x => { const y = l?.find(z => z.seat === x.seat); if (y) Object.assign(y, x); }); fix(duels.seats); if (s.mp.lastRes?.r === m.r && s.mp.lastRes.seats !== duels.seats) fix(s.mp.lastRes.seats); if (later && later.seats !== duels.seats) fix(later.seats);
+    Object.assign(p, { equips: m.equips, winner: m.winner, sP: m.sP, sE: m.sE, time: m.time }); const fix = l => (m.seats || []).forEach(x => { const y = l?.find(z => z.seat === x.seat); if (y) Object.assign(y, x); }); fix(duels.seats); if (s.mp.lastRes?.r === m.r && s.mp.lastRes.seats !== duels.seats) fix(s.mp.lastRes.seats); if (later && later.seats !== duels.seats) fix(later.seats);
     const pb = s.pendingBattle; if (s.phase === 'combat' && pb?.mp && pb.r === m.r) s.mp.clock = { key: rid() + '|cmb|pvp', at: Date.now() + m.cms }; if (later) { clearTimeout(laterT); laterT = setTimeout(lateSeats, Math.max(0, m.cms - 1200)); }
     if (p === myPair() && s.phase === 'combat' && pb?.mp && pb.r === m.r) {
-      const P = p.a === s.mp.seat, sw = w => P ? w : ({ P: 'E', E: 'P' }[w] || w); Object.assign(pb, { winner: sw(m.winner), surv: P ? m.sE : m.sP, mySurv: P ? m.sP : m.sE, time: m.time }); if (was !== JSON.stringify(p.equips)) refit(p); TL.save();
+      const P = p.a === s.mp.seat, sw = w => P ? w : ({ P: 'E', E: 'P' }[w] || w); Object.assign(pb, { winner: sw(m.winner), surv: P ? m.sE : m.sP, mySurv: P ? m.sP : m.sE, time: m.time }); if (p.seen !== JSON.stringify(p.equips)) refit(p); TL.save();
     } else if (scoutTarget != null) redraw();
   }
   const hostOf = pb => pb && pb.kind !== 'pve' && pb.away ? S().bots[pb.oppIndex ?? S().bots.findIndex(b => b.name === pb.oppName)] : null; // on whose field the player fights, unless on their own
@@ -2393,7 +2393,7 @@ syncScroll();
     const s = S(), pb = s.pendingBattle; if (!pb || !liveRes || pb.boomed || pb.winner === 'P' && pb.kind === 'pve' || !['P', 'E'].includes(pb.winner)) return; pb.boomed = true;
     const won = pb.winner === 'P', last = liveRes.frames[liveRes.frames.length - 1], U = Object.fromEntries(liveRes.units.map(u => [u.id, u])), at = last.u.filter(u => u[6] && U[u[0]]?.side === pb.winner).map(u => homeView().centre(u[1], u[2]));
     if (scoutTarget != null && !won) { scoutTarget = null; render(); } /* the player is called home for the blow */ const all = won ? E.stageDamage(s.stage) + Math.max(1, pb.mySurv || 1) : pb.kind === 'pve' ? E.stageDamage(s.stage) + pb.surv : pvpLossDamage(Math.max(1, pb.surv)), n = Math.min(at.length, Math.max(0, all - 1)), opp = pb.oppIndex ?? pb.opp, hp = won ? pb.ghost ? Infinity /* a copy loses nothing */ : s.bots[opp]?.hp : s.hp; pb.last = hp <= all; if (pb.last && s.timer) s.timer.at = Math.max(s.timer.at, Date.now() + (TL.finisher?.has(TL.ingame.TAC[won ? 'me' : 'op']?.tac) ? 12500 : 5200)); // the last hits, the fall, the grey field
-    { const own = TL.tactician.OWN[TL.ingame.TAC[won ? 'me' : 'op']?.tac]; if (own && s.timer) s.timer.at = Math.max(s.timer.at, Date.now() + own * 1000 + 2600); } // a boom of its own is seen to its end
+    { const own = TL.tactician.lasts(TL.ingame.TAC[won ? 'me' : 'op']?.boom); if (own && s.timer) s.timer.at = Math.max(s.timer.at, Date.now() + own * 1000 + 2600); } // a boom of its own is seen to its end
    
     if (scoutTarget != null) return;
     TL.ingame.boom(won, at.slice(0, n), all - n, got => { const v = Math.max(0, hp - got); if (!Number.isFinite(v)) return; pb.cut = [won ? opp : null, v]; showCut(); if (!won && v === 0) { pb.fell = true; const g = TL.$('.ig'); if (g && !g.classList.contains('fallen')) { g.classList.add('fallen'); setTimeout(() => { if (S().phase === 'combat' && S().pendingBattle === pb) { pb.fell = 2; showCut(); } }, 1900); } } /* out: the field loses its colour, the shop is gone */ }, pb.last ? Math.max(1, hp) : 0);
@@ -2658,7 +2658,7 @@ syncScroll();
     const all = TL.data.encounters();
     const enc = (o.enc && o.enc !== 'random' && all.find(e => e.id === o.enc)) || (all.length ? weighted(all, e => e.odds) : null);
     const humans = M.members.slice(0, 8), tacs = TL.tactician.deal(8);
-    const seats = Array.from({ length: 8 }, (_, i) => (i < humans.length ? { seat: i, kind: 'human', pid: humans[i].id, name: humans[i].name, tac: humans[i].tac, arena: humans[i].arena } : { seat: i, kind: 'ai', tac: tacs[i], name: 'AI ' + BOT_NAMES[i - humans.length].slice(-1) }));
+    const seats = Array.from({ length: 8 }, (_, i) => (i < humans.length ? { seat: i, kind: 'human', pid: humans[i].id, name: humans[i].name, tac: humans[i].tac, arena: humans[i].arena, boom: humans[i].boom, gate: humans[i].gate } : { seat: i, kind: 'ai', tac: tacs[i], ...TL.tactician.dealLook(), name: 'AI ' + BOT_NAMES[i - humans.length].slice(-1) }));
     TL.mp.lock();
     TL.mp.send('all', { k: 'start', seats, enc: enc?.id || 'random', augPlan: augPlan(enc), collab: pickCollab(), host: M.id, room: M.room });
   }
@@ -2671,7 +2671,7 @@ syncScroll();
     const spare = s.bots.slice();
     s.bots = m.seats.filter(x => x.seat !== me.seat).map(x => {
       if (host && x.kind === 'ai') { const b = spare.shift(); b.name = x.name; b.tac = x.tac; b.seat = x.seat; delete b.arena; return b; }
-      return { name: x.name, tac: x.tac, arena: TL.arena.ARENAS[x.arena] ? x.arena : undefined, seat: x.seat, hp: 100, alive: true, mirror: true, human: x.kind === 'human', gold: 0, level: 1, xp: 0, streak: 0, lastResult: null, units: [], items: [], board: [], augs: [], deck: null };
+      return { name: x.name, tac: x.tac, arena: TL.arena.ARENAS[x.arena] ? x.arena : undefined, boom: TL.tactician.BOOMID.test(x.boom) ? x.boom : undefined, gate: TL.tactician.gateOf(x.gate) || undefined, seat: x.seat, hp: 100, alive: true, mirror: true, human: x.kind === 'human', gold: 0, level: 1, xp: 0, streak: 0, lastResult: null, units: [], items: [], board: [], augs: [], deck: null };
     });
     spare.forEach(b => (b.units || []).forEach(u => { s.pool[u.champ] = (s.pool[u.champ] || 0) + E.copies(u.star); }));
     s.mp = { room: m.room, seat: me.seat, name: me.name, host, hostPid: m.host, seats: m.seats, held: {}, recent: {}, gone: {}, last: {}, wait: null };
@@ -3612,7 +3612,7 @@ syncScroll();
     if (!live && !viewBot && s.phase === 'planning' && E.roundType(s.stage, s.round) === 'pve') { const list = pveBoard(); units3d.push(...TL.ingame.monsters(boardEl, list, view)); TL.$$('.ig-mon', boardEl).forEach(n => n.onclick = () => { const m = list[+n.dataset.mon].monster; show({ k: 'm' + n.dataset.mon, see: seeKey(), u: { monster: true, name: m.name, star: 1, items: [] }, live: { hp: m.hp, maxHp: m.hp, mana: 0, maxMana: 0, ad: m.ad, adp: 0, ap: 0, armor: m.armor, mr: m.mr, as: m.as, crit: m.crit || 0, vamp: 0, amp: 0, dr: 0, regen: 0, range: m.range || 1 } }); }); }
     { // both players' tacticians; the opponent's is here during a fight or while scouting
       const at = viewBot ? scoutTarget : live && s.pendingBattle?.kind !== 'pve' ? s.pendingBattle?.oppIndex ?? s.bots.findIndex(b => b.name === s.pendingBattle?.oppName) : -1, bot = s.bots?.[at];
-      const card = (x, hp, color) => ({ tac: x.tac, name: x.name || '상대', level: x.level || 1, hp, color });
+      const card = (x, hp, color) => ({ tac: x.tac, boom: x.boom, gate: x.gate, name: x.name || '상대', level: x.level || 1, hp, color });
       const own = live && livePlayer && !viewBot, fight = own ? livePlayer : seenFight?.player, here = mpOn() ? whereAmI() : null, follow = {}, others = [];
       const op = bot && (bot.alive || own || seenFight) && !(viewBot && !seenFight && here && tacs[bot.seat] && tacs[bot.seat].f !== here.f) /* not at home: it looks at somebody else's field */ && { ...card(bot, bot.hp, at + 1), at: own ? (s.pendingBattle.away ? [2300, 2690] : [2835, 2560]) : [2810, 2130] };
       if (op) { const f = feed(bot.seat, here); if (f) follow.op = f; }

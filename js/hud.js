@@ -22,7 +22,7 @@
   function numbers(c, u) {
     const st = c.stats || {}, s = { adp: 0, ap: 0, armor: st.armor || 0, mr: st.mr || 0, hp: 0, asp: 0, crit: 25, vamp: 0, amp: 0, dr: 0 };
     (u.items || []).forEach(id => (TL.data.item(id)?.stats || '').split(/,\s*/).forEach(p => { const m = p.match(/^(.*?)\s*([+-]?[\d.]+)%?$/), k = m && FROM[m[1]]; if (k) s[k] += +m[2]; }));
-    s.maxHp = Math.round((st.hp || 0) * (TL.battle.STAR_HP[u.star] || 1) + s.hp); s.ad = Math.round((st.ad || 0) * (TL.battle.STAR_AD?.[u.star] || 1) * (1 + s.adp / 100)); s.as = ((st.as || 0) * (1 + s.asp / 100)).toFixed(2);
+    s.maxHp = Math.round((st.hp ? TL.battle.hpOf(c, u.star || 1) : 0) + s.hp); s.ad = Math.round((st.ad || 0) * (TL.battle.STAR_AD?.[u.star] || 1) * (1 + s.adp / 100)); s.as = ((st.as || 0) * (1 + s.asp / 100)).toFixed(2);
     return s;
   }
   const cell = (atlas, uv, x, y, inner, attrs = '') => `<span class="uc-cell" ${attrs} style="${at(x - X, y - Y, 64, 64)}">${uv[1] === 144 ? pic(atlas, uv, 0, 0, 64, 64) + inner : inner + pic(atlas, uv, 0, 0, 64, 64)}</span>`;
@@ -110,7 +110,7 @@ Hybrid Specialist:bloodthirster titans-resolve hand-of-justice edge-of-night qui
     const lit = tag => !!uc && (/Heartsteel/.test(tag) ? uc.dataset.bias === '1' : /EDM/.test(tag) ? uc.dataset.edm === '1' : false);
     const value = (icons, s) => {
       const l = s.split('/').map(Number); if (l.length < 2) return icons ? `${s} (${icons.map(k => `<i style="--x:${ICON[k][0]};--y:${ICON[k][1]}" title="${ICON[k][2]}"></i>`).join('')})` : s;
-      const t = a.terms?.[++i], k = icons || [], v = of(l), part = ([key, ...x]) => { const y = of(x); return key === 'AD' ? y * ad : key === 'AP' ? y * ap : key === 'HP' ? (n.maxHp || c.stats.hp * (TL.battle.STAR_HP[star] || 1)) * y / 100 : key === 'ARMOR' ? (n.armor ?? c.stats.armor) * y / 100 : key === 'MR' ? (n.mr ?? c.stats.mr) * y / 100 : y; };
+      const t = a.terms?.[++i], k = icons || [], v = of(l), part = ([key, ...x]) => { const y = of(x); return key === 'AD' ? y * ad : key === 'AP' ? y * ap : key === 'HP' ? (n.maxHp || TL.battle.hpOf(c, star || 1)) * y / 100 : key === 'ARMOR' ? (n.armor ?? c.stats.armor) * y / 100 : key === 'MR' ? (n.mr ?? c.stats.mr) * y / 100 : y; };
       const now = c.id === 'yone' ? v * Math.max(ad, ap) : t ? t.reduce((x, y) => x + part(y), 0) : k.includes('AD') ? v * ad : k.includes('AP') ? v * ap : v;
       return `${+now.toFixed(now < 10 ? 1 : 0)}${icons ? ` (${icons.map(k => `<i style="--x:${ICON[k][0]};--y:${ICON[k][1]}" title="${ICON[k][2]}"></i>`).join('')})` : ''}`;
     };

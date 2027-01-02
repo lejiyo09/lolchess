@@ -121,7 +121,7 @@
     'good-fourtune': { take(H) { H.fortune(); } },
     'cooking-pot': { round(H, a) { const B = H.board(), xy = p => [p % 7 + (Math.floor(p / 7) & 1) / 2, Math.floor(p / 7) * .866], far = (u, v) => { const [a, b] = [xy(u.pos), xy(v.pos)]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }; B.filter(u => (u.items || []).some(fromPan)).forEach(u => { const v = B.filter(x => x !== u).sort((x, y) => far(u, x) - far(u, y))[0]; if (v) { H.perm(v, { hp: 70 }); say(H, a, `${TL.data.name(TL.data.champ(v.champ))} 체력 +70`); } }); } },
     'solo-leveling': { take(H, a) { a.v.left = 5; H.sizeOne(5); }, combat(H, a, x) { const v = a.v; if (!(v.left > 0)) return; const k = TL.sum((x.T?.units || []).map(u => u.kills || 0)); if (k) H.give([XP(k)], '처치'); if (!--v.left) { H.sizeOne(0); H.give([COMP(2)], '완료'); } } },
-    dummify: { take(H, a) { const L = H.units(); a.v.hp = Math.round(.75 * TL.sum(L.map(u => (TL.data.champ(u.champ).stats?.hp || 500) * [1, 1, 1.8, 3.24, 5.8][u.star]))); a.v.st = H.stage; L.forEach(u => H.lose(u, true)); H.give([RC(2, 1, 2, { tank: 'non-tank' })]); say(H, a, `훈련 봇 체력 ${a.v.hp}`); }, facts: (H, a) => ({ size: (a.v.hp || 1500) + 1150 * Math.max(0, H.stage - (a.v.st || H.stage)) }) },
+    dummify: { take(H, a) { const L = H.units(); a.v.hp = Math.round(.75 * TL.sum(L.map(u => TL.battle.hpOf(TL.data.champ(u.champ), u.star)))); a.v.st = H.stage; L.forEach(u => H.lose(u, true)); H.give([RC(2, 1, 2, { tank: 'non-tank' })]); say(H, a, `훈련 봇 체력 ${a.v.hp}`); }, facts: (H, a) => ({ size: (a.v.hp || 1500) + 1150 * Math.max(0, H.stage - (a.v.st || H.stage)) }) },
     'jeweled-lotus': {}, 'jeweled-lotus-ii': {},
 
     /* what a fight reads off the game */

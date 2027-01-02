@@ -9,17 +9,20 @@ const choose = (clips, want, not) => clips.filter(c => want.test(c.name) && !(no
 const PLAY = {
   // times and stretches of the client's own cd_…_castanim, _spell
   aphelios: { cast: ['DSpell1=.45@0-.557', 'DSpell1B=.15@0-.153', 'DSpell1B=.31@.153-.203', 'DSpell1B=.32@.203-.528', 'DSpell1B=.17@.528-.63', 'DSpell1BtoIdle=.26@0-.227', 'ESpell1=.53@.155-.336'] },
+  yorick: { cast: ['Recall=.37@.219-.483', 'Recall=1.48@1.592-2.637', 'Recall=.84@2.637-2.774'] },
+  nasus: { cast: ['Spell3Full=.15@0-.312', 'Spell3Full=.36@.312-.676', 'RecallLeadin=.59@.412-1', 'RecallWinddown=.89'] },
+  lux: { cast: ['RecallSpell=.37@3.865-4.609', 'RecallSpell=.6@4.867-5.867', 'RecallSpell=.4@5.867-6.822'] },
   janna: { cast: ['UltWindup=.4', 'UltLoop=.6@0-.482', 'UltWinddown=.5'] },
   vladimir: { cast: ['spell1=.95@.175-1.136'], fifth: ['spell3cast=.46@0-.46', 'laugh=1.35@3.41-4.636'] },
   vi: { cast: ['ViSpell3=.55@0-.7', 'Skin11Attack3=.15@0-.175', 'Skin11Attack3=.4@.175-1.16', 'ViSpell3=.55@0-.7', 'Skin11Attack3=.15@0-.175', 'Skin11Attack3=.4@.175-1.16', 'ViSpell3=.55@0-.7', 'Skin11Recall=.4@0-.47'] },
   'baron-nashor': { cast: ['YordleSpell1=1.92@.5-2.5'] },
   'akali-k-da': { cast: ['Spell4Dash1Hit=.33', 'Spell3DashSpraycan~', 'Spell3ToIdle'], third: ['Spell4Dash1Hit=.33', 'Spell3DashSpraycan:.4', 'AkaliKDA3Spell3=.45@0-.452', 'AkaliKDA3Spell3=.14@.452-.496', 'AkaliKDA3Spell3=.21@.496-.77', 'Spell3ToIdle=.21@.306-.623'] },
   'akali-true-damage': { cast: ['Spell4Dash1Hit=.5@0-.53', 'Damage2Spell1=.2@.4-.9', 'Spell4Dash2=.8', 'Damage2Spell3=1.33'] },
-  alune: { cast: ['SpellCharge', 'SpellFire'] },
+  alune: { cast: ['SpellCharge=.7@0-.867', 'SpellFire=.6@0-.421'] },
   amumu: { cast: ['amumuspell4'] },
   ashe: { cast: ['Spell1IN'], next: ['Skin43Spell1'] },
   aurora: { cast: ['Spell4_E=', 'Crit:.6'] },
-  briar: { cast: ['Spell4_Dash_Enter:.35', 'Spell4_Dash_Exit'], next: ['Attack1_Frenzy', 'Attack2_Frenzy', 'Attack3_Frenzy'] },
+  briar: { cast: ['Spell4_Dash_Enter=.56@.5-1.5', 'Spell4_Dash_Exit=.23@0-.25', 'Spell4_Dash_Exit=.48@.25-.667'], next: ['Attack1_Frenzy', 'Attack2_Frenzy', 'Attack3_Frenzy'] },
   camille: { cast: ['Spell20', 'Spell2toIdle'] },
   'dr-mundo': { cast: ['Spell4Idle'] }, 'dr-mundo-pumped': { cast: ['Spell4Idle'] },
   evelynn: { cast: ['KDA3Spell4', 'Spell4OUT'] },
@@ -31,12 +34,12 @@ const PLAY = {
   jax: { cast: ['Spell1'] },
   jhin: { attack: ['Attack1', 'Attack5', 'Attack5', 'Attack5'], next: ['Attack4'], risen: ['Spell4Shooting'] }, // duel BV1vgUYzsEg1 1135-1138: upright, twice bent forward, then the fourth; once the violins stay he shoots kneeling with the long rifle (BV1TYUUzREKJ 8.4-11.3)
   jinx: { cast: ['Spell_Intro=.67', 'Spell_Loop~', 'Spell_Exit'] },
-  'k-sante': { cast: ['Spell2_Enter=.25', 'Spell2_Dash:.4', '2Spell1A'] },
+  'k-sante': { cast: ['Spell2_Enter=.25', 'Spell2_Dash:.28', '2Spell1A'] },
   'k-sante-allout': { cast: ['Spell2_Enter_AllOut=.25', 'Spell2_Dash:.4', 'Spell1_A_AllOut'] },
-  katarina: { cast: ['katarinaspell4:.45', 'katarinaattack2:.6'] }, // she twirls, then stabs
+  katarina: { cast: ['katarinaspell4:.7', 'katarinaattack2:.7'] }, // she twirls, then stabs
   kayle: { cast: ['KayleEvolve1:.49'], later: ['kaylespell4=.2@0-.2', 'kaylespell4=.5@.2-.51', 'kaylespell4=.35@.51-.7', 'SpelltoIdle:.4'], attack: ['Attack3fast', 'Attack4fast', 'AttackRangedfast1', 'AttackRangedfast2'] }, // cd_kayle19_begincast, _launchallswords, _attack
   'lee-sin': { cast: ['AS_Spell3=.48@0-.53', 'AS_Spell3=.19@.83-1.1', 'AS_Spell4=.16@0-.185', 'AS_Spell4=.16@.362-.541', 'AS_Spell4=.19@.362-.541', 'AS_Spell4=.27@.362-.6', 'AS_Spell1=.37', 'Spell1toIdle=.76@0-.758'], star3: Array.from({ length: 13 }, () => ['AS_Spell3=.15@.1-.53', 'AS_Spell4=.18@.1-.6', 'AS_Spell1=.17']).flat() },
-  locke: { cast: ['Spell1R:.27', 'Spell1L:.27', 'Spell1R:.6'] },
+  locke: { cast: ['Spell1R=.37@0-.36', 'Spell1L=.32@0-.369', 'Spell1R=.35@.135-.36', 'Spell3Cast=.43', 'Spell3Blink=.37@0-.317'] },
   malzahar: { cast: ['06spell4~'] },
   mel: { cast: ['RnBSpell'] },
   mordekaiser: { cast: ['Spell3Cast:1.48'], next: ['AS_Spell1', 'AS_Spell1Short'], close: true, way: { AS_Spell1: 'AS_Spell1toIdle', AS_Spell1Short: 'AS_Spell1ShorttoIdle1' }, // he slams for the rest of the fight
@@ -52,7 +55,7 @@ const PLAY = {
   renekton: { cast: ['poolpartyspell4=.5', 'renektonspell1'] },
   samira: { cast: ['Spell4Start='] },
   seraphine: { cast: ['Spell2passive=', 'Spell2passivetoidle'] }, // she leaps up once, stays there while she sings, and lands
-  sett: { cast: ['Spell1A:.35', 'Spell1B:.6', 'Spell1BINTOIdle'] },
+  sett: { cast: ['Spell3Start=.2', 'Spell3Both=.37', 'Spell1A=.43@0-1.549', 'Spell1B=.59@.312-.95', 'Spell1BINTOIdle=.61@0-1.018'] },
   'sona-ionic-spark': { cast: ['ChangeForm_Intro=.76', 'ChangeForm_Exit=1.94'] }, 'sona-pentakill': { cast: ['ChangeForm_Entry=.8', 'ChangeForm_Exit=1.9'] }, 'sona-true-damage': { cast: ['Remix1Spell4=1.06@0-.325', 'Remix1Spell4=1.64@.325-1.63'] }, 'sona-k-da': { cast: ['Genre2Recall=.83@1.916-3.546', 'ChangeFormExit=1.27'] },
   smeech: { cast: ['SpellSpin=.8@.395-1.175', 'SpellSpin=.29@1.175-2', 'SpellAntic=.09', 'JazzSpell=.34', 'SpellAtkLeft=.4@0-.6', 'SpellAtkLeft=.58@0-.8'] },
   swain: { cast: ['DemonWindup'] },
@@ -64,7 +67,7 @@ const PLAY = {
   wukong: { cast: ['spell2'] },
   xayah: { cast: ['Spell4base=.5@0-.304', 'Spell4base=.61@.304-1.051', 'Spell4base=.39@1.051-1.1', 'Spell42idle=.62@0-1.5'] }, // cd_xayah19_castanim: up, slowly round, a long hover while the feathers leave, down
   yasuo: { cast: ['2_Spell3=.87'], third: ['2_spell4'], attack: ['2Attack1', '2Attack2', '2_Attack4'] }, // cd_yasuo19_basespell; BV1fGUzz7Egh 1.4-2.5: up at once, down .92 s later
-  yone: { cast: ['Spell3BodyIn=.3', 'Spell3BodyLoop~', 'Spell3end2:.5'] },
+  yone: { cast: ['Spell3BodyIn=.3', 'Spell3BodyLoop~', 'Spell3end1=.29', 'Spell3end2=.19@0-.225', 'Spell3end2=.23@.225-.989'] },
   yunara: { next: ['Spell1Attack1'] },
   yuumi: { cast: ['DiscSpell_L'] },
   zac: { cast: ['spell3windup=2', 'spell3back'] },

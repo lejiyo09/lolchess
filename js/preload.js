@@ -55,7 +55,13 @@
   }
   const json = async u => { try { return await (await fetch(u)).json(); } catch (e) { return null; } }, own = async () => Object.keys(await json('assets/files.json') || {});
   // The client files behind what tacticians always wear (assets/tacfx) and behind their own booms (assets/boomfx): only one's own, all of them would be some 185 MB
-  const worn = async () => { const id = TL.tactician.mine(), files = [TL.TACFX?.has(String(id)) && `assets/tacfx/${id}.json`, TL.tactician.OWN[id] && `assets/boomfx/${id}.json`].filter(Boolean), l = await Promise.all(files.map(u => fetch(u).then(r => r.ok ? r.text() : '', () => '')));
+  // … and the boom and the portal that were chosen: the client's own files, read when they are played
+  const chosen = async () => {
+    const at = 'https://raw.communitydragon.org/16.24/game/loadouts/', b = TL.tactician.worn().split(':'), out = ['vfxdefinition', 'resourcebin'].map(x => `${at}tftzoomskins/${TL.tactician.wornGate() || TL.tactician.GATE}.${x}.bin.json`);
+    if (TL.tactician.TIED[b[0]]) out.push(`assets/boomfx/${TL.tactician.TIED[b[0]]}.json`); else if (+b[0]) { const x = (await json('assets/booms.json'))?.list.find(x => x.id === +b[0]), t = x?.tiers.find(t => t.n === +b[1]) || x?.tiers.at(-1); if (x) out.push('assets/booms.json', `${at}tftdamageskins/${x.f}.vfxdefinition.bin.json`, t.in && `${at}tftdamageskins/${x.f}_tier${(t.item % 1000 - 1) % 3 + 1}.resourcebin.bin.json`); }
+    return out;
+  };
+  const worn = async () => { const id = TL.tactician.mine(), files = [TL.TACFX?.has(String(id)) && `assets/tacfx/${id}.json`, TL.tactician.OWN[id] && `assets/boomfx/${id}.json`, ...await chosen()].filter(Boolean), l = await Promise.all(files.map(u => fetch(u).then(r => r.ok ? r.text() : '', () => '')));
     return files.map(abs).concat(l.flatMap(t => { const worn = /AttachedMesh/.test(t); return [...t.matchAll(/"((?:assets|data)\/[^"]+\.(tex|dds|scb|sco|skn|skl|anm))(?:#[^"]*)?"/gi)].filter(m => worn || !/^"skn|^"skl/.test(t.slice(m.index - 6, m.index))).map(m => 'https://raw.communitydragon.org/16.24/game/' + m[1].toLowerCase().replace(/\.(tex|dds)$/, '.png')).concat([...t.matchAll(/"ue\/([^"]+\.png)"/g)].map(m => 'https://explore.communitydragon.org/tft/19.2/tft/plugins/gamefeatures/' + m[1].toLowerCase())); })); };
   // The films: all of them only when everything is asked for (some 54 MB), otherwise one's own arena and tactician
   const clips = all => [...(TL.arena.films?.(all) || []), ...[...(TL.finisher?.CLIPS || [])].filter(id => all || id === String(TL.tactician.mine())).map(TL.finisher.reel)].map(id => `assets/clips/${id}.webm`);

@@ -22,7 +22,7 @@
   function body(u) {
     const ch = TL.data.champ(u.champ), art = TL.img.champ(u.champ), star = u.star || 1;
     return `<span class="ig-hit"></span><span class="ig-tall"></span><span class="ig-face">${art ? `<img src="${art}" alt="" draggable="false">` : TL.esc(TL.data.name(ch).slice(0, 2))}</span>
-      ${TL.ui.unitBar({ star, maxHp: (ch.stats?.hp || 0) * (TL.battle.STAR_HP[star] || 1), mana: ch.ability?.manaCost ? (ch.ability.manaStart || 0) / ch.ability.manaCost : 0, items: u.items })}<span class="ig-name">${TL.esc(TL.data.name(ch))}</span>`;
+      ${TL.ui.unitBar({ star, maxHp: ch.stats?.hp ? TL.battle.hpOf(ch, star || 1) : 0, mana: ch.ability?.manaCost ? (ch.ability.manaStart || 0) / ch.ability.manaCost : 0, items: u.items })}<span class="ig-name">${TL.esc(TL.data.name(ch))}</span>`;
   }
   const hold = u => { if (u.node) u.node.unit3d = u; return u; };
   const tip = u => { const ch = TL.data.champ(u.champ); return TL.esc(TL.data.name(ch) + ' · ' + ch.cost + '코스트 · ' + ch.traits.map(TL.data.tn).join(', ') + ((u.items || []).length ? '\n아이템: ' + u.items.map(TL.data.itn).join(', ') : '')); };
@@ -88,6 +88,8 @@
   const plate = t => `<div class="ig-tac ${t.me ? 'me' : 'op'}" data-tac="${t.key || (t.me ? 'me' : 'op')}"><span class="ig-tacpic"><img src="${TL.tactician.face(TL.tactician.use(t.tac))}" alt="" draggable="false"></span><span class="ig-plate"><small>${TL.esc(t.name)}</small><b>${t.level}</b><i><u style="width:${TL.clamp(t.hp, 0, 100)}%;background:${COLORS[(t.color || 0) % 8]}"></u></i></span></div>`;
   function seat(el, at) { /* on the field */ const p = cur.view.at(at[0], 0, at[1]), c = cur.view.crop; el.style.left = p.x / c.w * 100 + '%'; el.style.top = p.y / c.h * 100 + '%'; }
   let walking = 0, trip = null, omened = null; // trip: tacticians on their way through a portal
+  // whose: the portal of the one who travels; from the client, or the drawn one while that is not here
+  const openGate = (whose, at, ms, way, l = floorLayer(), v = cur.view) => { if (!(l === floorLayer() && cur.d3?.gate?.(TAC[whose].gate || TL.tactician.GATE, at, way, ms))) TL.tactician.portal(l, v, at, ms); };
   const NEAR = [2000, 1610], OP_LAND = [2835, 2560]; // the portal on the player's own half; where the opponent comes down
   const across = () => TL.arena.wide[innerWidth + 'x' + innerHeight + cur.view.crop.w] || cur.field.clientWidth; // asked anew in every frame, the page laid itself out every time
   function lift(k, o) { // a tactician in the air: figure, name and shadow; o: { at, y (hexes), angle }
@@ -286,14 +288,14 @@
       cur = { d3, view, field }; led = follow; const el = root.querySelector('.ig-tacs'), keyed = [me && { ...me, me: true, key: 'me' }, op && { ...op, key: 'op' }, ...others].filter(Boolean);
       keyed.forEach(t => { const T = TAC[t.key] ||= {}, p = led[t.key]?.(performance.now()); if (p && !T.fly && !trip?.hid[t.key]) { T.at = p.at; T.angle = p.angle; } else if (t.at && (T.of !== t.name || T.on !== field)) T.at = t.at.slice(); T.of = t.name; T.on = field; T.at ||= [1165, 1600]; T.run = undefined; });
       if (Object.keys(led).length) wakeSteer(); const list = keyed.filter(t => TAC[t.key].dead !== field); /* who fell here is gone */ TL.morph(el, list.map(plate).join(''));
-      return list.map(t => { const k = t.key, n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; TAC[k].tac = TL.tactician.use(t.tac); if (/^(me|op)$/.test(k) && TL.tactician.OWN[TAC[k].tac] && (k === 'op' || op)) TL.battle3d.readyBoom(TAC[k].tac); return { id: 'tac:' + k, tactician: true, tac: t.tac, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n, grow: t.grow || 1 }; });
+      return list.map(t => { const k = t.key, n = el.querySelector(`[data-tac=${k}]`); seat(n, TAC[k].at); if (trip?.hid[k]) n.style.visibility = 'hidden'; TAC[k].tac = TL.tactician.use(t.tac); TAC[k].boom = TL.tactician.blast(TAC[k].tac, t.me ? TL.tactician.worn() : t.boom); if (TAC[k].boom?.[0] === 'b' && t.level >= 7) TAC[k].boom += '+'; TAC[k].gate = (t.me ? TL.tactician.wornGate() : TL.tactician.gateOf(t.gate)) || TL.tactician.GATE; if (/^(me|op)$/.test(k)) { if (TAC[k].boom && (k === 'op' || op)) TL.battle3d.readyBoom(TAC[k].boom); TL.battle3d.readyGate(TAC[k].gate); } return { id: 'tac:' + k, tactician: true, tac: t.tac, star: 1, side: t.me ? 'P' : 'E', at: TAC[k].at, node: n, grow: t.grow || 1 }; });
     },
-    plate, mark, TAC, wakeSteer, pace: () => pace(performance.now()), onTrip: () => !!(TAC.me.fly || trip && Object.values(trip.hid).some(Boolean)),
+    plate, mark, TAC, wakeSteer, openGate, pace: () => pace(performance.now()), onTrip: () => !!(TAC.me.fly || trip && Object.values(trip.hid).some(Boolean)),
     act(who, name, o) { const t = TAC[who]; if (t?.fly || t?.to && !o?.force) { if (!o?.force) return; } cur?.d3?.act('tac:' + who, name, o); },
     /* Between planning and the fight. The swirl of the last seconds of planning; away: it opens before the player leaves. */
     omen(away) {
       if (!cur?.field.isConnected || omened?.isConnected) return; const G = cur.view.arena.portal, T = TL.tactician, l = floorLayer(), v = cur.view; omened = T.swirl(l, v, G.at, away ? 1500 : 6000);
-      if (away) setTimeout(() => { if (l.isConnected) T.portal(l, v, G.at, 6000); }, 1500);
+      if (away) setTimeout(() => { if (l.isConnected) openGate('me', G.at, 6000, 'depart', l, v); }, 1500);
     },
     /* At home the opponent comes out of the portal on the far side. Away the player leaps out of sight, and after black comes out of a portal on their own half of the opponent's field. */
     travel(away) {
@@ -301,17 +303,17 @@
       const keep = () => { if (trip !== t || !field.isConnected || cur?.field !== field) return; for (const k in t.hid) if (t.hid[k]) conceal(k); requestAnimationFrame(keep); }; omened = null; me.to = null;
       const out = (k, from, land, face) => { const w = TAC[k]; t.hid[k] = false; w.fly = true; cur.d3?.act('tac:' + k, T.who(w.tac).land, { fit: 1.25 }); T.leap(from, land, { ms: 1000, high: 1.7 }, o => { if (!cur || cur.field !== field) { w.fly = false; return; } w.at = o.at; lift(k, o); if (o.done) { w.fly = false; w.angle = face; lift(k, { at: o.at, y: 0, angle: face }); if (k === 'me' && me.to && !walking) walk(performance.now()); } }); };
       if (!away) {
-        op.at = OP_LAND.slice(); t.hid.op = true; T.swirl(floorLayer(), view, G.at, 2100); at(2100, () => T.portal(floorLayer(), view, G.at, 2600)); at(2380, () => out('op', G.at, OP_LAND, -.4)); keep(); return;
+        op.at = OP_LAND.slice(); t.hid.op = true; T.swirl(floorLayer(), view, G.at, 2100); at(2100, () => openGate('op', G.at, 2600, 'arrive')); at(2380, () => out('op', G.at, OP_LAND, -.4)); keep(); return;
       }
-      op.at = [2300, 2690]; t.hid.op = true; T.portal(floorLayer(), view, G.at, 1750); me.fly = true;
+      op.at = [2300, 2690]; t.hid.op = true; openGate('me', G.at, 1750, 'depart'); me.fly = true;
       at(750, () => { const a = me.at.slice(), n = document.createElement('i'); n.className = 'tac-trail'; fxLayer().append(n); seat(n, a); setTimeout(() => n.remove(), 700); cur.d3?.act('tac:me', T.who(me.tac).leap, { fit: .7 }); T.leap(a, [a[0] + 1, a[1]], { ms: 760, high: 8 }, o => { if (t.gone || trip !== t || !cur) return; if (o.y > 7.6) { t.gone = t.hid.me = true; } else lift('me', o); }); });
       const dark = document.createElement('i'); dark.className = 'tac-dark trip'; at(1050, () => root.append(dark)); setTimeout(() => dark.remove(), 2300);
       at(1880, () => { t.hid.op = false; lift('op', { at: op.at, y: 0, angle: -.4 }); const n = root.querySelector('[data-tac=op]'); if (n) n.style.visibility = ''; me.at = NEAR.slice(); });
-      at(2250, () => T.portal(floorLayer(), view, NEAR, 2450)); at(2550, () => out('me', NEAR, [1165, 1600], .5)); keep();
+      at(2250, () => openGate('me', NEAR, 2450, 'arrive')); at(2550, () => out('me', NEAR, [1165, 1600], .5)); keep();
     },
     /* The end of a fight on another field: back through a portal; arrive() shows the other side of it */
     goBack(ms = 1500) {
-      const T = TL.tactician, me = TAC.me; if (!cur?.field.isConnected || trip?.back) return; const t = trip = { hid: {}, back: true }, field = cur.field; me.to = null; me.fly = true; T.portal(floorLayer(), cur.view, NEAR, ms + 400);
+      const T = TL.tactician, me = TAC.me; if (!cur?.field.isConnected || trip?.back) return; const t = trip = { hid: {}, back: true }, field = cur.field; me.to = null; me.fly = true; openGate('me', NEAR, ms + 400, 'depart');
       setTimeout(() => { if (trip !== t || !field.isConnected) return; cur.d3?.act('tac:me', T.who(me.tac).leap, { fit: .8 }); T.leap(me.at.slice(), NEAR, { ms: 700, high: 1.5 }, o => { if (!cur || cur.field !== field) return; lift('me', o); if (o.done) conceal('me'); }); }, 350);
       setTimeout(() => { if (trip === t && field.isConnected) { const d = document.createElement('i'); d.className = 'tac-dark in'; root.append(d); setTimeout(() => d.remove(), 900); } }, ms - 350); setTimeout(() => { me.fly = false; }, ms + 200);
     },
@@ -321,14 +323,14 @@
       const T = TL.tactician, me = TAC.me, G = cur?.view.arena.portal; if (!cur || !G) return; const field = cur.field; if (!lit) { const dark = document.createElement('i'); dark.className = 'tac-dark'; root.append(dark); setTimeout(() => dark.remove(), 700); }
       me.to = null; me.fly = true; me.at = G.at.slice(); const el = () => root?.querySelector('[data-tac=me]'), hide = h => { const n = el(); if (n) n.style.visibility = h ? 'hidden' : ''; }; hide(true); cur.d3?.put('tac:me', { at: me.at, y: -400 });
       if (crash) { me.at = G.land.slice(); cur.d3?.put('tac:me', { at: me.at, y: -400 }); return void setTimeout(() => { if (!cur?.field.isConnected) return; const n = el(); hide(false); me.fly = false; me.angle = 2.6; cur.d3?.put('tac:me', { at: me.at, y: 0, angle: me.angle }); cur.d3?.act('tac:me', T.who(me.tac).land, { fit: 1.25 }); if (n) seat(n, me.at); touch(); if (me.to && !walking) walk(performance.now()); }, crash * 1000); }
-      setTimeout(() => T.portal(floorLayer(), cur.view, G.at, 2650), 420);
+      setTimeout(() => cur?.field.isConnected && openGate('me', G.at, 2650, 'arrive'), 420);
       root.classList.add('arriving'); setTimeout(() => root?.classList.remove('arriving'), 3200);
       setTimeout(() => { if (cur?.field.isConnected) cur.d3?.act('tac:me', T.who(me.tac).land, { fit: 1.25 }); T.leap(G.at, G.land, { ms: 1050, high: 1.5 }, o => { me.at = o.at; me.angle = o.angle; const n = el(); hide(false); if (n && cur) { seat(n, o.at); n.style.setProperty('--fly', (o.y * 212 * cur.view.at(o.at[0], 0, o.at[1]).scale / cur.view.crop.w * across()).toFixed(1) + 'px'); cur.d3?.put('tac:me', { at: o.at, y: o.y, angle: o.angle }); } if (o.done) { me.fly = false; me.angle = 2.6; cur?.d3?.put('tac:me', { at: o.at, angle: me.angle }); touch(); if (me.to && !walking) walk(performance.now()); } }); }, 720);
     },
     /* The winner's boom. won: by the player; units: [[x, z]] that still stand; stage: damage of the stage; onHit(total) */
     boom(won, units, stage, onHit, dies, near = 'me') { // near: whose tactician is on the near side; dies: the Health the loser has left, if this ends it; 0 otherwise
       if (!cur) return; let down = false; const T = TL.tactician, [a, b] = won ? [TAC[near], TAC.op] : [TAC.op, TAC[near]], w = T.who(a.tac), l = T.who(b.tac), A = won ? near : 'op', Z = won ? 'op' : near, d3 = cur.d3; if (!won && near === 'me') { TAC.me.to = null; TAC.me.fly = true; setTimeout(() => { TAC.me.fly = false; if (TAC.me.to && !walking) walk(performance.now()); }, 2300); } // hit: it cannot walk for a moment
-      const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a); const strike = () => T.boom({ own: T.OWN[a.tac] && d3?.boom ? x => d3.boom(a.tac, x) : null, hurt: () => { if (!down) d3?.act('tac:' + Z, l.hurt); }, field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); if (down) { const f = cur?.field; setTimeout(() => { b.dead = f; if (cur?.field === f) conceal(Z); }, 1900); } // it falls, then it is gone
+      const turn = (t, k, o) => { t.angle = Math.atan2(o.at[0] - t.at[0], -(o.at[1] - t.at[1])); d3?.put('tac:' + k, { at: t.at, angle: t.angle }); }; turn(a, A, b); turn(b, Z, a); const strike = () => T.boom({ own: a.boom && d3?.boom ? x => d3.boom(a.boom, x) : null, hurt: () => { if (!down) d3?.act('tac:' + Z, l.hurt); }, field: cur.field, view: cur.view, from: a.at, to: () => b.at, units, stage, boom: w.boom, shoot: () => d3?.act('tac:' + A, w.shoot), onHit: (n, last) => { if (!down) { down = !!dies && (last || n >= dies); if (down) { const f = cur?.field; setTimeout(() => { b.dead = f; if (cur?.field === f) conceal(Z); }, 1900); } // it falls, then it is gone
         d3?.act('tac:' + Z, down ? l.death : l.hurt, down ? { stay: true } : undefined); } /* it falls with the hit that takes the last Health */ if (last && !dies) { const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = Math.hypot(dx, dz) || 1; shove(b, Z, [b.at[0] + dx / far * 80, b.at[1] + dz / far * 80]); } onHit?.(n, last); } });
       /* The last Health taken by a tactician with a finisher of its own: its scene instead of the blows; the loser is not seen again (footage: 56-65 s of the Dragonmancer Ashe film) */
       if (!dies || !TL.finisher?.has(a.tac)) return void strike(); const f = cur.field, host = () => root; // drawn anew while the scene is loaded

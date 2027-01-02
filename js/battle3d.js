@@ -33,16 +33,22 @@
   const FORMS = { nidalee: 'nidalee-cougar', elise: 'elise-spider', shyvana: 'shyvana-dragon', kayn: 'kayn-assassin', 'dr-mundo': 'dr-mundo-pumped', swain: 'swain-demon' }; // what they turn into in a fight
   const GROWS = new Set(['kobuko', 'dr-mundo']);
   const growth = (champ, u) => (u?.big || 1) * (champ === 'kobuko' ? 1 + .0004 * (u?.hypeHp || 0) : champ === 'dr-mundo' && u?.pumped ? 1.15 : 1);
-  const enabled = () => TL.state.settings.battle3d !== false, booms = new Map(), coming = new Set();
+  const enabled = () => TL.state.settings.battle3d !== false, booms = new Map(), gates = new Map(), coming = new Set();
   let fresh = true; // switching the models off holds until the app is opened again
 
   TL.battle3d = {
     FORMS, BIAS,
     // Opens a tactician's own boom while the fight goes on. Two are kept: the player's and the opponent's
-    async readyBoom(id) {
+    async readyBoom(id) { if (/^b/.test(id) && (location.protocol === 'file:' /* their list cannot be read from a file */ || TL.pace?.low && TL.state.settings.gfx !== 'high' && id !== TL.tactician.blast(TL.tactician.mine(), TL.tactician.worn()))) return; /* the usual one; on a slow device only the player's own */
       id = String(id); if (booms.has(id)) { const D = booms.get(id); booms.delete(id); booms.set(id, D); return; } if (!enabled() || coming.has(id) || navigator.onLine === false) return; coming.add(id);
       try { await TL.loadModelViewer(); const D = await window.TFT_BOOM(id); if (booms.size > 1) { const [k, old] = booms.entries().next().value; old.drop(); booms.delete(k); } booms.set(id, D); } catch (e) { /* the usual boom */ } finally { coming.delete(id); }
     },
+    // The client's portal of this name (js/looks.js). Three are kept: a portal is opened every round
+    async readyGate(f) {
+      const id = 'z' + f; if (gates.has(f)) { const D = gates.get(f); gates.delete(f); gates.set(f, D); return; } if (!enabled() || coming.has(id) || navigator.onLine === false || TL.pace?.low && TL.state.settings.gfx !== 'high') return; coming.add(id);
+      try { await TL.loadModelViewer(); const D = await window.TFT_BOOM(id); if (gates.size > 2) { const [k, old] = gates.entries().next().value; old.drop(); gates.delete(k); } gates.set(f, D); } catch (e) { /* the drawn one */ } finally { coming.delete(id); }
+    },
+    boomHit: id => booms.get(String(id))?.hit || 0,
     grows: id => GROWS.has(id), growth,
     // Opens the models of these units ahead of time ([{ champ } | { name, monster } | { tactician }], most urgent first)
     async warm(units) {
@@ -52,7 +58,7 @@
     attach(field, view, res, nodes, button) {
       if (fresh) { fresh = false; delete TL.state.settings.battle3d; }
       let stage = null, opening = false, last = null, speed = 1, over = false, token = 0, still = [], held = false; const sized = {}; // how big everybody is by now
-      const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, bias: res.biases?.includes(u.id), grow: sized[u.id] = growth(u.champ, u), line: u.alone ? 0x7a1cff : null /* Amumu, Emo: a violet line round him as long as he fights alone (Riot's video nnTuD221moQ) */, form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
+      const units = res ? res.units.map(u => { const s = source({ ...u, bias: res.biases?.includes(u.id) }); if (!s) return null; const other = FORMS[u.champ], form = other ? source({ champ: other }) : null; return { id: u.id, side: u.side, star: u.star, huge: TL.data.champ(u.champ)?.cost === 5, bias: res.biases?.includes(u.id), grow: sized[u.id] = growth(u.champ, u), line: u.alone ? 0x7a1cff : null /* Amumu, Emo: a violet line round him as long as he fights alone (Riot's video nnTuD221moQ) */, form, mount: u.champ === 'rell' ? TL.cdragonModel('rell-horse') : null, ...s }; }).filter(Boolean) : [];
       const fin = res?.frames?.slice(0, 4).flatMap(f => f.e || []).find(e => e[0] === 'v' && e[1] === 'finale'); if (fin) units.forEach(u => { if ([fin[2], fin[3].w, fin[3].l, fin[3].j].includes(u.id)) u.rare = true; }); // the finale's own clips
       const byId = Object.fromEntries((res?.units || []).map(u => [u.id, u]));
       const off = n => n && n.classList.remove('is3d');
@@ -111,7 +117,7 @@
         end(f) { last = f; over = true; stage?.end(conv(f)); },
         // Units outside the fight: [{ id, champ, star, side, at: [x, z] in game units, node, tall: height in hexes if not its own }]
         statics(list) {
-          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, bias: u.bias, grow: u.grow, x, z, at: u.at, node: u.node, ...(u.beast ? { face: u.face, pose: u.pose, poses: BEAST, enter: u.enter, line: u.line, rare: true } : {}) }; }).filter(Boolean);
+          still = list.map(u => { const s = source(u); if (!s) return null; const [x, z] = view.spotAt(u.at); if (u.tall) { s.key += '@' + u.tall; s.height = u.tall; } return { ...s, id: 's:' + u.id, tactician: u.tactician, side: u.side, star: u.star, huge: TL.data.champ(u.champ)?.cost === 5, bias: u.bias, grow: u.grow, x, z, at: u.at, node: u.node, ...(u.beast ? { face: u.face, pose: u.pose, poses: BEAST, enter: u.enter, line: u.line, rare: true } : {}) }; }).filter(Boolean);
           if (stage) stage.statics(still); else if (still.length && enabled() && !opening && !held) open();
         },
         hold(on) { held = on; if (!on && still.length && enabled() && !stage && !opening) open(); }, // another view has the drawing surface for a moment
@@ -119,6 +125,7 @@
         star(id, ms) { stage ? stage.star('s:' + id, ms) : stars.set('s:' + id, performance.now() + ms); }, // reached three stars
         tint(id, ms, colour) { stage?.tint('s:' + id, ms, colour); }, // a trait has just turned on
         glow(id, fighter) { const k = fighter ? id : 's:' + id; lit.set(k, performance.now() + GLOW); stage?.glow(k, GLOW); },
+        gate(f, at, way, ms) { const D = gates.get(f); return !!(D && stage?.gate?.(D, { at: view.spotAt(at), way, stay: ms / 1000 })); },
         /* A tactician's own boom, if it is ready: o.from, o.to(), o.shots[].at as [x, z] of the arena; 0 = not to be had, 1 = started, 2 = with shots of its own for the units */
         boom(id, o) { const D = booms.get(String(id)); if (!D || !stage) return 0; const ok = stage.boom(D, { ...o, from: view.spotAt(o.from), to: () => view.spotAt(o.to()), shots: o.shots.map(s => ({ ...s, at: view.spotAt(s.at) })) }); return ok ? D.unit ? 2 : 1 : 0; },
         act(id, name, o) { stage?.act('s:' + id, name, o); }, // a tactician's clip by its name

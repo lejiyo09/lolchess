@@ -24,6 +24,14 @@
   const face = (id = mine()) => MORE[id]?.pic ? 'https://raw.communitydragon.org/16.24/game/assets/characters/pet' + MORE[id].pic : TL.img.TACICON; // its round portrait
   // Everyone else at the table brings one of their own
   const deal = n => { const l = navigator.onLine === false ? [] : list().filter(x => x !== mine()), out = []; for (let i = 0; i < n; i++) out.push(l.length ? l.splice(Math.floor(Math.random() * l.length), 1)[0] : '1'); return out; };
+  /* The boom a tactician strikes with. Worn is '<id>:<level>' of assets/booms.json, '0' the client's default; nothing chosen: a prestige tactician has its own. Whoever is no person brings its own or the default.
+     → the key of TL.battle3d.readyBoom, or null for the default */
+  const TIED = { 202: 49004, 164: 54003, 143: 68003, 171: 80003, 235: 77004, 226: 113003, 186: 79003, 107: 44003, 51: 38003, 53: 45003, 270: 68006 }, BOOMID = /^\d{1,3}(:[1-3])?$/, worn = () => { const b = String(TL.state?.settings?.boom ?? ''); return BOOMID.test(b) ? b : ''; };
+  const blast = (id, b) => { b = BOOMID.test(b) ? String(b) : ''; if (!b) return OWN[id] ? String(id) : null; const n = b.split(':')[0]; return n === '0' ? null : TIED[n] ? String(TIED[n]) : 'b' + b; }, lasts = key => OWN[key] || TL.battle3d?.boomHit?.(key) || 0;
+  /* The portal it travels through: the file name of one of TL.looks.gates, '' for the client's default */
+  const GATE = 'defaultzoom', gateOf = f => TL.looks?.gates.some(g => g[0] === f) ? f : '', wornGate = () => gateOf(TL.state?.settings?.portal);
+  // What the others at the table wear: some have bought one of their own
+  const dealLook = () => { const any = l => l[Math.floor(Math.random() * l.length)], b = Math.random() < .6 && navigator.onLine !== false && any(TL.looks.booms.filter(x => !TIED[x[0]])), g = Math.random() < .6 && navigator.onLine !== false && any(TL.looks.gates); return { ...(b ? { boom: b[4].length > 1 ? `${b[0]}:${1 + Math.floor(Math.random() * b[4].length)}` : String(b[0]) } : {}), ...(g ? { gate: g[0] } : {}) }; };
   const pct = (v, of) => (v / of * 100).toFixed(3) + '%';
 
   /* What is seen through a portal: heavy sand clouds under a dark violet sky. Drawn once. */
@@ -122,5 +130,5 @@
     document.addEventListener('keydown', key, true); document.addEventListener('pointerdown', out, true); w.onclick = e => { const b = e.target.closest('[data-emote]'); if (b) pick(+b.dataset.emote); };
   }
 
-  TL.tactician = { OWN, has, use, mine, list, face, deal, swirl, STREAK, WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
+  TL.tactician = { GATE, gateOf, wornGate, dealLook, OWN, TIED, BOOMID, worn, blast, lasts, has, use, mine, list, face, deal, swirl, STREAK, WHO, BOOM, ART: ['spray_flash_yellow', 'spray_flare', 'spray_flame_ring'].map(n => PIC + n + '.png'), who, portal, leap, boom, emotes, R };
 })(window.TL);

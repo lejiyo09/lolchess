@@ -30,6 +30,8 @@
   const DT = 0.1, MOVE_T = 212 / 550 /* a hex at 550 units a second (LoL Wiki) */, MAX_T = 120, OT = 30, CAST_T = 0.5, MANA_LOCK = 1, AFTER = 0.3;
   /* Read off the mana bars of Jax, Katarina and Qiyana (BV1vgUYzsEg1 564-598, shown at twice the speed): no Mana for a second from the start of the cast on; the time between two attacks runs on during the cast,
      and if one has come due, it follows about a third of its time after the cast; the cast itself waits 0.3 s after the attack that filled the bar */
+  /* client (Set_Shared/UnitLevelUp, CT_ThreeStarSpecialBonuses): a three-star 4-cost has 1000 Health more, a three-star 5-cost 5000 more and 25 mana a second */
+  const hpOf = (ch, star) => (ch.stats?.hp || 500) * STAR_HP[star] + (star >= 3 ? ch.cost === 4 ? 1000 : ch.cost === 5 ? 5000 : 0 : 0);
   const STAR_HP = [1, 1, 1.8, 3.24, 5.83], STAR_AD = [1, 1, 1.5, 2.25, 3.375];
   const MANA_ATK = { Assassin: 10, Marksman: 10, Fighter: 10, Caster: 7, Tank: 5, Specialist: 10 };
   const cube = (r, c) => { const x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; };
@@ -207,9 +209,9 @@
     const x = {
       id: side[0] + k, champ: ch.id, name: TL.data.name(ch), side, star, cost: ch.cost, role,
       r: side === 'P' ? 4 + r0 : 3 - r0, c: side === 'P' ? c0 : 6 - c0,
-      hp: isBaron ? ([0, 2500, 4500, 8100][star] || 2500) : (st.hp || 500) * STAR_HP[star], baseAd: isBaron ? ([0, 140, 210, 315][star] || 140) : (st.ad || 40) * STAR_AD[star], ad0: 0, ap: 100, baseAs: st.as || 0.7, armor: st.armor || 20, mr: st.mr || 20,
+      hp: isBaron ? ([0, 2500, 4500, 8100][star] || 2500) : hpOf(ch, star), baseAd: isBaron ? ([0, 140, 210, 315][star] || 140) : (st.ad || 40) * STAR_AD[star], ad0: 0, ap: 100, baseAs: st.as || 0.7, armor: st.armor || 20, mr: st.mr || 20,
       range: Math.max(1, st.range || 1), mana: (ch.ability && ch.ability.manaStart) || 0, maxMana: (ch.ability && ch.ability.manaCost) || 0,
-      crit: 25, critDmg: 140, amp: 0, dr: 0, vamp: 0, shields: [], shield0: 0, stun: 0, atkCd: 0.2 + Math.random() * 0.3, moveCd: role === 'Tank' || st.range <= 1 ? 0 : 0.15, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: MANA_ATK[role] || 10, manaRegen: 0, precision: false,
+      crit: 25, critDmg: 140, amp: 0, dr: 0, vamp: 0, shields: [], shield0: 0, stun: 0, atkCd: 0.2 + Math.random() * 0.3, moveCd: role === 'Tank' || st.range <= 1 ? 0 : 0.15, castLock: 0, manaLock: 0, asRamp: 0, manaOnAtk: 0, manaAtk: MANA_ATK[role] || 10, manaRegen: star >= 3 && ch.cost === 5 ? 25 : 0, precision: false,
       items, ab: script ? { parts: [], parsed: true } : TL.clone(ability(ch)), script, nums: TL.clone(numsOf(ch)), defType: /^Attack/.test(ch.role || '') ? 'physical' : 'magic',
       dealt: 0, taken: 0, alive: true, target: null, traits: unitTraits(u, ch, collab), deb: {}, st: { atk: 0, casts: 0, titan: 0, kraken: 0, flail: [] }, flags: {},
     };
@@ -541,7 +543,9 @@
     const otN = () => (t > OT ? Math.floor(t - OT + 1e-6) : 0), otCut = () => 1 - Math.min(0.7, 0.1 * otN());
     function addShield(u, v, dur, decay, kda) { v *= (1 + iv(u, 'crownguard', 0.2, 0.5)) * (u.healMult || 1) * otCut(); u.recv = (u.recv || 0) + v; if (hasIt(u, 'forbidden-idol')) { u.maxHp += v * 0.5; u.hp += v * 0.5; return; } u.shields.push({ v, v0: v, until: t + dur, decay: decay ? dur : 0 }); if (rec && v >= 1 && u.alive) fx('shield', u, { d: dur, ...(kda ? { kda: 1 } : {}) }); }
     function heal(u, v) { if (!u.alive || !(v > 0)) return; v *= (u.deb.wound > t && !hasIt(u, 'mittens') ? 0.67 : 1) * (1 + iv(u, 'crownguard', 0.2, 0.5)) * (u.healMult || 1) * otCut(); const got = Math.min(v, u.maxHp - u.hp); if (v > got) augs(u.side, 'over', u, v - got); u.recv = (u.recv || 0) + got; if (rec) { u.seen = (u.seen || 0) + got; if (u.seen >= 10) { ev.push(['h', u.id, Math.round(u.seen)]); u.seen = 0; } } u.hp = Math.min(u.maxHp, u.hp + v); return got; }
-    function gainMana(u, v) { if (!u.maxMana || u.violin /* Jhin: rounds left, not mana */ || u.manaLock > 1e-6 || u.castLock > 1e-6) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
+    /* No mana while what the ability gave is still running (client: ManaLockHandle, let go when the effect is removed or the empowered attacks are spent; seen in the duels of 19.2: Gragas 5 s, Ashe 6 attacks, Briar 3, Tibbers and Shyvana as long as the shield holds) */
+    const held = u => !!(u.next && u.next.k > 0 || u.hold && (t < u.hold.till - 1e-6 && (!u.hold.shield || u.shields.length) || (u.hold = null)));
+    function gainMana(u, v) { if (!u.maxMana || u.violin /* Jhin: rounds left, not mana */ || u.manaLock > 1e-6 || u.castLock > 1e-6 || held(u)) return; u.mana = Math.min(u.maxMana * 2, u.mana + v * (u.manaMult || 1)); }
     function kill(u, src) {
       if (u.revive && !u.flags.revived) { u.flags.revived = true; u.hp = u.maxHp; u.asB += u.revive.asPct; setAs(u); u.drain = u.revive.drainPct; fx('revive', u, {}); return; } // Olaf: heal to full, +100% AS, lose 22% max Health each second
       if (u.hurtBy) u.hurtBy.forEach(v => { v.takedowns = (v.takedowns || 0) + 1; });
@@ -755,7 +759,7 @@
       const score = ([y, x]) => { const h = { r: y, c: x }; const md = F.length ? Math.min(...F.map(v => dist(h, v))) : 9; const inR = !tg || dist(h, tg) <= u.range ? 100 : 0; return inR + md * 10 - dist(h, u); };
       const b = cand.sort((a, c) => score(c) - score(a))[0]; if (b) { u.r = b[0]; u.c = b[1]; }
     }
-    function moveTo(u, o) { const oc = occ(); const f = nbrs(o.r, o.c).filter(([y, x]) => !oc.has(y * 7 + x)); if (f.length) { const b = f.sort((a, c) => dist({ r: a[0], c: a[1] }, u) - dist({ r: c[0], c: c[1] }, u))[0]; u.r = b[0]; u.c = b[1]; } }
+    function moveTo(u, o, behind) { const oc = occ(); const f = nbrs(o.r, o.c).filter(([y, x]) => !oc.has(y * 7 + x)); if (f.length) { const a0 = px(u), m = px(o), to = { x: 2 * m.x - a0.x, y: 2 * m.y - a0.y }, off = ([r, c]) => { const q = px({ r, c }); return Math.hypot(q.x - to.x, q.y - to.y) - (q.x - to.x) * Math.sign(to.y - a0.y) * 1e-3; /* of two equal ones the film takes the one on her left */ }; /* behind = on the side away from u (Evelynn) */ const b = f.sort((a, c) => behind ? off(a) - off(c) : dist({ r: a[0], c: a[1] }, u) - dist({ r: c[0], c: c[1] }, u))[0]; u.r = b[0]; u.c = b[1]; } }
     const kda3 = u => allies(u).filter(a => a.star >= 3 && a.isT && a.isT('K/DA')).length;
     const foxes = u => 6 + (u.star >= 3 ? 4 : 2) * (u.st.casts - 1);
     function hitsOf(u, o) {
@@ -884,10 +888,10 @@
           case 'onhit': (u.onhits = u.onhits || []).push({ n: o.n, t: o.t, kda3: o.kda3, until: o.dur ? t + o.dur : 99 }); fx('haste', u, { d: o.dur || 1.5 }); break;
           case 'allyAs': { const a = allies(u).filter(x => x !== u).sort((x, y) => y.dealt - x.dealt)[0] || u; u.st.ally = a; temp(a, 'asB', NV(u, o.n), o.dur, true); if (o.hit != null) (a.onhits = a.onhits || []).push({ n: o.hit, t: 'm', until: t + o.dur, by: u }); fx('haste', u, { on: a.id, d: o.dur }); break; }
           case 'allyHp': { const a = allies(u).sort((x, y) => hpPct(x) - hpPct(y))[0] || u; u.st.ally = a; const v = NV(u, o.n); a.maxHp += v; a.hp += v; fx('heal', u, { on: a.id, d: o.dur }); (a.temps = a.temps || []).push({ key: 'maxHp', v, cur: v, until: t + o.dur, dur: o.dur }); break; }
-          case 'dash': { const from = xy(u); if (o.to === 'kite') { kite(u, T); fx('dash', u, { p: from, q: xy(u) }); break; } if (o.to === 'far3' || o.to === 'far4') { const f = u.st.far && u.st.far.alive ? u.st.far : pick(u, T, o.to)[0]; u.st.far = null; if (f) u.target = f; } if (u.target && u.target.alive && (dist(u, u.target) > 1 || o.hop)) moveTo(u, u.target); if (u.target) u.aim = aimAt(u, u.target); fx('dash', u, { p: from, q: xy(u) }); break; }
+          case 'dash': { const from = xy(u); if (o.behind && !u.target) u.target = pickTarget(u); if (o.to === 'kite') { kite(u, T); fx('dash', u, { p: from, q: xy(u) }); break; } if (o.to === 'far3' || o.to === 'far4') { const f = u.st.far && u.st.far.alive ? u.st.far : pick(u, T, o.to)[0]; u.st.far = null; if (f) u.target = f; } if (u.target && u.target.alive && (dist(u, u.target) > 1 || o.hop)) moveTo(u, u.target, o.behind); if (u.target) u.aim = aimAt(u, u.target); fx('dash', u, { p: from, q: xy(u) }); break; }
           case 'rand': { let x = Math.random() * (o.w ? TL.sum(o.w) : o.list.length), i = 0; while (i < o.list.length - 1 && (x -= o.w ? o.w[i] : 1) >= 0) i++; exec(u, o.list[i], T); break; }
           case 'markDet': { if (T && T.marks && T.marks[u.id]) { delete T.marks[u.id]; exec(u, o.det, T); } else { exec(u, o.mark, T); if (T && T.alive) (T.marks = T.marks || {})[u.id] = true; } break; }
-          case 'untarg': u.untarg = Math.max(u.untarg || 0, t + o.dur); all.forEach(v => { if (v.target === u) v.target = null; }); break;
+          case 'untarg': if (o.ifAllies && allies(u).length - 1 < o.ifAllies) break; u.untarg = Math.max(u.untarg || 0, t + o.dur); all.forEach(v => { if (v.target === u) v.target = null; }); break;
           case 'taunt': pick(u, T, o.sel).forEach(v => { v.target = u; }); break;
           case 'mana': u.mana = Math.min(u.maxMana * 2 || 999, u.mana + (o.flat ? o.n : NV(u, o.n, true))); break;
           case 'tumble': if (u.tumble && t - u.tumble.cd >= 4) tumble(u); break;
@@ -904,10 +908,11 @@
           case 'combo': { const len = Math.min(99, NV(u, o.n0, true) + (u.st.casts - 1)); const k = u.star >= 3 ? .23 : Math.max(.4, 1 - (len - 2) * .06); let at = 0; for (let i = 0; i < Math.min(len, 40); i++) { const m = o.moves[i % o.moves.length]; m.at.forEach((a, j) => plan(at + a * k, u, j && m.then || m.ops, T)); at += m.dur * k; } u.castExtra = at + (u.star >= 3 ? 0 : .1); break; } // every cast starts from Dragon Slam
           case 'replaceAtk': u.replaceAtk = o.ops; break;
           case 'star3': exec(u, u.star >= 3 ? o.a : o.b, T); break;
+          case 'busy': u.castLock = Math.max(u.castLock, o.dur); break; // Shyvana while she turns into the dragon
           case 'lock': u.castExtra = Math.max(u.castExtra || 0, o.dur); break; // this cast takes longer
           case 'spend': u.dry = true; u.maxMana = u.mana = 0; break; // no Mana for the rest of the fight
           case 'grow': u.grew = o.by ? Math.min(o.max, (u.grew || 1) + o.by) : o.k; fx('grow', u, { k: u.grew }); break;
-          case 'setEveryN': u.everyN = { k: o.k, ops: o.ops, keep: true }; break;
+          case 'setEveryN': u.everyN = { from: u.st.atk, k: o.k, ops: o.ops, keep: true }; break;
           case 'tickUp': u.tickMult = 1 + o.pct / 100; break;
           case 'capt': pick(u, T, o.sel).forEach(v => { if (o.lessHp && v.maxHp >= u.maxHp) return; captivate(u, v, o.starDur && v.star < u.star ? o.starDur : o.dur); }); break;
           case 'ifFlag': exec(u, u[o.f] ? o.a : o.b, T); break;
@@ -994,6 +999,7 @@
       if (hasIt(u, 'lich-bane')) u.st.lich = true;
       if (hasIt(u, 'manazane') && !u.st.zane) { u.st.zane = t + 5; }
       u.mana = Math.max(0, u.mana - u.maxMana); if (hasIt(u, 'dawncore') && spent && !u.dry) u.maxMana = Math.max(15, u.maxMana * 0.95); u.castLock = Math.max(CAST_T, u.castExtra, (u.script && u.script.lock) || 0); said[3] = +u.castLock.toFixed(2); if (u.script?.hold) said[5] = u.script.hold; /* the movement starts this much later */ u.manaLock = Math.max(u.castLock, MANA_LOCK, u.script?.hush || 0); u.chan = u.script?.chan && tgt ? tgt : null;
+      const H = u.script?.held; u.hold = H ? { till: t + (H.s || H), shield: !!H.shield } : null;
     }
     function postCast(u, tgt, d0) { // EDM / Heartsteel Bias upgrades and summons' abilities (numbers = the "Upgrade" line of the ability text)
       const T = tgt && tgt.alive ? tgt : u.target && u.target.alive ? u.target : null;
@@ -1035,13 +1041,14 @@
       if (u.champ && !u.clone && u.isT && u.isT('Swiftstriker')) stats[u.side].swiftstrikerAttacks++;
       if (u.chakram && u.st.atk % u.chakram.every === 0 && u.chakram.have < u.chakram.max) { u.chakram.have++; if (u.chakram.have === u.chakram.max) { u.adp += 30; setAd(u); u.range = 8; } }
       if (u.chakram) fx('discs', u, { n: u.chakram.have, to: tg.id });
+      const spell = held(u); // such an attack brings no mana
       if (u.next && u.next.k > 0) { exec(u, u.next.ops, tg); if (--u.next.k <= 0) { if (u.next.as) temp(u, 'asB', -u.next.as, 99); u.next = null; } more = 1; }
       else if (u.replaceAtk) { exec(u, u.replaceAtk, tg); more = 1; }
       else if (u.violin) violins(u, tg);
-      else if (u.everyN && u.st.atk % u.everyN.k === 0 && !u.everyN.keep) { exec(u, u.everyN.ops, tg); more = 1; }
+      else if (u.everyN && (u.st.atk - (u.everyN.from || 0)) % u.everyN.k === 0 && !u.everyN.keep) { exec(u, u.everyN.ops, tg); more = 1; }
       else if (u.ab.everyN && u.st.atk % u.ab.everyN === 0 && u.ab.parts.length) { const p = u.ab.parts[0]; hit(u, tg, partVal(u, p), p.type, true); more = 1; }
       else plain = true;
-      if (u.everyN && u.everyN.keep && u.st.atk % u.everyN.k === 0) exec(u, u.everyN.ops, tg);
+      if (u.everyN && u.everyN.keep && (u.st.atk - (u.everyN.from || 0)) % u.everyN.k === 0) exec(u, u.everyN.ops, tg);
       const land = () => { // what the missile brings is felt when it arrives
       if (plain) { u.lastCrit = false; hit(u, tg, u.ad, 'physical', false); if (u.lastCrit && iv(u, 'nashors-tooth', 1, 1)) gainMana(u, 2); } // Nashor: 2 → 4 Mana on crit
       if (tg.alive) (u.onhits || []).forEach(o => { if (o.until > t) hit(u, tg, NV(o.by || u, o.n) * (o.kda3 ? 1 + o.kda3 / 100 * kda3(u) : 1), o.t === 'p' ? 'physical' : 'magic', false, true); });
@@ -1055,7 +1062,7 @@
       if (u.bias && u.champ === 'k-sante' && tg.alive) hit(u, tg, NV(u, 2), 'physical', false, true); // K'Sante Bias: Armor/MR-scaled bonus physical damage on attack
       if (u.mounted && u.beat && u.st.atk % 3 === 0 && tg.alive) { const v = (u.armor + u.mr) * (u.beat.pct[u.star - 1] ?? u.beat.pct[0]) / 100; foes(u).filter(e => dist(e, tg) <= 1).forEach(e => hit(u, e, v, 'magic', true, true)); }
       if (u.ab.onAtkHeal) heal(u, (u.ab.onAtkHeal[u.star - 1] || u.ab.onAtkHeal[0]) * u.ap / 100);
-      gainMana(u, u.manaAtk + u.manaOnAtk + (u.horn ? ([2, 7, 20][u.star - 1] || 20) * u.ap / 100 : 0));
+      if (!spell) gainMana(u, u.manaAtk + u.manaOnAtk + (u.horn ? ([2, 7, 20][u.star - 1] || 20) * u.ap / 100 : 0));
       const kf = iv(u, 'krakens-fury', 1, 2); if (kf && u.st.kraken < 15) { u.st.kraken++; u.adp += 3.5 * kf; setAd(u); if (u.st.kraken === 15) { u.asB += 15 * kf; setAs(u); } }
       if (hasIt(u, 'flickerblades')) { u.st.flick = (u.st.flick || 0) + 1; u.asB += 4; setAs(u); if (u.st.flick % 3 === 0) { u.adp += 2; u.ap += 2; setAd(u); } }
       if (hasIt(u, 'hellfire-hatchet') && tg.alive) hit(u, tg, u.maxHp * 0.03, 'physical', false, true);
@@ -1409,5 +1416,5 @@
       return `<div class="dm-row" title="${TL.esc(u.name)}"><span class="dm-ic cost-${u.cost || 1}">${art ? `<img src="${art}" alt="">` : ''}<em class="s${u.star}">${'★'.repeat(u.star || 1)}</em></span><b>${v.toLocaleString()}</b><span class="dm-bar">${part}</span></div>`; }).join('');
   }
   const STAT = ['id', 'maxHp', 'ad', 'adp', 'ap', 'armor', 'mr', 'as', 'crit', 'vamp', 'amp', 'dr', 'regen', 'range', 'tale', 'gun'], stat = l => Object.fromEntries((l || []).map((v, i) => [STAT[i], v]).slice(1));
-  TL.battle = { stat, counts: id => !!COUNT[id], STAR_HP, STAR_AD, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
+  TL.battle = { stat, counts: id => !!COUNT[id], STAR_HP, STAR_AD, hpOf, run, play, meterHTML, METER: METER.map(m => m[0]), ability, itemFx, traitFx, teamTraitFx, numsOf, dist, seeded, flip };
 })(window.TL);

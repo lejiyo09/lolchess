@@ -64,7 +64,7 @@ function measure(meshes) {
 }
 // 2 stars: measured in the same video; 3 and 4 stars carry the step on
 let sent = false; // some of the pictures are on the graphics chip alone: another drawing surface has to open the models anew
-const starSize = u => [1, 1.1, 1.2, 1.3][(u.star || 1) - 1] || 1;
+const starSize = u => ([1, 1.1, 1.2, 1.3][(u.star || 1) - 1] || 1) * (u.huge && u.star >= 3 ? 1.5 : 1); // a three-star 5-cost: client, CT_ThreeStarSpecialBonuses FiveCostScaleMult
 async function loadProto(url, scale = 1, height = 0, id = '') {
   const gltf = await loadModel(url);
   const root = gltf.scene, clips = pickClips(gltf.animations, id), meshes = [];
@@ -594,7 +594,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
   active?.fail(); // whoever drew before shows its portraits again and reopens by itself
   if (renderer && !units.length && renderer.fine !== fine() && (renderer.fine || high() || !weak)) { const old = renderer; renderer = null; if (sent) { protos.clear(); sent = false; } old.dispose(); old.forceContextLoss(); } // smoothed edges are settled when a drawing surface is made; a new one takes a moment, so not when a fight begins
   probe(); if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ antialias: fine(), alpha: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ stencil: true, antialias: fine(), alpha: true, powerPreference: 'high-performance' });
     renderer.fine = fine(); const mine = renderer; { renderer.chip = chipOf(renderer.getContext()); soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer.chip); } renderer.debug.checkShaderErrors = false; // asking makes the page wait for the graphics driver
     renderer.setPixelRatio(ratio()); renderer.shadowMap.autoUpdate = false;
     renderer.domElement.className = 'ar-3d'; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -696,7 +696,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     if (mid > (quality > 2 ? 1 / 26 : 1 / 48)) { free = 0; if (++slow > (weak ? 0 : 1) && quality < (mid > 1 / 24 ? 4 : 3)) { if (raised) raised = 2; step(mid > 1 / 24 ? Math.max(3, quality + 1) : quality + 1); } return; } slow = 0;
     if (quality > (weak ? 2 : 0) && mid < 1 / 55 && raised < 1 && ++free > 5) { raised = 1; step(quality - 1); }
   };
-  let settle = 1, turn = 0, boom = null; const sizer = new ResizeObserver(() => { fit = true; }); let fit = true; sizer.observe(field);
+  let settle = 1, turn = 0, boom = null, gates = []; const sizer = new ResizeObserver(() => { fit = true; }); let fit = true; sizer.observe(field);
   let then = performance.now(), beat = then;
   const tick = now => {
     ease(Math.min(0.1, Math.max(0, (now - beat) / 1000))); beat = now; if (window.TL?.pace && !window.TL.pace.turn(now)) return;
@@ -716,7 +716,7 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
       if (a.fan) { a.fan.t += dt; if (a.fan.t > a.fan.sec || !a.alive) a.uncrowd(); else a.fan.aura?.step(dt, eat ? eat.camera : camera, a.action); }
       const c = a.cut; if (!c) return; c.t += dt; if (c.t > c.to || !a.pos) { a.cut = null; return; } if (c.t < c.from) return; const id = a.unit.key.match(/tacticians\/(\d+)/)?.[1], f = [Math.sin(a.angle), Math.cos(a.angle)];
       actors.forEach(b => { if (b === a || !b.unit.tactician || !b.pos || !b.group.visible || c.hit?.has(b)) return; const x = b.pos.x - a.pos.x, z = b.pos.y - a.pos.y, l = Math.hypot(x, z); if (l > c.far || (x * f[0] + z * f[1]) < l * c.cos) return; (c.hit ||= new Set()).add(b); b.crowd(a.proto, id, c.sec, quality > 2 && !high(), scene); });
-    }); if (boom) { boom.step(dt, eat ? eat.camera : camera); if (boom.done) boom = null; } lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
+    }); if (gates.length) { gates.forEach(g => g.step(dt, eat ? eat.camera : camera)); gates = gates.filter(g => !g.done); } if (boom) { boom.step(dt, eat ? eat.camera : camera); if (boom.done) boom = null; } lay(); if (cast) shade(); gl.render(scene, eat ? eat.camera : camera);
   };
   const stage = {
     regrade: () => step(quality),
@@ -749,13 +749,18 @@ window.TFT_BATTLE_STAGE = function mount(field, view, units, { onReady, onFail, 
     // both hands on the picture, as x, y of the field
     hands(id) { const a = actors.get(id); if (!a?.group.visible) return null; a.palms ||= ['R_Hand', 'L_Hand'].map(n => a.model.getObjectByName(n)).filter(Boolean); return a.palms.length ? a.palms.map(b => { b.getWorldPosition(palm).project(camera); return { x: (palm.x + 1) / 2 * crop.w, y: (1 - palm.y) / 2 * crop.h }; }) : null; },
     act(id, name, o) { actors.get(id)?.act(name, o); },
+    /* A portal at the spot; way: 'arrive' or 'depart'; open for so many seconds. One that is open there already only stays longer */
+    gate(D, { at, way, stay }) {
+      if (quality > 3 && !high()) return false; const was = gates.find(g => !g.done && g.way === way && Math.hypot(g.o.from[0] - at[0], g.o.from[1] - at[1]) < .3); if (was) { was.keep(stay); return true; }
+      const cut = D.cut.filter(e => e.n === way).map(e => ({ ...e, d: Math.min(e.d, stay) })); if (!cut.length) return false; const g = new Boom({ ...D, cut, unit: null }, scene, { from: at, to: () => [at[0], at[1] - 1] }); g.way = way; gates.push(g); return true;
+    },
     boom(D, o) { if (quality > 3 && !high()) return false; boom?.stop(); boom = new Boom(D, scene, o); return true; }, // the loser's or the winner's own (boom.js); not on a device that has no room for it
     // a clip most fights never need, found by its name and fetched with the model's other rare clips
     async flair(id, part) { for (let i = 0; i < 50 && !stopped && actors.get(id)?.unit.key !== wanted.get(id)?.key; i++) await new Promise(r => setTimeout(r, 100)); /* he comes back in another model */ const a = actors.get(id), P = a?.proto; if (!P) return false; if (/bias/i.test(part.source)) { a.wear(false); a.tear = 9; } if (P.more) { const m = P.more; P.more = null; P.late = m(); } await P.late; const n = Object.keys(P.named).find(x => part.test(x)); if (n && !stopped) { a.act(n); if (a.tear > 0) a.tear = 1.2; } return !!n; },
     fail() { stage.stop(); onFail?.(); },
     stop() {
       if (stopped) return; stopped = true; if (active === stage) active = null;
-      gl.setAnimationLoop(null); sizer.disconnect(); skulls.length = 0; boom?.stop(); boom = null; herd?.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; fin?.stop(); fin = null; clear([...actors.values()]); actors.clear();
+      gl.setAnimationLoop(null); sizer.disconnect(); skulls.length = 0; boom?.stop(); boom = null; gates.forEach(g => g.stop()); gates = []; herd?.gang.forEach(x => { x.mixer.stopAllAction(); x.bones.dispose(); }); herd = null; fin?.stop(); fin = null; clear([...actors.values()]); actors.clear();
       ground.geometry.dispose(); sun.dispose(); disc.dispose(); Object.values(discs).forEach(d => d.dispose()); canvas.remove();
     },
   };
